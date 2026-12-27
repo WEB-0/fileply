@@ -1,3 +1,4 @@
+import { clipPreview } from './_clip-preview.js';
 import { english } from '../lang.js';
 import { acceptFor } from '../core/file-actions.js';
 import { baseName, UserError } from '../core/files.js';
@@ -18,6 +19,7 @@ const video = (o) => o.format === 'mp4';
 export default {
   accept: acceptFor('media-convert'),
   rawFiles: true,
+  preview: args => clipPreview(args),
   dropHint: 'MP3 · WAV · MP4 · WebM · FLAC · AAC',
   action: t('소리 편집하기', 'Process sound'),
   help: [
