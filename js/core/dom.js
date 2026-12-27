@@ -183,10 +183,15 @@ export function icon(name, cls = '') {
 }
 
 // ── 토스트 ─────────────────────────────────────────────────────────────
-let toastBox;
+const dialogs = new Set();
+export function dismissModals() {
+  for (const dialog of [...dialogs].reverse()) dialog.close(null);
+}
 /** 화면 아래에 잠깐 뜨는 알림. type: 'info' | 'ok' | 'warn' | 'error' */
 export function toast(message, type = 'info', ms = 3200) {
-  if (!toastBox) { toastBox = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(toastBox); }
+  const host = [...dialogs].at(-1)?.element || document.body;
+  const toastBox = host.querySelector(':scope > .toasts') || h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+  if (!toastBox.isConnected) host.append(toastBox);
   const el = h('div', { class: 'toast ' + type }, message);
   toastBox.append(el);
   requestAnimationFrame(() => el.classList.add('show'));
@@ -202,21 +207,38 @@ export function toast(message, type = 'info', ms = 3200) {
 export function modal({ title, body, actions = [{ label: uiText('확인'), value: true, primary: true }], wide = false, onOpen }) {
   let done;
   const p = new Promise(r => { done = r; });
-  const close = v => { back.remove(); document.removeEventListener('keydown', onKey, true); done(v); };
-  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
-  const box = h('div', { class: 'modal-box' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' },
+  const close = value => {
+    if (!dialogs.delete(p)) return;
+    back.close();
+    back.remove();
+    done(value);
+  };
+  const box = h('div', { class: 'modal-box' + (wide ? ' wide' : '') },
     h('div', { class: 'modal-head' }, h('h3', null, title || ''), h('button', { class: 'icon-btn', 'aria-label': uiText('닫기'), onclick: () => close(null) }, icon('close'))),
     h('div', { class: 'modal-body' }, typeof body === 'string' ? h('p', null, body) : body),
     actions.length ? h('div', { class: 'modal-foot' }, actions.map(a =>
       h('button', { class: 'btn ' + (a.primary ? 'btn-primary' : a.danger ? 'btn-danger' : ''), onclick: () => close(typeof a.value === 'function' ? a.value() : a.value) }, a.label))) : null);
-  const back = h('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) close(null); } }, box);
+  const back = h('dialog', { class:'modal-back', 'aria-label':title || uiText('확인'),
+    onclick(e) { if (e.target === back) close(null); },
+    oncancel(e) { e.preventDefault(); close(null); },
+    onkeydown(e) {
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(null);
+    },
+  }, box);
   document.body.append(back);
-  document.addEventListener('keydown', onKey, true);
   p.close = close;
   p.box = box;
+  p.element = back;
+  dialogs.add(p);
+  // Native modal scope isolates background controls and restores the opener on close.
+  back.showModal();
   if (onOpen) onOpen(box, close);
-  const first = box.querySelector('input,textarea,select,.btn-primary');
-  if (first) setTimeout(() => first.focus(), 30);
+  const first = box.querySelector('input:not([type=hidden]):enabled,textarea:enabled,select:enabled,.btn-primary:enabled')
+    || box.querySelector('.modal-foot button:enabled');
+  if (back.open) first?.focus();
   return p;
 }
 
@@ -225,13 +247,13 @@ export const confirmBox = (title, message, okLabel = uiText('확인'), danger = 
 
 /** 글자를 입력받습니다. 취소하면 null */
 export function promptBox({ title, label, value = '', type = 'text', placeholder = '', okLabel = uiText('확인'), hint }) {
-  const input = h('input', { class: 'inp', type, value, placeholder, autocomplete: 'off' });
+  const input = h('input', { class: 'inp', type, value, placeholder, autocomplete: 'off', 'aria-label':label || title });
   const p = modal({
     title,
     body: h('div', { class: 'field' }, label ? h('div', { class: 'lab' }, label) : null, input, hint ? h('p', { class: 'hint' }, hint) : null),
     actions: [{ label: uiText('취소'), value: null }, { label: okLabel, value: () => input.value, primary: true }],
   });
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') p.close(input.value); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) p.close(input.value); });
   return p;
 }
 
