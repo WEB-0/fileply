@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { searchCatalog, compactChoices, sectionsFor } from '../js/catalog.js';
 import { directory, groupFor } from '../js/groups.js';
 import { getTool, TOOLS } from '../js/registry.js';
-import { acceptsSelection, actionsFor } from '../js/core/file-actions.js';
+import { acceptsSelection, actionsFor, commonActions, fileGroups } from '../js/core/file-actions.js';
 
 test('all menus appear in one section each', () => {
   const entries = directory();
@@ -41,4 +41,16 @@ test('primary actions stay compatible and single-file actions never take a subse
   assert.ok(!acceptsSelection('sign',[pdf,pdf]));
   assert.ok(!acceptsSelection('image-split',[pdf]));
   assert.ok(acceptsSelection('image-adjust',[image,image]));
+});
+
+test('group photos and Hangul files, preserving input order and archive limits', () => {
+  const files = ['a.jpg','b.hwp','c.png','d.hwpx','e.docx','f.xlsx'].map(name => ({name}));
+  const groups = fileGroups(files);
+  assert.deepEqual(groups.get('image'), [files[0],files[2]]);
+  assert.deepEqual(groups.get('hangul'), [files[1],files[3]]);
+  assert.equal(groups.size,4);
+  assert.deepEqual(commonActions([]),[]);
+  assert.deepEqual(commonActions([{size:96*1024**2}, {size:1}]),['share-check']);
+  assert.deepEqual(commonActions(Array(1001).fill({})),['share-check']);
+  assert.deepEqual(commonActions(files),['archive-create','share-check']);
 });

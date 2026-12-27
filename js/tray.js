@@ -4,7 +4,7 @@ import { activeIntake } from './core/ui.js';
 import { fileChoices } from './core/file-choices.js';
 import { shelf } from './core/shelf.js';
 import { h, fill, icon, toast } from './core/dom.js';
-import { actionsFor } from './core/file-actions.js';
+import { actionsFor, commonActions } from './core/file-actions.js';
 import { zipOutputs, download, fmtBytes, describeError } from './core/files.js';
 
 const t = (ko, en) => english ? en : ko;
@@ -48,7 +48,8 @@ export function mountTray(go) {
     save.textContent = n > 1 ? t('선택한 파일 ZIP 저장', 'Download ZIP') : t('내려받기', 'Download');
     summary.textContent = (english ? n + ' selected' : n + '개 선택') + ' · ' + fmtBytes(files.reduce((s,f) => s + f.size, 0));
     const ids = actionsFor(files);
-    if (files.length && !ids.includes('share-check')) ids.push('share-check');
+    if (!ids.length) ids.push(...commonActions(files));
+    else if (!ids.includes('share-check')) ids.push('share-check');
     const receive = activeIntake(files);
     const current = document.querySelector('.tool-head h1')?.textContent;
     const open = receive ? h('button', {
