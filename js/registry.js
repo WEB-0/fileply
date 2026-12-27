@@ -141,6 +141,10 @@ export const TOOLS = [
 
   { id: 'collage', also: ['media'], cat: 'image', icon: 'grid', title: uiText('사진·동영상 콜라주'), desc: uiText('여러 사진과 영상을 한 화면에 배치'), kw: ' reels 릴스 콜라주' },
 
+  { id: 'pdf-dpi', cat: 'optimize', icon: 'image', title: uiText('PDF 해상도 검사'), desc: uiText('그림별 DPI 보고서와 쪽 해상도 변경'), kw: ' dpi resolution resample 해상도' },
+
+  { id: 'word-batch', cat: 'to-pdf', icon: 'badge:W', title: uiText('Word 일괄 PDF 변환'), desc: uiText('검색 가능한 PDF로 저장 또는 합치기'), kw: ' docx word 문서 변환 merge' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

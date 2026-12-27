@@ -1,4 +1,4 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // PDF를 Word로 — 글자를 뽑아 문단으로 옮기거나(글자 위주), 쪽을 그림으로 넣거나(모양 그대로)
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, renderPage, exportPages, canvasBlob } from '../core/pdf.js';
@@ -132,7 +132,7 @@ function textRun(D, text, opt) {
   return new D.TextRun({ children: kids, ...opt });
 }
 
-async function buildText(D, doc, idx, progress) {
+async function buildText(D, doc, idx, progress, rich) {
   const { pages, body } = await readModel(doc, idx, (f, m) => progress(f * 0.7, m));
   if (!pages.some(p => p.paras.length)) throw new UserError(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
   const p0 = pages.find(p => p.paras.length);
@@ -155,7 +155,22 @@ async function buildText(D, doc, idx, progress) {
       nImg++;
       continue;
     }
+    let table = [];
+    const emit = () => {
+      if (!table.length) return;
+      if (brk) kids.push(new D.Paragraph({ pageBreakBefore: true }));
+      brk = false;
+      kids.push(new D.Table({ rows: table, width: { size: 100, type: D.WidthType.PERCENTAGE } }));
+      table = [];
+    };
     for (const p of pg.paras) {
+      if (rich && p.text.includes('\t')) {
+        const children = p.text.split('\t').map(text => new D.TableCell({ children:[new D.Paragraph(text)] }));
+        table.push(new D.TableRow({ children }));
+        nPara++;
+        continue;
+      }
+      emit();
       const size = Math.min(72, Math.max(6, Math.round(p.size * 2) / 2));
       kids.push(new D.Paragraph({
         pageBreakBefore: brk,
@@ -169,6 +184,21 @@ async function buildText(D, doc, idx, progress) {
       }));
       brk = false;
       nPara++;
+    }
+    emit();
+    if (rich) {
+      const { pageBitmaps, toCanvas } = await import('./extract-images.js');
+      const page = await doc.getPage(pg.n);
+      for (const img of await pageBitmaps(await lib.pdfjs(), page)) {
+        const c = toCanvas(img);
+        if (!c) continue;
+        const k = Math.min(1, 560 / c.width, 780 / c.height);
+        const data = await (await canvasBlob(c, 'image/png')).arrayBuffer();
+        const transformation = {width:Math.max(1,Math.round(c.width*k)),height:Math.max(1,Math.round(c.height*k))};
+        kids.push(new D.Paragraph({children:[new D.ImageRun({type:'png',data,transformation})]}));
+        c.width = c.height = 1;
+      }
+      page.cleanup();
     }
   }
   const docx = new D.Document({
@@ -205,8 +235,10 @@ export default {
     uiText('내용을 고쳐 쓰려면 ‘글자 위주’, 모양을 그대로 두려면 ‘모양 그대로’를 고릅니다.'),
     uiText('미리 보기로 확인한 뒤 ‘Word로 바꾸기’를 누릅니다.'),
   ],
+  multiple: true,
   options: [
-    { id: 'mode', type: 'seg', label: uiText('변환 방식'), default: 'text', choices: [['text', uiText('글자 위주 (고칠 수 있게)')], ['image', uiText('모양 그대로 (쪽을 그림으로)')]] },
+    { id: 'mode', type: 'select', label: uiText('변환 방식'), default: 'text', choices: [['rich', english ? 'Text, inferred tables and pictures' : '글자·표 추정·그림'], ['text', uiText('글자 위주 (고칠 수 있게)')], ['image', uiText('모양 그대로 (쪽을 그림으로)')]] },
+    { type: 'note', label: english ? 'Large gaps suggest table cells. Pictures follow the text of each page.' : '가로 간격이 큰 글자를 표로 추정합니다. 그림은 해당 쪽 글자 뒤에 놓입니다.', showIf: o => o.mode === 'rich' },
     { id: 'dpi', type: 'seg', label: uiText('선명도'), default: 150, choices: [[150, uiText('보통')], [200, uiText('선명하게')]], showIf: o => o.mode === 'image' },
     { id: 'pages', type: 'pages', label: uiText('바꿀 쪽') },
     { type: 'note', label: uiText('글자 위주: 글자와 문단만 옮깁니다. 표·여러 단·그림 배치는 단순해지고 글꼴은 맑은 고딕으로 바뀝니다. 글자가 없는 쪽은 그림으로 들어갑니다.'), showIf: o => o.mode === 'text' },
@@ -227,6 +259,12 @@ export default {
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress }) {
+    if (files.length > 1) {
+      const results = [];
+      for (const [i,file] of files.entries())
+        results.push(await this.run({files:[file],opts,progress:f=>progress((i+(f||0))/files.length,file.name)}));
+      return results;
+    }
     const file = files[0];
     const doc = await openDoc(file);
     try {
@@ -235,7 +273,7 @@ export default {
       const D = await lib.docx();
       const { docx, note } = opts.mode === 'image'
         ? await buildImage(D, doc, idx, opts.dpi, progress)
-        : await buildText(D, doc, idx, progress);
+        : await buildText(D, doc, idx, progress, opts.mode === 'rich');
       progress(0.97, uiText('Word 파일로 묶는 중'));
       return { name: baseName(file.name) + '.docx', blob: await D.Packer.toBlob(docx), note };
     } finally { doc.destroy(); }

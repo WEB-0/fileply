@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "검색 가능한 PDF로 저장 또는 합치기": "Create or merge searchable PDFs",
+  "Word 일괄 PDF 변환": "Batch Word to PDF",
+  "그림별 DPI 보고서와 쪽 해상도 변경": "Inspect image DPI or resample pages",
+  "PDF 해상도 검사": "PDF resolution",
   "여러 사진과 영상을 한 화면에 배치": "Combine images and clips in one frame",
   "사진·동영상 콜라주": "Photo & video collage",
   "3×3 그리드 또는 이어지는 슬라이드": "Split a photo into nine tiles or panoramic slides",

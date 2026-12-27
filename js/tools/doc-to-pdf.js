@@ -23,7 +23,7 @@ function decodeText(bytes) {
 const sanitize = async html => (await lib.purify()).sanitize(html, { FORBID_TAGS: ['style', 'link', 'form', 'input', 'button', 'iframe', 'object', 'embed', 'video', 'audio'], FORBID_ATTR: ['id', 'srcset'] });
 
 /** 파일을 문서용 HTML 조각으로 바꿉니다. → { html, note } */
-async function toHtml(file) {
+export async function toHtml(file) {
   const ext = extOf(file.name);
   const bytes = await readBytes(file);
   if (ext === 'docx') {

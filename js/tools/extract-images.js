@@ -14,7 +14,7 @@ const getObj = (page, id) => new Promise(res => {
   catch { clearTimeout(t); res(null); }
 });
 
-function toCanvas(img) {
+export function toCanvas(img) {
   const w = img.width, h = img.height;
   if (!w || !h) return null;
   const c = newCanvas(w, h), x = c.getContext('2d');
@@ -34,7 +34,7 @@ function toCanvas(img) {
 }
 
 /** 한 쪽에 그려진 이미지들(pdf.js) */
-async function pageBitmaps(pdfjsLib, page) {
+export async function pageBitmaps(pdfjsLib, page) {
   const ops = await page.getOperatorList();
   const O = pdfjsLib.OPS, out = [], seen = new Set();
   for (let i = 0; i < ops.fnArray.length; i++) {
