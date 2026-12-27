@@ -144,7 +144,7 @@ export const TOOLS = [
 
   { id: 'pdf-dpi', cat: 'optimize', icon: 'image', title: uiText('PDF 해상도 검사'), desc: uiText('그림별 DPI 보고서와 쪽 해상도 변경'), kw: ' dpi resolution resample 해상도' },
 
-  { id: 'word-batch', cat: 'to-pdf', icon: 'badge:W', title: uiText('Word 일괄 PDF 변환'), desc: uiText('검색 가능한 PDF로 저장 또는 합치기'), kw: ' docx word 문서 변환 merge' },
+  { id: 'word-batch', cat: 'to-pdf', icon: 'badge:W', title: english ? 'Batch Word conversion' : 'Word 일괄 변환', desc: english ? 'Save as Hangul or searchable PDF' : '한글 문서 또는 검색 가능한 PDF로 저장', kw: ' docx word 한글 hwpx hwp pdf 문서 변환 merge' },
 
   { id: 'android-package', cat: 'formats', icon: 'badge:APK', title: uiText('안드로이드 앱 검사'), desc: uiText('APK·AAB 용량과 DEX·ABI 확인'), kw: 'apk aab android bundletool convert 변환' },
 

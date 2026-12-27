@@ -11,6 +11,59 @@ const invalid = () =>
       : '문서 구조를 읽을 수 없습니다. 쪽 그림 방식으로 저장해 보세요.',
   );
 
+// HWP units are 1/100 pt. Word run sizes are half points.
+function wordStyles(header) {
+  const index = (name, fn) => new Map(all(header, name).map((node) => [node.getAttribute('id'), fn(node)]));
+  const fonts = {};
+  for (const face of all(header, 'fontface')) {
+    const names = new Map();
+    for (const font of direct(face, 'font')) names.set(font.getAttribute('id'), font.getAttribute('face'));
+    fonts[face.getAttribute('lang')] = names;
+  }
+  const chars = index('charPr', (node) => {
+    const ref = direct(node, 'fontRef')[0];
+    const eastAsia = fonts.HANGUL?.get(ref?.getAttribute('hangul'));
+    const ascii = fonts.LATIN?.get(ref?.getAttribute('latin')) || eastAsia;
+    const size = Math.round(Number(node.getAttribute('height')) / 50);
+    const color = node.getAttribute('textColor');
+    const has = (tag) => direct(node, tag).length > 0;
+    return {
+      font: eastAsia || ascii ? { ascii, hAnsi: ascii, eastAsia } : undefined,
+      size: size > 0 && size <= 1638 ? size : undefined,
+      bold: has('bold'),
+      italics: has('italic'),
+      color: /^#[a-f0-9]{6}$/i.test(color) ? color.slice(1) : undefined,
+      underline: ['BOTTOM', 'CENTER', 'TOP'].includes(direct(node, 'underline')[0]?.getAttribute('type'))
+        ? { type: 'single' }
+        : undefined,
+      superScript: has('supscript'),
+      subScript: has('subscript'),
+    };
+  });
+  const paras = index('paraPr', (node) => {
+    const horizontal = direct(node, 'align')[0]?.getAttribute('horizontal');
+    const line = all(node, 'lineSpacing').at(-1);
+    const pct = Number(line?.getAttribute('value'));
+    const breaks = direct(node, 'breakSetting')[0];
+    return {
+      alignment: {
+        LEFT: 'left',
+        RIGHT: 'right',
+        CENTER: 'center',
+        JUSTIFY: 'both',
+        DISTRIBUTE: 'distribute',
+      }[horizontal],
+      spacing:
+        line?.getAttribute('type') === 'PERCENT' && pct >= 50 && pct <= 500
+          ? { line: Math.round(2.4 * pct), lineRule: 'auto' }
+          : undefined,
+      keepNext: breaks?.getAttribute('keepWithNext') === '1',
+      pageBreakBefore: breaks?.getAttribute('pageBreakBefore') === '1',
+    };
+  });
+  return { chars, paras };
+}
+
 // Work on the normalized package from rhwp, never resolve external relationships.
 export async function structuredWord(doc, base) {
   const D = await lib.docx(),
@@ -22,6 +75,7 @@ export async function structuredWord(doc, base) {
     if (all(xml, 'parsererror').length) throw invalid();
     return xml;
   };
+  const { chars, paras } = wordStyles(await readXML('Contents/header.xml'));
   const paths = new Map(
     all(await readXML('Contents/content.hpf'), 'item').map((el) => [
       el.getAttribute('id'),
@@ -77,10 +131,19 @@ export async function structuredWord(doc, base) {
   async function paragraphs(container, max) {
     const out = [];
     for (const p of direct(container, 'p')) {
+      const para = paras.get(p.getAttribute('paraPrIDRef'));
       let runs = [];
+      const before = out.length;
       function flush() {
         if (runs.length) {
-          out.push(new D.Paragraph({ children: runs }));
+          out.push(
+            new D.Paragraph({
+              ...para,
+              pageBreakBefore:
+                out.length === before && (p.getAttribute('pageBreak') === '1' || para?.pageBreakBefore),
+              children: runs,
+            }),
+          );
           runs = [];
         }
       }
@@ -98,16 +161,24 @@ export async function structuredWord(doc, base) {
           if (part.localName === 't')
             for (const child of part.childNodes) {
               if (child.localName === 'lineBreak') runs.push(new D.TextRun({ break: 1 }));
-              else runs.push(new D.TextRun(child.localName === 'tab' ? '\t' : child.textContent));
+              else
+                runs.push(
+                  new D.TextRun({
+                    ...chars.get(run.getAttribute('charPrIDRef')),
+                    text: child.localName === 'tab' ? '\t' : child.textContent,
+                  }),
+                );
             }
           if (['rect', 'ellipse', 'container', 'equation', 'ole'].includes(part.localName)) omitted++;
         }
       flush();
+      if (out.length === before) out.push(new D.Paragraph({ ...para, children: [] }));
     }
     return out;
   }
   const children = [];
-  for (const name of sections) children.push(...(await paragraphs((await readXML(name)).documentElement, 590)));
+  for (const name of sections)
+    children.push(...(await paragraphs((await readXML(name)).documentElement, 590)));
   if (!children.length) throw invalid();
   const result = new D.Document({ creator: 'Fileply', sections: [{ children }] });
   return {
