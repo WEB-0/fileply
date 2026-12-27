@@ -114,7 +114,7 @@ export default {
         tb(uiText('모두 왼쪽으로'), 'rotate', () => rotate(null, -90), uiText('모든 쪽을 왼쪽으로 90° 돌리기'), 'btn btn-sm og-ccw'),
         tb(uiText('모두 오른쪽으로'), 'rotate', () => rotate(null, 90), uiText('모든 쪽을 오른쪽으로 90° 돌리기')),
         tb(uiText('모두 180°'), 'sort', () => rotate(null, 180), uiText('모든 쪽을 거꾸로 뒤집기')));
-    } else if (mode === 'extract') {
+    } else if (full) {
       const box = h('input', { type: 'checkbox', onchange: () => { st.each = box.checked; updateBars(); } });
       footLeft = h('label', { class: 'field field-check og-each' }, box, h('span', { class: 'switch' }), h('span', { class: 'check-lab' }, uiText('쪽마다 따로 저장')));
     }
@@ -238,6 +238,10 @@ export default {
 
     function updateBars() {
       const n = st.sel.size, total = st.items.length;
+      if (second) {
+        footLeft.hidden = n < 2;
+        second.textContent = n > 1 && st.each ? uiText('쪽마다 따로 저장') : uiText('선택한 쪽만 저장');
+      }
       countEl.textContent = uiText`선택 ${n} / 전체 ${total}쪽`;
       needSel.forEach(b => { b.disabled = !n; });
       rangeBtn.disabled = !total;
@@ -650,7 +654,7 @@ export default {
       const progress = (f, m) => p.set(f, m);
       try {
         let outputs;
-        if (kind === 'picked' && st.each && mode === 'extract' && list.length > 1) {
+        if (kind === 'picked' && st.each && list.length > 1) {
           outputs = [];
           for (let i = 0; i < list.length; i++) {
             progress(i / list.length, uiText`${i + 1} / ${list.length}쪽 저장 중`);

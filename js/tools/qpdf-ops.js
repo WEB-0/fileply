@@ -139,6 +139,7 @@ export default {
   mount(root, ctx) {
     const op = opOf(ctx), o = OPS[op];
     let files = [];
+    ctx.shareInputs?.(() => files);
     const stage = h('div', { class: 'simple' });
     root.append(stage);
 

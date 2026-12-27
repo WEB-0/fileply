@@ -1,6 +1,7 @@
 import { english, uiText } from './lang.js';
 import { h, icon, fill } from './core/dom.js';
-import { CATEGORIES, TOOLS } from './registry.js';
+import { directory } from './groups.js';
+import { CATEGORIES } from './registry.js';
 
 export function mountRail() {
   const panel = document.getElementById('rail');
@@ -17,7 +18,7 @@ export function mountRail() {
     nav.append(link);
   }
   add('home', 'tray', uiText('작업 공간'));
-  add('tools', 'grid', uiText('전체 도구'), TOOLS.length);
+  add('tools', 'grid', uiText('전체 도구'), directory().length);
   add('favorites', 'star', uiText('즐겨찾기'));
   add('recent', 'history', uiText('최근 사용'));
   nav.append(h('h2', null, english ? 'Files' : '파일 도구'));
@@ -28,7 +29,7 @@ export function mountRail() {
     for (const id of ids) {
       const group = CATEGORIES.find(c => c.id === id);
       const title = id === 'organize' ? uiText('PDF 정리') : id === 'edit' ? uiText('PDF 편집') : group.title;
-      const count = TOOLS.filter(t => t.cat === id || t.also?.includes(id)).length;
+      const count = directory(id).length;
       add('tools/' + id, glyphs[id], title, count);
     }
   }
