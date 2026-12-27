@@ -80,18 +80,81 @@ async function append(pdf, file) {
   }
   if (!page) throw new UserError(t('옮길 본문을 찾지 못했습니다.', 'No supported content found.'));
 }
+// Match the drawing extents only when Word and the HTML reader agree on the
+// number of inline/floating pictures. Word stores distances in EMUs.
+async function pictureSizes(file, count) {
+  const { lib } = await import('../core/libs.js');
+  const zip = await (await lib.jszip()).loadAsync(file);
+  const entry = zip.file('word/document.xml');
+  if (!entry || entry._data.uncompressedSize > 16 * 1024 ** 2) return [];
+  const xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
+  const drawings = [...xml.getElementsByTagNameNS('*', 'drawing')].filter(
+    (d) => d.getElementsByTagNameNS('*', 'blip').length,
+  );
+  if (drawings.length !== count) return [];
+  return drawings.map((d) => {
+    const size = d.getElementsByTagNameNS('*', 'extent')[0];
+    return Number(size?.getAttribute('cx')) / 9525;
+  });
+}
+
+// Only local raster data is passed to the importer. Normalize orientations
+// and unsupported image encodings with the browser's image decoder.
+async function embedPictures(fragment, file) {
+  const images = [...fragment.content.querySelectorAll('img')];
+  if (!images.length) return { kept: 0, omitted: 0 };
+  const sizes = await pictureSizes(file, images.length).catch(() => []);
+  let kept = 0,
+    budget = 48 * 1024 ** 2;
+  for (const [i, img] of images.entries()) {
+    let bitmap;
+    try {
+      const src = img.getAttribute('src') || '';
+      if (src.length > budget || !/^data:image\/(?:png|jpeg|jpg|gif|webp|bmp);base64,/i.test(src))
+        throw Error();
+      bitmap = await createImageBitmap(await (await fetch(src)).blob());
+      const { width: w, height: h } = bitmap;
+      const row = img.closest('tr');
+      const max = row ? 490 / Math.max(1, row.cells.length) : 550;
+      const width = Math.max(1, Math.min(max, sizes[i] || w, (780 * w) / h));
+      const scale = Math.min(1, Math.max(1, width * 2.5) / w, 2400 / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL(/^data:image\/jpe?g;/i.test(src) ? 'image/jpeg' : 'image/png', 0.95);
+      canvas.width = canvas.height = 0;
+      if (data.length > budget || data === 'data:,') throw Error();
+      budget -= data.length;
+      img.setAttribute('src', data);
+      img.setAttribute('width', String(Math.round(width)));
+      img.setAttribute('height', String(Math.max(1, Math.round((width * h) / w))));
+      kept++;
+    } catch {
+      img.replaceWith(document.createTextNode(img.alt || t('[그림]', '[Image]')));
+    } finally {
+      bitmap?.close();
+    }
+  }
+  return { kept, omitted: images.length - kept };
+}
+
 // Use only the sanitized, local document fragment. No remote resources or relationships.
 async function hangul(file, format) {
   const { lib } = await import('../core/libs.js');
   const fragment = document.createElement('template');
   fragment.innerHTML = (await toHtml(file)).html;
-  const images = fragment.content.querySelectorAll('img');
-  for (const img of images) img.replaceWith(document.createTextNode(img.alt || t('[그림]', '[Image]')));
+  const { kept, omitted } = await embedPictures(fragment, file);
   for (const el of fragment.content.querySelectorAll('*')) {
     for (const attr of el.getAttributeNames())
-      if (!['colspan', 'rowspan'].includes(attr)) el.removeAttribute(attr);
+      if (
+        !['colspan', 'rowspan'].includes(attr) &&
+        !(el.localName === 'img' && ['src', 'height', 'width', 'alt'].includes(attr))
+      )
+        el.removeAttribute(attr);
   }
-  if (!fragment.content.textContent.trim()) throw new UserError(t('옮길 본문이 없습니다.', 'No text found.'));
+  if (!kept && !fragment.content.textContent.trim())
+    throw new UserError(t('옮길 본문이 없습니다.', 'No text found.'));
   const { HwpDocument } = await lib.rhwp();
   const doc = HwpDocument.createEmpty();
   try {
@@ -104,7 +167,14 @@ async function hangul(file, format) {
     return {
       name: baseName(file.name) + '.' + format,
       bytes,
-      note: images.length ? t('그림은 설명으로 대체했어요.', 'Images replaced by descriptions.') : '',
+      note: omitted
+        ? t(
+            `그림 ${kept}개 포함 · 읽을 수 없는 그림 ${omitted}개는 설명으로 대체`,
+            `${kept} pictures · ${omitted} replaced with descriptions`,
+          )
+        : kept
+          ? t(`그림 ${kept}개 포함`, `${kept} pictures included`)
+          : '',
     };
   } finally {
     doc.free();
@@ -137,8 +207,8 @@ export default {
         ['hwp', 'HWP'],
       ],
       hint: t(
-        '한글은 DOCX의 본문·강조·표를 편집할 수 있게 옮겨요. 그림은 설명으로 대체되고 쪽 배치와 복잡한 서식이 달라질 수 있어요.',
-        'Hangul keeps editable DOCX text, emphasis and basic tables. Images become labels. Complex formatting and page layout can change.',
+        '한글은 DOCX의 본문·강조·표를 편집할 수 있게 옮겨요. 본문과 표 안의 그림도 포함해요. 일부 그림은 설명으로 대체되고 배치가 달라질 수 있어요.',
+        'Hangul keeps editable DOCX text, emphasis and basic tables. Embedded pictures are included. Unsupported images become labels and page layout can change.',
       ),
     },
     {
