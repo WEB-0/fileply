@@ -12,35 +12,52 @@
 <meta property="og:title" content="Fileply">
 <meta property="og:description" content="PDF와 한글 문서를 합치고 사진이나 영상을 편집하세요. 설치 없이 브라우저에서 바로 쓸 수 있습니다.">
 <meta property="og:image" content="https://web-0.github.io/fileply/assets/studio-preview.png">
-<link rel="stylesheet" href="about.css?v=10">
+<link rel="stylesheet" href="about.css?v=11">
+<script type="module" src="about.js?v=1"></script>
 </head>
-<body>
+<body id="top">
 <header class="wrap">
   <a class="brand" href="../?lang=ko"><img width="34" height="34" alt="" src="../favicon.svg?v=7">Fileply</a>
   <nav aria-label="소개 메뉴">
-    <a class="section-link" href="#tools">주요 기능</a>
+    <a class="section-link" href="#tools">도구 둘러보기</a>
     <a class="section-link" href="#privacy">개인정보 안내</a>
     <a class="language" href="./" lang="en"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/></svg>English</a>
     <a href="https://github.com/WEB-0/fileply">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
   </nav>
 </header>
 <main>
-  <section class="intro wrap">
-    <div>
-      <h1>문서부터 영상까지,<br><span>한곳에서 편집하세요.</span></h1>
-      <p>한글 문서와 사진을 PDF로 합치고 용량을 줄이세요. 영상은 필요한 장면만 잘라 저장할 수 있어요.</p>
-      <div class="actions">
-        <a class="primary" href="../?lang=ko">Fileply 열기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-        <a class="secondary" href="../?lang=ko&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> 예제 PDF 합쳐 보기</a>
+  <section class="intro">
+    <div class="wrap">
+      <div>
+        <h1>문서부터 영상까지,<br><span>한곳에서 편집하세요.</span></h1>
+        <p>한글 문서와 사진을 PDF 하나로 합치고, 영상에서 필요한 장면만 잘라 보세요. 브라우저에서 바로 할 수 있어요.</p>
+        <div class="actions">
+          <a class="primary" href="../?lang=ko">Fileply 열기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+          <a class="secondary" href="../?lang=ko&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> 예시 PDF 합치기</a>
+        </div>
+        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> 설치나 가입 없이 내 기기에서 처리</div>
       </div>
-      <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> 설치와 가입 없이 내 기기에서 처리</div>
+      <div class="showcase">
+        <div class="art">
+          <img src="folder.svg?v=3" width="660" height="540" alt="" fetchpriority="high">
+          <div class="sheets" hidden>
+            <button type="button" data-pick="doc" aria-label="PDF·한글 도구 보기"></button>
+            <button type="button" data-pick="photo" aria-label="이미지 도구 보기"></button>
+            <button type="button" data-pick="av" aria-label="영상·소리 도구 보기"></button>
+            <button type="button" data-pick="convert" aria-label="파일 변환 도구 보기"></button>
+          </div>
+        </div>
+        <div class="hint" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m8 8 13 5-5 2 4 5-2 1-4-5-2 5ZM4 4l1 1M9 1v3M1 9h3m9-4 2-2M3 15l2-2"/></svg>
+          파일이나 폴더를 눌러 도구를 둘러보세요
+        </div>
+      </div>
     </div>
-    <div class="art"><img src="folder.svg?v=1" width="660" height="540" alt="" fetchpriority="high"></div>
   </section>
   <section id="tools" class="tools">
     <div class="wrap">
       <div class="tools-head">
-        <h2>자주 쓰는 작업</h2>
+        <h2>도구 둘러보기</h2>
         <a class="all" href="../?lang=ko#/tools">전체 도구 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </div>
       <div class="picker">
@@ -51,60 +68,68 @@
           <label><input type="radio" id="convert" name="kind">파일 변환</label>
         </div>
         <div class="group doc">
-          <a class="tool" href="../?lang=ko#/merge">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2 M10 9h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2 M11 15h7m-3-3 3 3-3 3"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>PDF 합치기</h3><p>한글 문서와 사진을 원하는 순서로 정리해 PDF 한 개로 저장하세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/hwp-to-pdf">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>한글을 PDF로</h3><p>HWP와 HWPX를 열고, PDF에서 검색할 수 있도록 본문을 넣으세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/ocr">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5 M8 10V8h8v2m-4-2v8m-2 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>스캔 문서 글자 인식</h3><p>스캔한 PDF에서 글자를 읽어 복사하거나 검색할 수 있게 만드세요.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=ko#/merge">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2 M10 9h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2 M11 15h7m-3-3 3 3-3 3"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>PDF 합치기</h3><p>문서와 사진을 원하는 순서로 모아 한 파일로 저장하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/hwp-to-pdf">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>한글을 PDF로</h3><p>HWP·HWPX 문서를 미리 보고 PDF로 저장하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/ocr">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5 M8 10V8h8v2m-4-2v8m-2 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>스캔 문서 글자 인식</h3><p>스캔한 PDF에서 글자를 찾아 복사하거나 검색하세요.</p>
+            </a>
+          </div>
         </div>
         <div class="group photo">
-          <a class="tool" href="../?lang=ko#/image-compress">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3m13 5h-5V3m0 18v-5h5M3 16h5v5M8 8 3 3m13 5 5-5m-5 13 5 5M8 16l-5 5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>사진 용량 줄이기</h3><p>사진마다 목표 용량을 정하고 실제로 얼마나 줄었는지 확인하세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/image-resize">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M14 9h.1"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>이미지 크기 변경</h3><p>여러 장의 가로와 세로를 한 번에 맞추세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/image-scan">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M2 12h20M7 9V7h10v2M7 15v2h10v-2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>문서 사진 보정</h3><p>종이 문서를 촬영한 사진의 기울기와 배경을 보정하세요.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=ko#/image-compress">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3m13 5h-5V3m0 18v-5h5M3 16h5v5M8 8 3 3m13 5 5-5m-5 13 5 5M8 16l-5 5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>사진 용량 줄이기</h3><p>사진마다 목표 용량을 정하고 실제로 얼마나 줄었는지 확인하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/image-resize">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M14 9h.1"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>이미지 크기 변경</h3><p>여러 장의 가로와 세로를 한 번에 맞추세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/image-scan">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M2 12h20M7 9V7h10v2M7 15v2h10v-2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>문서 사진 보정</h3><p>종이 문서를 촬영한 사진의 기울기와 배경을 보정하세요.</p>
+            </a>
+          </div>
         </div>
         <div class="group av">
-          <a class="tool" href="../?lang=ko#/video-edit">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM10 8l6 4-6 4z"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>영상 자르기</h3><p>필요한 구간의 시작과 끝을 지정해 짧은 영상으로 저장하세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/media-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>오디오 추출</h3><p>동영상에서 소리만 꺼내 오디오 파일로 저장하세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/subtitles">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM5 12h3m3 0h8M5 15h7m3 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>자막 만들기</h3><p>음성을 글자로 옮기고 영상에 맞춘 자막을 만드세요.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=ko#/video-edit">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM10 8l6 4-6 4z"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>영상 자르기</h3><p>필요한 구간의 시작과 끝을 지정해 짧은 영상으로 저장하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/media-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>오디오 추출</h3><p>동영상에서 소리만 꺼내 오디오 파일로 저장하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/subtitles">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM5 12h3m3 0h8M5 15h7m3 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>자막 만들기</h3><p>음성을 글자로 옮기고 영상에 맞춘 자막을 만드세요.</p>
+            </a>
+          </div>
         </div>
         <div class="group convert">
-          <a class="tool" href="../?lang=ko#/batch-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M3 12h18"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>파일별 일괄 변환</h3><p>여러 형식을 섞어 넣고 파일별로 저장 형식을 지정하세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/pdf-to-docx">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 10l1 6 2-4 2 4 1-6"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>PDF를 Word로</h3><p>PDF의 글자를 편집 가능한 Word 문서로 옮기세요.</p>
-          </a>
-          <a class="tool" href="../?lang=ko#/image-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M14 8h.2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>이미지 형식 변환</h3><p>JPG, PNG, WebP 등 필요한 형식으로 사진을 바꾸세요.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=ko#/batch-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M3 12h18"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>파일별 일괄 변환</h3><p>여러 형식을 섞어 넣고 파일별로 저장 형식을 지정하세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/pdf-to-docx">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 10l1 6 2-4 2 4 1-6"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>PDF를 Word로</h3><p>PDF의 글자를 편집 가능한 Word 문서로 옮기세요.</p>
+            </a>
+            <a class="tool" href="../?lang=ko#/image-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M14 8h.2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>이미지 형식 변환</h3><p>JPG, PNG, WebP 등 필요한 형식으로 사진을 바꾸세요.</p>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -126,7 +151,7 @@
 </main>
 <footer class="wrap">
   <a class="brand" href="../?lang=ko"><img width="34" height="34" alt="" src="../favicon.svg?v=7">Fileply</a>
-  <div class="footlinks"><a href="#privacy">개인정보 안내</a><a href="https://github.com/WEB-0/fileply/issues">오류 신고 ↗</a></div>
+  <div class="footlinks"><a href="#privacy">개인정보 안내</a><a href="https://github.com/WEB-0/fileply/issues">오류 신고 ↗</a><a class="back" href="#top" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v15"/></svg></a></div>
 </footer>
 </body>
 </html>
