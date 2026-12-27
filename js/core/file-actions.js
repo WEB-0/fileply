@@ -27,6 +27,14 @@ export function kindOf(file) {
 // Each suggestion must take the entire selection. In particular, most PDF
 // editors and the Office converter open only the first file they receive.
 export function actionsFor(files) {
+  const choices = matchingTools(files);
+  if (files.length && files.every(f => ['image', 'pdf', 'hangul', 'slides-export'].includes(kindOf(f)))) {
+    choices.push('workflow');
+  }
+  return choices;
+}
+
+function matchingTools(files) {
   const kinds = new Set(files.map(kindOf));
   const one = files.length === 1;
   if (!files.length || kinds.has('')) return [];

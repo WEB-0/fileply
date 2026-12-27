@@ -49,7 +49,7 @@ const assert = require('node:assert/strict');
     });
     const names = await addMixed();
     assert.deepEqual(await p.locator('.start-row span').allTextContents(), names);
-    assert.equal(await p.locator('.start-grid button').count(), 2);
+    assert.equal(await p.locator('.start-grid button').count(), 3);
     assert.ok(await p.locator('.start-grid [data-tool=batch-convert]').isVisible());
     await p.click('.start-grid [data-tool=merge]');
     await p.locator('.fileitem').nth(2).waitFor();

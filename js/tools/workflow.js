@@ -1,0 +1,107 @@
+import { english, uiText } from '../lang.js';
+import { batchAccept, acceptFor, kindOf } from '../core/file-actions.js';
+import { toFile, normOutputs, baseName, UserError, describeError } from '../core/files.js';
+import { getTool } from '../registry.js';
+import { optionsForm } from '../core/ui.js';
+
+// Stage options come from the same definitions as the individual tools.
+export function plan(files, opts) {
+  const stages = [];
+  for (const [i, f] of files.entries()) {
+    if (kindOf(f) === 'slides-export') stages.push({ id: 'slides-export', at: i });
+  }
+  if (files.length > 1 || ['image', 'hangul'].includes(kindOf(files[0]))) stages.push({ id: 'merge' });
+  if (opts.gray) stages.push({ id: 'grayscale', options: { mode: 'gray' } });
+  if (opts.per > 1) stages.push({ id: 'nup', options: { per: opts.per, margin: 12 } });
+  if (opts.number) stages.push({ id: 'page-numbers' });
+  if (opts.compress) stages.push({ id: 'compress' });
+  if (opts.format === 'pptx') stages.push({ id: 'pdf-to-pptx' });
+  if (['png', 'jpg'].includes(opts.format)) stages.push({ id: 'pdf-to-image', options: { format: opts.format } });
+  return stages;
+}
+
+export default {
+  accept: batchAccept + ',' + acceptFor('slides-export'),
+  multiple: true,
+  dropHint: 'PDF · HWP · HWPX · PPTX · PPSX · JPG · PNG · WebP',
+  action: english ? 'Run tasks' : '한 번에 실행',
+  options: [
+    {
+      type: 'note',
+      label: english ? 'First combine inputs in list order.' : '목록 순서대로 자료를 먼저 합칩니다.',
+    },
+    {
+      id: 'gray',
+      type: 'check',
+      label: english ? 'Grayscale (flattens text)' : '흑백으로 변환 (글자도 이미지로)',
+    },
+    {
+      id: 'per',
+      type: 'seg',
+      label: english ? 'Pages per sheet' : '한 장에 담을 쪽 수',
+      choices: [
+        [1, english ? 'Original' : '그대로'],
+        [2, english ? '2 up' : '2쪽'],
+        [4, english ? '4 up' : '4쪽'],
+      ],
+    },
+    { id: 'number', type: 'check', label: uiText('쪽 번호 넣기'), default: true },
+    { id: 'compress', type: 'check', label: english ? 'Compress photos' : '사진 용량 줄이기', default: true },
+    {
+      id: 'format',
+      type: 'select',
+      label: english ? 'Final format' : '최종 형식',
+      choices: [
+        ['pdf', 'PDF'],
+        ['pptx', 'PowerPoint (PPTX)'],
+        ['jpg', 'JPG'],
+        ['png', 'PNG'],
+      ],
+    },
+  ],
+  note: english
+    ? 'Hangul and slide inputs, and PPTX output, use page images. Check the result before printing.'
+    : '한글과 슬라이드는 그림으로 합치고 PPTX에는 쪽마다 그림을 넣습니다. 인쇄 전 결과를 확인하세요.',
+  async run({ files, opts, progress, ctx }) {
+    const stages = plan(files, opts);
+    if (!stages.length)
+      throw new UserError(
+        english ? 'Select a task or a different format.' : '작업을 선택하거나 최종 형식을 바꿔 주세요.',
+      );
+    let inputs = files.slice(),
+      results;
+    let stopped = false;
+    ctx?.onCleanup?.(() => {
+      stopped = true;
+    });
+    for (const [i, stage] of stages.entries()) {
+      if (stopped) throw new UserError(english ? 'Stopped' : '중지했습니다.');
+      const tool = getTool(stage.id);
+      const label = i + 1 + ' / ' + stages.length + ' · ' + tool.title;
+      progress(i / stages.length, label);
+      try {
+        const def = (await import('./' + (tool.mod || stage.id) + '.js')).default;
+        const step = { ...ctx, id: tool.id, info: tool, preset: tool.preset || {} };
+        const fields = typeof def.options === 'function' ? def.options(step) : def.options;
+        const values = optionsForm(fields || [], step.preset).values;
+        const out = await def.run({
+          files: stage.at === undefined ? inputs : [inputs[stage.at]],
+          opts: { ...values, ...stage.options },
+          ctx: step,
+          progress: (p) => progress((i + (p || 0)) / stages.length, label),
+        });
+        results = normOutputs(out);
+        if (!results.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
+        if (stage.at !== undefined) inputs[stage.at] = toFile(results[0]);
+        else inputs = results.map(toFile);
+      } catch (err) {
+        throw new UserError(label + ' — ' + describeError(err));
+      }
+    }
+    const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');
+    return results.map((out, i) => ({
+      ...out,
+      name: base + (results.length > 1 ? '_' + (i + 1) : '') + '.' + opts.format,
+    }));
+  },
+};
