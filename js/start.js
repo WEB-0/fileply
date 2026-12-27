@@ -22,20 +22,45 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     h('div', { class: 'hero-actions' }, pick,
       h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리')), resume);
   const workspace = h('div', { class: 'start-work', hidden: true });
-  const panel = h('section', {
-    class: 'studio-hero',
-    ondragover(e) {
-      if (!e.dataTransfer.types.includes('Files')) return;
-      e.preventDefault();
-      panel.classList.add('drag-in');
-    },
-    ondragleave(e) { if (!panel.contains(e.relatedTarget)) panel.classList.remove('drag-in'); },
-    ondrop(e) {
-      e.preventDefault();
-      panel.classList.remove('drag-in');
-      add(e.dataTransfer.files);
-    },
-  }, input, intro, workspace);
+  const panel = h('section', { class:'studio-hero' }, input, intro, workspace);
+  const overlay = h('div', { class:'home-drop', hidden:true, 'aria-hidden':'true' },
+    h('div', null, icon('plus'), h('span')));
+  document.body.append(overlay);
+
+  // Accept an explicit file drop anywhere on Home, including over search results.
+  // Dialogs and editors have their own receivers. Never read the clipboard on load.
+  const controller = new AbortController();
+  const blocked = () => !!document.querySelector('dialog:modal,.modal-back');
+  const hide = () => { overlay.hidden = true; };
+  function receive(event, files) {
+    if (event.defaultPrevented || !files?.length || blocked()) return;
+    event.preventDefault();
+    add(Array.from(files));
+    if (panel.getBoundingClientRect().top < parseFloat(getComputedStyle(panel).scrollMarginTop)) {
+      panel.scrollIntoView({block:'start'});
+    }
+  }
+  const listen = (type, fn) => document.addEventListener(type, fn, {capture:true, signal:controller.signal});
+  listen('dragover', event => {
+    if (!event.dataTransfer?.types.includes('Files') || blocked()) return hide();
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!overlay.hidden) return;
+    overlay.querySelector('span').textContent = workspace.hidden
+      ? (english ? 'Drop files to start' : '파일을 놓아 작업 시작')
+      : (english ? 'Add files to selection' : '선택한 파일에 추가');
+    overlay.hidden = false;
+  });
+  listen('dragleave', event => { if (!event.relatedTarget) hide(); });
+  listen('dragend', hide);
+  listen('drop', event => { hide(); receive(event, event.dataTransfer?.files); });
+  listen('paste', event => {
+    const target = event.target;
+    if (target.isContentEditable || target.closest?.('input,textarea,select,[role=textbox]')) return;
+    receive(event, event.clipboardData?.files);
+  });
+  window.addEventListener('blur', hide, {signal:controller.signal});
+  onCleanup(() => { controller.abort(); overlay.remove(); });
 
   // A new pick starts a fresh selection. Resume uses the same selection as Work files.
   function sync() {
