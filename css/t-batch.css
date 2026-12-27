@@ -1,4 +1,11 @@
 /* A narrow view stacks the two controls under each file name. */
+.bc-replace{grid-column:1/-1;justify-self:start}
+.retry-list h3{font-size:17px;margin-bottom:12px}
+.retry-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.retry-item>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.retry-item strong,.retry-item span{display:block;font-size:14px}
+.retry-item span{font-size:13px;color:var(--muted);margin-top:4px}
+.retry-list .result-foot{display:flex;gap:8px;flex-wrap:wrap}
 .bc-panel{container-type:inline-size;--batch-cols:minmax(0,1fr) 155px 110px 134px 34px}
 .bc-panel .bc-top,.bc-footer,.bc-settings,.bc-buttons,.bc-file,.bc-state{display:flex;align-items:center;gap:10px}
 .bc-top,.bc-footer{justify-content:space-between;flex-wrap:wrap}

@@ -1,6 +1,7 @@
 import { english, uiText } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
 import { presetBar, choosePreset } from '../core/presets.js';
+import { shelf } from '../core/shelf.js';
 import { extOf, fmtBytes } from '../core/files.js';
 import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
@@ -36,6 +37,7 @@ export default {
     let busy = false, stop = false, disposed = false;
     let dpi = 150;
     const rows = new Map();
+    const resultCache = new WeakMap();
     ctx.onCleanup(() => { disposed = true; });
     const upload = { accept: batchAccept, multiple: true, onFiles: add, includeUnsupported: true };
     const first = dropzone({ ...upload, title: uiText('변환할 파일을 함께 넣으세요'),
@@ -125,7 +127,8 @@ export default {
 
     function status(job, state, message) {
       if (disposed) return;
-      const { row, label, error } = rows.get(job);
+      const { row, label, error, replace } = rows.get(job);
+      replace.hidden = !!job.target && !job.error;
       const running = state === 'running';
       const done = job.outputs.length > 0;
       row.dataset.state = !job.target || job.error ? 'error' : running ? 'running' : done ? 'done' : 'ready';
@@ -160,12 +163,37 @@ export default {
           sync();
           rows.get(jobs[Math.min(i, jobs.length - 1)]).remove.focus();
         } }, icon('close'));
+      const replacement = h('input', { type:'file', accept:batchAccept, hidden:true, class:'bc-replacement',
+        onchange() {
+          const file = replacement.files[0];
+          replacement.value = '';
+          const index = jobs.indexOf(job);
+          if (!file || busy || disposed || index < 0) return;
+          const next = createJob(file);
+          if (next.formats.includes(job.target)) {
+            next.target = job.target;
+            if (usesPages(file, next.target)) next.pages = job.pages;
+          }
+          shelf.remember([file]);
+          jobs[index] = next;
+          rows.delete(job);
+          row.replaceWith(createRow(next));
+          sync();
+          const controls = rows.get(next);
+          (next.target ? controls.select : controls.replace).focus();
+        },
+      });
+      const replace = h('button', { type:'button', class:'btn btn-sm bc-replace',
+        onclick:()=>replacement.click(), 'aria-label':(english ? 'Replace file · ' : '파일 교체 · ')+file.name },
+        english ? 'Replace file' : '파일 교체');
+      select.value = target || '';
+      pages.value = job.pages;
       const badge = { hangul: 'hwp', pdf: 'badge:PDF', image: 'image' }[kindOf(file)];
       const row = h('li', { class: 'bc-row' },
         h('div', { class: 'bc-file' }, icon(badge || 'warn'),
           h('div', null, h('b', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)))),
-        select, h('div', { class: 'bc-pages' }, pages, placeholder), label, remove, error);
-      rows.set(job, { row, pages, select, placeholder, label, error, remove });
+        select, h('div', { class: 'bc-pages' }, pages, placeholder), label, remove, error, replace, replacement);
+      rows.set(job, { row, pages, select, placeholder, label, error, remove, replace });
       status(job);
       return row;
     }
@@ -216,7 +244,7 @@ export default {
       more.hidden = busy;
       for (const [job, controls] of rows) {
         controls.select.disabled = busy || !job.target;
-        controls.remove.disabled = controls.pages.disabled = busy;
+        controls.replace.disabled = controls.remove.disabled = controls.pages.disabled = busy;
       }
       const pending = supported.filter(job => !job.outputs.length);
       const ready = supported.length - pending.length;
@@ -247,7 +275,7 @@ export default {
       const completed = jobs.filter(job => job.outputs.length);
       const partial = completed.length !== jobs.length;
       showResult(root, {
-        outputs: completed.flatMap(job => job.outputs), inputs: completed.map(job => job.file), ctx,
+        resultCache, outputs: completed.flatMap(job => job.outputs), inputs: completed.map(job => job.file), ctx,
         heading: partial ? uiText('완료한 파일만 표시합니다') : undefined,
         note: partial ? uiText('옵션으로 돌아가면 남은 파일을 다시 시도할 수 있습니다.') : undefined,
         onBack() { fill(root, panel); panel.scrollIntoView({ block: 'start' }); },

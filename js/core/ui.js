@@ -1,3 +1,4 @@
+import { runJobs } from '../tools/_batch.js';
 import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
@@ -333,7 +334,7 @@ function shareButton(getFile) {
  *  heading: 일부 파일만 성공했을 때의 결과 제목
  *  saving: true 면 원본 대비 줄어든 용량을 보여 줍니다.
  */
-export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onReset, saving = false, note, heading }) {
+export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onReset, saving = false, note, heading, resultCache }) {
   const total = outputs.reduce((s, o) => s + o.blob.size, 0);
   const inTotal = inputs.reduce((s, f) => s + f.size, 0);
   let summary = outputs.length > 1 ? uiText`파일 ${outputs.length}개 · ${fmtBytes(total)}` : fmtBytes(total);
@@ -348,7 +349,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   });
   let names = outputNames(outputs);
   function resultFile(output) {
+    const cached = resultCache?.get(output.blob);
+    if (cached?.name === output.name) return cached;
     const file = toFile(output);
+    resultCache?.set(output.blob, file);
     if (output.sheet) sheetHints.set(file, output.sheet);
     return file;
   }
@@ -358,7 +362,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
     ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
       'image-mosaic','image-scan','image-watermark','image-remove-bg'].includes(ctx?.id));
   const sources = single || paired ? inputs : [];
-  if (ctx?.active && inputs.length) shelf.remember(results, true, sources);
+  if (ctx?.active && inputs.length) {
+    shelf.remember(results, true, sources);
+    if (resultCache) shelf.select(results);
+  }
   let picker;
   const hints = outputs.map(() => h('div', { class: 'name-hint', role: 'status' }));
   const nameChecks = outputs.map(() => h('div', { class: 'name-check', role: 'status' }));
@@ -690,13 +697,54 @@ export function mountSimpleTool(root, def, ctx) {
     }
   }
 
-  async function run() {
+  // Only independent tools may keep an earlier file's output after a failure.
+  // A merge, for example, must always receive the full list.
+  const independent = ['compress','image-compress','image-convert','image-resize','hwp-batch'].includes(ctx.id);
+
+  const resultCache = new WeakMap();
+  function repairBatch(jobs) {
+    const failed = jobs.filter(job => !job.outputs.length);
+    const ready = jobs.filter(job => job.outputs.length);
+    const retry = h('button', { type:'button', class:'btn btn-primary retry-run', onclick:()=>run(jobs) },
+      t('실패한 파일 다시 시도','Retry failed files'));
+    const partial = h('button', { type:'button', class:'btn retry-results', hidden:!ready.length,
+      onclick() {
+        showResult(stage, { resultCache, outputs:ready.flatMap(job => job.outputs), inputs:ready.map(job => job.file), ctx,
+          heading:t('완료한 파일만 표시합니다','Completed files only'), saving:def.saving,
+          backLabel:t('실패 목록으로','Back to failures'), onBack:()=>repairBatch(jobs) });
+        revealStage();
+      } }, t('완료한 결과 보기','View completed') + ' (' + ready.length + ')');
+    const rows = failed.map(job => {
+      const name = h('strong', null, job.file.name);
+      const reason = h('span', null, job.error);
+      const pick = h('input', { type:'file', hidden:true, accept, onchange() {
+        const file = filterAccept([...pick.files], accept)[0];
+        pick.value = '';
+        if (!file || st.running || !pick.isConnected) return;
+        shelf.remember([file]);
+        st.files[jobs.indexOf(job)] = job.file = file;
+        name.textContent = file.name;
+        reason.textContent = t('교체됨 · 다시 시도하세요','Replaced · ready to retry');
+      } });
+      return h('div', { class:'retry-item' }, h('div',null,name,reason), pick,
+        h('button',{type:'button',class:'btn btn-sm',onclick:()=>pick.click()},t('파일 교체','Replace file')));
+    });
+    fill(stage, h('section', { class:'panel retry-list' },
+      h('h3',{role:'status'}, t('완료 ','Completed ') + ready.length + ' / ' + jobs.length),
+      rows, h('div',{class:'result-foot'},retry,partial,
+        h('button',{type:'button',class:'btn',onclick:showWork},t('전체 설정 변경','Change all settings')))));
+    revealStage();
+    retry.focus({ preventScroll:true });
+  }
+
+  async function run(resume) {
     if (st.running) return;
     const invalid = form.el.querySelector('.field:not([hidden]) input[required]:invalid');
     if (invalid) { invalid.reportValidity(); return; }
     const min = def.min ?? 1;
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
-    const bad = !def.rawFiles && st.files.find(f => fileMeta(f).error);
+    const separate = independent && st.files.length > 1;
+    const bad = !separate && !def.rawFiles && st.files.find(f => fileMeta(f).error);
     if (bad) return toast(uiText`“${bad.name}” 파일을 열 수 없습니다. 목록에서 빼고 다시 해 주세요.`, 'warn');
     previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
     st.running = true;
@@ -706,10 +754,32 @@ export function mountSimpleTool(root, def, ctx) {
     p.set(null);
     const inputs = [...st.files];
     try {
-      const out = normOutputs(await def.run({ files: inputs, opts: { ...form.values }, progress: (f, m) => p.set(f, m), ctx }));
+      const opts = { ...form.values };
+      let out;
+      if (separate) {
+        const jobs = Array.isArray(resume) ? resume : inputs.map(file => ({ file, target:ctx.id, outputs:[] }));
+        const remaining = jobs.filter(job => !job.outputs.length);
+        let completed = 0;
+        await runJobs(remaining, {
+          stopped: () => ctx.active === false,
+          update(job, state) { if (state !== 'running') completed++; },
+          async transform({file}) {
+            const meta = fileMeta(file);
+            await meta.ready;
+            if (meta.error) throw new UserError(meta.error);
+            return def.run({ files:[file], opts, ctx, progress(f) {
+              p.set((completed + (f || 0)) / remaining.length,
+                (completed + 1) + ' / ' + remaining.length + ' · ' + file.name);
+            } });
+          },
+        });
+        if (ctx.active === false) return;
+        if (jobs.some(job => !job.outputs.length)) return repairBatch(jobs);
+        out = normOutputs(jobs.flatMap(job => job.outputs));
+      } else out = normOutputs(await def.run({ files: inputs, opts, progress: (f, m) => p.set(f, m), ctx }));
       if (!out.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
       fill(stage, h('div', { class: 'panel' }, resultView({
-        outputs: out, inputs, ctx, saving: def.saving,
+        outputs: out, inputs, ctx, saving: def.saving, resultCache: separate ? resultCache : undefined,
         note: typeof def.resultNote === 'function' ? def.resultNote(out) : def.resultNote,
         onBack: showWork, onReset: showEmpty,
       })));

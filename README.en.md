@@ -1,5 +1,7 @@
 # Fileply
 
+Use **Replace file** to fix a failed batch entry in place. PDF and image compression, image resizing and conversion, and Hangul batch export let you download completed results first and retry just the failed inputs. Changing all settings starts a new run.
+
 Use **Save settings** in a tool and open it again from **Favorites → My tasks** on Home. Select compatible files first or add them in the tool. Only the preset name and supported settings are saved in your browser. Avoid sensitive names. Select the preset and use the trash icon to delete it.
 
 Search for **PDF under 5 MB**, **photo 500 KB** or **merge two files**. Fileply fills in the size for review before you run. Choose one combined PDF or a limit per file. A partial match shows the exact number of selected files it will use. Matching uses local rules and does not read file contents.
