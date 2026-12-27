@@ -115,6 +115,10 @@ export const TOOLS = [
 
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
 
+  { id: 'ebook-create', cat: 'formats', icon: 'book', title: uiText('EPUB 전자책 만들기'), desc: uiText('파일마다 한 장씩 목차가 있는 책으로'), kw: ' 한글 pdf docx txt book epub' },
+
+  { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('EPUB 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

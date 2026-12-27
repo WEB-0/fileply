@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "전자책을 Word·TXT·HTML·Markdown으로": "Read chapters in order as Word, TXT, HTML or Markdown",
+  "EPUB 본문 변환": "Extract EPUB text",
+  "파일마다 한 장씩 목차가 있는 책으로": "Build chapters and a table of contents from documents",
+  "EPUB 전자책 만들기": "Create an EPUB",
   "TTF·OTF와 웹 글꼴 WOFF·WOFF2": "Package or unpack WOFF and WOFF2 fonts",
   "글꼴 형식 변환": "Font converter",
   "합치기부터 모아 찍기·쪽 번호·압축까지": "Combine, impose, number and compress",

@@ -170,6 +170,39 @@ const { chromium } = require('playwright-core');
           font = file(out);
         }
       }
+
+      {
+        const txt = new File(['과학 <수업> & 오늘'], '1장.txt'),
+          end = new File(['다음 시간'], '2장.txt');
+        const [book] = await PS.run('ebook-create', [txt, end], { title: '실험 & 관찰' });
+        const arr = new Uint8Array(await book.blob.arrayBuffer());
+        ok(
+          !arr[8] && new TextDecoder().decode(arr.slice(30, 58)) === 'mimetypeapplication/epub+zip',
+          'EPUB mimetype stored first',
+        );
+        const [plain] = await PS.run('ebook-export', [file(book)], { format: 'txt' });
+        ok(
+          plain.text.includes('과학 <수업> & 오늘') &&
+            plain.text.indexOf('다음 시간') > plain.text.indexOf('과학'),
+          'EPUB spine order and literal text',
+        );
+        const [word] = await PS.run('ebook-export', [file(book)], { format: 'docx' });
+        const [again] = await PS.run('ebook-create', [file(word), await PS.sample.pdf(1)]);
+        const [html] = await PS.run('ebook-export', [file(again)], { format: 'html' });
+        ok(html.text.includes('다음 시간') && html.text.includes('Page 1'), 'DOCX and PDF → EPUB → HTML');
+        const Zip = await PS.lib.jszip();
+        const protectedBook = await Zip.loadAsync(book.blob);
+        protectedBook.file('META-INF/encryption.xml', '<encryption/>');
+        let rejected = false;
+        try {
+          await PS.run('ebook-export', [
+            new File([await protectedBook.generateAsync({ type: 'blob' })], 'locked.epub'),
+          ]);
+        } catch {
+          rejected = true;
+        }
+        ok(rejected, 'skip protected book');
+      }
     });
   } finally {
     await browser.close();
