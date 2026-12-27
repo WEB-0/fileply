@@ -2,6 +2,7 @@ import { english, uiText } from '../lang.js';
 // 글자 인식(OCR) — 스캔한 PDF의 글자를 읽어, 원래 쪽 위에 보이지 않는 글자 층을 얹습니다(검색·복사 가능).
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, renderPage, pageText, loadPdf, savePdf, exportPages, inView, koreanFont } from '../core/pdf.js';
+import { sizeReport } from '../core/pdf-limit.js';
 import { lib } from '../core/libs.js';
 
 const LANGS = { 'kor+eng': ['kor', 'eng'], kor: ['kor'], eng: ['eng'] };
@@ -48,18 +49,27 @@ export default {
     uiText('언어와 결과 형식을 고르고 ‘글자 인식하기’를 누릅니다. 한 쪽에 몇 초~십여 초 걸립니다.'),
     uiText('결과 PDF는 겉모습은 그대로이고, Ctrl+F 검색과 글자 복사가 됩니다. 인식이 틀린 글자가 있을 수 있으니 중요한 내용은 확인하세요.'),
   ],
-  options: [
-    { id: 'lang', type: 'select', label: uiText('언어'), default: 'kor+eng', choices: [['kor+eng', uiText('한국어 + 영어')], ['kor', uiText('한국어')], ['eng', uiText('영어')]] },
-    { id: 'dpi', type: 'select', label: uiText('인식 해상도'), default: 200, choices: [[200, uiText('200 — 보통 (빠름)')], [300, uiText('300 — 작은 글씨까지 (느림)')]] },
-    { id: 'out', type: 'seg', label: uiText('결과'), default: 'pdf', choices: [['pdf', uiText('검색되는 PDF')], ['txt', uiText('글자만 (TXT)')], ['both', uiText('둘 다')]] },
-    { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? 'Skip pages with over 20 non-space characters. Short labels alone may be page numbers.' : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
-    { id: 'pages', type: 'pages', label: uiText('인식할 쪽') },
-  ],
+  options(ctx) {
+    const target = ctx.modeDrafts?.get('sourceLimit');
+    const fields = [
+      { id: 'lang', type: 'select', label: uiText('언어'), default: 'kor+eng', choices: [['kor+eng', uiText('한국어 + 영어')], ['kor', uiText('한국어')], ['eng', uiText('영어')]] },
+      { id: 'dpi', type: 'select', label: uiText('인식 해상도'), default: 200, choices: [[200, uiText('200 — 보통 (빠름)')], [300, uiText('300 — 작은 글씨까지 (느림)')]] },
+      { id: 'out', type: 'seg', label: uiText('결과'), default: 'pdf', choices: [['pdf', uiText('검색되는 PDF')], ['txt', uiText('글자만 (TXT)')], ['both', uiText('둘 다')]] },
+      { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? 'Skip pages with over 20 non-space characters. Short labels alone may be page numbers.' : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
+      { id: 'pages', type: 'pages', label: uiText('인식할 쪽') },
+    ];
+    if (target) fields.push({
+      type:'note', showIf:(o,files) => o.out !== 'txt' && files[0] === target.file,
+      label:english ? 'OCR can increase file size. The PDF will be checked against your ' + target.mb + ' MB limit.'
+        : '글자를 추가하면 용량이 늘 수 있어요. 완성된 PDF가 기존 ' + target.mb + 'MB 한도 안에 드는지 다시 확인합니다.',
+    });
+    return fields;
+  },
   note: uiText('처음 한 번은 글자 인식 자료(약 10MB)를 내려받습니다. 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.') +
     (english ? ' On small screens, touch or low-memory devices, OCR reads one page at a time at up to 10 megapixels.' :
       ' 작은 화면이나 터치·저메모리 기기에서는 한 쪽씩 최대 1,000만 화소로 인식합니다.'),
   resultNote: outs => outs[0].tip,
-  async run({ files, opts, progress, signal }) {
+  async run({ files, opts, progress, signal, ctx }) {
     const file = files[0], base = baseName(file.name);
     const doc = await openDoc(file);
     const check = () => { if (signal?.aborted) throw new DOMException('Stopped','AbortError'); };
@@ -162,7 +172,13 @@ export default {
         }
         check();
         progress(0.98, uiText('저장 중'));
-        out.push({ name: uiText`${base}_글자인식.pdf`, bytes: await savePdf(pdf), tip });
+        const result = { name: uiText`${base}_글자인식.pdf`, bytes:await savePdf(pdf), tip };
+        const target = ctx?.modeDrafts?.get('sourceLimit');
+        if (target && target.file === file) {
+          Object.assign(result, sizeReport(result.bytes.length,target.mb));
+          if (result.overLimit) result.compressTarget = target.mb;
+        }
+        out.push(result);
       }
       if (opts.out !== 'pdf') {
         const text = res.map((r, k) => (idx.length > 1 ? uiText`[${idx[k] + 1}쪽]\n` : '') + r.text).join('\n\n');

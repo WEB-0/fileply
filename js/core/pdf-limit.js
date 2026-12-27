@@ -21,6 +21,16 @@ export function byteLimit(mb) {
   return kbBytes(kb);
 }
 
+export function sizeReport(size, mb) {
+  const limit = byteLimit(mb);
+  const overLimit = size > limit;
+  const exact = size.toLocaleString() + ' B / ' + mb + ' MB';
+  const difference = (size - limit).toLocaleString() + ' B';
+  return { overLimit, note:overLimit
+    ? exact + ' · ' + (english ? 'Over by ' + difference : difference + ' 초과')
+    : exact };
+}
+
 // Always start from the source. Stop at the first quality level that fits.
 // If none fits, keep the smallest real output including the original.
 export async function fitPdf(file, mb, attempt) {
@@ -37,11 +47,8 @@ export async function fitPdf(file, mb, attempt) {
     }
     if (candidate.noPhotos) break;
   }
-  const overLimit = size > limit;
-  const exact = size.toLocaleString() + ' B / ' + mb + ' MB';
-  const difference = (size - limit).toLocaleString() + ' B';
-  const note = overLimit ? exact + ' · ' + (english ? 'Over by ' + difference : difference + ' 초과')
-    : exact + (best.blob === file ? t(' · 원본 유지',' · Original kept') : '');
+  const { overLimit, note:summary } = sizeReport(size, mb);
+  const note = summary + (!overLimit && best.blob === file ? t(' · 원본 유지',' · Original kept') : '');
   const tip = overLimit
     ? t('글자와 사진의 최소 화질을 유지하면서 목표에 맞출 수 없어요. 가장 작은 결과를 받거나 한도를 높이세요.',
       'The limit could not be met while keeping text and minimum photo quality. Download the smallest result or raise the limit.')

@@ -163,6 +163,7 @@ export default {
     }
     if (verify) {
       results[0].imagePages = imagePages;
+      results[0].limitMB = opts.limitMB;
       await checkPdf(results[0], before, expected, spans, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
     }
     const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');

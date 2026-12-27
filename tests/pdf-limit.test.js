@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byteLimit, fitPdf } from '../js/core/pdf-limit.js';
+import { byteLimit, fitPdf, sizeReport } from '../js/core/pdf-limit.js';
 
 test('validate MB down to one decimal KB, including floating-point edges', () => {
   assert.equal(byteLimit(1.001),1001000);
@@ -25,6 +25,14 @@ test('keep in-budget files, stop at the first fit and return smallest on a miss'
   assert.equal(miss.bytes.length,390000);
   assert.match(miss.note,/90,000 B/);
 });
+test('report exact post-OCR byte counts on both sides of a target', () => {
+  for (const size of [499999,500000,500001]) {
+    const report = sizeReport(size,0.5);
+    assert.equal(report.overLimit,size>500000);
+    assert.ok(report.note.startsWith(size.toLocaleString()+' B / 0.5 MB'));
+  }
+});
+
 test('do not repeat lossless work when no photos exist',async()=>{
   let attempts = 0;
   const result = await fitPdf({size:3000},0.001,()=>{attempts++;return {bytes:new Uint8Array(1800),noPhotos:true};});
