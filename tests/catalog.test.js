@@ -54,3 +54,14 @@ test('group photos and Hangul files, preserving input order and archive limits',
   assert.deepEqual(commonActions(Array(1001).fill({})),['share-check']);
   assert.deepEqual(commonActions(files),['archive-create','share-check']);
 });
+
+test('Latin terms match tools at word boundaries while keeping prefixes and Korean initials', () => {
+  for (const query of ['Word','ＷＯＲＤ','word PDF']) {
+    const hits = searchCatalog(TOOLS,query);
+    assert.ok(hits.some(tool => tool.id === 'pdf-to-docx'));
+    assert.ok(!hits.some(tool => tool.id === 'password'));
+  }
+  assert.ok(searchCatalog(TOOLS,'password').some(tool => tool.id === 'password'));
+  assert.ok(searchCatalog(TOOLS,'HWP').some(tool => tool.id === 'hwp-to-pdf'));
+  assert.ok(searchCatalog(TOOLS,'ㅎㅊㄱ').some(tool => tool.id === 'merge'));
+});

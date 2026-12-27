@@ -30,14 +30,21 @@ export function sectionsFor(entries) {
 }
 
 const normalize = value => searchWords(value).join('');
+// Keep the original punctuation and word boundaries for Latin format names.
+// A query for Word should not also find "password".
+const vocabulary = new Set();
 const index = new Map(TOOLS.map(tool => {
   const family = groupFor(tool.id);
   const label = family?.items.find(item => item.id === tool.id)?.label;
   const category = CATEGORIES.find(c => c.id === tool.cat);
+  const raw = [tool.id, tool.title, label, tool.kw, tool.desc, category.title,
+    family?.id === tool.id ? family.title : ''].join(' ');
+  const words = raw.normalize('NFKC').toLowerCase().match(/[a-z0-9]+/g) || [];
+  for (const word of words) vocabulary.add(word);
   const name = normalize(tool.title);
   const id = normalize(tool.id);
   const terms = normalize([id, name, label, tool.kw].join(' '));
-  return [tool.id, { id, name, terms, full: normalize([terms, tool.desc, category.title].join(' ')) }];
+  return [tool.id, { id, name, terms, words, full: normalize([terms, tool.desc, category.title].join(' ')) }];
 }));
 
 // Broad searches return one result per family. A specific operation still opens
@@ -46,13 +53,15 @@ export function searchCatalog(tools, query, individual = false) {
   if (!query) return tools;
   const matches = catalogMatcher(query);
   const needle = normalize(query);
+  const tokens = searchWords(query).filter(word => /^[a-z][a-z0-9]{2,}$/.test(word) && vocabulary.has(word));
   const found = new Map();
   for (const tool of tools) {
     const family = groupFor(tool.id);
-    const { id, name, terms, full } = index.get(tool.id);
+    const { id, name, terms, full, words } = index.get(tool.id);
     const key = !individual && family ? family.id : tool.id;
     const primary = family?.id === tool.id;
     const exact = needle === name || needle === id;
+    if (!exact && !tokens.every(token => words.some(word => word.startsWith(token)))) continue;
     const score = exact ? 6 : matches(name) ? 4 : matches(terms) ? 3 : matches(full) ? 1 : 0;
     const grouped = primary && matches(normalize(family.title));
     if (!score && !grouped) continue;

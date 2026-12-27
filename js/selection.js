@@ -8,6 +8,13 @@ import { searchCatalog } from './catalog.js';
 import { groupFor } from './groups.js';
 
 const t = (ko, en) => english ? en : ko;
+const targets = new Map([
+  ['pdf-to-docx','Word (DOCX)'], ['pdf-to-hwpx',t('한글 (HWPX)','HWPX')],
+  ['pdf-to-image','JPG · PNG'], ['pdf-to-xlsx',t('표 → Excel','Tables to Excel')],
+  ['pdf-to-pptx','PowerPoint'], ['pdf-to-text',t('본문 (TXT)','Text (TXT)')],
+  ['extract-images',t('삽입 그림 추출','Embedded images')],
+]);
+
 const tasks = [
   ['convert', t('변환','Convert'), [
     'pdf-to-docx','pdf-to-hwpx','pdf-to-image','pdf-to-xlsx','pdf-to-pptx','pdf-to-text','extract-images',
@@ -45,7 +52,7 @@ export function selectionPanel(files, go, clearQuery) {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
           event.preventDefault();
           run(tool.id);
-        } }, toolArt(tool.icon), h('span', null, tool.title), search ? icon('arrowR') : null)));
+        } }, toolArt(tool.icon), h('span', null, search ? tool.title : targets.get(tool.id) || tool.title), search ? icon('arrowR') : null)));
   }
 
   function showTab(key) {
