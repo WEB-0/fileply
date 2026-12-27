@@ -47,7 +47,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.setViewportSize({width:1250,height:900});
       await p.evaluate(async()=>PS.go('merge',[await PS.sample.pdf(1,{name:'b.pdf'}),await PS.sample.pdf(1,{name:'a.pdf'})]));
       await rows.nth(1).waitFor();
-      assert.equal(await picker.isVisible(),false);
+      assert.equal(await picker.isVisible(),true);
       await p.locator('.filelist-head .link').first().click();
       assert.deepEqual(await order(),['a.pdf','b.pdf']);
       await rows.first().dragTo(rows.last());

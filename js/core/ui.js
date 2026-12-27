@@ -585,14 +585,16 @@ export function mountSimpleTool(root, def, ctx) {
     showWork();
   }
 
-  function reorder(from, to) {
+  function reorder(from, to, control) {
     if (from === to || !Number.isInteger(to) || to < 0 || to >= st.files.length) return;
     const [file] = st.files.splice(from, 1);
     st.files.splice(to, 0, file);
     renderList();
     updatePreview();
     const moved = listEl.querySelector('.fileitem[data-i="' + to + '"]');
-    moved.focus({ preventScroll:true });
+    // The list was rebuilt. Let keyboard users repeat a move on the same file.
+    const focus = control && matchMedia('(min-width:661px)').matches && moved.querySelector(control);
+    (focus || moved).focus({ preventScroll:true });
     moved.scrollIntoView({ block:'nearest' });
   }
 
@@ -605,7 +607,7 @@ export function mountSimpleTool(root, def, ctx) {
     const select = h('select', { class:'fi-position',
       'aria-label':(english ? 'Move to position' : '순서 변경') + ' · ' + file.name,
       onpointerdown:expand, onfocus:expand,
-      onchange() { reorder(index, Number(select.value)); },
+      onchange() { reorder(index, Number(select.value), '.fi-position'); },
     }, h('option', { value:String(index) }, String(index + 1)));
     return select;
   }
@@ -616,10 +618,10 @@ export function mountSimpleTool(root, def, ctx) {
         thumb: h('div', { class: 'fi-thumb' }, icon('file')),
         info: h('span', { class: 'fi-meta' }, fmtBytes(file.size)),
       } : fileMeta(file);
-      const move = d => reorder(i, i + d);
+      const move = d => reorder(i, i + d, d < 0
+        ? '.fi-move button:first-child:enabled' : '.fi-move button:last-child:enabled');
       const row = h('div', { class: 'fileitem', tabIndex: -1, draggable: sortable && st.files.length > 1, dataset: { i } },
         sortable && st.files.length > 1 ? h('span', { class: 'fi-grip', title: uiText('끌어서 순서 바꾸기') }, icon('drag')) : null,
-        sortable && st.files.length > 1 ? h('span', { class: 'fi-no' }, String(i + 1)) : null,
         sortable && st.files.length > 1 ? positionPicker(file, i) : null,
         m.thumb,
         h('div', { class: 'fi-main' }, h('div', { class: 'fi-name', title: file.name }, file.name), m.info),
