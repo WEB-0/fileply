@@ -72,6 +72,7 @@ async function mount(root, ctx) {
     file: null, doc: null, pageNo: 1, sizes: [], pages: [], sel: null, tool: 'select', zoom: 1, scale: 1, fitW: 800,
     hist: [], hi: -1, dirty: false, edit: null, drag: null, token: 0, images: new Map(), clip: null, urls: [], uid: 0,
   };
+  ctx.hasUnsavedChanges = () => !!st.doc && (st.dirty || !!st.edit);
   const style = {
     text: { color: '#111111', size: 12, bold: false },
     pen: { color: '#1d3fbf', width: 2 },
@@ -316,7 +317,13 @@ async function mount(root, ctx) {
   const undo = () => restore(st.hi - 1), redo = () => restore(st.hi + 1);
   function refreshHist() { if (!ui) return; ui.undo.disabled = st.hi <= 0; ui.redo.disabled = st.hi >= st.hist.length - 1; }
   function refreshDots() { if (strip) st.pages.forEach((a, i) => strip.setBadge(i + 1, a && a.length ? true : '')); }
-  function refreshTools() { for (const [id, b] of Object.entries(ui.toolBtns)) b.classList.toggle('on', id === st.tool); ui.stage.dataset.tool = st.tool; }
+  function refreshTools() {
+    for (const [id, b] of Object.entries(ui.toolBtns)) {
+      b.classList.toggle('on', id === st.tool);
+      if (!['image', 'sign', 'date'].includes(id)) b.setAttribute('aria-pressed', String(id === st.tool));
+    }
+    ui.stage.dataset.tool = st.tool;
+  }
 
   function pickTool(id) {
     commitEdit();

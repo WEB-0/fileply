@@ -1,7 +1,7 @@
 import { english, uiText } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
-import { h, fill, icon, toast, dismissModals } from './core/dom.js';
+import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { directory, groupFor } from './groups.js';
 import { modeNav } from './modes.js';
@@ -64,7 +64,38 @@ function go(id, files, drafts) {
   if (location.hash === '#/' + id) route(); else location.hash = '#/' + id;
 }
 
+// Only an explicit return uses the checked Work files. Normal Home visits stay fresh.
+let returnToChoices = false;
+function choiceButton() {
+  const back = h('button', { type:'button', class:'tool-back', async onclick() {
+    const ctx = activeTool;
+    if (!ctx || !shelf.selection.length) return;
+    if (app.querySelector('.tool-body :is(.progress,.cover)')) {
+      toast(english ? 'Finish or stop the task first.' : '작업을 끝내거나 중단한 후 이동하세요.', 'warn');
+      return;
+    }
+    if (ctx.hasUnsavedChanges?.() && !await confirmBox(
+      english ? 'Return to suggested tools?' : '추천 도구로 돌아갈까요?',
+      english ? 'You’ll lose unsaved edits to this PDF.' : '저장하지 않은 PDF 편집 내용이 사라져요.',
+      english ? 'Discard edits' : '편집 내용 버리기', true)) return;
+    if (!ctx.active) return;
+    returnToChoices = true;
+    go('');
+  } }, icon('arrowL'), english ? 'Suggested tools' : '추천 도구');
+  function update() {
+    const n = shelf.selection.length;
+    back.hidden = !n;
+    back.title = english ? 'Suggestions for checked work files (' + n + ')' : '작업 파일에서 선택한 ' + n + '개로 추천 보기';
+    back.setAttribute('aria-label', back.textContent + ' · ' + back.title);
+  }
+  update();
+  cleanups.push(shelf.subscribe(update));
+  return back;
+}
+
 function route() {
+  const resume = returnToChoices;
+  returnToChoices = false;
   dismissModals();
   activeTool = null;
   cleanups.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
@@ -80,16 +111,16 @@ function route() {
   view = nextView;
   document.body.classList.toggle('on-tool', isTool);
   document.body.classList.toggle('at-home', view === 'home');
-  const title = rail.select(isTool ? 'tools/' + tool.cat : view, tool);
+  const title = rail.select(isTool ? 'tools/' + tool.cat : view, tool, isTool && pendingFiles?.length ? choiceButton() : null);
   const finder = document.getElementById('finder');
   fill(finder);
   if (isTool) renderTool(tool);
   else {
     document.title = view === 'home' ? SITE.name + ' — ' + SITE.tagline : title + ' — ' + SITE.name;
     refreshFavorites = renderHome(app, view, {
-      isFav, toggleFav, go, category, title, finder, onCleanup: fn => cleanups.push(fn), recent: store.get('recent', []), store,
+      isFav, toggleFav, go, category, title, finder, resume, onCleanup: fn => cleanups.push(fn), recent: store.get('recent', []), store,
     });
-    window.scrollTo({ top: scrollPositions.get(view) || 0, behavior: 'instant' });
+    window.scrollTo({ top: resume ? 0 : scrollPositions.get(view) || 0, behavior: 'instant' });
   }
 }
 
@@ -104,14 +135,14 @@ async function renderTool(tool) {
     star.setAttribute('aria-pressed', String(isFav(tool.id)));
   };
   const star = h('button', {
-    class: 'btn btn-sm fav-btn' + (isFav(tool.id) ? ' on' : ''), 'aria-pressed': String(isFav(tool.id)),
+    title: uiText('즐겨찾기'), class: 'btn btn-sm fav-btn' + (isFav(tool.id) ? ' on' : ''), 'aria-pressed': String(isFav(tool.id)),
     onclick: () => { toggleFav(tool.id); refreshFavorites(); toast(isFav(tool.id) ? uiText('즐겨찾기에 넣었습니다.') : uiText('즐겨찾기에서 뺐습니다.'), 'ok', 1600); },
-  }, icon('star'), uiText('즐겨찾기'));
+  }, icon('star'), h('span', null, uiText('즐겨찾기')));
   const helpBox = h('div', { id: 'tool-help', class: 'help-box', hidden: true });
-  const helpBtn = h('button', { class: 'btn btn-sm', hidden: true, 'aria-controls': 'tool-help', 'aria-expanded': 'false', onclick: () => {
+  const helpBtn = h('button', { title: uiText('사용법'), class: 'btn btn-sm', hidden: true, 'aria-controls': 'tool-help', 'aria-expanded': 'false', onclick: () => {
     helpBox.hidden = !helpBox.hidden;
     helpBtn.setAttribute('aria-expanded', String(!helpBox.hidden));
-  } }, icon('help'), uiText('사용법'));
+  } }, icon('help'), h('span', null, uiText('사용법')));
   const family = groupFor(tool.id);
   const related = directory(tool.cat).filter(t => t.id !== tool.id && (!family || groupFor(t.id) !== family)).slice(0, 8);
 

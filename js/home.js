@@ -16,8 +16,9 @@ const toolUrl = tool => tool.href || '#/' + tool.id;
 
 export function resetHome() { queries.clear(); }
 
-export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, onCleanup, recent, store }) {
+export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, resume, onCleanup, recent, store }) {
   const landing = mode === 'home';
+  if (landing && resume) queries.delete(mode);
   const favorites = mode === 'favorites';
   const history = mode === 'recent';
   const sections = [
@@ -284,5 +285,6 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   paint();
   fill(catalog, h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, others, views), list, browse);
   fill(app, start, catalog);
+  if (resume && shelf.selection.length) workspace?.resumeSelection();
   return refresh;
 }
