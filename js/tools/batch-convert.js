@@ -1,0 +1,243 @@
+import { english, uiText } from '../lang.js';
+import { h, icon, fill } from '../core/dom.js';
+import { fmtBytes } from '../core/files.js';
+import { batchAccept, kindOf } from '../core/file-actions.js';
+import { dropzone, showResult } from '../core/ui.js';
+import { createJob, original, runJobs, usesDpi, usesPages } from './_batch.js';
+
+function formatLabel(target) {
+  return target === 'webp' ? 'WebP' : target.toUpperCase();
+}
+
+function guidance({ file, target }) {
+  if (!target) return uiText('지원 안 됨');
+  if (original(file, target)) return uiText('원본 유지');
+  if (kindOf(file) === 'image') return target === 'pdf' ? uiText('A4 한 장') : uiText('사진 한 장');
+  if (['png', 'jpg', 'webp'].includes(target)) return uiText('쪽마다 이미지');
+  if (target === 'pdf') return uiText('이미지 PDF');
+  if (target === 'txt' || target === 'docx') return uiText('본문 글자');
+  if (target === 'pptx') return uiText('쪽마다 슬라이드');
+  if (target === 'xlsx') return uiText('쪽마다 시트');
+  return uiText('한글 문서');
+}
+
+export default {
+  help: [
+    uiText('한글 문서, PDF, 사진을 함께 넣고 파일마다 저장 형식을 고르세요.'),
+    uiText('같은 형식으로 맞추려면 목록 위의 ‘한꺼번에 설정’을 쓰세요. 같은 형식의 PDF와 사진은 원본을 유지합니다.'),
+    uiText('쪽 범위는 1-3, 5처럼 적습니다. 비워 두면 전체를 변환합니다.'),
+    uiText('오류가 난 파일은 설정을 고치고 다시 시도하세요. 완료한 파일은 유지됩니다.'),
+  ],
+  mount(root, ctx) {
+    let jobs = [];
+    let busy = false, stop = false, disposed = false;
+    let dpi = 150;
+    const rows = new Map();
+    ctx.onCleanup(() => { disposed = true; });
+    const upload = { accept: batchAccept, multiple: true, onFiles: add, includeUnsupported: true };
+    const first = dropzone({ ...upload, title: uiText('변환할 파일을 함께 넣으세요'),
+      hint: uiText('HWP · HWPX · PDF · 사진을 각각 다른 형식으로 저장할 수 있어요.') });
+    const more = dropzone({ ...upload, compact: true, title: uiText('파일 더 넣기') });
+    const count = h('strong');
+    const size = h('small');
+    const all = h('select', { class: 'inp bc-all', 'aria-label': uiText('한꺼번에 설정'),
+      onchange() {
+        if (!all.value) return;
+        for (const job of jobs) if (job.target) setTarget(job, all.value);
+        all.value = '';
+        sync();
+      },
+    });
+    const density = h('select', { class: 'inp bc-dpi', 'aria-label': uiText('문서 해상도'),
+      onchange() {
+        dpi = Number(density.value);
+        for (const job of jobs) if (usesDpi(job.file, job.target)) reset(job);
+        sync();
+      },
+    }, [150, 200, 300].map(n => h('option', { value: n }, n + ' dpi')));
+    const clear = h('button', { class: 'text-button', type: 'button', onclick: restart }, uiText('모두 비우기'));
+    const settings = h('div', { class: 'bc-settings' }, all, density, clear);
+    const list = h('ol', { class: 'bc-list' });
+    const summary = h('div', { class: 'bc-summary', role: 'status' });
+    const note = h('p', { class: 'bc-note' });
+    const output = h('button', { type: 'button', class: 'btn bc-output', onclick: results }, icon('download'), uiText('결과 보기'));
+    const start = h('button', { type: 'button', class: 'btn btn-primary btn-lg bc-run', onclick: run });
+    const cancel = h('button', { type: 'button', class: 'btn bc-stop',
+      onclick() { stop = true; cancel.disabled = true; cancel.textContent = uiText('현재 파일 처리 후 중지'); } });
+    const panel = h('section', { class: 'panel bc-panel' },
+      h('div', { class: 'bc-top' }, h('div', null, count, size), settings),
+      h('div', { class: 'bc-head', 'aria-hidden': 'true' },
+        [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
+      list, more, note,
+      h('div', { class: 'bc-footer' }, summary, h('div', { class: 'bc-buttons' }, output, start, cancel)));
+
+    function reset(job) {
+      job.error = '';
+      job.outputs = [];
+      status(job);
+    }
+
+    function setTarget(job, target) {
+      if (job.target === target) return;
+      job.target = target;
+      const { select, pages, placeholder } = rows.get(job);
+      select.value = target;
+      pages.hidden = !usesPages(job.file, target);
+      placeholder.hidden = !pages.hidden;
+      reset(job);
+    }
+
+    function status(job, state, message) {
+      if (disposed) return;
+      const { row, label, error } = rows.get(job);
+      const running = state === 'running';
+      const done = job.outputs.length > 0;
+      row.dataset.state = !job.target || job.error ? 'error' : running ? 'running' : done ? 'done' : 'ready';
+      error.textContent = job.error;
+      error.hidden = !job.error;
+      const text = running ? message || uiText('변환 중…') : job.error ? uiText('변환 실패')
+        : done ? uiText('완료') + ' · ' + fmtBytes(job.outputs.reduce((n, item) => n + item.blob.size, 0)) : guidance(job);
+      fill(label, done ? icon('check') : null, text);
+      if (running) label.title = text;
+      else label.removeAttribute('title');
+    }
+
+    function createRow(job) {
+      const { file, target, formats } = job;
+      const pages = h('input', { class: 'inp bc-range', type: 'text', placeholder: uiText('전체 쪽'),
+        'aria-label': file.name + ' · ' + uiText('쪽 범위'), hidden: !usesPages(file, target),
+        oninput() { job.pages = pages.value; reset(job); sync(); } });
+      const placeholder = h('span', { class: 'bc-no-range', hidden: !pages.hidden }, '—');
+      const select = h('select', { class: 'inp bc-format', 'aria-label': file.name + ' · ' + uiText('바꿀 형식'),
+        onchange() { setTarget(job, select.value); sync(); } },
+        formats.length ? formats.map(id => h('option', { value: id }, formatLabel(id) + (original(file, id) ? ' · ' + uiText('원본') : '')))
+          : h('option', null, '—'));
+      const label = h('span', { class: 'bc-state' });
+      const error = h('div', { class: 'bc-error' });
+      const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': file.name + uiText(' 빼기'),
+        onclick() {
+          const i = jobs.indexOf(job);
+          jobs.splice(i, 1);
+          row.remove();
+          rows.delete(job);
+          if (!jobs.length) return restart();
+          sync();
+          rows.get(jobs[Math.min(i, jobs.length - 1)]).remove.focus();
+        } }, icon('close'));
+      const badge = { hangul: 'hwp', pdf: 'badge:PDF', image: 'image' }[kindOf(file)];
+      const row = h('li', { class: 'bc-row' },
+        h('div', { class: 'bc-file' }, icon(badge || 'warn'),
+          h('div', null, h('b', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)))),
+        select, h('div', { class: 'bc-pages' }, pages, placeholder), label, remove, error);
+      rows.set(job, { row, pages, select, placeholder, label, error, remove });
+      status(job);
+      return row;
+    }
+
+    function add(files) {
+      if (busy || disposed) return;
+      for (const file of files) {
+        const job = createJob(file);
+        jobs.push(job);
+        list.append(createRow(job));
+      }
+      sync();
+      if (panel.parentNode !== root) fill(root, panel);
+    }
+
+    function sync() {
+      const supported = jobs.filter(job => job.target);
+      const common = (supported[0]?.formats || []).filter(id => supported.every(job => job.formats.includes(id)));
+      fill(all, h('option', { value: '' }, uiText('한꺼번에 설정')), common.map(id => h('option', { value: id }, formatLabel(id))));
+      all.hidden = supported.length < 2;
+      density.hidden = !supported.some(job => usesDpi(job.file, job.target));
+      count.textContent = english && jobs.length === 1 ? '1 file' : uiText`파일 ${jobs.length}개`;
+      size.textContent = fmtBytes(jobs.reduce((n, job) => n + job.file.size, 0));
+      const warnings = [];
+      if (supported.some(job => kindOf(job.file) === 'hangul' && job.target === 'pdf')) {
+        warnings.push(uiText('한글에서 만든 PDF는 쪽마다 그림으로 저장됩니다.'));
+      }
+      if (supported.some(job => ['hwp', 'hwpx', 'docx', 'xlsx', 'pptx'].includes(job.target))) {
+        warnings.push(uiText('문서 변환은 서식이나 줄바꿈이 달라질 수 있습니다. 배포 전에 결과를 확인하세요.'));
+      }
+      if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
+        warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));
+      }
+      note.hidden = !warnings.length;
+      note.textContent = warnings.join(' ');
+      all.disabled = density.disabled = clear.disabled = busy;
+      more.hidden = busy;
+      for (const [job, controls] of rows) {
+        controls.select.disabled = busy || !job.target;
+        controls.remove.disabled = controls.pages.disabled = busy;
+      }
+      const pending = supported.filter(job => !job.outputs.length);
+      const ready = supported.length - pending.length;
+      const failed = pending.filter(job => job.error).length;
+      const excluded = jobs.length - supported.length;
+      const lines = [uiText`완료 ${ready} / ${jobs.length}`];
+      if (failed) lines.push(uiText`실패 ${failed}`);
+      if (excluded) lines.push(uiText`지원 안 됨 ${excluded}`);
+      summary.textContent = lines.join(' · ');
+      output.hidden = busy || !ready;
+      start.hidden = busy || !pending.length;
+      start.textContent = failed && failed === pending.length ? uiText('실패한 파일 다시 시도')
+        : ready ? uiText('남은 파일 변환') : uiText('일괄 변환하기');
+      cancel.hidden = !busy;
+      cancel.disabled = false;
+      cancel.textContent = uiText('이 파일까지만');
+    }
+
+    function restart() {
+      jobs = [];
+      rows.clear();
+      fill(list);
+      fill(root, first);
+      first.focus();
+    }
+
+    function results() {
+      const completed = jobs.filter(job => job.outputs.length);
+      const partial = completed.length !== jobs.length;
+      showResult(root, {
+        outputs: completed.flatMap(job => job.outputs), inputs: completed.map(job => job.file), ctx,
+        heading: partial ? uiText('완료한 파일만 표시합니다') : undefined,
+        note: partial ? uiText('옵션으로 돌아가면 남은 파일을 다시 시도할 수 있습니다.') : undefined,
+        onBack() { fill(root, panel); panel.scrollIntoView({ block: 'start' }); },
+        onReset: restart,
+      });
+      root.scrollIntoView({ block: 'start' });
+    }
+
+    async function run() {
+      if (busy) return;
+      busy = true;
+      stop = false;
+      sync();
+      const pending = jobs.filter(job => job.target && !job.outputs.length);
+      let finished = 0;
+      try {
+        await runJobs(pending, {
+          dpi, stopped: () => stop || disposed,
+          update(job, state, message) {
+            if (disposed) return;
+            status(job, state, message);
+            if (state !== 'running') finished++;
+            summary.textContent = uiText`처리 중 ${Math.min(finished + 1, pending.length)} / ${pending.length}`;
+          },
+        });
+      } finally {
+        busy = false;
+        if (!disposed) {
+          for (const job of jobs) status(job);
+          sync();
+          if (jobs.length && jobs.every(job => job.outputs.length)) results();
+          else list.querySelector('[data-state="error"]')?.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+
+    if (ctx.initialFiles?.length) add(ctx.initialFiles);
+    else fill(root, first);
+  },
+};

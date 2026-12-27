@@ -11,6 +11,8 @@ import pdfText from '../js/tools/pdf-to-text.js';
 import pdfImage from '../js/tools/pdf-to-image.js';
 import copies from '../js/tools/hwp-copies.js';
 import photoAlbum from '../js/tools/image-to-hwpx.js';
+import batch from '../js/tools/batch-convert.js';
+import { convert, createJob, runJobs } from '../js/tools/_batch.js';
 import hwpBatch from '../js/tools/hwp-batch.js';
 import halve from '../js/tools/halve.js';
 import booklet from '../js/tools/booklet.js';
@@ -615,6 +617,78 @@ async function photoReport() {
   }
 }
 
+async function mixedConversion(PDFDocument, pdf) {
+  const [one, two] = await hangulSample();
+  const canvas = document.createElement('canvas');
+  canvas.getContext('2d').fillRect(0, 0, 25, 20);
+  const photo = new File([await new Promise(resolve => canvas.toBlob(resolve))], '학습지.png', { type: 'image/png' });
+  const jobs = [one, two, photo].map(createJob);
+  const order = [];
+  let pause = false;
+  const config = {
+    stopped: () => pause, update() {},
+    transform: async job => {
+      order.push(job.file);
+      if (job === jobs[0]) pause = true;
+      if (job === jobs[1] && order.length === 2) throw new Error('transient');
+      return { name: 'test.txt', text: 'ok' };
+    },
+  };
+  await runJobs(jobs, config);
+  check(order.length === 1 && jobs[0].outputs.length, '중지 요청은 현재 파일을 마치고 적용');
+  pause = false;
+  await runJobs(jobs, config);
+  check(jobs[1].error && jobs[2].outputs.length, '중간 파일 실패 후에도 다음 파일 처리');
+  await runJobs(jobs, config);
+  check(order.length === 4 && order[3] === two && jobs.every(job => job.outputs.length), '재시도할 때 완료한 파일 유지');
+
+  const { HwpDocument } = await lib.rhwp();
+  for (const [file, target, pages] of [[one, 'hwpx', 1], [two, 'hwp', 2]]) {
+    const out = await convert({ ...createJob(file), target }, 150, () => {});
+    const doc = new HwpDocument(out.bytes);
+    try {
+      check(doc.pageCount() === pages && doc.getPageText(0).includes('One'), '한글 형식 변경 후 다시 열기 ' + target);
+    } finally { doc.free(); }
+  }
+
+  let dispose;
+  batch.mount(root, {
+    id: 'batch-convert', initialFiles: [one, pdf, photo, photo],
+    onCleanup(fn) { dispose = fn; }, tool() {}, go() {},
+  });
+  const change = (el, value) => { el.value = value; el.dispatchEvent(new Event('change')); };
+  const formats = [...root.querySelectorAll('.bc-format')];
+  try {
+    change(root.querySelector('.bc-all'), 'png');
+    check(formats.length === 4 && formats.every(el => el.value === 'png'), '모두 같은 형식으로 지정');
+    change(formats[0], 'pdf');
+    change(formats[2], 'jpg');
+    change(formats[3], 'jpg');
+    const pages = root.querySelectorAll('.bc-range')[1];
+    type(pages, '99');
+    root.querySelector('.bc-run').click();
+    await waitFor(() => !root.querySelector('.bc-output').hidden);
+    check(root.querySelectorAll('[data-state=done]').length === 3 && root.querySelector('[data-state=error] .bc-error').textContent.includes('99'), '쪽 범위 오류를 해당 파일에만 표시');
+    root.querySelector('.bc-output').click();
+    check(root.querySelectorAll('.result-item').length === 3 && root.querySelector('.result-head').textContent.includes('완료한 파일만'), '성공한 결과만 먼저 열기');
+    root.querySelector('.result-foot button').click();
+    type(pages, '2');
+    root.querySelector('.bc-run').click();
+    await waitFor(() => root.querySelector('.result-all button'));
+    root.querySelector('.result-all button').click();
+    await waitFor(() => downloads.length);
+    const zip = await (await lib.jszip()).loadAsync(await (await downloads.pop().blob).arrayBuffer());
+    const names = Object.keys(zip.files);
+    check(names.join('|') === '학습지.pdf|시험_2.png|학습지.jpg|학습지 (2).jpg', '파일별 다른 형식, 선택한 쪽, ZIP 중복 이름과 순서');
+    check((await PDFDocument.load(await zip.file(names[0]).async('uint8array'))).getPageCount() === 1, 'ZIP에 담긴 한글 변환 PDF 열기');
+    for (const name of names.slice(1)) {
+      const img = await createImageBitmap(await zip.file(name).async('blob'));
+      check(img.width > 0 && img.height > 0, 'ZIP 이미지 열기 ' + name);
+      img.close();
+    }
+  } finally { dispose(); root.replaceChildren(); }
+}
+
 async function batchHangul(PDFDocument) {
   const [one, two] = await hangulSample();
   const run = (files, opts) => hwpBatch.run({ files, opts, progress() {} });
@@ -804,6 +878,7 @@ start.onclick = async () => {
     await classCopies();
     await photoReport();
     await batchHangul(PDFDocument);
+    await mixedConversion(PDFDocument, file);
     await mixedPacket(PDFDocument);
     await duplexMerge(PDFDocument);
     await unevenSpreads(PDFDocument);

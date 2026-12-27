@@ -11,14 +11,17 @@ const assert = require('node:assert/strict');
     p.setDefaultTimeout(15000);
     p.on('pageerror', error => errors.push(error.message));
     const fit = async () => {
-      await p.evaluate(() => document.fonts.ready);
+      await p.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+      });
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     };
     await p.goto(url + '?lang=ko');
     await p.locator('.hero-cta').waitFor();
     await p.click('.top-nav a[href="#/tools/hangul"]');
     await p.locator('.catalog h1').waitFor();
-    for (const id of ['hwp-copies', 'hwp-batch', 'hwp-to-pdf', 'image-to-hwpx', 'pdf-to-hwpx', 'merge']) {
+    for (const id of ['hwp-copies', 'hwp-batch', 'hwp-to-pdf', 'image-to-hwpx', 'pdf-to-hwpx', 'merge', 'batch-convert']) {
       assert.equal(await p.locator('.tool-link[href="#/' + id + '"]').count(), 1);
     }
     await p.click('#brand');
@@ -26,7 +29,7 @@ const assert = require('node:assert/strict');
     await p.fill('.search-inp', 'HWPX');
     assert.ok(await p.locator('.tool-link[href="#/hwp-copies"]').count());
     await p.fill('.search-inp', '');
-    const names = await p.evaluate(async () => {
+    const addMixed = () => p.evaluate(async () => {
       const { lib } = await import('./js/core/libs.js');
       const { HwpDocument } = await lib.rhwp();
       const doc = HwpDocument.createEmpty();
@@ -44,8 +47,10 @@ const assert = require('node:assert/strict');
       document.querySelector('.studio-hero').dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
       return Array.from(dataTransfer.files, file => file.name);
     });
+    const names = await addMixed();
     assert.deepEqual(await p.locator('.start-row span').allTextContents(), names);
-    assert.equal(await p.locator('.start-grid button').count(), 1);
+    assert.equal(await p.locator('.start-grid button').count(), 2);
+    assert.ok(await p.locator('.start-grid [data-tool=batch-convert]').isVisible());
     await p.click('.start-grid [data-tool=merge]');
     await p.locator('.fileitem').nth(2).waitFor();
     assert.deepEqual(await p.locator('.fi-name').allTextContents(), names);
@@ -53,6 +58,22 @@ const assert = require('node:assert/strict');
     await p.locator('.result-item span.fi-meta').filter({ hasText: '3쪽' }).waitFor();
     assert.match(await p.locator('.result-item').innerText(), /3쪽/);
 
+    await p.click('#brand');
+    await p.locator('.hero-cta').waitFor();
+    await addMixed();
+    await p.click('.start-grid [data-tool=batch-convert]');
+    await p.locator('.bc-format').nth(2).waitFor();
+    assert.deepEqual(await p.locator('.bc-file b').allTextContents(), names);
+    await p.locator('.bc-format').nth(1).selectOption('png');
+    await p.locator('.bc-format').nth(2).selectOption('jpg');
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await p.setViewportSize({ width, height: 840 });
+      await fit();
+      assert.ok(await p.locator('.bc-row').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+    }
+    await p.click('.bc-run');
+    await p.locator('.result-item').nth(2).waitFor();
+    assert.deepEqual(await p.locator('.result-item .ext').allTextContents(), ['.pdf', '.png', '.jpg']);
     for (const width of [320, 390, 768, 1024, 1440]) {
       await p.setViewportSize({ width, height: 840 });
       await p.goto(url + '?lang=en');

@@ -15,8 +15,8 @@ let chain = Promise.resolve();
 export const queue = fn => (chain = chain.then(fn, fn));
 
 // ── 파일 놓는 곳 ───────────────────────────────────────────────────────
-/** dropzone({ accept, multiple, title, hint, onFiles, compact }) → 요소 */
-export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false }) {
+/** dropzone({ accept, multiple, title, hint, onFiles, compact, includeUnsupported }) → 요소 */
+export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false, includeUnsupported = false }) {
   const input = h('input', {
     type: 'file', accept, multiple, hidden: true,
     onchange: () => { const fs = [...input.files]; input.value = ''; if (fs.length) onFiles(fs); },
@@ -30,7 +30,8 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
     ondrop: e => {
       e.preventDefault(); e.stopPropagation();
       el.classList.remove('over');
-      const fs = filterAccept([...e.dataTransfer.files], accept);
+      const dropped = [...e.dataTransfer.files];
+      const fs = includeUnsupported ? dropped : filterAccept(dropped, accept);
       if (!fs.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
       onFiles(multiple ? fs : fs.slice(0, 1));
     },
@@ -253,9 +254,10 @@ export function fileMeta(file) {
  * 결과 목록과 내려받기 단추.
  * resultView({ outputs, inputs, ctx, onBack, onReset, saving, note }) → 요소
  *  outputs: normOutputs() 를 거친 [{ name, blob, note?, text? }]
+ *  heading: 일부 파일만 성공했을 때의 결과 제목
  *  saving: true 면 원본 대비 줄어든 용량을 보여 줍니다.
  */
-export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving = false, note }) {
+export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving = false, note, heading }) {
   const total = outputs.reduce((s, o) => s + o.blob.size, 0);
   const inTotal = inputs.reduce((s, f) => s + f.size, 0);
   let summary = outputs.length > 1 ? uiText`파일 ${outputs.length}개 · ${fmtBytes(total)}` : fmtBytes(total);
@@ -346,7 +348,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
   }
 
   return h('div', { class: 'result' },
-    h('div', { class: 'result-head' }, h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, uiText('완료했습니다')), h('p', null, summary))),
+    h('div', { class: 'result-head' }, h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, heading || uiText('완료했습니다')), h('p', null, summary))),
     note ? h('p', { class: 'note' }, note) : null,
     zipBtn ? h('div', { class: 'result-all' }, zipBtn) : null,
     h('div', { class: 'result-list' }, items),

@@ -23,6 +23,7 @@ export const CATEGORIES = [
 
 export const TOOLS = [
   // ── 정리 ──
+  { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
   { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: uiText('쪽 수·범위·책갈피 기준으로 분할'), kw: '분할 쪼개기 split 나눔' },
   { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 쪽 정리'), desc: uiText('순서 바꾸기·삭제·회전·끼워 넣기'), kw: '페이지 구성 편집 순서 정렬 삽입 빈 쪽 organize' },
@@ -111,6 +112,7 @@ export const TOOLS = [
 
 /** 홈 화면의 “학교에서 자주 하는 일” */
 export const SCENARIOS = [
+  { text: uiText('여러 자료를 파일별로 변환해 ZIP으로 받기'), id: 'batch-convert' },
   { text: uiText('한글·PDF·사진을 한 파일로'), id: 'merge' },
   { text: uiText('한 쪽에 사진 한 장씩'), id: 'image-to-hwpx' },
   { text: uiText('가정통신문을 배포용 PDF로'), id: 'hwp-to-pdf' },

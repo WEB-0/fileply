@@ -17,6 +17,7 @@ export function mountRail() {
     nav.append(link);
   }
   add('home', 'tray', uiText('작업 공간'));
+  add('batch-convert', 'swap', uiText('파일별 일괄 변환'));
   add('tools', 'grid', uiText('전체 도구'), TOOLS.length);
   add('favorites', 'star', uiText('즐겨찾기'));
   add('recent', 'history', uiText('최근 사용'));
@@ -57,8 +58,9 @@ export function mountRail() {
   return {
     select(id, tool) {
       if (compact.matches) panel.close();
+      const active = tool && links.has(tool.id) ? tool.id : id;
       for (const [key, { link }] of links) {
-        if (key === id) link.setAttribute('aria-current', 'page');
+        if (key === active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
       const title = links.get(id).title;

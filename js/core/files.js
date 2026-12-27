@@ -36,7 +36,7 @@ export const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  hwpx: 'application/hwp+zip',
+  hwp: 'application/x-hwp', hwpx: 'application/hwp+zip',
 };
 
 export const extOf = name => (/\.([^.\/\\]+)$/.exec(name || '') || [, ''])[1].toLowerCase();
