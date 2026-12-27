@@ -1,7 +1,7 @@
 import { english, uiText } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
-import { h, fill, icon, toast } from './core/dom.js';
+import { h, fill, icon, toast, dismissModals } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { directory, groupFor } from './groups.js';
 import { modeNav } from './modes.js';
@@ -65,6 +65,7 @@ function go(id, files, drafts) {
 }
 
 function route() {
+  dismissModals();
   activeTool = null;
   cleanups.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
   cleanups = [];

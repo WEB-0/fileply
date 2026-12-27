@@ -117,12 +117,19 @@ export function askSignature() {
     typeCanvas = trimCanvas(textCanvas(t, { family, size: look === 'hand' ? 96 : 72, weight, hex: ink, scale: 2 }));
     fill(typeView, typeCanvas || '');
   };
-  const nameInp = h('input', { class: 'inp', type: 'text', placeholder: uiText('예: 홍길동'), maxLength: 30, oninput: () => { typed = nameInp.value; showType(); } });
+  const nameInp = h('input', { class: 'inp', type: 'text', 'aria-label': english ? 'Signature name' : '서명할 이름', placeholder: uiText('예: 홍길동'), maxLength: 30, oninput: () => { typed = nameInp.value; showType(); } });
 
   // ── 틀 ──
   const seg = (choices, get, set) => {
     const el = h('div', { class: 'seg' });
-    const draw = () => fill(el, choices.map(([v, lab]) => h('button', { class: 'seg-b' + (get() === v ? ' on' : ''), type: 'button', onclick: () => { set(v); draw(); } }, lab)));
+    const buttons = choices.map(([v, lab]) => h('button', { class:'seg-b', type:'button',
+      onclick() { set(v); draw(); } }, lab));
+    const draw = () => buttons.forEach((button, i) => {
+      const active = choices[i][0] === get();
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    fill(el, buttons);
     draw();
     return el;
   };
