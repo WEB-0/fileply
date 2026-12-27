@@ -1,3 +1,4 @@
+import { streamZip, chooseZip } from '../core/disk-zip.js';
 import { english } from '../lang.js';
 import { baseName, outputNames, UserError } from '../core/files.js';
 import { workerTask } from '../core/task.js';
@@ -22,22 +23,54 @@ export async function pack({ files, opts, ctx }, open = false) {
 }
 
 export default {
-  help: english ? [
-    "Choose files to pack. A number is added to duplicate names.",
-    "Choose a format and select Create archive. TAR groups files without compressing them.",
-  ] : [
-    "묶을 파일을 선택하세요. 이름이 같으면 뒤에 번호를 붙입니다.",
-    "압축 형식을 고르고 파일 묶기를 누르세요. TAR는 파일을 압축 없이 묶습니다.",
-  ],
+  help: english
+    ? [
+        'Choose files to pack. A number is added to duplicate names.',
+        'Choose a format and select Create archive. TAR groups files without compressing them.',
+      ]
+    : [
+        '묶을 파일을 선택하세요. 이름이 같으면 뒤에 번호를 붙입니다.',
+        '압축 형식을 고르고 파일 묶기를 누르세요. TAR는 파일을 압축 없이 묶습니다.',
+      ],
   accept: '',
   multiple: true,
   rawFiles: true,
   sortable: false,
-  dropHint: english ? 'Any files · 96 MB total' : '모든 파일 · 합계 96MB까지',
-  options: [{ id: 'format', type: 'seg', label: english ? 'Archive type' : '압축 형식', choices: archiveFormats }],
-  note: english
-    ? 'TAR groups files without compression. Duplicate names are numbered.'
-    : 'TAR는 용량을 줄이지 않고 파일을 묶습니다. 같은 이름에는 번호가 붙습니다.',
+  dropHint: english
+    ? 'Any files · 96 MB total for in-memory archives'
+    : '모든 파일 · 일반 압축은 합계 96MB까지',
+  canStop: true,
+  async saveDirect({ files, opts, progress, ctx, signal }) {
+    if (opts.format !== 'disk') return false;
+    const handle = await chooseZip(baseName(files[0].name) + '.zip');
+    await streamZip(
+      files.map((blob) => ({ name: blob.name, blob })),
+      handle,
+      { progress, signal, active: () => ctx.active !== false },
+    );
+    return true;
+  },
+  options: [
+    {
+      id: 'format',
+      type: 'seg',
+      label: english ? 'Archive type' : '압축 형식',
+      choices: [
+        ...archiveFormats,
+        ...(typeof globalThis.showSaveFilePicker === 'function'
+          ? [['disk', english ? 'ZIP to disk' : '대용량 ZIP']]
+          : []),
+      ],
+    },
+  ],
+  note:
+    typeof globalThis.showSaveFilePicker === 'function'
+      ? english
+        ? 'ZIP to disk saves up to 10,000 files without compression. Pick a new name. Standard ZIP, TAR and 7Z accept 96 MB total.'
+        : '대용량 ZIP은 파일 1만 개까지 압축 없이 디스크에 바로 저장해요. 새 파일명을 선택하세요. 일반 ZIP·TAR·7Z는 총 96MB까지예요.'
+      : english
+        ? 'TAR groups files without compression. Duplicate names are numbered.'
+        : 'TAR는 용량을 줄이지 않고 파일을 묶습니다. 같은 이름에는 번호가 붙습니다.',
   action: english ? 'Create archive' : '파일 묶기',
   run: (args) => pack(args),
 };

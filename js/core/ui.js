@@ -1008,6 +1008,10 @@ export function mountSimpleTool(root, def, ctx) {
     const inputs = [...st.files];
     try {
       const opts = { ...form.values };
+      if (def.saveDirect && await def.saveDirect({ files:inputs, opts, progress:(f,m)=>p.set(f,m),ctx,signal:st.controller?.signal })) {
+        if(ctx.active!==false){showWork();toast(t('파일을 저장했어요.','File saved.'));ctx.done?.();}
+        return;
+      }
       let out;
       if (separate) {
         const jobs = Array.isArray(resume) ? resume : inputs.map(file => ({ file, target:ctx.id, outputs:[] }));
