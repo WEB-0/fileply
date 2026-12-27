@@ -21,6 +21,7 @@ function tidy(text, joinKorean) {
 }
 
 export default {
+  canStop:true,
   accept: ACCEPT.image,
   multiple: true,
   sortable: true,
@@ -39,9 +40,12 @@ export default {
     { id: 'out', type: 'seg', label: uiText('결과'), default: 'each', choices: [['each', uiText('이미지마다 TXT')], ['one', uiText('하나의 TXT로 합치기')]] },
     { id: 'join', type: 'check', label: uiText('한 글자씩 떨어진 한글 붙이기'), hint: uiText('“학 교 운 영” 처럼 낱자 사이에 빈칸이 들어간 곳을 붙입니다.'), default: true, showIf: o => o.lang !== 'eng' },
   ],
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, signal }) {
+    const check = () => { if (signal?.aborted) throw new DOMException('Stopped','AbortError'); };
+    check();
     progress(null, uiText('글자 인식 엔진을 불러오는 중'));
     const Tesseract = await lib.tesseract();
+    check();
     let cur = 0;                                         // 지금 읽고 있는 이미지 번호
     const share = 0.9 / files.length;
     let worker;
@@ -61,13 +65,18 @@ export default {
       for (cur = 0; cur < files.length; cur++) {
         const f = files[cur];
         progress(0.1 + cur * share, uiText`${cur + 1} / ${files.length}장 읽는 중`);
-        const src = await fileToCanvas(f, { maxSide: 4000 });
-        // 작은 이미지는 두 배로 키워야 잘 읽힙니다. 투명한 배경은 흰색으로.
-        const big = Math.max(src.width, src.height) < 1200 ? scaleCanvas(src, src.width * 2, src.height * 2) : src;
-        const flat = flatten(big);
-        const { data } = await worker.recognize(flat);
-        texts.push(tidy(data.text, opts.join && opts.lang !== 'eng'));
-        free(src, big, flat);
+        check();
+        let src, big, flat;
+        try {
+          src = await fileToCanvas(f, { maxSide: 4000 });
+          check();
+          big = Math.max(src.width, src.height) < 1200 ? scaleCanvas(src, src.width * 2, src.height * 2) : src;
+          flat = flatten(big);
+          free(src, big);
+          const { data } = await worker.recognize(flat);
+          check();
+          texts.push(tidy(data.text, opts.join && opts.lang !== 'eng'));
+        } finally { free(src, big, flat); }
         await tick();
       }
     } finally {

@@ -34,6 +34,10 @@ Only nearby pages keep small preview bitmaps. The export resolution is independe
 
 [Six synthetic samples](tests/hwp-samples.js) cover HWP and HWPX. The [Chrome test](tests/hwp-quality.cjs) builds a separate reference PDF from fixed coordinates and checks page counts, dimensions and ink near both ends of each label. It does not certify full fidelity to Hancom Office.
 
+## Scanned pages
+
+With skipping enabled, [PDF OCR](https://web-0.github.io/fileply/?lang=en#/ocr) checks for pages containing over 20 non-space characters before loading the engine. If every page qualifies, the engine is not loaded. On small screens and touch devices OCR handles one page at a time at up to 10 megapixels. For PDF or image OCR, **Stop task** returns to your settings after the current step. Partial results are discarded.
+
 ## Work files
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.

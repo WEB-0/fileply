@@ -547,7 +547,7 @@ export function mountSimpleTool(root, def, ctx) {
   ctx.currentFiles = () => st.files.slice();
   if (supportsSettings(ctx.id)) ctx.readOptions = () => safeSettings(fields, form.values);
   ctx.shareForm?.(() => st.files, form.values);
-  ctx.onCleanup(() => { st.seq++; st.files = []; });
+  ctx.onCleanup(() => { st.seq++; st.files = []; st.controller?.abort(); });
 
   const big = dropzone({ accept, multiple: multi, title: def.dropTitle || (multi ? uiText('파일을 여러 개 골라 주세요') : uiText('파일을 골라 주세요')), hint: def.dropHint, onFiles: addFiles });
   const listEl = h('div', { class: 'filelist' });
@@ -767,6 +767,10 @@ export function mountSimpleTool(root, def, ctx) {
     previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
     st.running = true;
     const p = progressBox();
+    if (def.canStop && !separate) {
+      st.controller = new AbortController();
+      offerStop(p, () => st.controller?.abort());
+    }
     fill(stage, h('div', { class: 'panel' }, p.el));
     revealStage();
     p.set(null);
@@ -794,7 +798,9 @@ export function mountSimpleTool(root, def, ctx) {
         if (ctx.active === false) return;
         if (jobs.some(job => !job.outputs.length)) return repairBatch(jobs);
         out = normOutputs(jobs.flatMap(job => job.outputs));
-      } else out = normOutputs(await def.run({ files: inputs, opts, progress: (f, m) => p.set(f, m), ctx }));
+      } else out = normOutputs(await def.run({ files: inputs, opts, progress: (f, m) => p.set(f, m), ctx, signal:st.controller?.signal }));
+      if (ctx.active === false) return;
+      if (st.controller?.signal.aborted) throw new DOMException('Stopped','AbortError');
       if (!out.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
       fill(stage, h('div', { class: 'panel' }, resultView({
         outputs: out, inputs, ctx, saving: def.saving, resultCache: separate ? resultCache : undefined,
@@ -804,11 +810,16 @@ export function mountSimpleTool(root, def, ctx) {
       revealStage();
       ctx.done && ctx.done();
     } catch (e) {
-      if (e?.name === 'AbortError') { showWork(); return; }
+      if (ctx.active === false) return;
+      if (e?.name === 'AbortError' || st.controller?.signal.aborted) {
+        showWork();
+        if (st.controller?.signal.aborted) toast(t('작업을 중지했어요. 설정은 그대로입니다.', 'Stopped. Your options are unchanged.'));
+        return;
+      }
       console.error(e);
       showWork();
       toast(describeError(e), 'error', 6000);
-    } finally { st.running = false; }
+    } finally { st.controller = null; st.running = false; }
   }
 
   choosePreset(options, ctx.modeDrafts?.get('presetName'));
