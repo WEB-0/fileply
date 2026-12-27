@@ -37,6 +37,7 @@ export default {
   options: [
     { id: 'mode', type: 'seg', label: t('슬라이드 내용', 'Slide content'), default: 'editable',
       choices: [['editable', t('글자 편집', 'Editable text')], ['picture', t('원본 모양 유지', 'Page images')]] },
+    {id:'objects',type:'check',default:true,showIf:opts=>opts.mode==='editable',label:t('그림·도형·표 따로 편집','Separate pictures, shapes and tables'),hint:t('분리할 수 있는 그림, 단색 사각형과 일반 표를 옮겨요. 표 서식이 바뀌면 체크를 해제하세요.','Extract isolated pictures, solid rectangles and regular tables. Turn off to preserve table styling.')},
     {...recognitionField,showIf:opts=>opts.mode==='editable'},
     { id: 'size', type: 'select', label: uiText('슬라이드 크기'), default: 'page', choices: [['page', uiText('PDF 쪽 비율 그대로')], ['wide', uiText('16:9 (와이드)')], ['std', uiText('4:3 (표준)')]], hint: uiText('쪽과 슬라이드의 비율이 다르면 흰 여백을 두고 가운데에 놓습니다.') },
     { id: 'dpi', type: 'seg', label: uiText('선명도'), default: 150, choices: [[150, uiText('보통')], [220, uiText('선명하게')]], hint: uiText('‘선명하게’는 파일이 두 배쯤 커집니다.') },
@@ -75,20 +76,26 @@ export default {
       pptx.defineLayout({ name: 'PDF', width: sw, height: sh });
       pptx.layout = 'PDF';
       pptx.title = base;
-      let boxes = 0, images = 0, recognized=0;
+      let boxes = 0, images = 0, recognized=0, objects=0;
       for (let k = 0; k < idx.length; k++) {
         progress(k / idx.length * 0.9, uiText`${k + 1} / ${idx.length}쪽 슬라이드로 만드는 중`);
         const c = await renderPage(doc, idx[k] + 1, { dpi: opts.dpi });
         const slide = pptx.addSlide();
         slide.background = { color: 'FFFFFF' };
         const box = fitBox(c.width, c.height, sw, sh);
-        let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box).catch(() => null);
+        let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box, opts.objects!==false).catch(() => null);
         if(!layer && reader){
           layer=await scannedLayer(c,box,reader);
           if(layer)recognized+=layer.text.length;
         }
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
         if (layer) {
+          for(const {kind,rows,opts:style} of layer.parts||[]){
+            if(kind==='table') slide.addTable(rows,style);
+            else if(kind==='shape')slide.addShape('rect',style);
+            else slide.addImage(style);
+            objects++;
+          }
           for (const [str, style] of layer.text) slide.addText(str, style);
           boxes += layer.text.length;
         } else images++;
@@ -102,7 +109,7 @@ export default {
       progress(0.95, uiText('PPT 파일로 묶는 중'));
       const blob = await pptx.write({ outputType: 'blob' });
       return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), note: opts.mode === 'editable'
-        ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`) + (reader?t(` · OCR ${recognized}개`,` · ${recognized} OCR boxes`):'')
+        ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`) + (objects?t(` · 편집 개체 ${objects}개`,` · ${objects} editable objects`):'') + (reader?t(` · OCR ${recognized}개`,` · ${recognized} OCR boxes`):'')
         : uiText`슬라이드 ${idx.length}장` };
     } finally { await reader?.close(); doc.destroy(); }
   },
