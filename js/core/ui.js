@@ -13,7 +13,7 @@ import { fileChoices } from './file-choices.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
 // 그리고 대부분의 도구가 쓰는 “파일 넣기 → 옵션 → 실행 → 내려받기” 기본 화면(mountSimpleTool)
-import { h, fill, icon, toast, debounce } from './dom.js';
+import { h, fill, icon, toast, debounce, modal, typing } from './dom.js';
 import {
   ACCEPT, fmtBytes, filterAccept, isPdfFile, isImageFile, describeError, normOutputs,
   download, toFile, extOf, baseName, outputNames, UserError,
@@ -39,13 +39,43 @@ export function activeIntake(files) {
   return () => { if (zone.isConnected) receive(files); };
 }
 
+// Never silently discard part of a drop or paste. Keep existing work until
+// the person chooses which files to use.
+async function offerFiles(list, accept, multiple, receive, host) {
+  const files = [...list];
+  if (!files.length) return;
+  const supported = filterAccept(files, accept);
+  if (!supported.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
+  const choose = !multiple && supported.length > 1;
+  if (!choose && supported.length === files.length) return receive(supported);
+  const included = new Set(supported);
+  const skipped = files.filter(f => !included.has(f));
+  const label = t('사용할 파일', 'File to use');
+  const selector = choose ? h('select', { class:'inp', 'aria-label':label },
+    supported.map((f,i) => h('option', { value:i }, (i+1) + '. ' + f.name + ' · ' + fmtBytes(f.size)))) : null;
+  const body = h('div', { class:'intake-review form' },
+    choose ? h('label', { class:'field' }, t('한 번에 파일 하나만 열 수 있어요.', 'This tool opens one file at a time.'), selector) : null,
+    skipped.length ? h('div',null, h('strong',null,t('지원하지 않는 파일 ', 'Unsupported files ') + skipped.length + t('개','')),
+      h('ul',null,skipped.map(file => h('li',null,file.name)))) : null,
+    h('p', { class:'hint' }, t('취소하면 기존 작업을 그대로 유지해요.', 'Cancel to keep your current work unchanged.')));
+  const count = choose ? 1 : supported.length;
+  const ok = await modal({
+    title:choose ? t('열 파일 선택','Choose a file') : t('일부 파일만 열 수 있어요','Only some files can be opened'),
+    body, actions:[
+      {label:uiText('취소'),value:false},
+      {label:t(count + '개만 사용', 'Use ' + count + (count === 1 ? ' file' : ' files')),value:true,primary:true},
+    ],
+  });
+  if (ok && host.isConnected) receive(choose ? [supported[selector.selectedIndex]] : supported);
+}
+
 // ── 파일 놓는 곳 ───────────────────────────────────────────────────────
 /** dropzone({ accept, multiple, title, hint, onFiles, compact, includeUnsupported }) → 요소 */
 export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false, includeUnsupported = false }) {
   const receive = files => { shelf.remember(files); onFiles(files); };
   const input = h('input', {
     type: 'file', accept, multiple, hidden: true,
-    onchange: () => { const fs = [...input.files]; input.value = ''; if (fs.length) receive(fs); },
+    onchange: () => { const fs = [...input.files]; input.value = ''; offerFiles(fs, includeUnsupported ? '' : accept, multiple, receive, el); },
   });
   const el = h('div', {
     class: 'dropzone' + (compact ? ' compact' : ''), tabIndex: 0, role: 'button',
@@ -56,10 +86,7 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
     ondrop: e => {
       e.preventDefault(); e.stopPropagation();
       el.classList.remove('over');
-      const dropped = [...e.dataTransfer.files];
-      const fs = includeUnsupported ? dropped : filterAccept(dropped, accept);
-      if (!fs.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
-      receive(multiple ? fs : fs.slice(0, 1));
+      offerFiles(e.dataTransfer.files, includeUnsupported ? '' : accept, multiple, receive, el);
     },
   }, input, icon(compact ? 'plus' : 'upload', 'dz-icon'),
     h('div', { class: 'dz-title' }, title),
@@ -654,12 +681,13 @@ export function mountSimpleTool(root, def, ctx) {
   const onDrop = e => {
     if (!e.dataTransfer || !e.dataTransfer.files.length || st.running) return;
     e.preventDefault();
-    const fs = filterAccept([...e.dataTransfer.files], accept);
-    if (fs.length) addFiles(fs); else toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
+    offerFiles(e.dataTransfer.files, accept, multi, addFiles, stage);
   };
   const onPaste = e => {
-    const fs = filterAccept([...(e.clipboardData?.files || [])], accept);
-    if (fs.length && !st.running) { e.preventDefault(); addFiles(fs); }
+    if (e.defaultPrevented || st.running || typing(e.target) || document.querySelector('dialog:modal')) return;
+    if (!e.clipboardData?.files.length) return;
+    e.preventDefault();
+    offerFiles(e.clipboardData.files, accept, multi, addFiles, stage);
   };
   root.addEventListener('dragover', onDragOver);
   root.addEventListener('drop', onDrop);
@@ -928,8 +956,8 @@ export function mountSimpleTool(root, def, ctx) {
 
   choosePreset(options, ctx.modeDrafts?.get('presetName'));
   if (ctx.initialFiles && ctx.initialFiles.length) {
-    const fs = filterAccept(ctx.initialFiles, accept);
-    if (fs.length) addFiles(fs); else showEmpty();
+    showEmpty();
+    offerFiles(ctx.initialFiles, accept, multi, addFiles, stage);
   } else showEmpty();
 
   return { addFiles, run, form, state: st };
