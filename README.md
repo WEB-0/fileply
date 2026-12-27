@@ -1,6 +1,6 @@
 # Fileply
 
-[Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
+[Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
 
 [릴리스](https://github.com/WEB-0/fileply/releases) · [변경 내역](CHANGELOG.md) · [기여 안내](CONTRIBUTING.md) · [MIT](LICENSE) · [외부 라이선스](THIRD_PARTY_NOTICES.md)
 

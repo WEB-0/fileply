@@ -213,7 +213,7 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       if (!document.querySelector('dialog:modal')) pick.focus();
       return;
     }
-    const count = locale === 'ja' ? files.length + '件' : english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
+    const count = locale.startsWith('zh') ? files.length + ' 份' : locale === 'ja' ? files.length + '件' : english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
     const total = fmtBytes(files.reduce((n, f) => n + f.size, 0));
     const heading = h('h1', { tabIndex: -1 }, english ? localize('Selected files') : '선택한 파일',
       h('small', null, files.length > 1 ? count + ' · ' + total : count));

@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="css/t-image.css?v=4">
 <link rel="stylesheet" href="css/t-image2.css?v=2">
 <link rel="stylesheet" href="css/t-view.css?v=2">
-<link rel="stylesheet" href="css/workspace.css?v=80">
+<link rel="stylesheet" href="css/workspace.css?v=106">
 <link rel="stylesheet" href="css/glass.css?v=78">
 <link rel="stylesheet" href="css/t-batch.css?v=103">
 <link rel="stylesheet" href="css/tray.css?v=33">
@@ -42,6 +42,8 @@
   <div class="languages">
     <button type="button" id="language" lang="en">English</button>
     <button type="button" id="language-alt" lang="ja">日本語</button>
+    <button type="button" id="language-cn" lang="zh-CN">简体中文</button>
+    <button type="button" id="language-tw" lang="zh-TW">繁體中文</button>
     <a href="about/" id="about" lang="en">About</a>
   </div>
 </dialog>
@@ -72,8 +74,10 @@
 <script type="importmap">
 {
   "imports": {
+    "./js/lang-zh-tw.js": "./js/lang-zh-tw.js?v=106",
+    "./js/lang-zh-cn.js": "./js/lang-zh-cn.js?v=106",
     "./js/tools/_ocr-languages.js": "./js/tools/_ocr-languages.js?v=105",
-    "./js/lang.js": "./js/lang.js?v=101",
+    "./js/lang.js": "./js/lang.js?v=106",
     "./js/lang-ja.js": "./js/lang-ja.js?v=101",
     "./js/tools/_excel-values.js": "./js/tools/_excel-values.js?v=100",
     "./js/tools/_folder-jobs.js": "./js/tools/_folder-jobs.js?v=103",
@@ -87,7 +91,7 @@
     "./js/tools/image-exif.js": "./js/tools/image-exif.js?v=89",
     "./js/tools/_capture-time.js": "./js/tools/_capture-time.js?v=89",
     "./js/core/rename-rules.js": "./js/core/rename-rules.js?v=88",
-    "./js/offline.js": "./js/offline.js?v=101",
+    "./js/offline.js": "./js/offline.js?v=106",
     "./js/tools/image-adjust.js": "./js/tools/image-adjust.js?v=94",
     "./js/core/raw-worker.js": "./js/core/raw-worker.js?v=94",
     "./js/tools/_batch-worker.js": "./js/tools/_batch-worker.js?v=84",
@@ -148,7 +152,7 @@
     "./js/tools/raster.js": "./js/tools/raster.js?v=17",
     "./js/tools/qpdf-ops.js": "./js/tools/qpdf-ops.js?v=17",
     "./js/home.js": "./js/home.js?v=101",
-    "./js/start.js": "./js/start.js?v=101",
+    "./js/start.js": "./js/start.js?v=106",
     "./js/core/ui.js": "./js/core/ui.js?v=101",
     "./js/core/pdf.js": "./js/core/pdf.js?v=82",
     "./js/tray.js": "./js/tray.js?v=101",
@@ -168,6 +172,6 @@
   }
 }
 </script>
-<script type="module" src="js/app.js?v=101"></script>
+<script type="module" src="js/app.js?v=106"></script>
 </body>
 </html>

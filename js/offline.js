@@ -45,6 +45,8 @@ async function prepare() {
       ...[
         './lang-en.js',
         './lang-ja.js',
+        './lang-zh-cn.js',
+        './lang-zh-tw.js',
         './tools/image-convert.js',
         './tools/image-compress.js',
         './tools/image-resize.js',

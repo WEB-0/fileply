@@ -1,6 +1,6 @@
 # Fileply
 
-[한국어](README.md) · [日本語ガイド](README.ja.md) · [Try the Japanese beta](https://web-0.github.io/fileply/?lang=ja)
+[한국어](README.md) · [日本語ガイド](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Try the Japanese beta](https://web-0.github.io/fileply/?lang=ja)
 
 [Releases](https://github.com/WEB-0/fileply/releases) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
