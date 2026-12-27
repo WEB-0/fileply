@@ -70,7 +70,7 @@ function choiceButton() {
   const back = h('button', { type:'button', class:'tool-back', async onclick() {
     const ctx = activeTool;
     if (!ctx || !shelf.selection.length) return;
-    if (app.querySelector('.tool-body :is(.progress,.cover)')) {
+    if (app.querySelector('.tool-body :is(.progress,.cover,.bc-panel[aria-busy=true])')) {
       toast(english ? 'Finish or stop the task first.' : '작업을 끝내거나 중단한 후 이동하세요.', 'warn');
       return;
     }
