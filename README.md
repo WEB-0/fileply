@@ -110,7 +110,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 
 도구 이름과 검색어는 [도구 목록](js/registry.js), 파일 처리 코드는 [도구별 모듈](js/tools), 외부 라이브러리 버전과 주소는 [라이브러리 설정](js/core/libs.js)에 있습니다. 화면 글꼴은 Pretendard와 기기의 기본 글꼴을 사용합니다.
 
-상단 Fileply 로고와 첫 화면 제목에는 [서울접힘](https://github.com/WEB-0/seoul-display-type/tree/c0c2f57273b2b9ee60d856f0d499ef9564d3e502) 중 필요한 글자를 추린 Fileply Pleat를 사용합니다. [글꼴 라이선스](assets/licenses/SeoulPleat-OFL.txt) · [생성 방법](scripts/subset_titles.py)
+상단 Fileply 로고에는 [서울접힘](https://github.com/WEB-0/seoul-display-type/tree/c0c2f57273b2b9ee60d856f0d499ef9564d3e502) 중 필요한 글자를 추린 Fileply Pleat를 사용합니다. [글꼴 라이선스](assets/licenses/SeoulPleat-OFL.txt) · [생성 방법](scripts/subset_titles.py)
 
 검색·탐색 아이콘 일부는 [pqoqubbw/icons](https://github.com/pqoqubbw/icons)를 이 사이트에 맞게 적용했습니다. [아이콘 라이선스](assets/licenses/pqoqubbw-icons.txt)
 
