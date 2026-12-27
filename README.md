@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 79가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 81가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -108,3 +108,5 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [전자책 만들기](https://web-0.github.io/pdf-studio/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
 - [EPUB 본문 변환](https://web-0.github.io/pdf-studio/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
 - [이미지 형식 변환](https://web-0.github.io/pdf-studio/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. 변환 시 정지 이미지 한 장만 처리합니다.
+- [압축 풀기·다시 압축](https://web-0.github.io/pdf-studio/#/archive-open) 일반 ZIP·7Z·RAR·TAR을 열고 개별 파일을 받거나 ZIP·7Z·TAR로 다시 묶습니다. 암호·분할 압축은 지원하지 않습니다. 폴더를 유지하려면 다시 압축을 선택하세요.
+- [압축 파일 만들기](https://web-0.github.io/pdf-studio/#/archive-create) 여러 파일을 ZIP·7Z·TAR로 묶습니다. 최대 1,000개, 합계 96MB까지 처리합니다.

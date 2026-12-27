@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "여러 파일을 ZIP·7Z·TAR로 묶기": "Pack files as ZIP, 7Z or TAR",
+  "압축 파일 만들기": "Create archive",
+  "ZIP·7Z·RAR·TAR을 열고 다시 묶기": "Open ZIP, 7Z, RAR or TAR archives",
+  "압축 풀기·다시 압축": "Extract or repack",
   "전자책을 Word·TXT·HTML·Markdown으로": "Read chapters in order as Word, TXT, HTML or Markdown",
   "EPUB 본문 변환": "Extract EPUB text",
   "파일마다 한 장씩 목차가 있는 책으로": "Build chapters and a table of contents from documents",

@@ -218,6 +218,38 @@ const { chromium } = require('playwright-core');
           bm.close();
         }
       }
+
+      {
+        const docs = [new File(['one'], '과제.txt'), new File(['two'], '과제.txt')];
+        for (const format of ['7z', 'zip', 'tar']) {
+          const [packed] = await PS.run('archive-create', docs, { format });
+          const outputs = await PS.run('archive-open', [file(packed)]);
+          const content = await Promise.all(outputs.map((o) => o.blob.text()));
+          ok(
+            content.sort().join(',') === 'one,two' && outputs.some((o) => o.name === '과제 (2).txt'),
+            format + ' round trip',
+          );
+        }
+        const Zip = await PS.lib.jszip();
+        const original = new Zip();
+        original.file('a/file.txt', 'first');
+        original.file('b/file.txt', 'second');
+        const input = new File([await original.generateAsync({ type: 'blob' })], 'folder.zip');
+        const [repacked] = await PS.run('archive-open', [input], { format: '7z' });
+        const [back] = await PS.run('archive-open', [file(repacked)], { format: 'zip' });
+        const z = await Zip.loadAsync(back.blob);
+        ok(
+          (await z.file('a/file.txt').async('string')) === 'first' && z.file('b/file.txt'),
+          'ZIP → 7Z → ZIP paths',
+        );
+        let refused = false;
+        try {
+          await PS.run('archive-create', Array(1001).fill(docs[0]));
+        } catch (e) {
+          refused = e.name === 'UserError';
+        }
+        ok(refused, 'entry limit');
+      }
     });
   } finally {
     await browser.close();
