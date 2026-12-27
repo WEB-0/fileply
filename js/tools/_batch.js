@@ -1,3 +1,4 @@
+import { fitOutput } from './_batch-limit.js';
 import { uiText } from '../lang.js';
 import { kindOf } from '../core/file-actions.js';
 import { imageFormats, baseName, describeError, extOf, normOutputs, tick, UserError } from '../core/files.js';
@@ -71,7 +72,7 @@ export async function convert(job, dpi, progress) {
 
 // Keep only completed outputs. A failed file or a stop request cannot discard
 // another file's work. Run one converter at a time to limit peak canvas memory.
-export async function runJobs(jobs, { dpi = 150, stopped, update, transform = convert }) {
+export async function runJobs(jobs, { dpi = 150, limitMB, stopped, update, transform = convert }) {
   for (const job of jobs) {
     if (stopped()) return;
     if (job.outputs.length || !job.target) continue;
@@ -83,6 +84,10 @@ export async function runJobs(jobs, { dpi = 150, stopped, update, transform = co
       const out = await transform(job, dpi, (fraction, text) => update(job, 'running', text));
       const results = normOutputs(out);
       if (!results.length || results.some(result => !result.blob.size)) throw new UserError(uiText('변환 결과가 비어 있습니다.'));
+      if (limitMB !== undefined) {
+        for (let i = 0; i < results.length; i++)
+          results[i] = await fitOutput(results[i],limitMB,(_, message)=>update(job,'running',message));
+      }
       job.outputs = results;
     } catch (e) {
       job.error = describeError(e);

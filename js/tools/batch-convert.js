@@ -62,6 +62,29 @@ export default {
     }, [150, 200, 300].map(n => h('option', { value: n }, n + ' dpi')));
     const clear = h('button', { class: 'text-button', type: 'button', onclick: restart }, uiText('모두 비우기'));
     const settings = h('div', { class: 'bc-settings' }, all, density, clear);
+    function budget(label, name) {
+      return h('input',{type:'number',class:'inp '+name,min:0.001,max:10000,step:0.001,
+        'aria-label':label,placeholder:english ? 'No limit' : '제한 없음'});
+    }
+    const fileLabel = english ? 'Per output (MB)' : '결과 파일당 (MB)';
+    const zipLabel = english ? 'Per ZIP (MB)' : 'ZIP당 (MB)';
+    const fileBudget = budget(fileLabel, 'bc-limit');
+    const zipBudget = budget(zipLabel, 'bc-zip');
+    const limits = h('details',{class:'bc-budgets'},
+      h('summary',null,english ? 'Size limits' : '용량 설정'),
+      h('div',null,h('label',null,fileLabel,fileBudget),h('label',null,zipLabel,zipBudget)),
+      h('p',{class:'hint'},english
+        ? 'Over the limit, PDF photos and JPGs may lose quality. Other formats are checked only. Measure and split ZIPs on the results screen.'
+        : '상한을 넘는 PDF의 사진과 JPG는 화질이나 크기를 줄입니다. 다른 형식은 용량만 확인합니다. ZIP 나누기는 결과에서 실행하세요.'));
+    function setBudget(field, value) {
+      field.value = Number.isFinite(value) ? String(value) : '';
+      if (!field.validity.valid) field.value = '';
+    }
+    function resetBudget() {
+      for (const job of jobs) if (job.outputs.length) reset(job);
+      sync();
+    }
+    fileBudget.oninput = resetBudget;
     const list = h('ol', { class: 'bc-list' });
     const summary = h('div', { class: 'bc-summary', role: 'status' });
     const note = h('p', { class: 'bc-note' });
@@ -77,7 +100,9 @@ export default {
     const presets = presetBar('batch-convert', () => {
       const groups = {};
       for (const job of jobs) if (job.target) (groups[group(job.file)] ||= []).push(job.target);
-      return Object.keys(groups).length ? { groups, dpi } : null;
+      return Object.keys(groups).length ? { groups, dpi,
+        limitMB:fileBudget.value ? fileBudget.valueAsNumber : undefined,
+        zipMB:zipBudget.value ? zipBudget.valueAsNumber : undefined } : null;
     }, saved => {
       if (busy) return 0;
       const next = [150, 200, 300].includes(saved.dpi) ? saved.dpi : dpi;
@@ -93,6 +118,13 @@ export default {
           if (job.formats.includes(target)) { setTarget(job, target); matched++; }
         }
       }
+      if (matched) {
+        const previous = fileBudget.value;
+        setBudget(fileBudget,saved.limitMB);
+        setBudget(zipBudget,saved.zipMB);
+        limits.open = !!(fileBudget.value || zipBudget.value);
+        if (fileBudget.value !== previous) resetBudget();
+      }
       if (matched && next !== dpi) {
         dpi = next;
         density.value = String(next);
@@ -100,10 +132,10 @@ export default {
       }
       sync();
       return matched;
-    }, english ? 'Saves DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
-      : '종류별로 출력 형식 순서와 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
+    }, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
+      : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
     const panel = h('section', { class: 'panel bc-panel' },
-      h('div', { class: 'bc-top' }, h('div', null, count, size), settings), presets,
+      h('div', { class: 'bc-top' }, h('div', null, count, size), settings), presets, limits,
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
       list, more, note,
@@ -136,7 +168,11 @@ export default {
       error.hidden = !job.error;
       const text = running ? message || uiText('변환 중…') : job.error ? uiText('변환 실패')
         : done ? uiText('완료') + ' · ' + fmtBytes(job.outputs.reduce((n, item) => n + item.blob.size, 0)) : guidance(job);
-      fill(label, done ? icon('check') : null, text);
+      const over = job.outputs.some(item=>item.overLimit);
+      const pending = fileBudget.value && !done && !running && !job.error &&
+        ['jpg','pdf'].includes(job.target) && original(job.file,job.target);
+      fill(label, done && !over ? icon('check') : null, over ? (english ? 'Over limit' : '한도 초과')
+        : pending ? (english ? 'Check size' : '용량 확인') : text);
       if (running) label.title = text;
       else label.removeAttribute('title');
     }
@@ -241,6 +277,7 @@ export default {
       note.textContent = warnings.join(' ');
       all.disabled = density.disabled = clear.disabled = busy;
       presets.hidden = busy;
+      fileBudget.disabled = zipBudget.disabled = busy;
       more.hidden = busy;
       for (const [job, controls] of rows) {
         controls.select.disabled = busy || !job.target;
@@ -272,10 +309,12 @@ export default {
     }
 
     function results() {
+      if (!validBudgets()) return;
       const completed = jobs.filter(job => job.outputs.length);
       const partial = completed.length !== jobs.length;
       showResult(root, {
-        resultCache, outputs: completed.flatMap(job => job.outputs), inputs: completed.map(job => job.file), ctx,
+        resultCache, zipMB:zipBudget.value ? zipBudget.valueAsNumber : undefined,
+        outputs: completed.flatMap(job => job.outputs), inputs: completed.map(job => job.file), ctx,
         heading: partial ? uiText('완료한 파일만 표시합니다') : undefined,
         note: partial ? uiText('옵션으로 돌아가면 남은 파일을 다시 시도할 수 있습니다.') : undefined,
         onBack() { fill(root, panel); panel.scrollIntoView({ block: 'start' }); },
@@ -284,8 +323,15 @@ export default {
       root.scrollIntoView({ block: 'start' });
     }
 
+    function validBudgets() {
+      const field = [fileBudget,zipBudget].find(el=>!el.validity.valid);
+      if (!field) return true;
+      limits.open = true;
+      field.reportValidity();
+      return false;
+    }
     async function run() {
-      if (busy) return;
+      if (busy || !validBudgets()) return;
       busy = true;
       stop = false;
       sync();
@@ -293,7 +339,8 @@ export default {
       let finished = 0;
       try {
         await runJobs(pending, {
-          dpi, stopped: () => stop || disposed,
+          dpi, limitMB:fileBudget.value ? fileBudget.valueAsNumber : undefined,
+          stopped: () => stop || disposed,
           update(job, state, message) {
             if (disposed) return;
             status(job, state, message);

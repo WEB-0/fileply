@@ -1,4 +1,13 @@
 /* A narrow view stacks the two controls under each file name. */
+.bc-budgets{margin:0 0 15px;font-size:13px}
+.bc-budgets summary{cursor:pointer;font-weight:600;padding:6px 0}
+.bc-budgets>div,.result-all,.zip-parts:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bc-budgets label,.zip-budget{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.bc-budgets .inp,.zip-budget .inp{width:126px;max-width:100%}
+.bc-budgets .hint{margin-top:8px;color:var(--muted);line-height:1.5}
+.result-all .btn{max-width:100%;white-space:normal;height:auto;min-height:42px;line-height:1.45;overflow-wrap:anywhere}
+.zip-parts{flex-basis:100%;font-size:13px;overflow-wrap:anywhere}
+.zip-parts:empty{display:none}
 .bc-replace{grid-column:1/-1;justify-self:start}
 .retry-list h3{font-size:17px;margin-bottom:12px}
 .retry-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
