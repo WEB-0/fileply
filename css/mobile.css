@@ -53,3 +53,25 @@
   .simple .fi-move .ui-icon {width:20px;height:20px}
   .simple .fi-move .icon-btn:not(:disabled) {color:var(--ink)}
 }
+
+/* Keep the original action, state and tab order when the sidebar stacks. */
+.work-options,.work-run {display:contents}
+.btn.jump-options {display:none}
+@media(max-width:660px) {
+  .simple,.simple :is(.work-main,.work-options) {scroll-margin-top:calc(var(--bar) + 12px)}
+  .simple:not([data-tool=photo-form]) .work {display:flex;flex-direction:column;gap:12px;align-items:stretch}
+  .simple:not([data-tool=photo-form]) :is(.work-side,.work-controls) {display:contents}
+  .simple:not([data-tool=photo-form]) .work-options:has(.panel-h,.note) {
+    display:block;min-width:0;padding:16px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--r);box-shadow:var(--shadow)
+  }
+  .simple:not([data-tool=photo-form]) .work-run {
+    display:flex;gap:8px;align-items:stretch;padding:8px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));
+    z-index:5;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 4px 20px #1118271a,0 1px 3px #1118270a;backdrop-filter:blur(18px)
+  }
+  .simple:not([data-tool=photo-form]) .jump-options {display:inline-flex;flex:none;padding-inline:12px}
+  .simple:not([data-tool=photo-form]) .work-run .btn {min-height:44px;white-space:normal}
+  .simple:not([data-tool=photo-form]) .work-run .btn-block {flex:1;min-width:0;margin:0;padding:10px}
+  .simple .work-options :is(input,select,textarea,button) {scroll-margin-bottom:92px}
+}

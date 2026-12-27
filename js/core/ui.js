@@ -509,14 +509,31 @@ export function mountSimpleTool(root, def, ctx) {
     : dropzone({ accept, multiple: false, title: uiText('다른 파일로 바꾸기'), onFiles: addFiles, compact: true });
   const previewBox = def.preview ? h('div', { class: 'preview' }, h('div', { class: 'preview-cap' }, uiText('미리 보기')), h('div', { class: 'preview-stage' })) : null;
   const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run }, def.action || uiText('실행하기'));
+  const options = h('div', { class: 'work-options', tabIndex: -1 },
+    fields.length ? h('div', { class: 'panel-h' }, uiText('옵션')) : null,
+    formPresets(ctx.id, fields, form),
+    form.el,
+    def.note ? h('p', { class: 'note' }, def.note) : null);
+  let target = options;
+  const jump = fields.length ? h('button', { class:'btn jump-options', type:'button', onclick() {
+    target.focus({ preventScroll:true });
+    target.scrollIntoView({ block:'start' });
+  } }, icon('sliders'), uiText('옵션')) : null;
   const side = h('aside', { class: 'work-side' },
-    h('div', { class: 'panel' },
-      fields.length ? h('div', { class: 'panel-h' }, uiText('옵션')) : null,
-      formPresets(ctx.id, fields, form),
-      form.el,
-      def.note ? h('p', { class: 'note' }, def.note) : null,
-      runBtn));
+    h('div', { class: 'panel work-controls' }, options, h('div', { class:'work-run' }, jump, runBtn)));
   const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' }, listEl, more), previewBox);
+  // Once the list has scrolled past the header, offer the way back.
+  if (jump && 'IntersectionObserver' in window) {
+    main.tabIndex = -1;
+    const observer = new IntersectionObserver(entries => {
+      if (!main.isConnected) return;
+      const last = entries[entries.length - 1];
+      target = !last.isIntersecting && last.boundingClientRect.bottom <= 180 ? main : options;
+      fill(jump, target === main ? [icon('list'), t('파일','Files')] : [icon('sliders'), uiText('옵션')]);
+    }, { rootMargin:'-180px 0px 0px' });
+    observer.observe(main);
+    ctx.onCleanup(() => observer.disconnect());
+  }
   const work = h('div', { class: 'work' }, main, side);
   const stage = h('div', { class: 'simple', dataset: { tool: ctx.id } });
   root.append(stage);
@@ -634,6 +651,13 @@ export function mountSimpleTool(root, def, ctx) {
   function showEmpty() { previewBox?.querySelectorAll('audio,video').forEach(media => media.pause()); st.files = []; fill(stage, big); }
   function showWork() { fill(stage, work); renderList(); updatePreview(); }
 
+  function revealStage() {
+    if (stage.isConnected && matchMedia('(max-width:660px)').matches &&
+        stage.getBoundingClientRect().top < parseFloat(getComputedStyle(stage).scrollMarginTop)) {
+      stage.scrollIntoView({ block:'start' });
+    }
+  }
+
   async function run() {
     if (st.running) return;
     const min = def.min ?? 1;
@@ -644,6 +668,7 @@ export function mountSimpleTool(root, def, ctx) {
     st.running = true;
     const p = progressBox();
     fill(stage, h('div', { class: 'panel' }, p.el));
+    revealStage();
     p.set(null);
     const inputs = [...st.files];
     try {
@@ -654,6 +679,7 @@ export function mountSimpleTool(root, def, ctx) {
         note: typeof def.resultNote === 'function' ? def.resultNote(out) : def.resultNote,
         onBack: showWork, onReset: showEmpty,
       })));
+      revealStage();
       ctx.done && ctx.done();
     } catch (e) {
       console.error(e);
