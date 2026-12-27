@@ -52,7 +52,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       return {
         note: ppt.note,
         title: (await xml(1)).includes('<a:t>Merged</a:t>'),
-        vertical: (await xml(4)).includes('<a:t>Vertical'),
+        vertical: (await xml(4)).includes('<a:t>Vertical') && (await xml(4)).includes('rot="16200000"'),
         white: bg.every((n) => n > 230),
         merges: ws['!merges']?.map((m) => XLSX.utils.encode_range(m)),
         captions: [ws.A7?.v, ws.A11?.v],
@@ -61,7 +61,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       };
     });
     console.log(result);
-    assert.ok(result.title && !result.vertical && result.white);
+    assert.ok(result.title && result.vertical && result.white);
     assert.deepEqual(result.merges?.sort(), ['A1:B1', 'A2:A3', 'A4:B4', 'A5:A6', 'A8:B8', 'A9:A10']);
     assert.deepEqual(result.captions, ['2026 Summary', 'Source A']);
     assert.equal(result.num, 123);

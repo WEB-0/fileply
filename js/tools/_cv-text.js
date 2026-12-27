@@ -29,7 +29,11 @@ export async function pageItems(page) {
     let x = m[4] + Math.min(w, lead * size * 0.3);
     let x1 = m[4] + w - Math.min(w, trail * size * 0.3);
     if (x1 < x) x1 = x;
-    items.push({ str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
+    const offset=Math.min(it.width||0,lead*size*.3);
+    const origin=[m[4]+offset*Math.cos(ang),m[5]+offset*Math.sin(ang)];
+    const advance=Math.max(0,(it.width||0)-offset-trail*size*.3);
+    const unsupported=it.dir!=='ltr' || Math.abs(m[2]*Math.cos(ang)+m[3]*Math.sin(ang))>size*.04;
+    items.push({ origin,advance,angle:ang,unsupported,str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
   }
   return { items, width: vp.width, height: vp.height };
 }
