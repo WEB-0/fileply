@@ -5,6 +5,8 @@ import { CATEGORIES, TOOLS, SHORTCUTS, getTool } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { startPanel } from './start.js';
+import { shelf } from './core/shelf.js';
+import { actionsFor } from './core/file-actions.js';
 
 const queries = new Map();
 const categoryOf = id => CATEGORIES.find(category => category.id === id);
@@ -74,7 +76,15 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       onclick() { toggleFav(tool.id); refresh(); },
     }, icon('star'));
     return h('article', { class: 'tool-tile' },
-      h('a', { class: 'tool-link', href: toolUrl(tool) },
+      h('a', { class: 'tool-link', href: toolUrl(tool), onclick(event) {
+        // Only the visible home selection is in scope. Keep ordinary links in other views.
+        if (tool.href || !start?.querySelector('.start-row') || event.button || event.metaKey ||
+            event.ctrlKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+        const files = shelf.selection;
+        if (!files.length || (tool.id !== 'share-check' && !actionsFor(files).includes(tool.id))) return;
+        event.preventDefault();
+        go(tool.id, files);
+      } },
         h('span', { class: 'card-icon' }, toolArt(tool.icon)),
         h('span', { class: 'tile-text' }, h('strong', null, tool.title), h('small', null, tool.desc))),
       mark);

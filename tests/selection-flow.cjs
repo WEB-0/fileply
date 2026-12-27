@@ -37,9 +37,18 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.click('.start-grid .choices-more');
       assert.ok(await p.locator('.start-grid [data-tool=image-crop]').isVisible());
       await p.click('.start-grid .choices-more');
-      await p.click('.start-grid [data-tool=image-compress]');
+      if (lang === 'ko') {
+        await p.click('.tool-link[href="#/image-compress"]');
+      } else {
+        await p.fill('.search-inp', 'compress');
+        await p.click('.tool-link[href="#/image-compress"]');
+      }
+      await p.waitForSelector('.fileitem');
+      assert.equal(await p.innerText('.fi-name'), 'photo.jpg');
+      assert.equal(await p.locator('.related').isVisible(), true);
       await p.click('.work-side .btn-primary');
       await p.fill('.name-inp', 'out');
+      assert.equal(await p.locator('.related').isVisible(), false);
       assert.equal(await p.locator('.next [data-tool]:visible').count(), 3);
       await p.click('#toggle-rail'); await p.click('#brand');
       await p.click('.resume-files');
@@ -62,6 +71,10 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await p.setViewportSize({ width: 390, height: 780 });
+      await p.click('.start-top button');
+      await p.click('.tool-link[href="#/image-compress"]');
+      await p.waitForSelector('.tool-body .dropzone');
+      assert.equal(await p.locator('.fileitem').count(), 0);
     }
     assert.deepEqual(errors, []);
     console.log('Shared selection, home compare, rename, duplicate names, removal and more tools passed');
