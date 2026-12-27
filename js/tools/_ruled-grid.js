@@ -130,7 +130,18 @@ export async function ruledGrid(page, items, toValue) {
       if (right > c + 1 || below > r + 1) merges.push({ s: { r, c }, e: { r: below - 1, c: right - 1 } });
     }
   const find = (a, p) => a.findIndex((l) => l.pos > p) - 1;
+  const before = [],
+    after = [];
   for (const item of items) {
+    const middle = item.y - item.size * 0.35;
+    if (middle < y[0].pos) {
+      before.push(item);
+      continue;
+    }
+    if (middle > y.at(-1).pos) {
+      after.push(item);
+      continue;
+    }
     const c = find(x, (item.x + item.x1) / 2),
       r = find(y, item.y - item.size * 0.35);
     if (r < 0 || c < 0) return null;
@@ -144,5 +155,23 @@ export async function ruledGrid(page, items, toValue) {
         .map((row) => joinItems(row.items))
         .join('\n'),
     );
-  return { grid, merges };
+  if (!buckets.size) return null;
+  // Keep captions and page numbers outside the grid. Align accompanying
+  // labels to the nearest column without introducing extra table merges.
+  function margins(list) {
+    return groupRows(list).map((row) => {
+      const cells = Array.from({ length: w }, () => []);
+      for (const item of row.items) {
+        const col = item.x >= x.at(-1).pos ? w - 1 : Math.max(0, find(x, item.x + 0.5));
+        cells[col].push(item);
+      }
+      return cells.map((group) => (group.length ? toValue(joinItems(group)) : null));
+    });
+  }
+  const top = margins(before);
+  for (const m of merges) {
+    m.s.r += top.length;
+    m.e.r += top.length;
+  }
+  return { grid: [...top, ...grid, ...margins(after)], merges };
 }

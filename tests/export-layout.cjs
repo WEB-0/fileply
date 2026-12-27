@@ -11,8 +11,12 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const { lib } = await import('./js/core/libs.js');
       const { PDFDocument, rgb, degrees } = await lib.pdflib();
       const pdf = await PDFDocument.create();
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const pg = pdf.addPage([400, 300]);
+        if (i === 2) {
+          pg.drawText('2026 Summary', { x: 30, y: 260, size: 16 });
+          pg.drawText('Source A', { x: 30, y: 40, size: 12 });
+        }
         const line = (x, y, u, v) => pg.drawLine({ start: { x, y }, end: { x: u, y: v }, thickness: 1 });
         for (const x of [30, 130, 230, 330]) line(x, 80, x, x === 130 ? 180 : 230);
         for (const y of [80, 130, 180, 230]) line(y === 130 ? 130 : 30, y, 330, y);
@@ -41,23 +45,25 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0);
       const bg = ctx.getImageData(90, 160, 160, 70).data;
-      const xlsx = await run('xlsx', { sheets: 'one', pages: '1-2' });
+      const xlsx = await run('xlsx', { sheets: 'one', pages: '1-3' });
       const XLSX = await lib.xlsx();
       const wb = XLSX.read(xlsx.bytes);
       const ws = wb.Sheets[wb.SheetNames[0]];
       return {
         note: ppt.note,
         title: (await xml(1)).includes('<a:t>Merged</a:t>'),
-        vertical: (await xml(3)).includes('<a:t>Vertical'),
+        vertical: (await xml(4)).includes('<a:t>Vertical'),
         white: bg.every((n) => n > 230),
         merges: ws['!merges']?.map((m) => XLSX.utils.encode_range(m)),
+        captions: [ws.A7?.v, ws.A11?.v],
         num: ws.B2?.v,
         code: ws.C6?.v,
       };
     });
     console.log(result);
     assert.ok(result.title && !result.vertical && result.white);
-    assert.deepEqual(result.merges?.sort(), ['A1:B1', 'A2:A3', 'A4:B4', 'A5:A6']);
+    assert.deepEqual(result.merges?.sort(), ['A1:B1', 'A2:A3', 'A4:B4', 'A5:A6', 'A8:B8', 'A9:A10']);
+    assert.deepEqual(result.captions, ['2026 Summary', 'Source A']);
     assert.equal(result.num, 123);
     assert.equal(result.code, '001');
   } finally {

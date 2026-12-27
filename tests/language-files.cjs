@@ -43,12 +43,18 @@ const site=process.argv[2]||'http://127.0.0.1:19743/';
         const {shelf}=await import('./js/core/shelf.js');
         const file=shelf.selection[0];
         const [report]=await PS.inspect([{blob:file,name:file.name}]);
+        // Only the offline worker may control the page. The one-use file
+        // transfer stays in its own empty scope and out of persistent caches.
+        const registrations=await navigator.serviceWorker.getRegistrations();
+        const language=registrations.find(r=>r.scope.endsWith('/js/core/_language/'));
+        const cacheKeys=(await Promise.all((await caches.keys()).map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat();
         return [shelf.rows.map(r=>[r.file.name,r.selected,r.result]),report.pages,
-          JSON.stringify(sessionStorage).includes('one.pdf'),!!navigator.serviceWorker.controller];
+          JSON.stringify(sessionStorage).includes('one.pdf'),navigator.serviceWorker.controller?.scriptURL,
+          language?.active?.scriptURL,cacheKeys.some(url=>url.includes('one.pdf')|| url.includes('two.jpg'))];
       });
       assert.equal(summary[0].length,3);
       assert.deepEqual(summary[0].map(row=>row.slice(1)),[[false,false],[false,false],[true,true]]);
-      assert.deepEqual(summary.slice(1),[3,false,false]);
+      assert.deepEqual(summary.slice(1),[3,false,new URL('sw.js',site).href,new URL('js/core/language-worker.js',site).href,false]);
       await p.reload();
       await p.waitForFunction(()=>window.PS);
       assert.equal(await p.evaluate(async()=>(await import('./js/core/shelf.js')).shelf.size),0);
