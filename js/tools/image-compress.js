@@ -51,7 +51,9 @@ export default {
       if (blob.size >= f.size && sameFmt && !+opts.max && origOk) {
         out.push({ name: f.name, blob: f, note: uiText('이미 충분히 작아 원본 그대로') });
       } else {
-        out.push({ name: uiText`${baseName(f.name)}_줄임.${fmt}`, blob, note: `${note} · ${fmtBytes(f.size)} → ${fmtBytes(blob.size)}` });
+        out.push({ name: uiText`${baseName(f.name)}_줄임.${fmt}`, blob,
+          note: `${note} · ${fmtBytes(f.size)} → ${fmtBytes(blob.size)}`,
+          summaryNote: opts.mode === 'target' ? undefined : '' });
       }
       if (opts.mode === 'target') {
         const result = out.at(-1);
