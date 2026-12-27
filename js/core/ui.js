@@ -437,7 +437,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
         const ids = i < 0 ? all : available([outputs[i]]);
         fill(buttons, ids.length ? fileChoices(ids.map(id => ({ id, ...ctx.tool(id) })), id => {
           ctx.go(id, i < 0 ? results.slice() : [results[i]]);
-        }, { limit: 3, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
+        }, { files: i < 0 ? outputs : [outputs[i]], limit: 3, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
       }
       if (outputs.length > 1) {
