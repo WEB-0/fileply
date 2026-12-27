@@ -8,7 +8,7 @@ import { esc, frameHtml, makeFrame, printFrame } from './_cv-print.js';
 
 import { documents as OK } from '../core/file-actions.js';
 const HWP = ['hwp', 'hwpx'];
-const ELSE = ['doc', 'ppt', 'pptx'];
+const ELSE = ['doc', 'ppt', 'pptx', 'ppsx'];
 const ACCEPT = [...OK, ...HWP, ...ELSE].map(e => '.' + e).join(',');
 const PAPER_MM = { A4: [210, 297], B5: [182, 257], A3: [297, 420] };
 
@@ -129,10 +129,11 @@ export default {
     async function load(file) {
       const ext = extOf(file.name);
       if (HWP.includes(ext)) { toast(uiText('한글 파일은 ‘한글(HWP)을 PDF로’ 도구에서 엽니다.'), 'info'); return ctx.go('hwp-to-pdf', [file]); }
+      if (ext === 'pptx' || ext === 'ppsx') return ctx.go('slides-export', [file]);
       if (ELSE.includes(ext)) {
         return toast(ext === 'doc'
           ? uiText('옛 Word(.doc) 파일은 열 수 없습니다. Word에서 .docx 로 다시 저장하거나 ‘PDF로 내보내기’를 써 주세요.')
-          : uiText('PowerPoint 파일은 브라우저에서 바꿀 수 없습니다. PowerPoint의 ‘파일 → 내보내기 → PDF’를 써 주세요.'), 'warn', 8000);
+          : uiText('이전 PPT는 PowerPoint에서 PPTX로 저장한 뒤 다시 열어 주세요.'), 'warn', 8000);
       }
       if (!OK.includes(ext)) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
       fill(root, drop);

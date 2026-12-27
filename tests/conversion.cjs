@@ -25,6 +25,37 @@ const { chromium } = require('playwright-core');
       const dx = new File([dxf.join('\n')], 'drawing.dxf');
       const [drawing] = await PS.run('drawing-convert', [dx], { format: 'svg' });
       ok(drawing.text.includes('L1950') && drawing.text.split('M').length === 3, 'DXF → SVG');
+
+      {
+        const Pptx=await PS.lib.pptx();
+        const ppt=new Pptx();
+        const red=ppt.addSlide();
+        red.background={color:'F00000'};
+        red.addText('한글 수업',{x:1,y:1,w:4,h:1,fontSize:34});
+        const blue=ppt.addSlide();
+        blue.background={color:'0000FF'};
+        const tile=document.createElement('canvas');
+        tile.width=tile.height=50;tile.getContext('2d').fillStyle='lime';tile.getContext('2d').fillRect(0,0,50,50);
+        blue.addImage({data:tile.toDataURL(),x:0,y:0,w:1,h:1});
+        const deck=new File([await ppt.write({outputType:'blob'})],'수업.pptx');
+        const slides=await PS.run('slides-export',[deck],{format:'png',pages:'2-1',width:1280});
+        ok(slides.length===2 && slides[0].name.endsWith('2.png'),'reverse slides');
+        const colors=[];
+        for (const out of slides){
+         const im=await createImageBitmap(out.blob);
+         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(im,0,0);
+         colors.push(...ctx.getImageData(3,3,1,1).data,...ctx.getImageData(269,3,1,1).data);
+         im.close();
+        }
+        ok(colors[1]>210 && colors[6]>210 && colors[8]>210,'slide colors & picture '+colors.join());
+        const slidePDF=await PS.run('slides-export',[deck]);
+        ok((await PS.inspect(slidePDF))[0].pages===2,'two-slide PDF');
+        const oneSlide=await PS.run('slides-export',[deck],{format:'jpg',pages:'1'});
+        ok(oneSlide.length===1&&oneSlide[0].blob.type==='image/jpeg','one JPEG');
+        let rangeFailed=false;
+        try{await PS.run('slides-export',[deck],{pages:'3'})}catch{rangeFailed=true}
+        ok(rangeFailed,'reject out-of-range slide');
+      }
     });
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
