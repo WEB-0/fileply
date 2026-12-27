@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 100가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 102가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -134,3 +134,5 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [속도 측정](https://web-0.github.io/pdf-studio/#/network-check) 시작 버튼을 누를 때만 Cloudflare에 시험용 데이터를 보내고 받습니다.
 - [메모장](https://web-0.github.io/pdf-studio/#/notebook) 직접 저장한 메모와 첨부는 이 브라우저에 남습니다. 사이트 데이터 삭제 전 사본을 받으세요.
 - [비교](https://web-0.github.io/pdf-studio/#/file-diff) 글·문서·시트는 행 단위로, 사진은 픽셀 단위로 비교합니다.
+- [가중 평점](https://web-0.github.io/pdf-studio/#/grade-average) Anna University 학부 규정별 등급을 학점으로 가중 계산합니다. 원문 링크는 도구에 있습니다.
+- [Blogger](https://web-0.github.io/pdf-studio/#/blog-theme) 직접 구성한 5개 레이아웃과 4개 색 조합으로 XML 테마와 예시를 내보냅니다.

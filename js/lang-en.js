@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "레이아웃과 색을 고르고 XML로 저장": "Preview layouts and export theme XML",
+  "Blogger 테마 만들기": "Blogger themes",
+  "Anna University 학점 가중 평균 계산": "Credit-weighted averages for Anna University",
+  "학기·누적 평점": "GPA & CGPA",
   "코드·한글·Word·PDF·표·사진 차이 보기": "Compare code, documents, sheets and pictures",
   "파일·텍스트 비교": "Compare files & text",
   "서식·그림·녹음·파일을 브라우저에 저장": "Keep rich text, drawings and media in this browser",

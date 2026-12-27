@@ -153,6 +153,10 @@ export const TOOLS = [
 
   { id: 'file-diff', cat: 'make', icon: 'swap', title: uiText('파일·텍스트 비교'), desc: uiText('코드·한글·Word·PDF·표·사진 차이 보기'), kw: ' diff 비교 텍스트 XLSX 이미지' },
 
+  { id: 'grade-average', cat: 'make', icon: 'book', title: uiText('학기·누적 평점'), desc: uiText('Anna University 학점 가중 평균 계산'), kw: ' 성적 평점 r2021 r2023 r2025 calculator' },
+
+  { id: 'blog-theme', cat: 'make', icon: 'badge:B', title: uiText('Blogger 테마 만들기'), desc: uiText('레이아웃과 색을 고르고 XML로 저장'), kw: ' blogspot 블로그 템플릿 ZIP' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

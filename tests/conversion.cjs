@@ -704,6 +704,31 @@ const { chromium } = require('playwright-core');
         );
         cleanup.forEach((f) => f());
       }
+
+      {
+        const { calculate } = await import('./js/tools/grade-average.js');
+        const rows = [
+          { term: 1, course: 'a', weight: 4, grade: 'B' },
+          { term: 1, course: 'b', weight: 2, grade: 'A' },
+          { term: 2, course: 'c', weight: 2, grade: 'U' },
+        ];
+        ok(calculate(rows, 2025).avg === 7 && calculate(rows, 2021).avg === 40 / 6, 'R2025 vs R2021 grade points');
+        const { generate } = await import('./js/tools/blog-theme.js');
+        for (const style of ['Journal', 'Column', 'Gallery', 'Gazette', 'Notebook']) {
+          const data = generate({
+            style,
+            ink: '#232323',
+            paper: '#ffffff',
+            accent: '#232323',
+            font: 'Georgia, serif',
+          });
+          const xml = new DOMParser().parseFromString(data.xml, 'application/xml');
+          ok(
+            !xml.querySelector('parsererror') && xml.getElementsByTagNameNS('*', 'widget').length === 2,
+            style + ' XML',
+          );
+        }
+      }
     });
   } finally {
     await browser.close();
