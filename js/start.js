@@ -8,7 +8,7 @@ import { shelf } from './core/shelf.js';
 export function startPanel(go, onCleanup, changed, clearQuery) {
   let choices, subset;
   const input = h('input', {
-    type: 'file', multiple: true, hidden: true, accept: pickAccept,
+    id: 'home-files', type: 'file', multiple: true, hidden: true, accept: pickAccept,
     onchange() { add(input.files); input.value = ''; },
   });
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -16,7 +16,10 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     icon('plus'), uiText('파일 선택'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘ O' : 'Ctrl O'));
   const resume = h('button', { class: 'resume-files', type: 'button', onclick: resumeSelection });
   const intro = h('div', { class: 'hero-intro' },
-    h('img', { class: 'file-stack', src: 'assets/file-stack.svg', alt: '', draggable: false }),
+    h('label', { class: 'folder-pick', for: input.id, 'aria-label': uiText('파일 선택') },
+      h('picture', null,
+        h('source', { media: '(prefers-reduced-motion: no-preference)', srcset: 'about/folder.svg?v=2&motion=1#open' }),
+        h('img', { class: 'file-stack', src: 'about/folder.svg?v=2', alt: '', draggable: false }))),
     h('h1', null, uiText('작업할 파일을 고르세요')),
     h('p', null,
       english ? 'Merge PDFs, compress photos or convert HWP to PDF.' : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',

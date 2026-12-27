@@ -6,11 +6,28 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
   const b = await chromium.launch({channel:'chrome'});
   try {
     for (const lang of ['ko','en']) {
-      const p = await b.newPage({viewport:{width:1280,height:720}});
+      const p = await b.newPage({viewport:{width:1280,height:720},reducedMotion:'no-preference'});
       p.setDefaultTimeout(18000);
       const errors = [];
       p.on('pageerror',e=>errors.push(e.message));
       await p.goto(base+'?lang='+lang+'&dev');
+      await p.waitForFunction(()=>window.PS);
+      const folder = p.locator('.file-stack');
+      await folder.evaluate(img=>img.decode());
+      assert.ok(await folder.evaluate(img=>img.currentSrc.endsWith('#open')));
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.waitForFunction(()=>!document.querySelector('.file-stack').currentSrc.endsWith('#open'));
+      await p.hover('.folder-pick');
+      assert.equal(await folder.evaluate(img=>getComputedStyle(img).transform),'none');
+      const event = p.waitForEvent('filechooser');
+      await p.click('.folder-pick');
+      const chooser = await event;
+      assert.ok(chooser.isMultiple());
+      await chooser.setFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from('sample')});
+      await p.waitForSelector('.start-grid [data-tool=edit]');
+      // Start with an empty tray. Deselecting would keep sample.pdf in Work files.
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      await p.reload();
       await p.waitForFunction(()=>window.PS);
       const send = (selector,kind,name) => p.evaluate(async({selector,kind,name})=>{
         const dt = new DataTransfer();
