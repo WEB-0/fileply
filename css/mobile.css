@@ -19,3 +19,37 @@
   .simple .work-side .inp:not(textarea) {min-height:42px}
   .result .name-row {min-width:0}
 }
+
+.simple .fi-position {display:none}
+.simple .fileitem {scroll-margin-block:calc(var(--bar) + 12px) 80px}
+@media(max-width:660px) {
+  .simple .work-main > .panel {padding:12px}
+  .simple .filelist-head {flex-wrap:wrap;gap:4px 10px;margin:0}
+  .simple .filelist-head .muted,.simple .fi-grip,.simple .fi-no {display:none}
+  .simple .filelist-head .link {min-height:40px}
+  .simple .fileitem {padding:8px;gap:8px;cursor:default}
+  .simple .fileitem :is(.fi-name,.fi-meta), .start-row span, .tray-list strong {
+    white-space:normal;overflow-wrap:anywhere;line-height:1.4;
+  }
+  .simple .fi-name {font-size:14px}
+  .simple .fileitem .fi-thumb {width:33px;height:42px}
+  .simple .fileitem .icon-btn, .start-row button,.tray-list .icon-btn {
+    width:44px;height:44px;flex-shrink:0
+  }
+  .simple .fileitem:has(.fi-position) {
+    display:grid;grid-template-columns:56px minmax(0,1fr) 88px 44px;
+    align-items:center;gap:5px 2px;padding:9px 6px 4px;
+  }
+  .fileitem:has(.fi-position) .fi-main {display:contents}
+  .fileitem:has(.fi-position) .fi-name {grid-area:1/2/2/-1;padding-right:5px}
+  .fileitem:has(.fi-position) .fi-thumb {grid-area:1/1;justify-self:center}
+  .fileitem:has(.fi-position) .fi-meta {grid-area:2/2;padding-left:4px}
+  .fileitem:has(.fi-position) .fi-move {grid-area:2/3}
+  .fileitem:has(.fi-position) > .icon-btn {grid-area:2/4}
+  .simple .fi-position {
+    display:block;grid-area:2/1;width:100%;min-width:0;height:44px;border:none;
+    font-size:16px;font-weight:610;color:var(--ink);background:var(--surface);border-radius:9px
+  }
+  .simple .fi-move .ui-icon {width:20px;height:20px}
+  .simple .fi-move .icon-btn:not(:disabled) {color:var(--ink)}
+}

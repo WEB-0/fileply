@@ -548,22 +548,48 @@ export function mountSimpleTool(root, def, ctx) {
     showWork();
   }
 
+  function reorder(from, to) {
+    if (from === to || !Number.isInteger(to) || to < 0 || to >= st.files.length) return;
+    const [file] = st.files.splice(from, 1);
+    st.files.splice(to, 0, file);
+    renderList();
+    updatePreview();
+    const moved = listEl.querySelector('.fileitem[data-i="' + to + '"]');
+    moved.focus({ preventScroll:true });
+    moved.scrollIntoView({ block:'nearest' });
+  }
+
+  // Keep one option per row until a position picker is actually opened.
+  function positionPicker(file, index) {
+    const expand = () => {
+      if (select.options.length > 1) return;
+      fill(select, st.files.map((_, i) => h('option', { value:String(i), selected:i === index }, String(i + 1))));
+    };
+    const select = h('select', { class:'fi-position',
+      'aria-label':(english ? 'Move to position' : '순서 변경') + ' · ' + file.name,
+      onpointerdown:expand, onfocus:expand,
+      onchange() { reorder(index, Number(select.value)); },
+    }, h('option', { value:String(index) }, String(index + 1)));
+    return select;
+  }
+
   function renderList() {
     fill(listEl, st.files.map((file, i) => {
       const m = def.rawFiles ? {
         thumb: h('div', { class: 'fi-thumb' }, icon('file')),
         info: h('span', { class: 'fi-meta' }, fmtBytes(file.size)),
       } : fileMeta(file);
-      const move = d => { const j = i + d; if (j < 0 || j >= st.files.length) return; [st.files[i], st.files[j]] = [st.files[j], st.files[i]]; renderList(); updatePreview(); };
-      const row = h('div', { class: 'fileitem', draggable: sortable && st.files.length > 1, dataset: { i } },
+      const move = d => reorder(i, i + d);
+      const row = h('div', { class: 'fileitem', tabIndex: -1, draggable: sortable && st.files.length > 1, dataset: { i } },
         sortable && st.files.length > 1 ? h('span', { class: 'fi-grip', title: uiText('끌어서 순서 바꾸기') }, icon('drag')) : null,
         sortable && st.files.length > 1 ? h('span', { class: 'fi-no' }, String(i + 1)) : null,
+        sortable && st.files.length > 1 ? positionPicker(file, i) : null,
         m.thumb,
         h('div', { class: 'fi-main' }, h('div', { class: 'fi-name', title: file.name }, file.name), m.info),
         sortable && st.files.length > 1 ? h('div', { class: 'fi-move' },
-          h('button', { class: 'icon-btn sm', 'aria-label': uiText('위로'), disabled: i === 0, onclick: () => move(-1) }, icon('up')),
-          h('button', { class: 'icon-btn sm', 'aria-label': uiText('아래로'), disabled: i === st.files.length - 1, onclick: () => move(1) }, icon('down'))) : null,
-        h('button', { class: 'icon-btn sm', 'aria-label': uiText('목록에서 빼기'), onclick: () => { st.files.splice(i, 1); st.files.length ? (renderList(), updatePreview()) : showEmpty(); } }, icon('close')));
+          h('button', { class: 'icon-btn sm', 'aria-label': uiText('위로') + ' · ' + file.name, disabled: i === 0, onclick: () => move(-1) }, icon('up')),
+          h('button', { class: 'icon-btn sm', 'aria-label': uiText('아래로') + ' · ' + file.name, disabled: i === st.files.length - 1, onclick: () => move(1) }, icon('down'))) : null,
+        h('button', { class: 'icon-btn sm', 'aria-label': uiText('목록에서 빼기') + ' · ' + file.name, onclick: () => { st.files.splice(i, 1); st.files.length ? (renderList(), updatePreview()) : showEmpty(); } }, icon('close')));
       if (sortable) {
         row.addEventListener('dragstart', e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-idx', String(i)); row.classList.add('dragging'); });
         row.addEventListener('dragend', () => row.classList.remove('dragging'));
@@ -574,9 +600,7 @@ export function mountSimpleTool(root, def, ctx) {
           row.classList.remove('drop-to');
           if (from === '') return;
           e.preventDefault(); e.stopPropagation();
-          const [f] = st.files.splice(+from, 1);
-          st.files.splice(i, 0, f);
-          renderList(); updatePreview();
+          if (listEl.querySelector('.fileitem.dragging')?.dataset.i === from) reorder(+from, i);
         });
       }
       return row;
