@@ -335,6 +335,21 @@ const { chromium } = require('playwright-core');
         const pieces = await PS.run('video-edit', [v], { split: true, seconds: 0.4 });
         ok(pieces.length >= 2 && pieces.every((p) => p.blob.size > 300), 'split MP4');
       }
+
+      {
+        const { DxfWriter, point3d } = await import(
+          'https://cdn.jsdelivr.net/npm/@tarikjabiri/dxf@2.10.1/lib/index.mjs'
+        );
+        const writer = new DxfWriter();
+        writer.addLine(point3d(0, 0, 0), point3d(100, 50, 0));
+        writer.addCircle(point3d(50, 25, 0), 12);
+        const dx = new File([writer.stringify()], 'drawing.dxf');
+        const [dwg] = await PS.run('drawing-convert', [dx], { format: 'dwg' });
+        ok((await dwg.blob.slice(0, 6).text()) === 'AC1015', 'DWG R2000 header');
+        const [back] = await PS.run('dwg-convert', [file(dwg)], { format: 'dxf' });
+        const text = await back.blob.text();
+        ok(text.includes('LINE') && text.includes('CIRCLE'), 'DXF → DWG → DXF retains entities');
+      }
     });
   } finally {
     await browser.close();

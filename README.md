@@ -116,3 +116,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [DWG 도면](https://web-0.github.io/pdf-studio/#/dwg-convert) DWG를 DXF로 변환합니다. SVG·PNG·PDF는 변환된 DXF의 선을 그립니다. 원본 객체·외부 참조·치수는 별도 확인하세요. [LibreDWG 웹 엔진](https://github.com/mlightcad/libredwg-web)을 작업 시 불러옵니다.
 - [한글에서 Word로](https://web-0.github.io/pdf-studio/#/hwp-batch) 전체 문서의 표와 삽입 그림을 옮기거나 쪽을 그림으로 담습니다.
 - [영상 편집](https://web-0.github.io/pdf-studio/#/video-edit) 코덱·용량·프레임 속도를 조정하고 원하는 시간대로 나눕니다.
+- [DXF에서 DWG로](https://web-0.github.io/pdf-studio/#/drawing-convert) GNU LibreDWG 0.15의 dxf2dwg로 R2000 도면을 만듭니다. [소스와 라이선스](vendor/dxf2dwg/README.md)

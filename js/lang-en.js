@@ -20,7 +20,7 @@ export default {
   "동영상·오디오 변환": "Video & audio",
   "슬라이드를 PDF·PNG·JPG로": "Slides to PDF, PNG or JPG",
   "PPT·PPTX 내보내기": "Export PowerPoint",
-  "도면의 선을 SVG·PNG·PDF로": "Drawings as SVG, PNG or PDF",
+  "DWG·SVG·PNG·PDF로 내보내기": "Export DWG, SVG, PNG or PDF",
   "DXF 도면 변환": "DXF drawings",
   "STEP·IGES와 메시를 STL·GLB·3MF 등으로": "Convert CAD and meshes to STL, GLB, 3MF and more",
   "3D 모델 변환": "3D model converter",
