@@ -1,3 +1,4 @@
+import { renameRules } from './rename-rules.js';
 import { english, uiText } from '../lang.js';
 import { h, fill, icon, toast } from './dom.js';
 import { byteLimit } from './pdf-limit.js';
@@ -62,19 +63,27 @@ export function archiveControls(read, source, initialMB, replaceNames) {
     previous = replaceNames(Array.from({length:count},(_,i)=>number(i)));
     undo.hidden = false;
   }},t('안의 파일에도 번호 붙이기','Number files inside'));
+  const rules=renameRules(read,planned=>{
+    previous=replaceNames(planned.map(baseName));
+    names.open=true;
+    undo.hidden=false;
+    undo.focus();
+  },t('이름 적용','Apply names'));
   const names = h('details',{class:'zip-names'},
     h('summary',null,t('ZIP 이름 변경','Rename ZIP'),caption),
     h('label',null,t('ZIP 파일명','ZIP name'),zipName),
     example,h('div',null,apply,undo));
+  const controls=h('div',{class:'rename-controls'},names,rules.box);
   let revision = 0;
   const panel = h('div',{class:'zip-parts',role:'status'});
   const amount = h('input',{class:'inp zip-limit',type:'number',min:0.001,max:10000,step:0.001,
     placeholder:t('제한 없음','No limit'),value:initialMB ?? '',oninput:reset});
   const button = h('button',{class:'btn btn-primary btn-lg',type:'button',onclick:build});
   const el = h('div',{class:'result-all'},button,
-    h('label',{class:'zip-budget'},t('ZIP당 상한 (MB)','Per ZIP (MB)'),amount),names,warning,panel);
+    h('label',{class:'zip-budget'},t('ZIP당 상한 (MB)','Per ZIP (MB)'),amount),controls,warning,panel);
   function reset() {
     revision++;
+    rules.update();
     const archive = stem() + '.zip';
     caption.textContent = archive;
     example.textContent = t('번호를 붙이면 확장자는 유지하고 이름만 바꿔요. ', 'Numbering preserves extensions. ')

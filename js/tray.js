@@ -1,3 +1,4 @@
+import { renameRules } from './core/rename-rules.js';
 import { english } from './lang.js';
 import { getTool } from './registry.js';
 import { activeIntake } from './core/ui.js';
@@ -51,10 +52,22 @@ export function mountTray(go) {
     } catch (e) { toast(describeError(e), 'error'); }
     finally { busy = false; if (dialog.open) actions(); }
   } });
+  const rename=renameRules(()=>shelf.selection, async names=>{
+    if (busy) return;
+    const files=shelf.selection;
+    busy=save.disabled=true;
+    try {
+      const zip=await zipOutputs(files.map((blob,i)=>({blob,name:names[i]})));
+      download(zip,'Fileply.zip');
+    } catch(e){toast(describeError(e),'error');}
+    finally{busy=false;if(dialog.open) actions();}
+  },t('새 이름으로 ZIP 저장','Save renamed copies as ZIP'));
   function actions() {
     const files = shelf.selection, n = files.length;
     all.checked = n > 0 && n === shelf.size;
     all.indeterminate = n > 0 && n < shelf.size;
+    rename.box.hidden=n<2;
+    rename.update();
     save.disabled = busy || !n;
     save.textContent = n > 1 ? t('선택한 파일 ZIP 저장', 'Download ZIP') : t('내려받기', 'Download');
     summary.textContent = (english ? n + ' selected' : n + '개 선택') + ' · ' + fmtBytes(files.reduce((s,f) => s + f.size, 0));
@@ -117,11 +130,11 @@ export function mountTray(go) {
     add, h('div', { class: 'tray-line' },
       h('div', {class:'tray-selection'}, h('label', null, all, t('전체 선택', 'Select all')), groups), clear,
       h('button', { class: 'btn btn-sm', type: 'button', onclick: () => add.click() }, icon('plus'), t('파일 추가', 'Add files'))),
-    list, h('div', { class: 'tray-line' }, summary, hint, save),
+    list, h('div', { class: 'tray-line' }, summary, hint, save), rename.box,
     h('h3', null, t('선택한 파일로 작업', 'Use selection in')), tools));
   dialog.ondragover = e => e.preventDefault();
   dialog.ondrop = e => { e.preventDefault(); e.stopPropagation(); shelf.remember(e.dataTransfer.files); };
-  dialog.onclose = () => { fill(list); fill(tools); };
+  dialog.onclose = () => { rename.box.open=false; fill(list); fill(tools); };
   window.addEventListener('hashchange', () => dialog.close());
   document.querySelector('.top').append(trigger);
   document.body.append(dialog);

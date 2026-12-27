@@ -8,6 +8,13 @@
 .result-all .btn{max-width:100%;white-space:normal;height:auto;min-height:42px;line-height:1.45;overflow-wrap:anywhere}
 .zip-parts{flex-basis:100%;font-size:13px;overflow-wrap:anywhere}
 .zip-parts:empty,.zip-name-warning:empty{display:none}
+.rename-controls{flex:1 0 100%;min-width:0}
+.rename-rules{font-size:13px;min-width:0;text-align:left}
+.rename-rules summary{padding:8px 0;color:var(--ink-2);cursor:pointer}
+.rename-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
+.rename-fields label,.file-tray .rename-fields label{display:grid;gap:4px;min-width:0}
+.rename-fields .inp{width:100%;min-width:0}
+.rename-preview{margin:10px 0;overflow-wrap:anywhere;color:var(--ink-2)}
 .zip-names,.zip-name-warning{flex-basis:100%;min-width:0;font-size:13px;overflow-wrap:anywhere}
 .zip-names summary{cursor:pointer;padding:8px 0;color:var(--ink-2)}
 .zip-names summary strong{margin-left:10px;color:var(--ink);font-weight:580}
