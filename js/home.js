@@ -4,7 +4,7 @@ import { english, uiText } from './lang.js';
 import { TOOLS, SHORTCUTS, getTool } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { directory } from './groups.js';
+import { directory, groupFor } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { acceptsSelection } from './core/file-actions.js';
@@ -37,7 +37,15 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     }, text))) : null;
   const browse = landing ? h('a', { class: 'browse-all', href: '#/tools' },
     uiText('전체 도구'), ' ', String(directory().length), icon('arrowR')) : null;
-  const start = landing ? startPanel(go, onCleanup) : null;
+  const workspace = landing ? startPanel(go, onCleanup, paint, clearQuery) : null;
+  const start = workspace?.panel;
+  const catalog = h('section', { class: 'catalog' });
+  function clearQuery() {
+    search.value = '';
+    queries.delete(mode);
+    paint();
+    search.focus();
+  }
   const list = h('div');
   const fold = mode === 'tools' ? h('button', { type: 'button', class: 'text-button catalog-fold',
     onclick() {
@@ -86,7 +94,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     'aria-label': uiText('도구 검색'),
     oninput() { queries.set(mode, search.value); paint(); },
     onkeydown(event) {
-      if (event.key === 'Enter' && search.value.trim() && !event.isComposing) list.querySelector('.tool-link')?.click();
+      if (event.key !== 'Enter' || !search.value.trim() || event.isComposing) return;
+      const target = start?.querySelector('.start-row') ? start : list;
+      target.querySelector('.tool-link')?.click();
     },
   });
   finder.append(h('label', { class: 'tool-search' }, icon('search'), search, h('kbd', { 'aria-hidden': 'true' }, '/')));
@@ -125,7 +135,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
 
   function paint() {
     const query = search.value.trim();
-    // Searching the workspace includes every tool without losing a pending selection.
+    const matching = workspace?.find(query);
+    const selected = !!start?.querySelector('.start-row');
+    if (landing) search.placeholder = selected ? (english ? 'Find a task' : '가능한 작업 검색') : uiText('도구 검색');
     const homeSection = landing && !query ? section : null;
     const pinned = favorites || homeSection === 'favorites';
     const past = history || homeSection === 'recent';
@@ -139,13 +151,16 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       }
     }
     const browsing = !query && !pinned && !past && homeSection !== 'quick';
-    const hit = browsing ? directory(category?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
+    let hit = browsing ? directory(category?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
       && (!category || tool.cat === category.id || tool.also?.includes(category.id))), query, pinned || past);
+    if (matching) hit = hit.filter(tool => !matching.has(groupFor(tool.id)?.id ?? tool.id));
+    catalog.hidden = !!matching && !hit.length;
     if (browse) browse.hidden = !homeSection || !hit.length;
-    label.textContent = query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
+    label.textContent = matching ? (english ? 'Open without this selection' : '선택한 파일 없이 열기')
+      : query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
     count.textContent = hit.length;
     if (clear) clear.hidden = !options.length;
-    if (start) start.hidden = !!query && !start.querySelector('.start-row');
+    if (start) start.hidden = !!query && !selected;
     let empty;
     if (!hit.length) {
       const noSaved = pinned && !TOOLS.some(tool => isFav(tool.id));
@@ -153,9 +168,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       empty = h('div', { class: 'catalog-empty' }, icon(noSaved ? 'star' : noneRecent ? 'history' : 'search'),
         h('strong', null, noSaved ? uiText('아직 즐겨찾기가 비어 있어요') : noneRecent ? uiText('최근 사용한 도구가 없습니다.') : uiText('조건에 맞는 도구가 없어요')),
         noSaved || noneRecent ? h('a', { class: 'text-button', href: '#/tools' }, noSaved ? uiText('전체 도구에서 별을 눌러 추가하기') : uiText('전체 도구'), icon('arrowR'))
-          : h('button', { class: 'text-button', type: 'button', onclick() {
-            search.value = ''; queries.delete(mode); paint(); search.focus();
-          } }, uiText('검색과 분류 초기화'), icon('arrowR')));
+          : h('button', { class: 'text-button', type: 'button', onclick: clearQuery }, uiText('검색과 분류 초기화'), icon('arrowR')));
     }
     if (fold) { rememberSections(); fold.hidden = !browsing; }
     if (fold && browsing) {
@@ -178,7 +191,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     }
   }
   paint();
-  fill(app, start, h('section', { class: 'catalog' },
-    h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, views), list, browse));
+  fill(catalog, h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, views), list, browse);
+  fill(app, start, catalog);
   return refresh;
 }

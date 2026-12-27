@@ -77,19 +77,34 @@ export function actionsFor(files) {
   return choices;
 }
 
-// Search and favorites contain more direct links than the suggested actions.
-// Pass the selection through only when the target can take all of it.
-export function acceptsSelection(id, files) {
-  if (!files.length) return false;
-  if (id === 'share-check' || actionsFor(files).includes(id)) return true;
-  const all = kind => files.every(file => kindOf(file) === kind);
-  if (all('pdf')) {
-    if (['rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx'].includes(id)) return true;
-    return files.length === 1 && ['fill','sign','annotate','metadata','remove-metadata','nup','booklet','poster',
-      'crop','halve','overlay','header-footer','grayscale','invert','rasterize','pdf-to-text','pdf-to-pptx',
-      'pdf-to-xlsx','extract-images','qr-read','unlock'].includes(id);
+// Include direct links for individual modes, even if their shared menu is the
+// only item in the top picks. Keep per-tool input limits on the search path.
+export function selectionActions(files, defaults = actionsFor(files)) {
+  const ids = new Set(defaults);
+  if (!files.length) return ids;
+  const add = (...more) => more.forEach(id => ids.add(id));
+  const kinds = new Set(files.map(kindOf));
+  const only = kind => kinds.size === 1 && kinds.has(kind);
+  add('share-check');
+  if (files.length <= 1000 && files.reduce((n,f) => n + (f.size || 0),0) <= 96 * 1024 ** 2)
+    add('archive-create');
+  if (only('pdf')) {
+    add('rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx');
+    if (files.length === 2) add('compare');
+    if (files.length === 1) add('fill','sign','annotate','metadata','remove-metadata','booklet','poster','halve',
+      'overlay','header-footer','grayscale','invert','rasterize','pdf-to-text','pdf-to-pptx','pdf-to-xlsx',
+      'extract-images','unlock','flatten','resize','bookmarks','batch-convert');
   }
-  return all('image') && ['image-rotate','image-adjust','image-scan','image-merge','image-split','qr-read'].includes(id);
+  if (only('image')) add('image-rotate','batch-convert');
+  if (only('hangul')) add('batch-convert');
+  if (files.length === 2 && (only('image') ||
+    files.every(file => filterAccept([file], '.pdf,.hwp,.hwpx,.docx,.xls,.xlsx,.txt,.csv,.md').length && file.size <= 40 * 1024 ** 2)))
+    add('file-diff');
+  return ids;
+}
+
+export function acceptsSelection(id, files) {
+  return selectionActions(files).has(id);
 }
 
 function matchingTools(files, kinds) {

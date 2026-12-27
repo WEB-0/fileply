@@ -71,6 +71,7 @@ export default {
     const output = panel(),
       trim = check('앞뒤 공백 무시', 'Ignore surrounding spaces'),
       threshold = h('input', { class: 'inp', type: 'number', min: 0, max: 255, value: 10 });
+    let initial = ctx.initialFiles || [];
     const inputs = [0, 1].map((i) => {
       const picker = h('input', { type: 'file', style: { maxWidth: '100%' } }),
         text = h('textarea', {
@@ -79,9 +80,10 @@ export default {
           spellcheck: false,
           placeholder: t('또는 글 붙여넣기', 'Or paste text'),
         });
-      return { picker, text, view: panel(field(i ? t('수정본', 'After') : t('원본', 'Before'), picker), text) };
+      const label = h('span', { class: 'diff-initial', hidden: !initial[i], style: { overflowWrap:'anywhere' } }, initial[i]?.name);
+      picker.addEventListener('change', () => { label.hidden = !!picker.files.length || !initial[i]; });
+      return { picker, label, text, view: panel(field(i ? t('수정본', 'After') : t('원본', 'Before'), picker), label, text) };
     });
-    let initial = ctx.initialFiles || [];
     const compare = btn(
       t('비교하기', 'Compare'),
       async () => {
@@ -144,7 +146,9 @@ export default {
     );
     const reset = btn(t('비우기', 'Clear'), () => {
       initial = [];
-      for (const { picker, text } of inputs) {
+      for (const { picker, label, text } of inputs) {
+        label.hidden = true;
+        label.textContent = '';
         picker.value = text.value = '';
       }
       fill(output);
