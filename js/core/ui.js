@@ -429,15 +429,16 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   let next = null;
   if (ctx && ctx.go) {
     const available = files => actionsFor(files).filter(id => (!review || id !== 'share-check') && (id !== ctx.id || id === 'share-check') && ctx.tool(id));
-    const all = available(outputs);
-    if (all.length || (outputs.length > 1 && outputs.some(o => available([o]).length))) {
+    const all = available(results);
+    if (all.length || (results.length > 1 && results.some(file => available([file]).length))) {
       const buttons = h('div', { class: 'next-buttons' });
       function suggest() {
         const i = (picker?.selectedIndex || 0) - 1;
-        const ids = i < 0 ? all : available([outputs[i]]);
+        const files = i < 0 ? results : [results[i]];
+        const ids = i < 0 ? all : available(files);
         fill(buttons, ids.length ? fileChoices(ids.map(id => ({ id, ...ctx.tool(id) })), id => {
           ctx.go(id, i < 0 ? results.slice() : [results[i]]);
-        }, { files: i < 0 ? outputs : [outputs[i]], limit: 3, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
+        }, { files, limit: 3, after: ctx.id, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
       }
       if (outputs.length > 1) {

@@ -48,3 +48,16 @@ test('a photo pair offers stitching but no single-photo actions', () => {
   assert.ok(pair.includes('image-merge') && !pair.includes('photo-form'));
   assert.ok(pair.includes('image-ocr') && !pair.includes('image-remove-bg'));
 });
+
+test('follow-ups adapt to the actual output and keep the print-sheet shortcut first', () => {
+  function after(id, name, sheet) {
+    const files = [{ name }];
+    const choices = compactChoices(actionsFor(files).filter(x => x !== id).map(getTool));
+    return rankChoices(choices, files, { after:id, sheet })[0].id;
+  }
+  assert.equal(after('merge','combined.pdf'), 'page-numbers');
+  assert.equal(after('image-scan','page.pdf'), 'ocr');
+  assert.equal(after('image-scan','page.png'), 'image-ocr');
+  assert.equal(after('photo-form','page.jpg',true), 'id-photo');
+  assert.equal(after('audio-edit','sound.wav'), 'media-player');
+});

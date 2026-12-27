@@ -12,7 +12,11 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
 
-Resume the current selection from the home screen. Picking new files starts a separate selection. Deselecting keeps files in the tray. Expand **More tools** for all compatible choices.
+Resume the current selection from the home screen. Picking new files starts a separate selection. Deselecting keeps files in the tray. Expand **More tools** for additional suggestions.
+
+- Top picks use the file types, count, sizes and names on this device. A single PDF starts with editing, several with merging. A large PDF can put compression first. Names such as “scan” and “screenshot” can bring text recognition to the top.
+- For a mixed selection, choose a file type to work with that subset. **All** restores the original order. **Convert**, **Edit** and **Privacy** appear when relevant.
+- Use the search box to find a task such as signing or extracting text. Matches that take the whole selection appear first. Other tools open separately. After export, the last task helps determine what to suggest next.
 
 Drop two photos or PDFs on the home screen to compare them. Select a single paired result to compare it with its source while both are in the tray. Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
 
