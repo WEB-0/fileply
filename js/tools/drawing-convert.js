@@ -34,13 +34,18 @@ export default {
   dropHint: english ? 'Text DXF · 2D linework' : '텍스트 DXF · 2D 선 도면',
   action: english ? 'Export drawing' : '도면 내보내기',
   options: [{ id: 'format', type: 'seg', label: english ? 'Output' : '저장 형식',
-    choices: [['svg','SVG'], ['png','PNG'], ['pdf','PDF']] }],
-  note: english ? 'Reference only. Text, dimensions and some shapes may be missing. Output is scaled to fit.' :
-    '참고용 선 도면입니다. 문자·치수·일부 도형은 빠질 수 있고 실제 축척과 다릅니다.',
+    choices: [['svg','SVG'], ['png','PNG'], ['pdf','PDF'], ['dwg','DWG 2000']] }],
+  note: english ? 'DWG 2000 is experimental. Check dimensions and entities. Other outputs are for reference only. Text, dimensions and some shapes may be missing. Output is scaled to fit.' :
+    'DWG 2000은 시험 기능입니다. 치수·객체를 확인하세요. 나머지는 참고용 선 도면입니다. 문자·치수·일부 도형은 빠질 수 있고 실제 축척과 다릅니다.',
   preview: render,
   async run(args) {
     const { files: [file], opts, ctx } = args;
     const name = baseName(file.name) + '.' + opts.format;
+    if (opts.format === 'dwg') {
+      if (file.size > 16 * 1024 ** 2) throw new UserError(english ? 'Choose a DXF up to 16 MB.' : '16MB 이하의 DXF를 선택하세요.');
+      const { bytes } = await workerTask(new URL('./dxf-write-worker.js', import.meta.url), file, ctx);
+      return { name, bytes };
+    }
     if (opts.format === 'svg') return { name, text: (await drawing(file, ctx)).svg };
     const canvas = await render(args);
     const blob = await canvasBlob(canvas, 'image/png');

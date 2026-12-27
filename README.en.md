@@ -56,3 +56,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [DWG drawings](https://web-0.github.io/pdf-studio/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.
 - [Hangul to Word](https://web-0.github.io/pdf-studio/#/hwp-batch) Export editable tables and images or preserve pages as pictures.
 - [Video editor](https://web-0.github.io/pdf-studio/#/video-edit) Choose bitrate and frame rate, mask areas, add captions and split clips.
+- [DXF to DWG](https://web-0.github.io/pdf-studio/#/drawing-convert) Produce R2000 drawings using [GNU LibreDWG 0.15, source and license](vendor/dxf2dwg/README.md).
