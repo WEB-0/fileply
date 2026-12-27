@@ -123,6 +123,8 @@ export const TOOLS = [
 
   { id: 'archive-create', cat: 'formats', icon: 'files', title: uiText('압축 파일 만들기'), desc: uiText('여러 파일을 ZIP·7Z·TAR로 묶기'), kw: ' 파일 압축하기 archive pack zip tar 7z' },
 
+  { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
