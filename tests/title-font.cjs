@@ -1,0 +1,44 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright-core');
+const base = process.argv[2] || 'http://127.0.0.1:19743/';
+
+(async()=>{
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    for (const lang of ['ko','en']) {
+      const p = await browser.newPage();
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      await p.goto(base+'?lang='+lang);
+      await p.waitForSelector('.hero-intro h1');
+      await p.evaluate(()=>document.fonts.ready);
+      const {root} = await cdp.send('DOM.getDocument');
+      for (const width of [320,390,660,661,780,1024,1110,1366,1920]) {
+        await p.setViewportSize({width,height:768});
+        await p.evaluate(()=>new Promise(requestAnimationFrame));
+        const fit = await p.evaluate(()=>{
+          const title = document.querySelector('.hero-intro h1');
+          const rect = title.getBoundingClientRect();
+          const art = document.querySelector('.file-stack').getBoundingClientRect();
+          return document.documentElement.scrollWidth <= innerWidth &&
+            rect.height <= parseFloat(getComputedStyle(title).lineHeight)+1 &&
+            (rect.right <= art.left || rect.top >= art.bottom - 10);
+        });
+        assert.ok(fit, lang+' '+width+' title fits');
+        if (process.env.TITLE_SHOTS && [390,1024,1366].includes(width)) {
+          await p.screenshot({path:process.env.TITLE_SHOTS+lang+width+'.png'});
+        }
+      }
+      for (const selector of ['.brand','.hero-intro h1','.hero-intro p']) {
+        const {nodeId} = await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector});
+        const {fonts} = await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+        const title = selector !== '.hero-intro p';
+        assert.equal(fonts.some(f=>f.familyName==='Fileply Pleat' && f.isCustomFont),title,selector+JSON.stringify(fonts));
+        if (title) assert.equal(fonts.length,1);
+      }
+      console.log(lang,'title font rendered, body unchanged, 320–1920px fit');
+      await p.close();
+    }
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

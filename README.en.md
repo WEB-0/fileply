@@ -38,6 +38,8 @@ The app remembers your language choice in this browser. Save your work before sw
 
 ## Run locally
 
+The Fileply wordmark and drop area title use Fileply Pleat, a [Seoul Pleat](https://github.com/WEB-0/seoul-display-type/tree/c0c2f57273b2b9ee60d856f0d499ef9564d3e502) subset. [Font license](assets/licenses/SeoulPleat-OFL.txt) · [Build script](scripts/subset_titles.py)
+
 From the repository root, run `npm start` and open [the English app](http://localhost:4173/?lang=en) or [the introduction](http://localhost:4173/about/). You need Python 3 for the local server. No build step is required.
 
 Run `npm run check` and `npm test` with a recent Node.js release. Open [the browser checks](http://localhost:4173/tests/browser.html) in a fresh browser profile and start the suite. See the [Korean guide](README.md) for library and asset details.
