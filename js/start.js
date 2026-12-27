@@ -1,10 +1,58 @@
 import { english, uiText } from './lang.js';
-import { h, icon, fill } from './core/dom.js';
+import { h, icon, fill, toast } from './core/dom.js';
 import { extOf, fmtBytes } from './core/files.js';
 import { fileGroups, kindOf, pickAccept } from './core/file-actions.js';
 import { selectionPanel } from './selection.js';
 
 import { shelf } from './core/shelf.js';
+// The folder and its three inserts share one SVG. Only the artwork under the
+// pointer needs coordinates. Let CSS handle the return and keyboard states.
+function folderArt(input, onCleanup) {
+  const art = 'about/folder.svg?v=3';
+  const cover = h('img', { class:'file-stack', alt:'', draggable:false });
+  const picture = h('picture', null,
+    h('source', { media:'(prefers-reduced-motion: no-preference)', srcset: art + '#open' }), cover);
+  const model = h('span', { class:'folder-model', 'aria-hidden':'true' }, picture);
+  // Start the entrance only after the shared artwork is ready, even on slow links.
+  cover.onload = () => {
+    if (model.firstChild !== picture || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    model.prepend(...['paper','movie','photo'].map(name => h('span', {
+      class:'insert ' + name, style:{ backgroundImage:'url(' + art + '#' + name + ')' },
+    })));
+  };
+  cover.src = art + '&still';
+  const folder = h('label', { class:'folder-pick', for:input.id, 'aria-label':uiText('파일 선택') }, model);
+  const track = matchMedia('(any-hover:hover) and (prefers-reduced-motion:no-preference)');
+  let frame = 0, pointerX, pointerY;
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    model.style.removeProperty('--x');
+    model.style.removeProperty('--y');
+    delete model.dataset.lift;
+  }
+  folder.onpointermove = event => {
+    if (!track.matches || event.pointerType === 'touch') return;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const box = folder.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const x = (pointerX - box.left) / box.width * 2 - 1;
+      const y = (pointerY - box.top) / box.height * 2 - 1;
+      model.style.setProperty('--x', x.toFixed(2));
+      model.style.setProperty('--y', y.toFixed(2));
+      model.dataset.lift = x < -.24 ? 'paper' : x > .24 ? 'movie' : 'photo';
+    });
+  };
+  folder.onpointerleave = folder.onpointercancel = reset;
+  track.addEventListener('change', reset);
+  onCleanup(() => { reset(); track.removeEventListener('change', reset); });
+  return folder;
+}
+
 export function startPanel(go, onCleanup, changed, clearQuery) {
   let choices, subset;
   const input = h('input', {
@@ -15,20 +63,34 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
   const pick = h('button', { class: 'hero-cta', type: 'button', onclick: () => input.click() },
     icon('plus'), uiText('파일 선택'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘ O' : 'Ctrl O'));
   const resume = h('button', { class: 'resume-files', type: 'button', onclick: resumeSelection });
+  const sampleText = english ? 'Try a sample' : '예시 파일 열기';
+  const sample = h('button', { class:'try-sample', type:'button', onclick: async () => {
+    sample.disabled = true;
+    sample.textContent = english ? 'Preparing…' : '준비 중…';
+    try {
+      const files = await (await import('./sample.js')).sampleFiles();
+      // The user may navigate or select real files while PDF support loads.
+      if (intro.isConnected && !intro.hidden && !panel.hidden && !shelf.size) add(files);
+    } catch {
+      if (intro.isConnected && !intro.hidden) toast(english ? 'Could not load sample files.' : '예시 파일을 열 수 없어요.', 'warn');
+    } finally {
+      sample.disabled = false;
+      fill(sample, icon('files'), sampleText);
+    }
+  } }, icon('files'), sampleText);
   const intro = h('div', { class: 'hero-intro' },
-    h('label', { class: 'folder-pick', for: input.id, 'aria-label': uiText('파일 선택') },
-      h('picture', null,
-        h('source', { media: '(prefers-reduced-motion: no-preference)', srcset: 'about/folder.svg?v=2&motion=1#open' }),
-        h('img', { class: 'file-stack', src: 'about/folder.svg?v=2', alt: '', draggable: false }))),
+    folderArt(input, onCleanup),
     h('h1', null, uiText('작업할 파일을 고르세요')),
+    h('div', { class:'hero-drop-message' }, icon('download'),
+      english ? 'Drop your files here' : '여기에 파일을 놓으세요'),
     h('p', null,
       english ? 'Merge PDFs, compress photos or convert HWP to PDF.' : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',
       h('br'),
       english ? 'We’ll suggest tools for the files you choose.' : '선택한 파일에 맞는 작업을 추천해요.'),
-    h('div', { class: 'hero-actions' }, pick,
-      h('div', { class: 'hero-notes' },
-        h('span', { class: 'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요')),
-        h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리'))), resume);
+    h('div', { class: 'hero-actions' }, pick, sample, resume),
+    h('div', { class: 'hero-notes' },
+      h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리'),
+      h('span', { class: 'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요'))));
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', { class:'studio-hero' }, input, intro, workspace);
   const overlay = h('div', { class:'home-drop', hidden:true, 'aria-hidden':'true' },
@@ -39,7 +101,10 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
   // Dialogs and editors have their own receivers. Never read the clipboard on load.
   const controller = new AbortController();
   const blocked = () => !!document.querySelector('dialog:modal,.modal-back');
-  const hide = () => { overlay.hidden = true; };
+  const hide = () => {
+    overlay.hidden = true;
+    intro.classList.remove('receiving');
+  };
   function receive(event, files) {
     if (event.defaultPrevented || !files?.length || blocked()) return;
     event.preventDefault();
@@ -53,7 +118,12 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     if (!event.dataTransfer?.types.includes('Files') || blocked()) return hide();
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
-    if (!overlay.hidden) return;
+    if (!overlay.hidden || intro.classList.contains('receiving')) return;
+    const box = intro.getBoundingClientRect();
+    if (box.height && box.top >= 0 && box.bottom <= innerHeight) {
+      intro.classList.add('receiving');
+      return;
+    }
     overlay.querySelector('span').textContent = workspace.hidden
       ? (english ? 'Drop files to start' : '파일을 놓아 작업 시작')
       : (english ? 'Add files to selection' : '선택한 파일에 추가');
@@ -67,14 +137,18 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     if (target.isContentEditable || target.closest?.('input,textarea,select,[role=textbox]')) return;
     receive(event, event.clipboardData?.files);
   });
+  window.addEventListener('scroll', () => {
+    if (intro.classList.contains('receiving')) hide();
+  }, { passive:true, signal:controller.signal });
   window.addEventListener('blur', hide, {signal:controller.signal});
   onCleanup(() => { controller.abort(); overlay.remove(); });
 
   // A new pick starts a fresh selection. Resume uses the same selection as Work files.
   function sync() {
     const count = shelf.selection.length;
+    sample.hidden = !!shelf.size;
     resume.hidden = !count;
-    resume.textContent = english ? 'Continue with selected files (' + count + ')' : '작업 파일 ' + count + '개 이어서';
+    fill(resume, icon('history'), english ? 'Resume (' + count + ')' : '이어서 작업 (' + count + ')');
     if (!workspace.hidden) paint();
   }
   onCleanup(shelf.subscribe(sync));

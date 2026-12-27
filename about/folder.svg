@@ -1,25 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="open" viewBox="0 0 660 540" width="660" height="540" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 540" width="660" height="540" fill="none">
   <style>
-    /* Only the #open view unfolds. The unanimated drawing is the resting pose. */
-    @media (prefers-reduced-motion: no-preference) {
-      :target .paper, :target .movie, :target .photo {
-        transform-origin: 330px 380px;
-        animation: unfold .76s cubic-bezier(.22,.78,.25,1) backwards;
-      }
-      :target .paper { --offset: 36px; --tilt: 10deg }
-      :target .movie { --offset: -36px; --tilt: -10deg; animation-delay: 65ms }
-      :target .photo { --offset: 0px; --tilt: 3deg; animation-delay: 120ms }
-      :target .reflection { animation: glint .92s .16s ease-out backwards }
-    }
-    @keyframes unfold {
-      0% { transform: translate(var(--offset),88px) rotate(var(--tilt)) }
-      68% { transform: translateY(-6px) }
-      100% { transform: none }
-    }
-    @keyframes glint {
-      from { transform: translateX(-430px) }
-      to { transform: translateX(440px) }
-    }
+    /* Without a fragment this is the complete static illustration. The home
+       page composites the cover and three independent sheets on demand. */
+    #open:target ~ .folder > .contents,
+    .insert:target ~ ellipse,
+    .insert:target ~ .folder > .cover,
+    :target ~ .folder > path,
+    #paper:target ~ .folder .photo, #paper:target ~ .folder .movie,
+    #movie:target ~ .folder .paper, #movie:target ~ .folder .photo,
+    #photo:target ~ .folder .paper, #photo:target ~ .folder .movie { display:none }
   </style>
   <defs>
     <linearGradient id="rim" x1=".05" y1="0" x2=".81" y2="1">
@@ -48,10 +37,6 @@
       <stop stop-color="white" stop-opacity=".59"/><stop offset=".22" stop-color="white" stop-opacity=".1"/>
       <stop offset=".73" stop-color="white" stop-opacity=".34"/><stop offset="1" stop-color="#9c9ea7" stop-opacity=".16"/>
     </linearGradient>
-    <linearGradient id="light">
-      <stop stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="white" stop-opacity=".34"/>
-      <stop offset="1" stop-color="white" stop-opacity="0"/>
-    </linearGradient>
     <linearGradient id="mark" x1="0" y1="0" x2=".3" y2="1">
       <stop stop-color="#6d7077"/><stop offset=".52" stop-color="#36383c"/><stop offset="1" stop-color="#15171b"/>
     </linearGradient>
@@ -71,10 +56,11 @@
     <clipPath id="clip"><use href="#front"/></clipPath>
     <clipPath id="scene"><rect width="206" height="210" rx="5"/></clipPath>
   </defs>
+  <g id="open"/><g class="insert" id="paper"/><g class="insert" id="movie"/><g class="insert" id="photo"/>
   <ellipse cx="335" cy="475" rx="214" ry="19" fill="#444653" opacity=".21" filter="url(#blur)"/>
-  <g transform="rotate(-4 330 270)">
+  <g class="folder" transform="rotate(-4 330 270)">
     <path d="M117 172Q117 151 139 151H250Q274 151 287 169L303 190H520Q543 190 543 213V428H117Z" fill="url(#rear)" stroke="url(#rim)" stroke-width="3"/>
-    <g filter="url(#shadow)">
+    <g class="contents" filter="url(#shadow)">
       <g id="sleeves">
         <g class="paper"><g transform="rotate(-15 225 240)">
           <path d="M129 86Q129 74 141 74H268L314 120V365H129Z" fill="url(#sheet)" stroke="#c4c6cc"/>
@@ -108,13 +94,12 @@
         </g></g>
       </g>
     </g>
-    <g filter="url(#shadow)">
+    <g class="cover" filter="url(#shadow)">
       <use href="#front" fill="url(#aluminum)" stroke="url(#rim)" stroke-width="6"/>
       <g clip-path="url(#clip)">
         <use href="#sleeves" opacity=".32" filter="url(#frost)"/>
         <use href="#front" fill="url(#glass)"/>
         <path d="M91 227H537L94 435Z" fill="white" opacity=".1"/>
-        <path class="reflection" transform="translate(440 0)" d="M311 224H470L343 470H184Z" fill="url(#light)"/>
         <rect x="94" y="228" width="475" height="246" filter="url(#grain)" opacity=".072"/>
       </g>
       <use href="#front" stroke="#fff" stroke-opacity=".9" stroke-width="2.2"/>
