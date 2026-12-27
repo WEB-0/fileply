@@ -19,7 +19,7 @@ import {
   download, toFile, extOf, baseName, outputNames, UserError,
 } from './files.js';
 import { openDoc, renderPage, headPages } from './pdf.js';
-import { fileToCanvas } from './image.js';
+import { fileToCanvas, scaleCanvas } from './image.js';
 
 // ── 한 번에 하나씩 처리하는 줄(썸네일을 한꺼번에 그리면 느려지므로) ──────
 let chain = Promise.resolve();
@@ -337,10 +337,46 @@ export async function withProgress(root, fn, message, stop) {
   finally { cover.remove(); root.classList.remove('has-cover'); }
 }
 
+// The enlarged canvas belongs to this view only. Keep the shelf's thumbnail small.
+function originalPanel(file) {
+  const pdf = isPdfFile(file);
+  const stage = h('div', { class:'original-stage' }, h('div',{class:'spinner'}));
+  const panel = h('details', { class:'original', open:matchMedia('(min-width:861px)').matches },
+    h('summary', null, icon('image'), pdf ? t('원본 첫 쪽','Original first page') : t('원본 사진','Original image'), icon('down')), stage);
+  const meta = fileMeta(file, panel.open ? stage : null);
+  // On mobile the panel starts closed. A previous tool may also have cached only a thumbnail.
+  let busy = false;
+  async function load() {
+    await meta.ready;
+    if (meta.error) { panel.hidden = true; return; }
+    if (!panel.open || busy || !panel.isConnected || stage.querySelector('canvas')) return;
+    busy = true;
+    try {
+      if (pdf) {
+        const doc = await openDoc(file, {promptPassword:false});
+        try { fill(stage, await renderPage(doc, 1, originalSize)); }
+        finally { doc.destroy(); }
+      } else fill(stage, await fileToCanvas(file, {maxSide:960}));
+    } catch {
+      fill(stage, h('p', {class:'hint'}, t('원본을 크게 볼 수 없어요.', 'Larger preview unavailable.')));
+    } finally { busy = false; }
+  }
+  panel.addEventListener('toggle', load);
+  load();
+  return panel;
+}
+
+function smallCopy(canvas, side) {
+  const ratio = Math.min(1, side / Math.max(canvas.width, canvas.height));
+  return scaleCanvas(canvas, canvas.width * ratio, canvas.height * ratio);
+}
+
+const originalSize = { width:760, maxPixels:850000 };
+
 // ── 파일 정보(썸네일·쪽 수) ────────────────────────────────────────────
 const metaCache = new WeakMap();
 /** 파일의 썸네일 요소와 정보 글자 요소. 내용은 나중에 채워집니다. → { thumb, info, pages, ready } */
-export function fileMeta(file) {
+export function fileMeta(file, original = null) {
   if (metaCache.has(file)) return metaCache.get(file);
   const pdf = isPdfFile(file), img = isImageFile(file);
   const m = {
@@ -355,12 +391,15 @@ export function fileMeta(file) {
         try {
           m.pages = doc.numPages;
           m.info.textContent = uiText`${doc.numPages}쪽 · ${fmtBytes(file.size)}`;
-          fill(m.thumb, await renderPage(doc, 1, { width: 120 }));
+          const page = await renderPage(doc, 1, original ? originalSize : { width: 120 });
+          if (original) fill(original, page);
+          fill(m.thumb, original ? smallCopy(page, 170) : page);
         } finally { doc.destroy(); }
       } else if (img) {
-        const c = await fileToCanvas(file, { maxSide: 160 });
+        const c = await fileToCanvas(file, { maxSide: original ? 960 : 160 });
+        if (original) fill(original, c);
         if (c._orig) m.info.textContent = `${c._orig.width}×${c._orig.height} · ${fmtBytes(file.size)}`;
-        fill(m.thumb, c);
+        fill(m.thumb, original ? smallCopy(c, 160) : c);
       }
     } catch (e) {
       m.error = describeError(e);
@@ -661,8 +700,9 @@ export function mountSimpleTool(root, def, ctx) {
   const previewBox = def.preview ? h('div', { class: 'preview' }, h('div', { class: 'preview-cap' }, uiText('미리 보기')), h('div', { class: 'preview-stage' })) : null;
   const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run }, def.action || uiText('실행하기'));
   const options = h('div', { class: 'work-options', tabIndex: -1 },
-    fields.length ? h('div', { class: 'panel-h' }, uiText('옵션')) : null,
-    formPresets(ctx.id, fields, form),
+    fields.length ? h('div', { class: 'settings-head' },
+      h('h2', {class:'panel-h'}, icon('sliders'), t('작업 설정','Settings')),
+      formPresets(ctx.id, fields, form)) : null,
     form.el,
     def.note ? h('p', { class: 'note' }, def.note) : null);
   let target = options;
@@ -672,7 +712,12 @@ export function mountSimpleTool(root, def, ctx) {
   } }, icon('sliders'), uiText('옵션')) : null;
   const side = h('aside', { class: 'work-side' },
     h('div', { class: 'panel work-controls' }, options, h('div', { class:'work-run' }, jump, runBtn)));
-  const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' }, listEl, more), previewBox);
+  const count = h('span', { class:'file-total' });
+  const heading = h('div', {class:'input-head'},
+    h('h2', null, t('선택한 파일','Selected files'), count), more);
+  const filePanel = h('div', { class:'panel input-panel' },
+    ctx.id === 'photo-form' ? [listEl, more] : [heading, listEl]);
+  const main = h('div', { class: 'work-main' }, filePanel, previewBox);
   // Once the list has scrolled past the header, offer the way back.
   if (jump && 'IntersectionObserver' in window) {
     main.tabIndex = -1;
@@ -750,6 +795,11 @@ export function mountSimpleTool(root, def, ctx) {
 
   function renderList() {
     form.refresh();
+    const first = st.files[0];
+    const many = st.files.length > 1;
+    count.textContent = multi ? String(st.files.length) : '';
+    const original = first && !many && (def.min ?? 1) === 1 && !def.preview && !def.rawFiles && (isPdfFile(first) || isImageFile(first))
+      ? originalPanel(first) : null;
     fill(listEl, st.files.map((file, i) => {
       const m = def.rawFiles ? {
         thumb: h('div', { class: 'fi-thumb' }, icon('file')),
@@ -781,14 +831,18 @@ export function mountSimpleTool(root, def, ctx) {
       }
       return row;
     }));
-    if (multi) {
-      const pages = def.rawFiles ? 0 : st.files.reduce((s, f) => s + (fileMeta(f).pages || 0), 0);
-      listEl.prepend(h('div', { class: 'filelist-head' }, uiText`파일 ${st.files.length}개`,
-        st.files.length > 1 && sortable ? h('span', { class: 'muted' }, uiText(' · 끌어서 순서를 바꿀 수 있어요')) : null,
-        st.files.length > 1 ? h('button', { class: 'link', onclick: () => { st.files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })); renderList(); updatePreview(); } }, uiText('이름순 정렬')) : null,
+    if (many) {
+      const size = fmtBytes(st.files.reduce((sum, file) => sum + file.size, 0));
+      const hint = independent ? t('각 파일에 같은 설정을 적용해요.', 'Settings apply to each file.')
+        : sortable ? t('번호나 화살표로 순서를 바꿔요.', 'Use the numbers or arrows to reorder.') : '';
+      listEl.prepend(h('div', { class: 'filelist-head' },
+        h('span', {class:'input-size'}, t('총 ','Total '), size),
+        hint ? h('span', {class:'input-hint'}, hint) : null,
+        h('button', { class: 'link', onclick: () => { st.files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })); renderList(); updatePreview(); } }, uiText('이름순 정렬')),
         h('button', { class: 'link', onclick: showEmpty }, uiText('모두 비우기'))));
-      void pages;
-    }
+    } else if (st.files.length < (def.min ?? 1)) {
+      listEl.append(h('p', {class:'input-hint'}, uiText`파일을 ${def.min}개 이상 넣어 주세요.`));
+    } else if (original) listEl.append(original);
   }
 
   const updatePreview = debounce(async () => {

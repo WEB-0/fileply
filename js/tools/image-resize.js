@@ -1,9 +1,10 @@
-import { uiText } from '../lang.js';
+import { h } from '../core/dom.js';
+import { english, uiText } from '../lang.js';
 // 이미지 크기 바꾸기 — 긴 변·너비·높이·비율·정확한 크기로 한꺼번에
 import { ACCEPT, baseName, fmtBytes, tick, UserError } from '../core/files.js';
-import { fileToCanvas, scaleCanvas, encode } from '../core/image.js';
+import { fileToCanvas, scaleCanvas, encode, rasterSize } from '../core/image.js';
 import { mountSimpleTool } from '../core/ui.js';
-import { outFormat, FORMAT_CHOICES, checkSize, free, blankCanvas } from './_im-util.js';
+import { outFormat, FORMAT_CHOICES, checkSize, free, blankCanvas, previewFrame } from './_im-util.js';
 
 // 자주 쓰는 크기: 고르면 아래 숫자가 채워집니다.
 const PRESETS = {
@@ -101,7 +102,28 @@ export default {
   ...def,
   // 기본 화면을 그대로 쓰되, ‘자주 쓰는 크기’를 고르면 숫자를 채워 줍니다.
   mount(root, ctx) {
-    const api = mountSimpleTool(root, def, ctx);
+    // Use the same size and crop plan as export. Never allocate the full output to preview it.
+    let source, pending;
+    async function preview({ files, opts }) {
+      if (files[0] !== source) {
+        source = files[0];
+        pending = fileToCanvas(source, {maxSide:960});
+      }
+      const img = await pending;
+      const {width, height} = rasterSize(img._orig.width, img._orig.height);
+      const {W,H,dx,dy,dw,dh,pad} = plan(width, height, opts);
+      checkSize(W, H);
+      const k = Math.min(1, 960 / Math.max(W, H));
+      const transparent = pad && opts.clear && outFormat(files[0], opts.format, img) !== 'jpg';
+      const canvas = blankCanvas(W*k, H*k, pad && !transparent ? opts.bg : null);
+      const context = canvas.getContext('2d');
+      context.scale(canvas.width / W, canvas.height / H);
+      context.drawImage(img, Math.round(dx), Math.round(dy), Math.max(1,Math.round(dw)), Math.max(1,Math.round(dh)));
+      const first = files.length > 1 ? (english ? 'First image · ' : '첫 번째 사진 · ') : '';
+      return h('div', {class:'resize-sample'}, previewFrame(canvas),
+        h('span', {role:'status'}, first + img._orig.width + ' × ' + img._orig.height + ' → ' + W + ' × ' + H + ' px'));
+    }
+    const api = mountSimpleTool(root, {...def, preview}, ctx);
     let applied = api.form.values.preset;
     api.form.el.addEventListener('change', () => {
       const now = api.form.values.preset;
