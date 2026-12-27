@@ -14,7 +14,49 @@ export function drawFit(g, source, x, y, w, h, cover = true, offset = 0.5, horiz
   g.drawImage(source, x + (w - sw * scale) * horizontal, y + (h - sh * scale) * offset, sw * scale, sh * scale);
   g.restore();
 }
-async function preview({ files: [file], opts: o }) {
+// The canvas may be scaled down by the layout. Convert pointer travel back
+// into the same 0–100 offsets used by the sliders and by JPEG export.
+function movableCrop(canvas, src, zoom, opts, setOption) {
+  const {width:w, height} = canvas;
+  const scale = Math.max(w / src.width, height / src.height) * zoom;
+  const dx = src.width * scale - w, dy = src.height * scale - height;
+  if (dx < 1 && dy < 1) return canvas;
+  const context = canvas.getContext('2d');
+  let x = opts.horizontal ?? 50, y = opts.offset ?? 50, start;
+  function draw(left, top) {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, w, height);
+    drawFit(context, src, 0, 0, w, height, true, top / 100, left / 100, zoom);
+  }
+  const clamp = n => Math.max(0, Math.min(100, Math.round(n)));
+  canvas.onpointerdown = e => {
+    if (e.button || start || e.pointerType === 'touch' || !matchMedia('(min-width:861px)').matches) return;
+    canvas.setPointerCapture(e.pointerId);
+    start = {id:e.pointerId, x, y, left:e.clientX, top:e.clientY, rect:canvas.getBoundingClientRect()};
+  };
+  canvas.onpointermove = e => {
+    if (start?.id !== e.pointerId) return;
+    if (dx >= 1) x = clamp(start.x - (e.clientX - start.left) * w * 100 / (start.rect.width * dx));
+    if (dy >= 1) y = clamp(start.y - (e.clientY - start.top) * height * 100 / (start.rect.height * dy));
+    draw(x, y);
+  };
+  canvas.onpointerup = e => {
+    if (start?.id !== e.pointerId) return;
+    if (x !== start.x) setOption('horizontal', x, {silent:true});
+    if (y !== start.y) setOption('offset', y, {silent:true});
+    start = null;
+  };
+  canvas.onlostpointercapture = e => {
+    if (start?.id !== e.pointerId) return;
+    x = start.x; y = start.y;
+    start = null;
+    draw(x, y);
+  };
+  return h('div', {class:'photo-position'}, canvas, h('small', null,
+    t('사진을 끌어서 위치를 맞추세요.', 'Drag the photo to position it.')));
+}
+
+async function preview({ files: [file], opts: o, setOption }) {
   const sign = o.mode === 'sign',
     src = await fileToCanvas(file, { maxSide: 3600 });
   const profile = selectedProfile(o);
@@ -68,6 +110,9 @@ async function preview({ files: [file], opts: o }) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     labels.forEach((s, i) => g.fillText(s, w / 2, h - line * (labels.length - i - 0.5), w * 0.94));
+  }
+  if (profile && setOption && matchMedia('(pointer:fine) and (min-width:861px)').matches) {
+    return movableCrop(c, src, zoom, o, setOption);
   }
   return c;
 }

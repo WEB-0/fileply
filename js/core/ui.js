@@ -96,7 +96,12 @@ export function optionsForm(fields, initial = {}, onChange = () => {}) {
   refresh();
   return {
     el, values, refresh,
-    set(id, v) { values[id] = v; const it = items.find(i => i.f.id === id); if (it && it.sync) it.sync(v); changed(id); },
+    set(id, v, { silent = false } = {}) {
+      values[id] = v;
+      items.find(i => i.f.id === id)?.sync?.(v);
+      // A preview that has already drawn the change only needs to update controls.
+      if (silent) refresh(); else changed(id);
+    },
   };
 }
 
