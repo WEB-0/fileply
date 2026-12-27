@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 76 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 77 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -44,3 +44,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Video and audio](https://web-0.github.io/pdf-studio/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. 200 MB input limit. The engine downloads about 31 MB on first use.
 - [Hangul text export](https://web-0.github.io/pdf-studio/#/hwp-batch) Save selected HWP/HWPX pages as editable DOCX, Markdown or HTML. Images, table structure and styling are omitted.
 - [Combine tasks](https://web-0.github.io/pdf-studio/#/workflow) Combine Hangul, photos, PDFs and slides. Optionally convert to grayscale, impose sheets, number and compress before exporting PDF, PPTX or images.
+- [Fonts](https://web-0.github.io/pdf-studio/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.

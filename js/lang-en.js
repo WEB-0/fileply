@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "TTF·OTF와 웹 글꼴 WOFF·WOFF2": "Package or unpack WOFF and WOFF2 fonts",
+  "글꼴 형식 변환": "Font converter",
   "합치기부터 모아 찍기·쪽 번호·압축까지": "Combine, impose, number and compress",
   "여러 작업 이어서 실행": "Combine tasks",
   "영상 형식을 바꾸거나 소리만 추출": "Convert video or extract audio",
