@@ -60,7 +60,7 @@ export default {
   async run({ files, opts, progress }) {
     if (opts.order === 'interleave') return interleave(files, opts.reverseBack, progress, opts.rotateBack);
     const out = await newPdf();
-    const marks = [], imagePages = [];
+    const marks = [], imagePages = [], spans = [];
     let hangulPages = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -89,6 +89,7 @@ export default {
       }
       const added = out.getPageCount() - start;
       if (!added) throw new UserError(uiText`“${f.name}” 에는 쪽이 없습니다.`);
+      spans.push({ first:start+1, last:start+added });
       marks.push({ title: baseName(f.name), page: start });
       if (opts.duplex && added % 2 === 1 && i < files.length - 1) {
         // 앞면의 용지와 표시 영역만 맞추고 내용이나 주석은 복사하지 않습니다.
@@ -107,6 +108,6 @@ export default {
       ? (english ? 'Searchable Hangul pages ' + count + ' / ' + hangulPages
         : '한글 문서 중 검색용 글자 추가 ' + count + ' / ' + hangulPages + '쪽') : undefined;
     return { name:baseName(files[0].name) + uiText('_합침.pdf'), pageCount:out.getPageCount(),
-      bytes:await savePdf(out), imagePages, note };
+      bytes:await savePdf(out), imagePages, spans, note };
   },
 };

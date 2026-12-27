@@ -10,9 +10,10 @@ import { byteLimit, limitField } from '../core/pdf-limit.js';
 const bounded = o => o.product === 'bounded';
 const t = (ko,en) => english ? en : ko;
 
-async function checkPdf(result, before, expected, stopped, progress) {
+async function checkPdf(result, before, expected, spans, stopped, progress) {
   const doc = await openDoc(result.blob);
-  let withText = 0, unknown = 0;
+  let withText = 0;
+  const missing = [], unknown = [];
   try {
     if (expected && doc.numPages !== expected)
       throw new UserError(t('압축 후 쪽 수가 달라졌습니다. 원본을 확인하세요.', 'Page count changed after compression. Check the original.'));
@@ -21,11 +22,14 @@ async function checkPdf(result, before, expected, stopped, progress) {
       progress(i / doc.numPages, t('결과 확인 중 ', 'Checking output ') + i + ' / ' + doc.numPages);
       try {
         if ((await pageText(doc, i)).trim()) withText++;
-      } catch { unknown++; }
+        else missing.push(i);
+      } catch { unknown.push(i); }
     }
     const pages = english ? doc.numPages + ' pages · Text on ' + withText + ' pages'
       : '전체 ' + doc.numPages + '쪽 · 글자 감지 ' + withText + '쪽';
-    const unverified = unknown ? (english ? ' · Unchecked pages: ' + unknown : ' · 확인 불가 ' + unknown + '쪽') : '';
+    const unverified = unknown.length ? (english ? ' · Unchecked pages ' + unknown.length : ' · 확인 불가 ' + unknown.length + '쪽') : '';
+    result.pageAudit = { total:doc.numPages, missing, unknown,
+      spans:spans || [{first:1, last:doc.numPages}] };
     result.review = [pages + unverified, result.overLimit && result.tip].filter(Boolean).join(' · ');
     result.beforeCompression = before;
   } finally { await doc.destroy(); }
@@ -116,7 +120,7 @@ export default {
     const stages = plan(files, opts);
     const verify = bounded(opts);
     const steps = stages.length + (verify ? 1 : 0);
-    let expected, before, imagePages;
+    let expected, before, spans, imagePages;
     if (!stages.length)
       throw new UserError(
         english ? 'Select a task or a different format.' : '작업을 선택하거나 최종 형식을 바꿔 주세요.',
@@ -148,6 +152,7 @@ export default {
         if (!results.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
         if (stage.id === 'merge') {
           expected = results[0].pageCount;
+          spans = results[0].spans;
           imagePages = results[0].imagePages;
         }
         if (stage.at !== undefined) inputs[stage.at] = toFile(results[0]);
@@ -158,7 +163,7 @@ export default {
     }
     if (verify) {
       results[0].imagePages = imagePages;
-      await checkPdf(results[0], before, expected, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
+      await checkPdf(results[0], before, expected, spans, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
     }
     const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');
     return results.map((out, i) => ({
