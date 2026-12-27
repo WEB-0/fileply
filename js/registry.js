@@ -119,6 +119,8 @@ export const TOOLS = [
 
   { id: 'video-edit', cat: 'media', icon: 'badge:▶', title: uiText('동영상 편집·압축'), desc: uiText('자르기·분할·자막·가리기·프레임 속도'), kw: ' WhatsApp status cutter resize video FPS 30초 동영상 로고 크기 용량' },
 
+  { id: 'psd-layers', cat: 'image', icon: 'layers', title: uiText('PSD 레이어 추출'), desc: uiText('그룹을 유지한 OpenRaster 또는 개별 PNG'), kw: ' Photoshop psd ora' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
