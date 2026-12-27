@@ -46,19 +46,26 @@ async function compose({ files, opts: o, ctx, progress }, preview) {
       const paintTile = (item, x, y, width, height) =>
         drawFit(g, item, x + gap / 2, y + gap / 2, width - gap, height - gap, o.fit === 'cover');
       const lead = o.lead !== 'none' && parts.length > 1,
-        side = o.lead === 'side',
-        ox = lead && side ? w * 0.52 : 0,
+        side = ['side', 'right', 'narrow', 'wide'].includes(o.lead),
+        ox = lead && side ? w * (o.lead === 'narrow' ? 0.33 : o.lead === 'wide' ? 0.67 : 0.52) : 0,
         oy = lead && !side ? h * 0.48 : 0;
-      if (lead) paintTile(parts[0], 0, 0, ox || w, oy || h);
+      if (lead)
+        paintTile(parts[0], o.lead === 'right' ? w - ox : 0, o.lead === 'bottom' ? h - oy : 0, ox || w, oy || h);
       const rest = parts.slice(lead ? 1 : 0);
-      const cols = Math.min(o.columns, rest.length),
+      const cols = Math.max(1, Math.min(5, Math.floor(o.columns), rest.length)),
         rows = Math.ceil(rest.length / cols);
       rest.forEach((v, i) => {
         const r = Math.floor(i / cols),
           n = Math.min(cols, rest.length - r * cols),
           tw = (w - ox) / n,
           th = (h - oy) / rows;
-        paintTile(v, ox + (i % cols) * tw, oy + r * th, tw, th);
+        paintTile(
+          v,
+          (o.lead === 'right' ? 0 : ox) + (i % cols) * tw,
+          (o.lead === 'bottom' ? 0 : oy) + r * th,
+          tw,
+          th,
+        );
       });
     }
     paint();
@@ -115,12 +122,16 @@ export default {
     },
     {
       id: 'lead',
-      type: 'seg',
+      type: 'select',
       label: t('첫 장', 'Lead tile'),
       choices: [
         ['none', t('동일', 'Equal')],
         ['side', t('왼쪽', 'Left')],
         ['top', t('위', 'Top')],
+        ['right', t('오른쪽', 'Right')],
+        ['bottom', t('아래', 'Bottom')],
+        ['narrow', t('왼쪽 1/3', 'Left third')],
+        ['wide', t('왼쪽 2/3', 'Left two thirds')],
       ],
     },
     { id: 'columns', type: 'range', label: t('열', 'Columns'), min: 1, max: 5, default: 2 },

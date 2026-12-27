@@ -51,6 +51,20 @@ export default {
       step: 0.01,
       default: 0,
     })),
+    ...[
+      ['fadeIn', t('페이드 인 길이 (초)', 'Fade in (s)')],
+      ['fadeOut', t('페이드 아웃 길이 (초)', 'Fade out (s)')],
+      ['fadeStart', t('페이드 아웃 시작 (결과 기준 초)', 'Start fade out (output seconds)')],
+    ].map(([id, label]) => ({
+      id,
+      label,
+      type: 'number',
+      min: 0,
+      max: 86400,
+      step: 0.1,
+      default: 0,
+      showIf: (o) => id !== 'fadeStart' || o.fadeOut > 0,
+    })),
     slider('speed', t('속도 (%)', 'Speed (%)'), 50, 200, 100),
     slider('gain', t('음량 (%)', 'Volume (%)'), 0, 500, 100),
     slider('bass', t('저음 (dB)', 'Bass (dB)'), -12, 18, 0),
@@ -130,6 +144,8 @@ export default {
           reverse: 'areverse',
         }[o.fx],
       );
+    if (o.fadeIn > 0) filters.push('afade=t=in:st=0:d=' + o.fadeIn);
+    if (o.fadeOut > 0) filters.push('afade=t=out:st=' + o.fadeStart + ':d=' + o.fadeOut);
     filters.push('volume=' + o.gain / 100);
     const { bytes } = await workerTask(
       new URL('./media-worker.js', import.meta.url),

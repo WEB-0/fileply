@@ -16,6 +16,36 @@ const num = (id, label, min, max, value, showIf) => ({
 const mask = (o) => o.mask;
 const formats = { avc: 'mp4', vp8: 'webm', vp9: 'webm', av1: 'webm' };
 
+// Fill a small stationary mark using the nearest unaffected scan lines.
+export function repair(g, x, y, w, h) {
+  const c = g.canvas;
+  x = Math.max(0, Math.floor(x));
+  y = Math.max(0, Math.floor(y));
+  w = Math.min(c.width - x, Math.ceil(w));
+  h = Math.min(c.height - y, Math.ceil(h));
+  if (w <= 0 || h <= 0 || (w === c.width && h === c.height)) throw Error('Mask area');
+  const row = (h < w && h < c.height) || w === c.width;
+  const lo = row ? y : x,
+    span = row ? h : w,
+    hi = lo + span,
+    total = row ? c.height : c.width;
+  const low = lo ? lo - 1 : hi,
+    high = hi < total ? hi : low;
+  const sample = (n) => (row ? g.getImageData(x, n, w, 1).data : g.getImageData(n, y, 1, h).data);
+  const a = sample(low),
+    b = sample(high),
+    result = g.createImageData(w, h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const f = ((row ? j : i) + 1) / (span + 1),
+        k = (row ? i : j) * 4,
+        offset = (j * w + i) * 4;
+      for (let ch = 0; ch < 3; ch++) result.data[offset + ch] = a[k + ch] * (1 - f) + b[k + ch] * f;
+      result.data[offset + 3] = 255;
+    }
+  g.putImageData(result, x, y);
+}
+
 function paint(opts) {
   const c = document.createElement('canvas'),
     g = c.getContext('2d');
@@ -30,8 +60,11 @@ function paint(opts) {
     if (opts.mask) {
       const x = (w * opts.x) / 100,
         y = (h * opts.y) / 100;
-      g.fillStyle = opts.color;
-      g.fillRect(Math.floor(x), Math.floor(y), Math.ceil((w * opts.w) / 100), Math.ceil((h * opts.h) / 100));
+      if (opts.repair) repair(g, x, y, (w * opts.w) / 100, (h * opts.h) / 100);
+      else {
+        g.fillStyle = opts.color;
+        g.fillRect(Math.floor(x), Math.floor(y), Math.ceil((w * opts.w) / 100), Math.ceil((h * opts.h) / 100));
+      }
     }
     if (opts.caption) {
       g.font = 'bold ' + Math.max(12, Math.round(h * 0.052)) + 'px sans-serif';
@@ -208,7 +241,19 @@ export default {
     num('y', t('위부터 (%)', 'Top (%)'), 0, 99, 0, mask),
     num('w', t('너비 (%)', 'Width (%)'), 1, 100, 25, mask),
     num('h', t('높이 (%)', 'Height (%)'), 1, 100, 15, mask),
-    { id: 'color', type: 'color', label: t('가림색', 'Mask color'), default: '#000000', showIf: mask },
+    {
+      id: 'repair',
+      type: 'check',
+      label: t('주변 색으로 채우기 (단순 배경)', 'Interpolate nearby colors (plain backgrounds)'),
+      showIf: mask,
+    },
+    {
+      id: 'color',
+      type: 'color',
+      label: t('가림색', 'Mask color'),
+      default: '#000000',
+      showIf: (o) => o.mask && !o.repair,
+    },
   ],
   note: t(
     '코덱은 기기 지원에 따라 다릅니다. 큰 결과는 도구를 떠나기 전에 저장하세요.',
