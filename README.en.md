@@ -4,13 +4,15 @@
 
 [![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/fileply/about/)
 
-Work with documents, pictures, audio, video and archives in your browser. Fileply has 102 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
+Work with documents, pictures, audio, video and archives in your browser. Fileply has 103 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
 
 ## Work files
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
 
 Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
+
+[Review before sharing](https://web-0.github.io/fileply/?lang=en#/share-check) checks names for likely numbers and emails, size (decimal KB), metadata in JPEG, PNG and WebP up to 64 MB, and PDF document properties. Review visible content, attachments and unsupported formats manually. Clean photo copies are re-encoded still images.
 
 ## Convert a mixed batch
 

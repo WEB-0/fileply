@@ -342,7 +342,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
   // 이 결과로 다른 도구 이어 하기
   let next = null;
   if (ctx && ctx.go) {
-    const available = files => actionsFor(files).filter(id => id !== ctx.id && ctx.tool(id));
+    const available = files => actionsFor(files).filter(id => (id !== ctx.id || id === 'share-check') && ctx.tool(id));
     const all = available(outputs);
     if (all.length || (outputs.length > 1 && outputs.some(o => available([o]).length))) {
       const buttons = h('div', { class: 'next-buttons' });
@@ -350,7 +350,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
         const i = (picker?.selectedIndex || 0) - 1;
         const ids = i < 0 ? all : available([outputs[i]]);
         fill(buttons, ids.length ? ids.map(id => h('button', {
-          class: 'chip', onclick() {
+          class: 'chip', dataset: { tool: id }, onclick() {
             ctx.go(id, i < 0 ? results.slice() : [results[i]]);
           },
         }, ctx.tool(id).title)) : h('span', { role: 'status' },
