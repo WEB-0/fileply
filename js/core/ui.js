@@ -482,10 +482,20 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   }
   function rename(index, value) {
     edits[index] = value;
+    archives?.clearUndo();
+    syncNames();
+  }
+  function replaceNames(stems) {
+    const previous = edits.slice();
+    stems.forEach((stem, i) => {
+      edits[i] = stem;
+      items[i].querySelector('.name-inp').value = stem;
+    });
+    syncNames();
+    return previous;
+  }
+  function syncNames() {
     archives?.reset();
-    const original = outputs[index].name;
-    const extLabel = extLabels[index];
-    if (extLabel) extLabel.hidden = value.trim() !== baseName(original) && extOf(value.trim()) === extOf(original);
     names = outputNames(outputs, edits);
     // 이름 하나를 바꾸면 다른 행의 중복 번호도 바뀔 수 있습니다.
     hints.forEach((hint, i) => {
@@ -497,6 +507,8 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       }
       if (picker) picker.options[i + 1].textContent = names[i];
       const label = extLabels[i];
+      const typed = edits[i].trim(), original = outputs[i].name;
+      if (label) label.hidden = typed !== baseName(original) && extOf(typed) === extOf(original);
       const expected = edits[i] + (label && !label.hidden ? label.textContent : '');
       const message = names[i] === expected ? '' : uiText('저장할 이름 · ') + names[i];
       if (hint.textContent !== message) hint.textContent = message;
@@ -539,7 +551,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
           o.beforeCompression ? t('압축 전후 비교', 'Compare compression') : uiText('원본 비교')) : null));
   });
 
-  const archives = outputs.length > 1 ? archiveControls(namedOutputs, inputs[0]?.name, zipMB) : null;
+  const archives = outputs.length > 1 ? archiveControls(namedOutputs, inputs[0]?.name, zipMB, replaceNames) : null;
 
   // Only a single result needs an in-place review. Keep multi-file selection in the batch tool.
   const file = results[0];

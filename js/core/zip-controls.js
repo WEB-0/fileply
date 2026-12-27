@@ -1,7 +1,8 @@
 import { english, uiText } from '../lang.js';
 import { h, fill, icon, toast } from './dom.js';
 import { byteLimit } from './pdf-limit.js';
-import { baseName, download, describeError, outputNames, zipOutputs } from './files.js';
+import { nameSignals } from './share-review.js';
+import { baseName, download, describeError, outputNames, safeName, zipOutputs } from './files.js';
 
 const t = (ko,en) => english ? en : ko;
 
@@ -39,17 +40,47 @@ export async function splitArchives(outputs, cap, pack = zipOutputs, active = ()
   return parts;
 }
 
-export function archiveControls(read, source, initialMB) {
-  const base = baseName(source || uiText('결과')) + uiText('_결과.zip');
+export function archiveControls(read, source, initialMB, replaceNames) {
+  const count = read().length;
+  const fallback = nameSignals(source || '').length ? 'Fileply' : baseName(source || uiText('결과')) + baseName(uiText('_결과.zip'));
+  const zipName = h('input', { type:'text', class:'inp zip-name', value:fallback, maxLength:100,
+    autocomplete:'off', spellcheck:false, oninput:reset });
+  const stem = () => safeName(zipName.value.trim().replace(/\.zip$/i, '').trim() || fallback);
+  const number = i => stem() + '-' + String(i+1).padStart(Math.max(2,String(count).length),'0');
+  const caption = h('strong');
+  const example = h('span',{class:'hint'});
+  const warning = h('p',{class:'zip-name-warning',role:'status'});
+  let previous;
+  const undo = h('button',{type:'button',class:'btn btn-sm undo-names',hidden:true,onclick(){
+    if (!previous) return;
+    replaceNames(previous);
+    clearUndo();
+    apply.focus();
+  }},t('이름 되돌리기','Undo rename'));
+  function clearUndo() { previous = null; undo.hidden = true; }
+  const apply = h('button',{type:'button',class:'btn btn-sm number-names',onclick(){
+    previous = replaceNames(Array.from({length:count},(_,i)=>number(i)));
+    undo.hidden = false;
+  }},t('안의 파일에도 번호 붙이기','Number files inside'));
+  const names = h('details',{class:'zip-names'},
+    h('summary',null,t('ZIP 이름 변경','Rename ZIP'),caption),
+    h('label',null,t('ZIP 파일명','ZIP name'),zipName),
+    example,h('div',null,apply,undo));
   let revision = 0;
   const panel = h('div',{class:'zip-parts',role:'status'});
   const amount = h('input',{class:'inp zip-limit',type:'number',min:0.001,max:10000,step:0.001,
     placeholder:t('제한 없음','No limit'),value:initialMB ?? '',oninput:reset});
   const button = h('button',{class:'btn btn-primary btn-lg',type:'button',onclick:build});
   const el = h('div',{class:'result-all'},button,
-    h('label',{class:'zip-budget'},t('ZIP당 상한 (MB)','Per ZIP (MB)'),amount),panel);
+    h('label',{class:'zip-budget'},t('ZIP당 상한 (MB)','Per ZIP (MB)'),amount),names,warning,panel);
   function reset() {
     revision++;
+    const archive = stem() + '.zip';
+    caption.textContent = archive;
+    example.textContent = t('번호를 붙이면 확장자는 유지하고 이름만 바꿔요. ', 'Numbering preserves extensions. ')
+      + number(0) + ' … ' + number(count-1);
+    warning.textContent = nameSignals(archive).length
+      ? t('ZIP 이름에 번호나 이메일이 포함돼 있을 수 있어요.', 'The ZIP name may include a phone number, an ID or an email.') : '';
     fill(panel);
     fill(button, icon('download'), amount.value
       ? t('ZIP 크기 확인·나누기','Check & split ZIP')
@@ -60,6 +91,7 @@ export function archiveControls(read, source, initialMB) {
     const seq = ++revision;
     const current = () => seq === revision && el.isConnected;
     const outputs = read();
+    const base = stem() + '.zip';
     button.disabled = true;
     try {
       if (!amount.value) {
@@ -86,5 +118,5 @@ export function archiveControls(read, source, initialMB) {
     } finally { button.disabled = false; }
   }
   reset();
-  return {el,reset};
+  return {el,reset,clearUndo};
 }
