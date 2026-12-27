@@ -1,40 +1,40 @@
 # Fileply
 
-[Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
+[Fileply 소개](https://fileply.kr/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Open in English](https://fileply.kr/?lang=en) · [영문 소개](https://fileply.kr/about/) · [예제 PDF 합치기](https://fileply.kr/?lang=en&demo=orbit#/merge)
 
 [릴리스](https://github.com/WEB-0/fileply/releases) · [변경 내역](CHANGELOG.md) · [기여 안내](CONTRIBUTING.md) · [MIT](LICENSE) · [외부 라이선스](THIRD_PARTY_NOTICES.md)
 
-**사이트 주소** · <https://web-0.github.io/fileply/>
+**사이트 주소** · <https://fileply.kr/>
 
 문서, 사진, 영상, 압축 파일을 열면 선택한 파일에 맞는 도구가 나타납니다. **Fileply**에서 PDF를 합치고, 사진을 줄이고, 영상에서 소리를 추출하세요. 설치나 회원가입 없이 브라우저에서 103가지 기능을 사용할 수 있습니다.
 
-[전체 도구](https://web-0.github.io/fileply/#/tools)에는 67개 메뉴를 일곱 묶음으로 정리했습니다. 모바일에서는 필요한 묶음만 펼치거나 검색하세요. 예를 들어 [PDF 내보내기](https://web-0.github.io/fileply/#/pdf-to-image)에서 쪽 범위를 고르면 Word와 이미지 등 출력 형식을 바꿔도 같은 범위를 사용합니다. **쪽 회전**처럼 세부 기능을 검색하거나 즐겨찾기에 넣으면 해당 작업이 바로 열립니다. 자르기나 서명처럼 직접 편집하는 작업은 파일을 넣기 전에 방식을 고르세요.
+[전체 도구](https://fileply.kr/#/tools)에는 67개 메뉴를 일곱 묶음으로 정리했습니다. 모바일에서는 필요한 묶음만 펼치거나 검색하세요. 예를 들어 [PDF 내보내기](https://fileply.kr/#/pdf-to-image)에서 쪽 범위를 고르면 Word와 이미지 등 출력 형식을 바꿔도 같은 범위를 사용합니다. **쪽 회전**처럼 세부 기능을 검색하거나 즐겨찾기에 넣으면 해당 작업이 바로 열립니다. 자르기나 서명처럼 직접 편집하는 작업은 파일을 넣기 전에 방식을 고르세요.
 
-[![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/fileply/)
+[![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://fileply.kr/)
 
 [Mac 앱 미리 보기](desktop/macos/README.md) · macOS 15 이상의 Apple Silicon·Intel Mac에서 웹 작업 공간을 열 수 있습니다. Mac 전용 메뉴에서는 오프라인으로 사진·동영상 폴더를 자동 변환합니다. 로컬 빌드용이며 Apple 공증을 받지 않았습니다.
 
 ## 파일을 바꿀 때 확인할 점
 
-[PDF 표를 Excel로](https://web-0.github.io/fileply/#/pdf-to-xlsx)에서 연도가 앞에 있는 날짜, 통화, 백분율은 계산할 수 있는 값으로 저장합니다. 001 같은 코드는 글자로 남습니다. 자동 인식을 끄면 전부 글자로 저장합니다. 테두리와 정렬은 3만 칸까지 적용합니다.
+[PDF 표를 Excel로](https://fileply.kr/#/pdf-to-xlsx)에서 연도가 앞에 있는 날짜, 통화, 백분율은 계산할 수 있는 값으로 저장합니다. 001 같은 코드는 글자로 남습니다. 자동 인식을 끄면 전부 글자로 저장합니다. 테두리와 정렬은 3만 칸까지 적용합니다.
 
-[여러 작업 이어서 실행](https://web-0.github.io/fileply/#/workflow)에서 화살표로 작업 순서를 정해 프리셋으로 저장하세요. [파일별 일괄 변환](https://web-0.github.io/fileply/#/batch-convert)에 예시 파일을 넣고 출력 형식을 지정하면 폴더 선택을 지원하는 브라우저에서 폴더 단위로 실행할 수 있습니다. 반복 실행은 같은 탭에서 다른 도구로 이동해도 계속됩니다. 하위 폴더를 제외하고 30초마다 새 파일과 크기·수정 시각이 달라진 파일을 확인합니다. 브라우저가 비활성 탭을 일시 정지하면 확인이 늦어질 수 있습니다. 상단 중지, 새로고침 또는 탭 닫기로 종료합니다.
+[여러 작업 이어서 실행](https://fileply.kr/#/workflow)에서 화살표로 작업 순서를 정해 프리셋으로 저장하세요. [파일별 일괄 변환](https://fileply.kr/#/batch-convert)에 예시 파일을 넣고 출력 형식을 지정하면 폴더 선택을 지원하는 브라우저에서 폴더 단위로 실행할 수 있습니다. 반복 실행은 같은 탭에서 다른 도구로 이동해도 계속됩니다. 하위 폴더를 제외하고 30초마다 새 파일과 크기·수정 시각이 달라진 파일을 확인합니다. 브라우저가 비활성 탭을 일시 정지하면 확인이 늦어질 수 있습니다. 상단 중지, 새로고침 또는 탭 닫기로 종료합니다.
 
-저장 위치를 고를 수 있는 브라우저에서는 [압축 파일 만들기](https://web-0.github.io/fileply/#/archive-create) → **대용량 ZIP**을 선택하세요. 최대 1만 개를 1MiB씩 읽습니다. 지원하는 브라우저에서는 **저장하면서 압축하기**를 켜서 문서와 텍스트 용량을 줄일 수 있습니다. 결과 여러 개를 저장할 때도 ZIP당 상한을 비우면 **디스크에 바로 저장**이 나타납니다. 기존 파일과 다른 이름을 사용하세요.
+저장 위치를 고를 수 있는 브라우저에서는 [압축 파일 만들기](https://fileply.kr/#/archive-create) → **대용량 ZIP**을 선택하세요. 최대 1만 개를 1MiB씩 읽습니다. 지원하는 브라우저에서는 **저장하면서 압축하기**를 켜서 문서와 텍스트 용량을 줄일 수 있습니다. 결과 여러 개를 저장할 때도 ZIP당 상한을 비우면 **디스크에 바로 저장**이 나타납니다. 기존 파일과 다른 이름을 사용하세요.
 
-- [PDF → PowerPoint](https://web-0.github.io/fileply/?lang=ko#/pdf-to-pptx)에서 **글자 편집**을 고르면 회전된 글자를 포함해 분리 가능한 글자가 글상자로 바뀝니다. **그림·도형·표 따로 편집**은 흰 여백이 있는 그림, 단색 사각형과 선으로 구분한 표를 개체로 만듭니다. 직사각형 병합 셀과 단색 배경을 지원합니다. 겹친 그림은 보이는 모습으로 묶어 이동할 수 있습니다. 표 색상과 정렬이 바뀔 수 있어 원본과 비교하세요. 스캔 글자 인식을 켜면 일반 추출이 어려운 쪽에서 밝은 단색 배경 위의 글자도 읽습니다. 대조가 약하거나 인식이 불확실한 부분과 도형은 그림으로 유지합니다. 글꼴을 바꾸면 줄 길이도 확인하세요.
-- [PDF → Excel](https://web-0.github.io/fileply/?lang=ko#/pdf-to-xlsx)은 선으로 구분된 여러 표의 가로·세로 병합을 인식하고 위에서 아래로 이어 붙입니다. 이미지로만 된 쪽은 스캔 글자 인식을 선택하세요. 선이 흐리거나 기울어지면 인식이 부정확할 수 있습니다. 미리 보기에서 잘못 묶인 칸은 **표 테두리와 병합된 셀 인식**을 끄고 비교하세요. CSV에는 병합이 없습니다.
-- [한글 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/hwp-batch)에서 전체 문서를 Word로 옮기면 기본 글자·문단 서식과 표, 지원하는 그림을 옮깁니다. [Word 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/word-batch)의 HWP·HWPX 출력은 본문과 강조, 기본 표 및 본문·셀 안의 그림을 옮깁니다. 복잡한 배치는 달라질 수 있고 지원하지 않는 그림은 설명으로 대체합니다.
-- [파일별 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/batch-convert)에서 화살표는 PDF나 PNG를 거치는 경로를 뜻합니다. 그림으로 바뀌면 글자를 편집할 수 없습니다. 작은 JPG·PNG·WebP는 6MB 이하일 때 두 장씩 동시에 처리할 수 있습니다.
-- [밝기·색 보정](https://web-0.github.io/fileply/?lang=ko#/image-adjust)에 RAW를 넣고 노출과 화이트 밸런스를 고른 뒤 **현상 설정 적용**을 누르세요. 일반 저장은 8비트 JPG·PNG·WebP입니다. 현재 사진의 현상 결과만 16비트 RGB TIFF로 따로 저장할 수도 있습니다. 일반 한도는 파일당 100MB와 6천만 화소입니다. 가로·세로 절반 크기로는 200MB와 센서 1억 6천만 화소까지 시도할 수 있습니다. 기종과 메모리에 따라 달라지며 읽을 수 없는 원본은 내장 JPEG가 있으면 선택해 열 수 있습니다.
-- [사진 정보 편집](https://web-0.github.io/fileply/?lang=ko#/image-exif)에서 JPEG의 촬영 시각을 같은 분 수만큼 옮기거나 모두 같은 시각으로 맞출 수 있습니다. 시각을 바꿔도 GPS 정보는 남습니다. 위치와 기기 정보를 지우려면 **정보 삭제**를 선택하세요.
+- [PDF → PowerPoint](https://fileply.kr/?lang=ko#/pdf-to-pptx)에서 **글자 편집**을 고르면 회전된 글자를 포함해 분리 가능한 글자가 글상자로 바뀝니다. **그림·도형·표 따로 편집**은 흰 여백이 있는 그림, 단색 사각형과 선으로 구분한 표를 개체로 만듭니다. 직사각형 병합 셀과 단색 배경을 지원합니다. 겹친 그림은 보이는 모습으로 묶어 이동할 수 있습니다. 표 색상과 정렬이 바뀔 수 있어 원본과 비교하세요. 스캔 글자 인식을 켜면 일반 추출이 어려운 쪽에서 밝은 단색 배경 위의 글자도 읽습니다. 대조가 약하거나 인식이 불확실한 부분과 도형은 그림으로 유지합니다. 글꼴을 바꾸면 줄 길이도 확인하세요.
+- [PDF → Excel](https://fileply.kr/?lang=ko#/pdf-to-xlsx)은 선으로 구분된 여러 표의 가로·세로 병합을 인식하고 위에서 아래로 이어 붙입니다. 이미지로만 된 쪽은 스캔 글자 인식을 선택하세요. 선이 흐리거나 기울어지면 인식이 부정확할 수 있습니다. 미리 보기에서 잘못 묶인 칸은 **표 테두리와 병합된 셀 인식**을 끄고 비교하세요. CSV에는 병합이 없습니다.
+- [한글 일괄 변환](https://fileply.kr/?lang=ko#/hwp-batch)에서 전체 문서를 Word로 옮기면 기본 글자·문단 서식과 표, 지원하는 그림을 옮깁니다. [Word 일괄 변환](https://fileply.kr/?lang=ko#/word-batch)의 HWP·HWPX 출력은 본문과 강조, 기본 표 및 본문·셀 안의 그림을 옮깁니다. 복잡한 배치는 달라질 수 있고 지원하지 않는 그림은 설명으로 대체합니다.
+- [파일별 일괄 변환](https://fileply.kr/?lang=ko#/batch-convert)에서 화살표는 PDF나 PNG를 거치는 경로를 뜻합니다. 그림으로 바뀌면 글자를 편집할 수 없습니다. 작은 JPG·PNG·WebP는 6MB 이하일 때 두 장씩 동시에 처리할 수 있습니다.
+- [밝기·색 보정](https://fileply.kr/?lang=ko#/image-adjust)에 RAW를 넣고 노출과 화이트 밸런스를 고른 뒤 **현상 설정 적용**을 누르세요. 일반 저장은 8비트 JPG·PNG·WebP입니다. 현재 사진의 현상 결과만 16비트 RGB TIFF로 따로 저장할 수도 있습니다. 일반 한도는 파일당 100MB와 6천만 화소입니다. 가로·세로 절반 크기로는 200MB와 센서 1억 6천만 화소까지 시도할 수 있습니다. 기종과 메모리에 따라 달라지며 읽을 수 없는 원본은 내장 JPEG가 있으면 선택해 열 수 있습니다.
+- [사진 정보 편집](https://fileply.kr/?lang=ko#/image-exif)에서 JPEG의 촬영 시각을 같은 분 수만큼 옮기거나 모두 같은 시각으로 맞출 수 있습니다. 시각을 바꿔도 GPS 정보는 남습니다. 위치와 기기 정보를 지우려면 **정보 삭제**를 선택하세요.
 - 저장한 프리셋을 선택해 JSON으로 내보내고 다른 기기에서 같은 도구로 가져오세요. 프리셋 이름도 포함되니 공유하기 전에 확인하세요. 작업 파일과 결과 목록에서는 여러 파일의 이름을 미리 보고 글자 바꾸기, 앞뒤 글자, 번호를 적용할 수 있습니다.
 - 화면 아래 **오프라인 준비됨**이 뜨면 JPG·PNG·WebP 변환과 크기·용량 조절을 인터넷 없이 쓸 수 있습니다. 버튼을 눌러 PDF·한글/Word·글자 인식(OCR)·RAW 중 필요한 도구만 미리 저장하거나 삭제하세요. 지원 브라우저에서 **앱 설치** 또는 홈 화면 추가도 가능합니다. 스캔한 PDF를 오프라인에서 PPTX·Excel로 바꾸려면 PDF와 글자 인식을 모두 저장하세요. AI 모델, 암호화된 PDF와 일부 글꼴은 연결이 필요할 수 있습니다. 작업 파일은 오프라인 캐시에 넣지 않습니다.
 - 이전에 설치한 Fileply가 새 앱으로 표시되면 작업 파일을 먼저 내려받고 설치된 앱을 확인하세요. 같은 도메인의 다른 앱과 구분할 수 있도록 설치 경로를 앱 식별자로 사용합니다.
 
 ## 한글 문서 저장 전 확인
 
-[한글 문서 미리 보기](https://web-0.github.io/fileply/?lang=ko#/hwp-to-pdf)에서 **저장 전 확인**을 열면 표, 병합된 것으로 보이는 셀, 각주, 도형, 용지 방향 변경과 용지 경계를 벗어난 항목을 쪽 번호로 찾습니다. 쪽 번호를 눌러 원본과 비교하세요. 표가 여러 쪽에 걸쳐 있으면 병합 셀로 표시될 수 있습니다. 글꼴 대체나 모든 잘림을 자동으로 판정할 수는 없습니다.
+[한글 문서 미리 보기](https://fileply.kr/?lang=ko#/hwp-to-pdf)에서 **저장 전 확인**을 열면 표, 병합된 것으로 보이는 셀, 각주, 도형, 용지 방향 변경과 용지 경계를 벗어난 항목을 쪽 번호로 찾습니다. 쪽 번호를 눌러 원본과 비교하세요. 표가 여러 쪽에 걸쳐 있으면 병합 셀로 표시될 수 있습니다. 글꼴 대체나 모든 잘림을 자동으로 판정할 수는 없습니다.
 
 **PDF에 검색·복사용 글자 넣기**를 켜면 쪽 그림 위에 위치를 확인한 원문을 넣습니다. 한글 변환과 한글 일괄 변환, **PDF 합치기**의 파일 순서 모드, **PDF 한 개로**에서도 쓸 수 있습니다. 한글 파일이 있을 때만 표시되며 기본은 꺼져 있습니다. 처음에는 글꼴 약 3MB를 내려받습니다. 그림이나 지원하지 않는 글자가 있어 위치를 검증하지 못한 쪽은 결과에서 **그림 쪽 글자 인식(OCR)**으로 이어서 처리하세요. 인식 결과와 표의 복사 순서를 확인하세요. 가림 처리한 자료에는 검색용 글자를 넣지 마세요.
 
@@ -46,7 +46,7 @@
 
 사진·스캔 PDF, PPT·Excel로 내보낼 스캔에서 **简体中文**, **繁體中文**, **日本語**를 선택할 수 있습니다. 처음 사용하면 언어 자료를 받습니다. 검색 가능한 중국어·일본어 PDF에는 글꼴(약 10~18MB)이 추가로 필요합니다. 이 언어들은 오프라인 도구 묶음에 포함되지 않습니다.
 
-[PDF 글자 인식](https://web-0.github.io/fileply/?lang=ko#/ocr)은 건너뛰기를 켜면 공백 제외 20자를 넘는 글자가 있는 쪽을 먼저 걸러냅니다. 모두 건너뛰면 OCR 엔진을 받지 않습니다. 작은 화면과 터치 기기 등에서는 한 번에 한 쪽씩 최대 1,000만 화소로 처리합니다. PDF와 이미지 인식 모두 **작업 중지**를 누르면 현재 단계가 끝난 뒤 설정으로 돌아갑니다. 중단한 작업의 결과는 저장되지 않습니다.
+[PDF 글자 인식](https://fileply.kr/?lang=ko#/ocr)은 건너뛰기를 켜면 공백 제외 20자를 넘는 글자가 있는 쪽을 먼저 걸러냅니다. 모두 건너뛰면 OCR 엔진을 받지 않습니다. 작은 화면과 터치 기기 등에서는 한 번에 한 쪽씩 최대 1,000만 화소로 처리합니다. PDF와 이미지 인식 모두 **작업 중지**를 누르면 현재 단계가 끝난 뒤 설정으로 돌아갑니다. 중단한 작업의 결과는 저장되지 않습니다.
 
 ## 내 작업
 
@@ -72,13 +72,13 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 
 사진이나 PDF 두 개를 처음 화면에 넣으면 **두 파일 비교**가 나타납니다. 결과 파일만 선택했을 때도 원본이 목록에 있으면 바로 비교할 수 있습니다. 사진이나 PDF를 일대일로 변환한 뒤 **원본 비교**를 누르세요. **작업 파일**에서 두 개를 직접 골라 **두 파일 비교**를 눌러도 됩니다. 나란히 보거나 **겹쳐 보기**에서 경계선을 움직이세요. PDF는 쪽을 넘겨 볼 수 있습니다. 미리 보기는 화면에 맞게 축소되며 암호가 필요한 PDF는 지원하지 않습니다.
 
-[공유 전 검사](https://web-0.github.io/fileply/#/share-check)에서 이름에 포함된 번호·이메일 패턴과 파일별 용량(1KB = 1,000바이트)을 확인합니다. JPG·PNG·WebP는 64MB까지 EXIF·GPS 등을 확인하고, PDF는 문서 속성을 살핍니다. 검사할 수 없는 형식이나 사진 안의 글자·얼굴, PDF 본문과 첨부물은 직접 점검하세요. 사진 정보 제거 사본은 정지 이미지로 다시 인코딩됩니다. 사진이나 PDF 한 건은 결과 화면에서도 검사할 수 있습니다. 제출용 JPG는 자동으로 확인합니다. **기본 이름 쓰기**는 파일 내용과 메타데이터를 유지하고 이름만 바꿉니다. PDF 문서 정보 제거 사본에는 본문·첨부와 주석 작성자가 남으며 전자서명이 무효가 될 수 있습니다.
+[공유 전 검사](https://fileply.kr/#/share-check)에서 이름에 포함된 번호·이메일 패턴과 파일별 용량(1KB = 1,000바이트)을 확인합니다. JPG·PNG·WebP는 64MB까지 EXIF·GPS 등을 확인하고, PDF는 문서 속성을 살핍니다. 검사할 수 없는 형식이나 사진 안의 글자·얼굴, PDF 본문과 첨부물은 직접 점검하세요. 사진 정보 제거 사본은 정지 이미지로 다시 인코딩됩니다. 사진이나 PDF 한 건은 결과 화면에서도 검사할 수 있습니다. 제출용 JPG는 자동으로 확인합니다. **기본 이름 쓰기**는 파일 내용과 메타데이터를 유지하고 이름만 바꿉니다. PDF 문서 정보 제거 사본에는 본문·첨부와 주석 작성자가 남으며 전자서명이 무효가 될 수 있습니다.
 
 사진 압축과 제출용 사진의 용량 상한에도 1KB = 1,000바이트를 적용합니다.
 
-[PDF 용량 줄이기](https://web-0.github.io/fileply/#/compress)에서 **목표 용량으로**를 선택하고 파일당 상한을 MB로 입력하세요. 500KB는 0.5MB입니다. 이미 작은 파일은 유지하고 원본에서 사진만 최대 세 번 다른 화질로 압축합니다. 한도를 넘으면 실제 초과량과 가장 작은 결과를 표시합니다.
+[PDF 용량 줄이기](https://fileply.kr/#/compress)에서 **목표 용량으로**를 선택하고 파일당 상한을 MB로 입력하세요. 500KB는 0.5MB입니다. 이미 작은 파일은 유지하고 원본에서 사진만 최대 세 번 다른 화질로 압축합니다. 한도를 넘으면 실제 초과량과 가장 작은 결과를 표시합니다.
 
-한글·사진·PDF를 한 파일로 제출하려면 첫 화면에서 여러 파일을 선택하고 **PDF 한 개로 · 5MB 목표**를 누르세요. [여러 작업 이어서 실행](https://web-0.github.io/fileply/#/workflow)에서 **PDF 한 개로**를 직접 선택할 수도 있습니다. 파일 순서와 한도를 정하고 실행하면 쪽 번호나 흑백 효과를 추가하지 않고 합칩니다. 발표 자료는 쪽 이미지로 들어갑니다. 한글 문서에는 검색용 글자를 추가할 수 있습니다. 결과에서 용량·전체 쪽 수·글자가 감지된 쪽 수를 확인하고 압축 전후를 비교하세요. **원본별 쪽 확인**에서 파일별 쪽 번호를 눌러 해당 위치의 압축 전후를 비교하세요. 글자가 감지되지 않은 쪽을 OCR에 넘길 수 있습니다. 빈 쪽과 사진도 포함될 수 있으니 범위를 확인하세요. 이 경로로 OCR을 실행하면 완성된 PDF를 같은 용량 한도로 다시 검사합니다. 초과하면 **같은 한도로 압축**으로 이어갈 수 있습니다. 글자 감지는 검색 정확도나 서식 일치를 보장하지 않습니다.
+한글·사진·PDF를 한 파일로 제출하려면 첫 화면에서 여러 파일을 선택하고 **PDF 한 개로 · 5MB 목표**를 누르세요. [여러 작업 이어서 실행](https://fileply.kr/#/workflow)에서 **PDF 한 개로**를 직접 선택할 수도 있습니다. 파일 순서와 한도를 정하고 실행하면 쪽 번호나 흑백 효과를 추가하지 않고 합칩니다. 발표 자료는 쪽 이미지로 들어갑니다. 한글 문서에는 검색용 글자를 추가할 수 있습니다. 결과에서 용량·전체 쪽 수·글자가 감지된 쪽 수를 확인하고 압축 전후를 비교하세요. **원본별 쪽 확인**에서 파일별 쪽 번호를 눌러 해당 위치의 압축 전후를 비교하세요. 글자가 감지되지 않은 쪽을 OCR에 넘길 수 있습니다. 빈 쪽과 사진도 포함될 수 있으니 범위를 확인하세요. 이 경로로 OCR을 실행하면 완성된 PDF를 같은 용량 한도로 다시 검사합니다. 초과하면 **같은 한도로 압축**으로 이어갈 수 있습니다. 글자 감지는 검색 정확도나 서식 일치를 보장하지 않습니다.
 
 검색에 **5MB 이하**, **사진 500KB**, **두 파일 합치기**처럼 입력해 보세요. 숫자를 읽어 목표 용량을 미리 채우고, 실행 전에 수정할 수 있습니다. PDF를 여러 개 선택했다면 한 파일로 합치거나 각각 줄일 수 있습니다. 파일 종류가 섞이면 일부에만 적용되는 작업은 대상 개수를 따로 표시합니다. 검색은 기기에서 정해진 표현을 해석하며 파일 내용은 읽지 않습니다.
 
@@ -100,17 +100,17 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 
 | 이런 일이 있을 때 | 바로 열기 |
 | --- | --- |
-| 한글 문서는 PDF, 보고서는 쪽별 PNG, 사진은 JPG로 각각 바꿔 ZIP으로 받고 싶어요. | [파일별 일괄 변환](https://web-0.github.io/fileply/#/batch-convert) |
-| 한글(HWP·HWPX) 문서와 PDF, 사진을 원하는 순서대로 묶고 싶어요. | [PDF 합치기](https://web-0.github.io/fileply/#/merge) |
-| 종이를 아끼려고 문서 두 쪽을 한 장에 인쇄하고 싶어요. | [모아 찍기](https://web-0.github.io/fileply/#/nup) |
-| 여러 한글 문서를 각각 PDF로 바꾸거나 본문만 복사하고 싶어요. | [한글 일괄 변환](https://web-0.github.io/fileply/#/hwp-batch) |
-| 안내문에 있는 `{{이름}}`을 수신자로 바꿔 사람마다 한 부씩 만들고 싶어요. | [한글 양식 채우기](https://web-0.github.io/fileply/#/hwp-copies) |
-| 한글 안내문을 PDF로 배포하고 싶어요. | [한글 → PDF](https://web-0.github.io/fileply/#/hwp-to-pdf) |
-| 스캔한 명단에서 이름과 전화번호를 가리고 싶어요. | [개인정보 가리기](https://web-0.github.io/fileply/#/redact) |
-| 단체 사진에서 얼굴이나 이름표를 가리고 싶어요. | [모자이크·가리기](https://web-0.github.io/fileply/#/image-mosaic) |
-| 여행 사진을 한 쪽에 한 장씩 넣고 제목은 한글에서 고치고 싶어요. | [사진을 한글로](https://web-0.github.io/fileply/#/image-to-hwpx) |
-| 안내문에 넣을 SVG 그림의 색이나 글자를 고치고 싶어요. | [SVG 이미지 편집](https://web-0.github.io/fileply/#/svg-edit) |
-| 첨부 용량 제한에 맞춰 파일을 줄이고 싶어요. | [PDF 용량 줄이기](https://web-0.github.io/fileply/#/compress) · [이미지 용량 줄이기](https://web-0.github.io/fileply/#/image-compress) |
+| 한글 문서는 PDF, 보고서는 쪽별 PNG, 사진은 JPG로 각각 바꿔 ZIP으로 받고 싶어요. | [파일별 일괄 변환](https://fileply.kr/#/batch-convert) |
+| 한글(HWP·HWPX) 문서와 PDF, 사진을 원하는 순서대로 묶고 싶어요. | [PDF 합치기](https://fileply.kr/#/merge) |
+| 종이를 아끼려고 문서 두 쪽을 한 장에 인쇄하고 싶어요. | [모아 찍기](https://fileply.kr/#/nup) |
+| 여러 한글 문서를 각각 PDF로 바꾸거나 본문만 복사하고 싶어요. | [한글 일괄 변환](https://fileply.kr/#/hwp-batch) |
+| 안내문에 있는 `{{이름}}`을 수신자로 바꿔 사람마다 한 부씩 만들고 싶어요. | [한글 양식 채우기](https://fileply.kr/#/hwp-copies) |
+| 한글 안내문을 PDF로 배포하고 싶어요. | [한글 → PDF](https://fileply.kr/#/hwp-to-pdf) |
+| 스캔한 명단에서 이름과 전화번호를 가리고 싶어요. | [개인정보 가리기](https://fileply.kr/#/redact) |
+| 단체 사진에서 얼굴이나 이름표를 가리고 싶어요. | [모자이크·가리기](https://fileply.kr/#/image-mosaic) |
+| 여행 사진을 한 쪽에 한 장씩 넣고 제목은 한글에서 고치고 싶어요. | [사진을 한글로](https://fileply.kr/#/image-to-hwpx) |
+| 안내문에 넣을 SVG 그림의 색이나 글자를 고치고 싶어요. | [SVG 이미지 편집](https://fileply.kr/#/svg-edit) |
+| 첨부 용량 제한에 맞춰 파일을 줄이고 싶어요. | [PDF 용량 줄이기](https://fileply.kr/#/compress) · [이미지 용량 줄이기](https://fileply.kr/#/image-compress) |
 
 첫 화면에서 **바로 쓰기**, **즐겨찾기**, **최근 사용**을 전환할 수 있습니다. 검색은 첫 화면의 세 목록과 관계없이 전체 도구에서 찾습니다. 작업 공간에서 **⌘ O** 또는 **Ctrl O**를 누르면 파일을 고릅니다. 모바일에서는 왼쪽 위 버튼으로 도구 분류를 여세요. **최근 사용**에는 마지막으로 연 도구 8개의 식별자만 기록합니다. 파일명과 파일 내용은 기록하지 않습니다.
 
@@ -122,27 +122,27 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 2. 페이지 순서, 가릴 영역, 출력 형식 등 해당 작업에 필요한 옵션을 정합니다.
 3. 결과를 내려받습니다. **이 결과로 이어서**가 표시되면 결과 파일을 다음 도구로 바로 넘길 수 있습니다.
 
-[PDF 편집](https://web-0.github.io/fileply/#/edit)에서 글자를 입력한 뒤 **Ctrl+S**(Mac은 **⌘S**)를 누르면 결과 화면이 열립니다. **내려받기**로 새 PDF를 저장하거나 **계속 편집하기**로 돌아가세요. 원본은 그대로 유지됩니다.
+[PDF 편집](https://fileply.kr/#/edit)에서 글자를 입력한 뒤 **Ctrl+S**(Mac은 **⌘S**)를 누르면 결과 화면이 열립니다. **내려받기**로 새 PDF를 저장하거나 **계속 편집하기**로 돌아가세요. 원본은 그대로 유지됩니다.
 
-안내문 한 쪽을 네 명에게 나눠 주려면 [모아 찍기](https://web-0.github.io/fileply/#/nup)에서 **4쪽**과 **같은 쪽으로 한 장 채우기**를 고르세요. 예를 들어 `3, 1`을 선택하면 첫 장은 3쪽 네 칸, 둘째 장은 1쪽 네 칸으로 채워집니다. 테두리를 켜면 인쇄 후 잘라 쓰기 편합니다.
+안내문 한 쪽을 네 명에게 나눠 주려면 [모아 찍기](https://fileply.kr/#/nup)에서 **4쪽**과 **같은 쪽으로 한 장 채우기**를 고르세요. 예를 들어 `3, 1`을 선택하면 첫 장은 3쪽 네 칸, 둘째 장은 1쪽 네 칸으로 채워집니다. 테두리를 켜면 인쇄 후 잘라 쓰기 편합니다.
 
-스캔한 책의 접힌 선이 가운데서 벗어났다면 [쪽 반으로 자르기](https://web-0.github.io/fileply/#/halve)에서 **자르는 위치**를 옮기세요. 예를 들어 왼쪽 45%, 오른쪽 55%인 책은 `45%`로 맞춥니다. 위아래로 나눌 때는 위에서부터 잽니다.
+스캔한 책의 접힌 선이 가운데서 벗어났다면 [쪽 반으로 자르기](https://fileply.kr/#/halve)에서 **자르는 위치**를 옮기세요. 예를 들어 왼쪽 45%, 오른쪽 55%인 책은 `45%`로 맞춥니다. 위아래로 나눌 때는 위에서부터 잽니다.
 
-단면 스캐너로 양쪽을 따로 읽었다면 [PDF 합치기](https://web-0.github.io/fileply/#/merge)에서 앞면 PDF를 위에, 뒷면 PDF를 아래에 놓고 **앞면·뒷면 번갈아**를 고르세요. 앞면이 1·3·5쪽이고 뒷면이 4·2쪽이면 **뒷면 순서 뒤집기**를 켜서 1~5쪽을 순서대로 복원할 수 있습니다.
+단면 스캐너로 양쪽을 따로 읽었다면 [PDF 합치기](https://fileply.kr/#/merge)에서 앞면 PDF를 위에, 뒷면 PDF를 아래에 놓고 **앞면·뒷면 번갈아**를 고르세요. 앞면이 1·3·5쪽이고 뒷면이 4·2쪽이면 **뒷면 순서 뒤집기**를 켜서 1~5쪽을 순서대로 복원할 수 있습니다.
 
-[쪽 번호 넣기](https://web-0.github.io/fileply/#/page-numbers)에서 목차에만 로마 숫자를 매기려면 **번호를 넣을 쪽**에 `2-5`처럼 범위를 적고 **번호 표기**에서 `i, ii, iii, iv` 또는 대문자를 선택하세요. 직접 입력한 형식에서도 새 번호 `{n}`과 마지막 번호 `{N}`에만 적용됩니다.
+[쪽 번호 넣기](https://fileply.kr/#/page-numbers)에서 목차에만 로마 숫자를 매기려면 **번호를 넣을 쪽**에 `2-5`처럼 범위를 적고 **번호 표기**에서 `i, ii, iii, iv` 또는 대문자를 선택하세요. 직접 입력한 형식에서도 새 번호 `{n}`과 마지막 번호 `{N}`에만 적용됩니다.
 
-[쪽 정리](https://web-0.github.io/fileply/#/organize)에서 떨어진 여러 쪽을 한꺼번에 고르려면 **범위 선택**을 누르고 `2-4, 9, 12`처럼 입력하세요. 현재 화면의 쪽 번호를 기준으로 기존 선택을 바꿉니다. 같은 쪽을 여러 번 적어도 한 번만 고르고, 저장 순서는 화면과 같습니다. 쪽 추출·삭제·회전에서도 쓸 수 있습니다.
+[쪽 정리](https://fileply.kr/#/organize)에서 떨어진 여러 쪽을 한꺼번에 고르려면 **범위 선택**을 누르고 `2-4, 9, 12`처럼 입력하세요. 현재 화면의 쪽 번호를 기준으로 기존 선택을 바꿉니다. 같은 쪽을 여러 번 적어도 한 번만 고르고, 저장 순서는 화면과 같습니다. 쪽 추출·삭제·회전에서도 쓸 수 있습니다.
 
-[PDF 나누기](https://web-0.github.io/fileply/#/split)에서 **범위 지정**을 선택하면 쉼표나 줄바꿈마다 새 파일을 만듭니다. `６～４ ８，２－３`을 붙여 넣으면 첫 파일에 6·5·4·8쪽이, 둘째 파일에 2·3쪽이 들어갑니다. 공백으로 구분한 쪽은 같은 파일에 들어갑니다. 문서에 없는 쪽을 적으면 몇 번째 파일에서 범위를 고쳐야 하는지 알려 줍니다. 마지막 쪽까지는 `3-`처럼 시작 쪽을 적고, 문서 전체는 `전체`로 지정하세요.
+[PDF 나누기](https://fileply.kr/#/split)에서 **범위 지정**을 선택하면 쉼표나 줄바꿈마다 새 파일을 만듭니다. `６～４ ８，２－３`을 붙여 넣으면 첫 파일에 6·5·4·8쪽이, 둘째 파일에 2·3쪽이 들어갑니다. 공백으로 구분한 쪽은 같은 파일에 들어갑니다. 문서에 없는 쪽을 적으면 몇 번째 파일에서 범위를 고쳐야 하는지 알려 줍니다. 마지막 쪽까지는 `3-`처럼 시작 쪽을 적고, 문서 전체는 `전체`로 지정하세요.
 
-[PDF 글자 추출](https://web-0.github.io/fileply/#/pdf-to-text) 결과에는 공백과 쪽 구분 표시를 뺀 본문 글자 수가 나옵니다. 추출된 글자가 없는 쪽은 원본 쪽 번호로 표시됩니다. 해당 쪽에 글자가 그림으로 들어 있다면 [글자 인식(OCR)](https://web-0.github.io/fileply/#/ocr)을 사용하세요.
+[PDF 글자 추출](https://fileply.kr/#/pdf-to-text) 결과에는 공백과 쪽 구분 표시를 뺀 본문 글자 수가 나옵니다. 추출된 글자가 없는 쪽은 원본 쪽 번호로 표시됩니다. 해당 쪽에 글자가 그림으로 들어 있다면 [글자 인식(OCR)](https://fileply.kr/#/ocr)을 사용하세요.
 
 한 TXT에 빈 쪽까지 남겨야 할 때는 **쪽 사이에 페이지 나눔 문자 넣기**를 켜세요. 선택한 순서대로 쪽 사이에 FF(U+000C) 한 글자가 들어갑니다. 편집기에서 보이는 쪽 번호도 필요하면 **쪽 구분 표시 넣기**를 함께 켜세요. 글자가 전혀 없는 문서는 먼저 OCR이 필요합니다.
 
 결과 파일 이름을 바꿀 때 같은 이름이 있으면 **저장할 이름**에 번호가 붙습니다. 예를 들어 `과제.pdf`와 `과제 (2).pdf`가 있으면 그다음 파일은 `과제 (3).pdf`가 됩니다. 이 이름은 개별 저장, ZIP 파일 안, 다음 도구에서 동일하게 쓰입니다.
 
-안내문에 넣을 그림을 새로 만들려면 [SVG 이미지 편집](https://web-0.github.io/fileply/#/svg-edit)에서 **빈 SVG로 시작**을 누르세요. 사각형·원·글자를 추가하고 마우스나 손가락으로 끌어 옮기세요. 모서리 손잡이로 크기를 맞춘 뒤 **SVG 저장** 또는 **Ctrl+S**(Mac은 **⌘S**)를 누르면 그림을 바로 내려받습니다. 입력 중인 글자나 색도 함께 저장되고 편집을 이어갈 수 있습니다.
+안내문에 넣을 그림을 새로 만들려면 [SVG 이미지 편집](https://fileply.kr/#/svg-edit)에서 **빈 SVG로 시작**을 누르세요. 사각형·원·글자를 추가하고 마우스나 손가락으로 끌어 옮기세요. 모서리 손잡이로 크기를 맞춘 뒤 **SVG 저장** 또는 **Ctrl+S**(Mac은 **⌘S**)를 누르면 그림을 바로 내려받습니다. 입력 중인 글자나 색도 함께 저장되고 편집을 이어갈 수 있습니다.
 
 문서 변환은 기기의 브라우저 안에서 처리합니다. 기기 간 전송은 직접 보낸 파일과 글만 연결된 브라우저에 전달합니다. 속도 측정은 실행할 때 Cloudflare와 시험 데이터를 주고받습니다. 선택 사항인 Android 시험 빌드는 PC에서 별도로 실행합니다. 일부 도구는 처음 열 때 변환 프로그램이나 글자 인식용 언어 자료를 인터넷에서 내려받으므로 네트워크 연결이 필요합니다.
 
@@ -152,7 +152,7 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 - PDF 합치기에 한글 문서를 넣으면 해당 쪽은 이미지로 들어갑니다. 기존 PDF의 글자는 유지됩니다.
 - 한글 문서는 기기에 설치된 글꼴에 따라 줄바꿈이 달라질 수 있습니다. 배포 전에 인쇄 미리보기를 확인하세요.
 - PDF를 Word·한글·PPT로 옮길 때는 선택한 방식에 따라 글자나 쪽 이미지로 변환됩니다. PDF → 한글(HWPX)은 시험판입니다.
-- 개인정보 가리기처럼 쪽을 그림으로 저장하는 작업을 거치면 해당 쪽의 글자를 검색할 수 없습니다. 검색이 필요하면 [글자 인식(OCR)](https://web-0.github.io/fileply/#/ocr)을 이어서 실행하세요.
+- 개인정보 가리기처럼 쪽을 그림으로 저장하는 작업을 거치면 해당 쪽의 글자를 검색할 수 없습니다. 검색이 필요하면 [글자 인식(OCR)](https://fileply.kr/#/ocr)을 이어서 실행하세요.
 - 큰 문서의 처리 속도와 최대 크기는 브라우저와 기기의 메모리에 따라 달라집니다.
 
 </details>
@@ -180,42 +180,42 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 
 ## 추가 파일 도구
 
-[파일 변환 도구 모음](https://web-0.github.io/fileply/#/tools/formats)에서 아래 도구를 찾을 수 있습니다. 변환 엔진은 도구를 사용할 때 불러옵니다. [사용한 라이브러리와 테스트](CONVERTERS.md)
+[파일 변환 도구 모음](https://fileply.kr/#/tools/formats)에서 아래 도구를 찾을 수 있습니다. 변환 엔진은 도구를 사용할 때 불러옵니다. [사용한 라이브러리와 테스트](CONVERTERS.md)
 
-- [3D 모델](https://web-0.github.io/fileply/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY·GLB·3MF에서 삼각형 표면을 추출해 STL·OBJ·PLY·GLB·3MF로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
-- [DXF 도면](https://web-0.github.io/fileply/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.
-- [PPT·PPTX 내보내기](https://web-0.github.io/fileply/#/slides-export) PPT·PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 글꼴과 도형 위치가 달라질 수 있습니다.
-- [동영상·오디오](https://web-0.github.io/fileply/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 큰 MP4와 WebM은 브라우저 저장 공간과 기기 코덱을 사용합니다. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
-- [한글 본문 변환](https://web-0.github.io/fileply/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
-- [여러 작업 이어서 실행](https://web-0.github.io/fileply/#/workflow) 한글·사진·PDF·PPTX를 순서대로 모아 흑백, 모아 찍기, 쪽 번호, 압축을 선택하세요. 중간 파일을 저장할 필요 없이 PDF·PPTX·이미지로 받습니다.
-- [글꼴 변환](https://web-0.github.io/fileply/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
-- [전자책 만들기](https://web-0.github.io/fileply/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
-- [EPUB 본문 변환](https://web-0.github.io/fileply/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
-- [이미지 형식 변환](https://web-0.github.io/fileply/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. GIF와 WebP 사이에는 애니메이션을 유지합니다. PSD는 아래 레이어 도구를 이용하세요.
-- [압축 풀기·다시 압축](https://web-0.github.io/fileply/#/archive-open) 일반 ZIP·7Z·RAR·TAR을 열고 개별 파일을 받거나 ZIP·7Z·TAR로 다시 묶습니다. 암호·분할 압축은 지원하지 않습니다. 폴더를 유지하려면 다시 압축을 선택하세요.
-- [압축 파일 만들기](https://web-0.github.io/fileply/#/archive-create) 여러 파일을 ZIP·7Z·TAR로 묶습니다. 최대 1,000개, 합계 96MB까지 처리합니다.
-- [내 프리셋](https://web-0.github.io/fileply/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.
-- [DWG 도면](https://web-0.github.io/fileply/#/dwg-convert) DWG를 DXF로 변환합니다. SVG·PNG·PDF는 변환된 DXF의 선을 그립니다. 원본 객체·외부 참조·치수는 별도 확인하세요. [LibreDWG 웹 엔진](https://github.com/mlightcad/libredwg-web)을 작업 시 불러옵니다.
-- [한글에서 Word로](https://web-0.github.io/fileply/#/hwp-batch) 전체 문서의 표와 삽입 그림을 옮기거나 쪽을 그림으로 담습니다.
+- [3D 모델](https://fileply.kr/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY·GLB·3MF에서 삼각형 표면을 추출해 STL·OBJ·PLY·GLB·3MF로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
+- [DXF 도면](https://fileply.kr/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.
+- [PPT·PPTX 내보내기](https://fileply.kr/#/slides-export) PPT·PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 글꼴과 도형 위치가 달라질 수 있습니다.
+- [동영상·오디오](https://fileply.kr/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 큰 MP4와 WebM은 브라우저 저장 공간과 기기 코덱을 사용합니다. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
+- [한글 본문 변환](https://fileply.kr/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
+- [여러 작업 이어서 실행](https://fileply.kr/#/workflow) 한글·사진·PDF·PPTX를 순서대로 모아 흑백, 모아 찍기, 쪽 번호, 압축을 선택하세요. 중간 파일을 저장할 필요 없이 PDF·PPTX·이미지로 받습니다.
+- [글꼴 변환](https://fileply.kr/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
+- [전자책 만들기](https://fileply.kr/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
+- [EPUB 본문 변환](https://fileply.kr/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
+- [이미지 형식 변환](https://fileply.kr/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. GIF와 WebP 사이에는 애니메이션을 유지합니다. PSD는 아래 레이어 도구를 이용하세요.
+- [압축 풀기·다시 압축](https://fileply.kr/#/archive-open) 일반 ZIP·7Z·RAR·TAR을 열고 개별 파일을 받거나 ZIP·7Z·TAR로 다시 묶습니다. 암호·분할 압축은 지원하지 않습니다. 폴더를 유지하려면 다시 압축을 선택하세요.
+- [압축 파일 만들기](https://fileply.kr/#/archive-create) 여러 파일을 ZIP·7Z·TAR로 묶습니다. 최대 1,000개, 합계 96MB까지 처리합니다.
+- [내 프리셋](https://fileply.kr/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.
+- [DWG 도면](https://fileply.kr/#/dwg-convert) DWG를 DXF로 변환합니다. SVG·PNG·PDF는 변환된 DXF의 선을 그립니다. 원본 객체·외부 참조·치수는 별도 확인하세요. [LibreDWG 웹 엔진](https://github.com/mlightcad/libredwg-web)을 작업 시 불러옵니다.
+- [한글에서 Word로](https://fileply.kr/#/hwp-batch) 전체 문서의 표와 삽입 그림을 옮기거나 쪽을 그림으로 담습니다.
 - 큰 영상은 실행 전에 경고를 확인합니다. 편집과 MP4·WebM 변환은 64MiB를 넘으면 임시 저장소를 우선 사용하고, 열리지 않으면 메모리로 시도할 수 있습니다. 저장 공간·코덱·메모리에 따라 실패할 수 있으니 결과를 먼저 저장하세요. 기기 간 전송은 영상 512MB, 기타 파일 128MiB까지이며 128MiB를 넘는 영상은 양쪽에서 확인합니다.
-- [영상 편집](https://web-0.github.io/fileply/#/video-edit) 코덱·용량·프레임 속도를 조정하고 원하는 시간대로 나눕니다.
-- [DXF에서 DWG로](https://web-0.github.io/fileply/#/drawing-convert) GNU LibreDWG 0.15의 dxf2dwg로 R2000 도면을 만듭니다. [소스와 라이선스](vendor/dxf2dwg/README.md)
-- [레이어와 애니메이션](https://web-0.github.io/fileply/#/psd-layers) PSD를 ORA 또는 PNG 묶음으로 내보내고, 이미지 형식 변환에서 GIF와 WebP 사이에 프레임을 유지합니다.
-- [다른 전자책 형식](https://web-0.github.io/fileply/#/ebook-export) 일반 MOBI 6·FB2·EPUB 본문을 읽어 FB2·EPUB·Word 등으로 내보냅니다.
-- [그림책](https://web-0.github.io/fileply/#/comic-book) CBZ·EPUB의 그림을 파일명 순서로 내보냅니다.
-- [PDF에 질문하기](https://web-0.github.io/fileply/#/pdf-ask) 원문을 쪽 번호와 함께 인용합니다. 선택형 E5 의미 검색은 키워드 순으로 최대 96개 단락을 비교합니다. 처음 AI로 검색할 때 문장 비교 자료 약 135MB를 받습니다. 기본 검색에는 필요하지 않습니다.
-- [자막 만들기](https://web-0.github.io/fileply/#/subtitles) Whisper Tiny로 SRT·WebVTT를 생성합니다. 처음 자막을 만들 때 음성 인식 자료 약 44MB를 받습니다.
-- [오디오 편집실](https://web-0.github.io/fileply/#/audio-edit) 마이크 잡음·무음 제거, 구간과 속도, EQ, 좌우 채널과 추가 음원을 조절합니다.
-- [화면 녹화](https://web-0.github.io/fileply/#/screen-record) 화면을 선택하고 미리 본 후 직접 녹화를 시작합니다. 카메라·탭 소리·마이크는 선택입니다.
-- [미디어 재생](https://web-0.github.io/fileply/#/media-player) 재생 목록, 이퀄라이저, 작은 창, 화면 저장과 브라우저 지원 기기의 원격 재생을 제공합니다.
-- [기기 간 전송](https://web-0.github.io/fileply/#/device-link) 같은 네트워크에서 양쪽 코드를 직접 교환합니다. 파일·글 보내기와 수신한 미디어의 재생 제어를 지원합니다.
-- [제출 사진과 서명](https://web-0.github.io/fileply/#/photo-form)에서 여권 재발급, 운전면허, 큐넷, 국시원, 한국사능력검정시험, 대한상공회의소 규격을 선택합니다. 제출처 선택 시 이름과 날짜를 넣지 않습니다. 기관별 안내 링크에서 얼굴·배경 조건과 회차별 공고를 확인하세요. 설정한 DPI는 인쇄 크기를 나타내며 원본의 선명도를 높이지 않습니다. 용량을 직접 지정할 수 있는 항목은 해당 기관의 공지에 맞춰 입력하세요. 직접 설정과 서명 기능도 그대로 쓸 수 있습니다. 같은 탭에서 결과의 **증명사진 인쇄판**을 누르면 구도를 그대로 사용합니다. 인쇄 크기는 비율에 맞춘 제안이므로 실제 제출 조건과 확인하세요. 구도와 크기를 바꾸지 않으면 인쇄 PDF에 제출용 JPG를 그대로 넣습니다.
-- [콜라주와 SNS](https://web-0.github.io/fileply/#/collage) 사진과 동영상을 함께 배치합니다. SNS 도구에서는 파노라마와 3×3 그리드를 만듭니다.
-- [그림 해상도](https://web-0.github.io/fileply/#/pdf-dpi) PDF 속 일반 이미지의 가로·세로 DPI를 측정하거나 쪽을 다시 그립니다.
-- [Word 일괄 변환](https://web-0.github.io/fileply/#/word-batch) DOCX와 PDF를 검색 가능한 PDF로 합칩니다. PDF에서 Word로 옮길 때 표 추정과 삽입 그림을 선택할 수 있습니다.
-- [안드로이드 패키지](https://web-0.github.io/fileply/#/android-package) APK·AAB의 구성과 크기를 봅니다. [로컬 변환 도우미](scripts/universal_apk.py)는 Python 3과 JDK 17, [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3)으로 시험용 APK를 만듭니다.
-- [속도 측정](https://web-0.github.io/fileply/#/network-check) 시작 버튼을 누를 때만 Cloudflare에 시험용 데이터를 보내고 받습니다.
-- [메모장](https://web-0.github.io/fileply/#/notebook) 직접 저장한 메모와 첨부는 이 브라우저에 남습니다. 사이트 데이터 삭제 전 사본을 받으세요.
-- [비교](https://web-0.github.io/fileply/#/file-diff) 글·문서·시트는 행 단위로, 사진은 픽셀 단위로 비교합니다.
-- [가중 평점](https://web-0.github.io/fileply/#/grade-average) Anna University 학부 규정별 등급을 학점으로 가중 계산합니다. 원문 링크는 도구에 있습니다.
-- [Blogger](https://web-0.github.io/fileply/#/blog-theme) 직접 구성한 5개 레이아웃과 4개 색 조합으로 XML 테마와 예시를 내보냅니다.
+- [영상 편집](https://fileply.kr/#/video-edit) 코덱·용량·프레임 속도를 조정하고 원하는 시간대로 나눕니다.
+- [DXF에서 DWG로](https://fileply.kr/#/drawing-convert) GNU LibreDWG 0.15의 dxf2dwg로 R2000 도면을 만듭니다. [소스와 라이선스](vendor/dxf2dwg/README.md)
+- [레이어와 애니메이션](https://fileply.kr/#/psd-layers) PSD를 ORA 또는 PNG 묶음으로 내보내고, 이미지 형식 변환에서 GIF와 WebP 사이에 프레임을 유지합니다.
+- [다른 전자책 형식](https://fileply.kr/#/ebook-export) 일반 MOBI 6·FB2·EPUB 본문을 읽어 FB2·EPUB·Word 등으로 내보냅니다.
+- [그림책](https://fileply.kr/#/comic-book) CBZ·EPUB의 그림을 파일명 순서로 내보냅니다.
+- [PDF에 질문하기](https://fileply.kr/#/pdf-ask) 원문을 쪽 번호와 함께 인용합니다. 선택형 E5 의미 검색은 키워드 순으로 최대 96개 단락을 비교합니다. 처음 AI로 검색할 때 문장 비교 자료 약 135MB를 받습니다. 기본 검색에는 필요하지 않습니다.
+- [자막 만들기](https://fileply.kr/#/subtitles) Whisper Tiny로 SRT·WebVTT를 생성합니다. 처음 자막을 만들 때 음성 인식 자료 약 44MB를 받습니다.
+- [오디오 편집실](https://fileply.kr/#/audio-edit) 마이크 잡음·무음 제거, 구간과 속도, EQ, 좌우 채널과 추가 음원을 조절합니다.
+- [화면 녹화](https://fileply.kr/#/screen-record) 화면을 선택하고 미리 본 후 직접 녹화를 시작합니다. 카메라·탭 소리·마이크는 선택입니다.
+- [미디어 재생](https://fileply.kr/#/media-player) 재생 목록, 이퀄라이저, 작은 창, 화면 저장과 브라우저 지원 기기의 원격 재생을 제공합니다.
+- [기기 간 전송](https://fileply.kr/#/device-link) 같은 네트워크에서 양쪽 코드를 직접 교환합니다. 파일·글 보내기와 수신한 미디어의 재생 제어를 지원합니다.
+- [제출 사진과 서명](https://fileply.kr/#/photo-form)에서 여권 재발급, 운전면허, 큐넷, 국시원, 한국사능력검정시험, 대한상공회의소 규격을 선택합니다. 제출처 선택 시 이름과 날짜를 넣지 않습니다. 기관별 안내 링크에서 얼굴·배경 조건과 회차별 공고를 확인하세요. 설정한 DPI는 인쇄 크기를 나타내며 원본의 선명도를 높이지 않습니다. 용량을 직접 지정할 수 있는 항목은 해당 기관의 공지에 맞춰 입력하세요. 직접 설정과 서명 기능도 그대로 쓸 수 있습니다. 같은 탭에서 결과의 **증명사진 인쇄판**을 누르면 구도를 그대로 사용합니다. 인쇄 크기는 비율에 맞춘 제안이므로 실제 제출 조건과 확인하세요. 구도와 크기를 바꾸지 않으면 인쇄 PDF에 제출용 JPG를 그대로 넣습니다.
+- [콜라주와 SNS](https://fileply.kr/#/collage) 사진과 동영상을 함께 배치합니다. SNS 도구에서는 파노라마와 3×3 그리드를 만듭니다.
+- [그림 해상도](https://fileply.kr/#/pdf-dpi) PDF 속 일반 이미지의 가로·세로 DPI를 측정하거나 쪽을 다시 그립니다.
+- [Word 일괄 변환](https://fileply.kr/#/word-batch) DOCX와 PDF를 검색 가능한 PDF로 합칩니다. PDF에서 Word로 옮길 때 표 추정과 삽입 그림을 선택할 수 있습니다.
+- [안드로이드 패키지](https://fileply.kr/#/android-package) APK·AAB의 구성과 크기를 봅니다. [로컬 변환 도우미](scripts/universal_apk.py)는 Python 3과 JDK 17, [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3)으로 시험용 APK를 만듭니다.
+- [속도 측정](https://fileply.kr/#/network-check) 시작 버튼을 누를 때만 Cloudflare에 시험용 데이터를 보내고 받습니다.
+- [메모장](https://fileply.kr/#/notebook) 직접 저장한 메모와 첨부는 이 브라우저에 남습니다. 사이트 데이터 삭제 전 사본을 받으세요.
+- [비교](https://fileply.kr/#/file-diff) 글·문서·시트는 행 단위로, 사진은 픽셀 단위로 비교합니다.
+- [가중 평점](https://fileply.kr/#/grade-average) Anna University 학부 규정별 등급을 학점으로 가중 계산합니다. 원문 링크는 도구에 있습니다.
+- [Blogger](https://fileply.kr/#/blog-theme) 직접 구성한 5개 레이아웃과 4개 색 조합으로 XML 테마와 예시를 내보냅니다.
