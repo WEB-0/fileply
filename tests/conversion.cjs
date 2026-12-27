@@ -145,6 +145,21 @@ const { chromium } = require('playwright-core');
           }
         }
       }
+
+      {
+        const pdf = await PS.sample.pdf(3);
+        const image = await PS.sample.image(320, 160);
+        const planned = await PS.run('workflow', [pdf, image], { per: 2 });
+        const [info] = await PS.inspect(planned);
+        ok(info.pages === 2 && info.text1.includes('1'), 'combined + 2-up + page numbers + compress');
+        const [deck] = await PS.run('workflow', [pdf], { per: 2, format: 'pptx', gray: true });
+        const pages = await PS.run('workflow', [file(deck), image], {
+          format: 'jpg',
+          number: false,
+          compress: false,
+        });
+        ok(pages.length === 3 && (await createImageBitmap(pages[1].blob)).width > 300, 'PPTX + photo → JPG');
+      }
     });
   } finally {
     await browser.close();

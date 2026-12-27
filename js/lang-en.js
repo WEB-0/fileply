@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "합치기부터 모아 찍기·쪽 번호·압축까지": "Combine, impose, number and compress",
+  "여러 작업 이어서 실행": "Combine tasks",
   "영상 형식을 바꾸거나 소리만 추출": "Convert video or extract audio",
   "동영상·오디오 변환": "Video & audio",
   "슬라이드를 PDF·PNG·JPG로": "Slides to PDF, PNG or JPG",

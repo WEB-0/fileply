@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 75가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 76가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -103,3 +103,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [PPTX 내보내기](https://web-0.github.io/pdf-studio/#/slides-export) PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 먼저 PPTX로 저장하세요.
 - [동영상·오디오](https://web-0.github.io/pdf-studio/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 200MB까지, 짧은 영상 권장. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
 - [한글 본문 변환](https://web-0.github.io/pdf-studio/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
+- [여러 작업 이어서 실행](https://web-0.github.io/pdf-studio/#/workflow) 한글·사진·PDF·PPTX를 순서대로 모아 흑백, 모아 찍기, 쪽 번호, 압축을 선택하세요. 중간 파일을 저장할 필요 없이 PDF·PPTX·이미지로 받습니다.
