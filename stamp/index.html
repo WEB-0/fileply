@@ -290,8 +290,9 @@ details.help[open] summary::before{content:"− "}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001ms !important;transition-duration:.001ms !important}
 }
-.creator-credit{padding:16px 24px 24px;text-align:center;color:#68686d;font-size:12px}
-.creator-credit a{color:inherit;margin-inline:5px}
+.stamp-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 14px;padding:12px 16px 18px;color:#616168;font-size:12px}
+.stamp-links a{display:inline-flex;align-items:center;min-height:36px;color:inherit;text-decoration:none}
+.stamp-links a:hover{text-decoration:underline}
 </style>
 
 <style id="ps-theme">
@@ -623,7 +624,11 @@ input[type=range]{accent-color:var(--action)}
   </main>
 </div>
 
-<footer class="creator-credit">김가현 제작 <a href="mailto:claude@snu.ac.kr">claude@snu.ac.kr</a></footer>
+<footer class="stamp-links"><strong>Fileply</strong>
+      <a class="privacy-link" href="../about/ko.html#privacy" target="_blank" rel="noopener">개인정보 안내</a>
+      <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
+      <a href="https://github.com/WEB-0/fileply" target="_blank" rel="noopener noreferrer">GitHub</a>
+</footer>
 
 <div id="toast"></div>
 
@@ -818,7 +823,8 @@ const stampWords = {
   "실제 공문 결재란에 얹었을 때": "Use this sample form to ",
   "크기와 색이 어떻게 보이는지": "check the size and color",
   "확인하는 화면입니다. 도장이 칸을 넘치면 왼쪽에서 도장 크기를 줄여 보세요.": ". Reduce seal size if it overlaps the box.",
-  "김가현 제작": "Made by 김가현",
+  "개인정보 안내": "Privacy",
+  "오류 신고": "Report an issue",
   "처음 화면으로": "Home",
   "먹색": "Ink",
   "파랑": "Blue",
@@ -853,6 +859,7 @@ if(stampEnglish){
     }
   }
   for(const link of document.querySelectorAll('a[href^="../"]'))link.search="?lang=en";
+  document.querySelector(".privacy-link").href="../about/#privacy";
 }
 
 
@@ -1799,7 +1806,7 @@ document.addEventListener("keydown", e=>{
     "48px 'Yeon Sung'","48px 'Kirang Haerang'","800 34px 'Nanum Myeongjo'",
     "600 48px 'Caveat'","30px 'Do Hyeon'","30px 'Black Han Sans'","30px 'Song Myung'","30px 'Jua'"
   ];
-  Promise.all(needed.map(f=>document.fonts.load(f, "김가현홍길동印결재").catch(()=>{})))
+  Promise.all(needed.map(f=>document.fonts.load(f, "홍길동印결재").catch(()=>{})))
     .then(()=>document.fonts.ready)
     .then(()=>{ fontsReady = true; scheduleRender(false); });
 

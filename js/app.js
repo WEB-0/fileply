@@ -196,7 +196,9 @@ if (english) {
   document.querySelector('.skip-link').textContent = 'Skip to content';
   document.querySelector('#brand').setAttribute('aria-label', 'Fileply home');
   document.querySelector('.top-nav').setAttribute('aria-label', 'Main navigation');
-  document.querySelector('#credit').textContent = 'Made by 김가현';
+  document.querySelector('.privacy-link').href = 'about/#privacy';
+  document.querySelector('.privacy-link').textContent = 'Privacy';
+  document.querySelector('.issue-link').textContent = 'Report an issue';
   language.textContent = '한국어';
   language.lang = 'ko';
 } else {
