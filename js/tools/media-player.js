@@ -18,6 +18,9 @@ export default {
       speed = slider(0.25, 3, 1, 0.05),
       bass = slider(-12, 12, 0),
       treble = slider(-12, 12, 0);
+    const frequencies = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+    const bands = frequencies.map(() => slider(-12, 12, 0));
+    const filters = [];
     const wave = h('canvas', { width: 600, height: 76, style: { width: '100%' } });
     video.controls = true;
     video.muted = false;
@@ -42,13 +45,16 @@ export default {
       high.frequency.value = 4000;
       const meter = graph.createAnalyser();
       meter.fftSize = 256;
-      graph
-        .createMediaElementSource(video)
-        .connect(eq)
-        .connect(high)
-        .connect(amp)
-        .connect(meter)
-        .connect(graph.destination);
+      let stage = graph.createMediaElementSource(video).connect(eq).connect(high);
+      for (const frequency of frequencies) {
+        const filter = graph.createBiquadFilter();
+        filter.type = 'peaking';
+        filter.frequency.value = frequency;
+        filter.Q.value = 1.4;
+        filters.push(filter);
+        stage = stage.connect(filter);
+      }
+      stage.connect(amp).connect(meter).connect(graph.destination);
       const g = wave.getContext('2d'),
         data = new Uint8Array(meter.frequencyBinCount);
       const draw = () => {
@@ -71,12 +77,13 @@ export default {
         amp.gain.value = gain.value / 100;
         eq.gain.value = +bass.value;
         high.gain.value = +treble.value;
+        filters.forEach((f, i) => (f.gain.value = +bands[i].value));
       }
       amount.textContent = gain.value + '% · ' + Number(speed.value).toFixed(2) + '×';
     }
     const amount = hint('');
     adjust();
-    for (const s of [gain, speed, bass, treble]) s.oninput = adjust;
+    for (const s of [gain, speed, bass, treble, ...bands]) s.oninput = adjust;
     video.onplay = () => audio().catch(() => {});
     video.onwheel = (e) => {
       if (document.activeElement !== video) return;
@@ -88,6 +95,11 @@ export default {
       if (video.readyState) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + n));
     }
     video.onkeydown = (e) => {
+      if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+        gain.value = Number(gain.value) + (e.key === 'ArrowUp' ? 5 : -5);
+        adjust();
+      }
       if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
         shift(e.key === 'ArrowLeft' ? -5 : 5);
@@ -154,6 +166,17 @@ export default {
           field(t('속도', 'Speed'), speed),
           field(t('저음', 'Bass'), bass),
           field(t('고음', 'Treble'), treble),
+          h(
+            'details',
+            null,
+            h('summary', null, t('10밴드 EQ', '10-band EQ')),
+            bands.map((s, i) => field(frequencies[i] + ' Hz', s)),
+            btn(t('EQ 초기화', 'Reset EQ'), () => {
+              for (const s of [...bands, bass, treble]) s.value = 0;
+              adjust();
+            }),
+          ),
+
           hint(t('큰 음량은 왜곡될 수 있습니다.', 'High gain may distort sound.')),
           list,
         ),

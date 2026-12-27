@@ -554,7 +554,7 @@ const { chromium } = require('playwright-core');
         const { default: player } = await import('./js/tools/media-player.js');
         player.mount(root, { onCleanup: (f) => (close = f) });
         ok(
-          root.querySelector('video') && root.querySelectorAll('input[type=range]').length === 4,
+          root.querySelector('video') && root.querySelectorAll('input[type=range]').length === 14,
           'volume, speed and tone',
         );
         close();
@@ -728,6 +728,51 @@ const { chromium } = require('playwright-core');
             style + ' XML',
           );
         }
+      }
+
+      {
+        const { repair } = await import('./js/tools/video-edit.js');
+        const canvas = document.createElement('canvas'),
+          g = canvas.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 100, 100);
+        g.fillStyle = 'red';
+        g.fillRect(5, 5, 60, 8);
+        repair(g, 5, 5, 60, 8);
+        ok(g.getImageData(6, 7, 1, 1).data[1] === 255, 'repair on a flat background');
+        const wav = new ArrayBuffer(32044),
+          dv = new DataView(wav);
+        for (const [i, s] of [
+          [0, 'RIFF'],
+          [8, 'WAVEfmt '],
+          [36, 'data'],
+        ])
+          new Uint8Array(wav, i, s.length).set(new TextEncoder().encode(s));
+        for (const [i, v] of [
+          [4, 32036],
+          [16, 16],
+          [24, 16000],
+          [28, 32000],
+          [40, 32000],
+        ])
+          dv.setUint32(i, v, true);
+        for (const [i, v] of [
+          [20, 1],
+          [22, 1],
+          [32, 2],
+          [34, 16],
+        ])
+          dv.setUint16(i, v, true);
+        const silence = new File([wav], 'silence.wav');
+        for (let i = 0; i < 16000; i++) dv.setInt16(44 + i * 2, 12000, true);
+        const [faded] = await PS.run('audio-edit', [new File([wav], 'test.wav')], {
+          fadeIn: 0.2,
+          fadeStart: 0.6,
+          fadeOut: 0.25,
+        });
+        const buffer = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await faded.blob.arrayBuffer());
+        const data = buffer.getChannelData(0);
+        ok(Math.abs(data[0]) < 0.01 && data[5000] > 0.3 && Math.abs(data.at(-1)) < 0.01, 'both audio fades');
       }
     });
   } finally {
