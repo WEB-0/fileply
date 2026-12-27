@@ -160,6 +160,16 @@ const { chromium } = require('playwright-core');
         });
         ok(pages.length === 3 && (await createImageBitmap(pages[1].blob)).width > 300, 'PPTX + photo → JPG');
       }
+
+      {
+        let font = new File([await (await fetch('./assets/studio-headings.woff2')).blob()], 'Heading.woff2');
+        for (const format of ['native', 'woff', 'woff2', 'native']) {
+          const [out] = await PS.run('font-convert', [font], { format });
+          const face = await new FontFace('Header', await out.blob.arrayBuffer()).load();
+          ok(face.status === 'loaded', font.name + ' → ' + out.name);
+          font = file(out);
+        }
+      }
     });
   } finally {
     await browser.close();
