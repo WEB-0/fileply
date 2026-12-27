@@ -77,6 +77,27 @@ export function actionsFor(files) {
   return choices;
 }
 
+// A mixed selection can still be reviewed or archived as a whole. Never
+// offer an archive larger than the packer's input limit.
+export function commonActions(files) {
+  if (!files.length) return [];
+  const canPack = files.length <= 1000 && files.reduce((n,f) => n + (f.size || 0),0) <= 96 * 1024 ** 2;
+  return canPack ? ['archive-create','share-check'] : ['share-check'];
+}
+
+// Images and Hangul documents have shared batch tools across extensions.
+// Keep unlike Office documents separate so a DOCX subset can use Word batch.
+export function fileGroups(files) {
+  const groups = new Map();
+  for (const file of files) {
+    const kind = kindOf(file);
+    const key = ['image','pdf','hangul'].includes(kind) ? kind : 'ext:' + extOf(file.name);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(file);
+  }
+  return groups;
+}
+
 // Include direct links for individual modes, even if their shared menu is the
 // only item in the top picks. Keep per-tool input limits on the search path.
 export function selectionActions(files, defaults = actionsFor(files)) {
@@ -85,9 +106,7 @@ export function selectionActions(files, defaults = actionsFor(files)) {
   const add = (...more) => more.forEach(id => ids.add(id));
   const kinds = new Set(files.map(kindOf));
   const only = kind => kinds.size === 1 && kinds.has(kind);
-  add('share-check');
-  if (files.length <= 1000 && files.reduce((n,f) => n + (f.size || 0),0) <= 96 * 1024 ** 2)
-    add('archive-create');
+  add(...commonActions(files));
   if (only('pdf')) {
     add('rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx');
     if (files.length === 2) add('compare');

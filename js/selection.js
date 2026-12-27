@@ -1,7 +1,7 @@
 import { english } from './lang.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { actionsFor, selectionActions } from './core/file-actions.js';
+import { actionsFor, commonActions, selectionActions } from './core/file-actions.js';
 import { fileChoices } from './core/file-choices.js';
 import { getTool } from './registry.js';
 import { searchCatalog } from './catalog.js';
@@ -25,7 +25,7 @@ const tasks = [
 
 // Build eligibility once per selection. Searching must never hand off only the
 // first file of a batch, even if that file matches the requested operation.
-export function selectionPanel(files, go, advice, clearQuery) {
+export function selectionPanel(files, go, clearQuery) {
   const defaults = actionsFor(files);
   const allowed = selectionActions(files, defaults);
   const tools = [...allowed].map(getTool);
@@ -55,7 +55,10 @@ export function selectionPanel(files, go, advice, clearQuery) {
     if (group) fill(area, directLinks(group[2].map(getTool), false));
     else if (defaults.length) fill(area, h('div', { class:'start-grid' },
       fileChoices(defaults.map(getTool), run, { files, home:true, limit:6 })));
-    else fill(area, h('p', { role:'status' }, icon('info'), advice));
+    else fill(area, h('p', { role:'status' }, icon('info'), t(
+      '이 선택으로는 아래 작업을 할 수 있어요. 다른 작업은 파일을 나눠 선택하세요.',
+      'These tasks accept the whole selection. Select fewer files for other options.')),
+      directLinks(commonActions(files).map(getTool), false));
   }
   if (defaults.length && groups.length) {
     for (const [key, label] of [['top',t('추천','Top picks')], ...groups]) {
