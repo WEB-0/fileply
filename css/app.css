@@ -338,3 +338,8 @@ body:has(.modal-back[open]){overflow:hidden}
 .preset-choices select{min-width:0;flex:1}
 .preset-choices button{flex:none}
 .preset-save{font-weight:550}
+
+.task-order{display:grid;gap:4px}
+.task-order>div{display:flex;align-items:center;gap:6px}
+.task-order span{margin-right:auto;font-size:13px}
+.task-order button{min-width:36px;min-height:34px}

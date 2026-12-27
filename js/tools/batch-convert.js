@@ -1,3 +1,4 @@
+import { folderPanel } from './_folder-jobs.js';
 import { english, uiText } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
 import { recoveryBanner } from '../core/reload.js';
@@ -159,13 +160,18 @@ export default {
     }
     const presets = presetBar('batch-convert', snapshot, applySettings, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
       : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.',undefined,portableBatch);
+    let watching=false;
+    const folder=folderPanel(ctx,()=>!busy&&validBudgets()?snapshot():null,group,running=>{
+      watching=busy=running;
+      sync();
+    });
     const panel = h('section', { class: 'panel bc-panel' },
       h('div', { class: 'bc-top' }, h('div', null, count, size), clear),
       h('div', { class:'bc-tools' }, settings, presets, limits),
       h('label', {class:'bc-note'}, parallel, english ? ' Process small JPG, PNG and WebP conversions in pairs (up to 6 MB each)' : ' 6MB 이하의 JPG·PNG·WebP 변환은 두 개씩 동시에 처리'),
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
-      list, more, note,
+      list, more, note, folder,
       h('div', { class: 'bc-footer' }, summary, h('div', { class: 'bc-buttons' }, output, start, cancel)));
 
     function reset(job) {
@@ -335,12 +341,14 @@ export default {
       start.hidden = busy || !pending.length;
       start.textContent = failed && failed === pending.length ? uiText('실패한 파일 다시 시도')
         : ready ? uiText('남은 파일 변환') : uiText('일괄 변환하기');
-      cancel.hidden = !busy;
+      cancel.hidden = !busy || watching;
+      if(folder)folder.hidden=busy&&!watching;
       cancel.disabled = false;
       cancel.textContent = parallel.checked ? (english ? 'Finish active files' : '처리 중인 파일까지만') : uiText('이 파일까지만');
     }
 
     function restart() {
+      if (busy) return;
       jobs = [];
       rows.clear();
       fill(list);

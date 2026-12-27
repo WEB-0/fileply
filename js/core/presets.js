@@ -34,6 +34,7 @@ const tools = new Set([
 export const supportsSettings = (id) => tools.has(id) || id === 'batch-convert';
 
 function permitted(f, value) {
+  if (f.type==='order') return typeof value==='string' && value.length===f.choices.length && [...value].sort().join('')===f.choices.map(c=>c[0]).sort().join('');
   if (['select', 'seg'].includes(f.type)) return f.choices.some(([v]) => v === value);
   if (f.type === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   if (f.type === 'check') return typeof value === 'boolean';

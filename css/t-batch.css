@@ -132,3 +132,10 @@
  .bc-settings select,.bc-quality select{min-width:0}
  .bc-row .bc-state{font-size:12.5px}
 }
+
+.folder-run{border-block:1px solid var(--line);padding:12px 0;margin-block:12px;overflow-wrap:anywhere}
+.folder-run summary{font-weight:600;cursor:pointer}
+.folder-run>div{display:flex;gap:8px;flex-wrap:wrap;margin-block:12px}
+.folder-run .btn{max-width:100%;height:auto;white-space:normal;min-height:36px;overflow-wrap:anywhere}
+.folder-run label{font-size:13px;color:var(--ink-2)}
+.folder-run ul:empty{display:none}

@@ -47,10 +47,14 @@ export function plan(files, opts) {
     stages.push({ id: 'compress', options: { mode: 'target', limitMB: opts.limitMB } });
     return stages;
   }
-  if (opts.gray) stages.push({ id: 'grayscale', options: { mode: 'gray' } });
-  if (opts.per > 1) stages.push({ id: 'nup', options: { per: opts.per, margin: 12 } });
-  if (opts.number) stages.push({ id: 'page-numbers' });
-  if (opts.compress) stages.push({ id: 'compress' });
+  const tasks = {
+    g: opts.gray && {id:'grayscale',options:{mode:'gray'}},
+    n: opts.per>1 && {id:'nup',options:{per:opts.per,margin:12}},
+    p: opts.number && {id:'page-numbers'},
+    c: opts.compress && {id:'compress'},
+  };
+  const order=typeof opts.order==='string' && [...opts.order].sort().join('')==='cgnp' ? opts.order : 'gnpc';
+  for(const id of order)if(tasks[id])stages.push(tasks[id]);
   if (opts.format === 'pptx') stages.push({ id: 'pdf-to-pptx' });
   if (['png', 'jpg'].includes(opts.format)) stages.push({ id: 'pdf-to-image', options: { format: opts.format } });
   return stages;
@@ -102,6 +106,9 @@ export default {
       },
       { id: 'number', type: 'check', label: uiText('쪽 번호 넣기'), default: true },
       { id: 'compress', type: 'check', label: english ? 'Compress photos' : '사진 용량 줄이기', default: true },
+      {id:'order',type:'order',default:'gnpc',label:t('실행 순서','Task order'),
+       hint:t('켜 둔 작업만 이 순서로 실행해요. 쪽 번호를 모아 찍기 앞으로 옮기면 원래 쪽마다 번호를 붙여요.','Only active tasks run. Put numbering before layout to number each original page.'),
+       choices:[['g',t('흑백','Grayscale')],['n',t('모아 찍기','Pages per sheet')],['p',t('쪽 번호','Page numbers')],['c',t('사진 압축','Compress photos')]]},
       {
         id: 'format',
         type: 'select',
