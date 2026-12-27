@@ -1,5 +1,5 @@
 import { uiText } from '../lang.js';
-// 머리글·바닥글 — 학교명·날짜·문서 이름·쪽 번호를 쪽마다
+// 머리글·바닥글 — 기관명·날짜·문서 이름·쪽 번호를 쪽마다
 import { baseName, UserError } from '../core/files.js';
 import { loadPdf, newPdf, savePdf, inView, koreanFont, drawTextAt, color, mm } from '../core/pdf.js';
 import { mountSimpleTool } from '../core/ui.js';
@@ -7,13 +7,13 @@ import { selPages, renderOut, num } from './_ly-common.js';
 
 const SLOTS = [['tl', uiText('왼쪽 위')], ['tc', uiText('가운데 위')], ['tr', uiText('오른쪽 위')], ['bl', uiText('왼쪽 아래')], ['bc', uiText('가운데 아래')], ['br', uiText('오른쪽 아래')]];
 const PRESETS = {
-  school: { tr: uiText('○○학교'), bc: '- {n} -' },
+  organization: { tr: uiText('기관명'), bc: '- {n} -' },
   file: { tl: '{file}', br: '{n} / {N}' },
-  notice: { tl: uiText('○○학교 가정통신문'), tr: '{date}', bc: '- {n} -' },
-  date: { tl: '{date}', tr: uiText('○○학교'), bc: '{n}' },
+  notice: { tl: uiText('안내문'), tr: '{date}', bc: '- {n} -' },
+  date: { tl: '{date}', tr: uiText('기관명'), bc: '{n}' },
   clear: {},
 };
-const START = 'school';
+const START = 'file';
 
 const def = {
   action: uiText('머리글·바닥글 넣기'),
@@ -23,7 +23,7 @@ const def = {
     uiText('미리 보기로 확인한 뒤 ‘머리글·바닥글 넣기’를 누릅니다.'),
   ],
   options: [
-    { id: 'preset', type: 'select', label: uiText('빠른 채우기'), default: START, choices: [['school', uiText('학교명 + 쪽 번호')], ['file', uiText('파일 이름 + 쪽 번호/전체')], ['notice', uiText('가정통신문 (제목·날짜·쪽 번호)')], ['date', uiText('날짜 + 학교명 + 쪽 번호')], ['clear', uiText('모두 비우기')]], hint: uiText('고르면 아래 여섯 칸이 채워집니다. 채운 뒤 자유롭게 고치세요.') },
+    { id: 'preset', type: 'select', label: uiText('빠른 채우기'), default: START, choices: [['organization', uiText('기관명 + 쪽 번호')], ['file', uiText('파일 이름 + 쪽 번호/전체')], ['notice', uiText('안내문 (제목·날짜·쪽 번호)')], ['date', uiText('날짜 + 기관명 + 쪽 번호')], ['clear', uiText('모두 비우기')]], hint: uiText('고르면 아래 여섯 칸이 채워집니다. 채운 뒤 자유롭게 고치세요.') },
     ...SLOTS.map(([id, label]) => ({ id, type: 'text', label, default: PRESETS[START][id] || '', placeholder: uiText('비워 두면 넣지 않음') })),
     { id: 'size', type: 'number', label: uiText('글자 크기'), default: 10, min: 6, max: 36, unit: 'pt' },
     { id: 'color', type: 'color', label: uiText('색'), default: '#4f6076', swatches: ['#000000', '#4f6076', '#8a94a6', '#2268e8', '#d92d20'] },

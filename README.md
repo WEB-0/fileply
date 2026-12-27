@@ -1,12 +1,12 @@
-# 내 마음대로 PDF
+# Fileply
 
-**PDF Studio for schools** · [English guide](README.en.md) · [Open in English](https://web-0.github.io/pdf-studio/?lang=en) · [영문 소개](https://web-0.github.io/pdf-studio/about/) · [예제 PDF 합치기](https://web-0.github.io/pdf-studio/?lang=en&demo=orbit#/merge)
+[Fileply 소개](https://web-0.github.io/pdf-studio/about/ko.html) · [English guide](README.en.md) · [Open in English](https://web-0.github.io/pdf-studio/?lang=en) · [영문 소개](https://web-0.github.io/pdf-studio/about/) · [예제 PDF 합치기](https://web-0.github.io/pdf-studio/?lang=en&demo=orbit#/merge)
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 102가지 도구를 쓸 수 있습니다.
+문서, 사진, 영상, 압축 파일을 열면 선택한 파일에 맞는 도구가 나타납니다. **Fileply**에서 PDF를 합치고, 사진을 줄이고, 영상에서 소리를 추출하세요. 설치나 회원가입 없이 브라우저에서 102가지 도구를 사용할 수 있습니다.
 
-[![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
+[![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
 ## 여러 형식을 함께 변환하기
 
@@ -20,21 +20,21 @@
 
 | 이런 일이 있을 때 | 바로 열기 |
 | --- | --- |
-| 안내장은 PDF, 학습지는 쪽별 PNG, 사진은 JPG로 각각 바꿔 ZIP으로 받고 싶어요. | [파일별 일괄 변환](https://web-0.github.io/pdf-studio/#/batch-convert) |
-| 한글(HWP·HWPX) 학습지와 PDF, 사진을 수업 순서대로 묶고 싶어요. | [PDF 합치기](https://web-0.github.io/pdf-studio/#/merge) |
-| 종이를 아끼려고 학습지 두 쪽을 한 장에 인쇄하고 싶어요. | [모아 찍기](https://web-0.github.io/pdf-studio/#/nup) |
+| 한글 문서는 PDF, 보고서는 쪽별 PNG, 사진은 JPG로 각각 바꿔 ZIP으로 받고 싶어요. | [파일별 일괄 변환](https://web-0.github.io/pdf-studio/#/batch-convert) |
+| 한글(HWP·HWPX) 문서와 PDF, 사진을 원하는 순서대로 묶고 싶어요. | [PDF 합치기](https://web-0.github.io/pdf-studio/#/merge) |
+| 종이를 아끼려고 문서 두 쪽을 한 장에 인쇄하고 싶어요. | [모아 찍기](https://web-0.github.io/pdf-studio/#/nup) |
 | 여러 한글 문서를 각각 PDF로 바꾸거나 본문만 복사하고 싶어요. | [한글 일괄 변환](https://web-0.github.io/pdf-studio/#/hwp-batch) |
-| 안내문에 있는 `{{학급}}`을 반 이름으로 바꿔 반마다 한 부씩 만들고 싶어요. | [한글 양식 채우기](https://web-0.github.io/pdf-studio/#/hwp-copies) |
-| 가정통신문 한글 파일을 PDF로 배포하고 싶어요. | [한글 → PDF](https://web-0.github.io/pdf-studio/#/hwp-to-pdf) |
+| 안내문에 있는 `{{이름}}`을 수신자로 바꿔 사람마다 한 부씩 만들고 싶어요. | [한글 양식 채우기](https://web-0.github.io/pdf-studio/#/hwp-copies) |
+| 한글 안내문을 PDF로 배포하고 싶어요. | [한글 → PDF](https://web-0.github.io/pdf-studio/#/hwp-to-pdf) |
 | 스캔한 명단에서 이름과 전화번호를 가리고 싶어요. | [개인정보 가리기](https://web-0.github.io/pdf-studio/#/redact) |
-| 학급 활동 사진에서 얼굴이나 이름표를 가리고 싶어요. | [모자이크·가리기](https://web-0.github.io/pdf-studio/#/image-mosaic) |
-| 체험학습 사진을 한 쪽에 한 장씩 넣고 제목은 한글에서 고치고 싶어요. | [사진을 한글로](https://web-0.github.io/pdf-studio/#/image-to-hwpx) |
-| 활동지에 넣을 SVG 그림의 색이나 글자를 고치고 싶어요. | [SVG 이미지 편집](https://web-0.github.io/pdf-studio/#/svg-edit) |
+| 단체 사진에서 얼굴이나 이름표를 가리고 싶어요. | [모자이크·가리기](https://web-0.github.io/pdf-studio/#/image-mosaic) |
+| 여행 사진을 한 쪽에 한 장씩 넣고 제목은 한글에서 고치고 싶어요. | [사진을 한글로](https://web-0.github.io/pdf-studio/#/image-to-hwpx) |
+| 안내문에 넣을 SVG 그림의 색이나 글자를 고치고 싶어요. | [SVG 이미지 편집](https://web-0.github.io/pdf-studio/#/svg-edit) |
 | 첨부 용량 제한에 맞춰 파일을 줄이고 싶어요. | [PDF 용량 줄이기](https://web-0.github.io/pdf-studio/#/compress) · [이미지 용량 줄이기](https://web-0.github.io/pdf-studio/#/image-compress) |
 
-첫 화면에서 파일을 바로 열 수 있습니다. 작업 공간에서 **⌘ O** 또는 **Ctrl O**를 누르면 파일을 고릅니다. 모바일에서는 왼쪽 위 버튼으로 도구 분류를 여세요. **최근 사용**에는 마지막으로 연 도구 8개의 식별자만 기록합니다. 파일명과 파일 내용은 기록하지 않습니다.
+첫 화면에서 **바로 쓰기**, **즐겨찾기**, **최근 사용**을 전환할 수 있습니다. 검색은 첫 화면의 세 목록과 관계없이 전체 도구에서 찾습니다. 작업 공간에서 **⌘ O** 또는 **Ctrl O**를 누르면 파일을 고릅니다. 모바일에서는 왼쪽 위 버튼으로 도구 분류를 여세요. **최근 사용**에는 마지막으로 연 도구 8개의 식별자만 기록합니다. 파일명과 파일 내용은 기록하지 않습니다.
 
-도구 이름이 떠오르지 않으면 검색창에 **도장**, **학습지**, **HEIC**처럼 할 일이나 파일 형식을 입력하세요. 한글 초성도 두 글자부터 검색할 수 있습니다. **ㅎㅊㄱ**는 합치기, **PDF ㄴㄴㄱ**는 PDF 나누기를 찾습니다. 별을 누른 도구는 즐겨찾기에서 다시 열 수 있습니다.
+도구 이름이 떠오르지 않으면 검색창에 **도장**, **사진**, **HEIC**처럼 할 일이나 파일 형식을 입력하세요. 한글 초성도 두 글자부터 검색할 수 있습니다. **ㅎㅊㄱ**는 합치기, **PDF ㄴㄴㄱ**는 PDF 나누기를 찾습니다. 별을 누른 도구는 즐겨찾기에서 다시 열 수 있습니다.
 
 ## 파일을 고르고 결과를 저장하세요
 
@@ -44,7 +44,7 @@
 
 [PDF 편집](https://web-0.github.io/pdf-studio/#/edit)에서 글자를 입력한 뒤 **Ctrl+S**(Mac은 **⌘S**)를 누르면 결과 화면이 열립니다. **내려받기**로 새 PDF를 저장하거나 **계속 편집하기**로 돌아가세요. 원본은 그대로 유지됩니다.
 
-활동지 한 쪽을 네 명에게 나눠 주려면 [모아 찍기](https://web-0.github.io/pdf-studio/#/nup)에서 **4쪽**과 **같은 쪽으로 한 장 채우기**를 고르세요. 예를 들어 `3, 1`을 선택하면 첫 장은 3쪽 네 칸, 둘째 장은 1쪽 네 칸으로 채워집니다. 테두리를 켜면 인쇄 후 잘라 쓰기 편합니다.
+안내문 한 쪽을 네 명에게 나눠 주려면 [모아 찍기](https://web-0.github.io/pdf-studio/#/nup)에서 **4쪽**과 **같은 쪽으로 한 장 채우기**를 고르세요. 예를 들어 `3, 1`을 선택하면 첫 장은 3쪽 네 칸, 둘째 장은 1쪽 네 칸으로 채워집니다. 테두리를 켜면 인쇄 후 잘라 쓰기 편합니다.
 
 스캔한 책의 접힌 선이 가운데서 벗어났다면 [쪽 반으로 자르기](https://web-0.github.io/pdf-studio/#/halve)에서 **자르는 위치**를 옮기세요. 예를 들어 왼쪽 45%, 오른쪽 55%인 책은 `45%`로 맞춥니다. 위아래로 나눌 때는 위에서부터 잽니다.
 
@@ -62,7 +62,7 @@
 
 결과 파일 이름을 바꿀 때 같은 이름이 있으면 **저장할 이름**에 번호가 붙습니다. 예를 들어 `과제.pdf`와 `과제 (2).pdf`가 있으면 그다음 파일은 `과제 (3).pdf`가 됩니다. 이 이름은 개별 저장, ZIP 파일 안, 다음 도구에서 동일하게 쓰입니다.
 
-활동지에 넣을 그림을 새로 만들려면 [SVG 이미지 편집](https://web-0.github.io/pdf-studio/#/svg-edit)에서 **빈 SVG로 시작**을 누르세요. 사각형·원·글자를 추가하고 마우스나 손가락으로 끌어 옮기세요. 모서리 손잡이로 크기를 맞춘 뒤 **SVG 저장** 또는 **Ctrl+S**(Mac은 **⌘S**)를 누르면 그림을 바로 내려받습니다. 입력 중인 글자나 색도 함께 저장되고 편집을 이어갈 수 있습니다.
+안내문에 넣을 그림을 새로 만들려면 [SVG 이미지 편집](https://web-0.github.io/pdf-studio/#/svg-edit)에서 **빈 SVG로 시작**을 누르세요. 사각형·원·글자를 추가하고 마우스나 손가락으로 끌어 옮기세요. 모서리 손잡이로 크기를 맞춘 뒤 **SVG 저장** 또는 **Ctrl+S**(Mac은 **⌘S**)를 누르면 그림을 바로 내려받습니다. 입력 중인 글자나 색도 함께 저장되고 편집을 이어갈 수 있습니다.
 
 문서 변환은 기기의 브라우저 안에서 처리합니다. 기기 간 전송은 직접 보낸 파일과 글만 연결된 브라우저에 전달합니다. 속도 측정은 실행할 때 Cloudflare와 시험 데이터를 주고받습니다. 선택 사항인 Android 시험 빌드는 PC에서 별도로 실행합니다. 일부 도구는 처음 열 때 변환 프로그램이나 글자 인식용 언어 자료를 인터넷에서 내려받으므로 네트워크 연결이 필요합니다.
 
@@ -120,8 +120,8 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [레이어와 애니메이션](https://web-0.github.io/pdf-studio/#/psd-layers) PSD를 ORA 또는 PNG 묶음으로 내보내고, 이미지 형식 변환에서 GIF와 WebP 사이에 프레임을 유지합니다.
 - [다른 전자책 형식](https://web-0.github.io/pdf-studio/#/ebook-export) 일반 MOBI 6·FB2·EPUB 본문을 읽어 FB2·EPUB·Word 등으로 내보냅니다.
 - [그림책](https://web-0.github.io/pdf-studio/#/comic-book) CBZ·EPUB의 그림을 파일명 순서로 내보냅니다.
-- [PDF에 질문하기](https://web-0.github.io/pdf-studio/#/pdf-ask) 원문을 쪽 번호와 함께 인용합니다. 선택형 E5 의미 검색은 키워드 상위 96개 단락을 비교합니다.
-- [자막 만들기](https://web-0.github.io/pdf-studio/#/subtitles) Whisper Tiny로 SRT·WebVTT를 생성합니다. 모델은 처음에 내려받습니다.
+- [PDF에 질문하기](https://web-0.github.io/pdf-studio/#/pdf-ask) 원문을 쪽 번호와 함께 인용합니다. 선택형 E5 의미 검색은 키워드 순으로 최대 96개 단락을 비교합니다. 처음 AI로 검색할 때 문장 비교 자료 약 135MB를 받습니다. 기본 검색에는 필요하지 않습니다.
+- [자막 만들기](https://web-0.github.io/pdf-studio/#/subtitles) Whisper Tiny로 SRT·WebVTT를 생성합니다. 처음 자막을 만들 때 음성 인식 자료 약 44MB를 받습니다.
 - [오디오 편집실](https://web-0.github.io/pdf-studio/#/audio-edit) 마이크 잡음·무음 제거, 구간과 속도, EQ, 좌우 채널과 추가 음원을 조절합니다.
 - [화면 녹화](https://web-0.github.io/pdf-studio/#/screen-record) 화면을 선택하고 미리 본 후 직접 녹화를 시작합니다. 카메라·탭 소리·마이크는 선택입니다.
 - [미디어 재생](https://web-0.github.io/pdf-studio/#/media-player) 재생 목록, 이퀄라이저, 작은 창, 화면 저장과 브라우저 지원 기기의 원격 재생을 제공합니다.

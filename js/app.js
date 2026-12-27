@@ -1,6 +1,6 @@
 import { english, uiText } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
-import { SITE, CATEGORIES, TOOLS, DEFAULT_FAVORITES, getTool, moduleOf } from './registry.js';
+import { SITE, CATEGORIES, TOOLS, getTool, moduleOf } from './registry.js';
 import { h, fill, icon, toast } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { mountRail } from './rail.js';
@@ -19,7 +19,7 @@ const store = {
 };
 function readFavorites() {
   const ids = store.get('fav', null);
-  return Array.isArray(ids) ? ids : [...DEFAULT_FAVORITES];
+  return Array.isArray(ids) ? ids : [];
 }
 let favs = readFavorites();
 let refreshFavorites;
@@ -55,14 +55,16 @@ function route() {
   cleanups.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
   cleanups = [];
   const id = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]);
+  if (id === 'school') history.replaceState(history.state, '', location.pathname + location.search + '#/');
   const tool = id && getTool(id);
   const isTool = !!(tool && !tool.href);
   const category = id.startsWith('tools/') && catOf(id.slice(6));
-  const directory = category || ['tools', 'favorites', 'recent', 'school'].includes(id);
+  const directory = category || ['tools', 'favorites', 'recent'].includes(id);
   const nextView = isTool ? 'tool' : directory ? id : 'home';
   if (view && view !== 'tool') scrollPositions.set(view, window.scrollY);
   view = nextView;
   document.body.classList.toggle('on-tool', isTool);
+  document.body.classList.toggle('at-home', view === 'home');
   const title = rail.select(isTool ? 'tools/' + tool.cat : view, tool);
   const finder = document.getElementById('finder');
   fill(finder);
@@ -165,26 +167,27 @@ document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
   app.focus();
 });
-document.getElementById('brand').addEventListener('click', () => {
+function resetWorkspace() {
   resetHome();
   scrollPositions.set('home', 0);
   if (view === 'home') {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (location.hash === '#/') route();
   }
-});
+}
+for (const home of document.querySelectorAll('#brand,.compact-brand')) home.addEventListener('click', resetWorkspace);
 const language = document.getElementById('language');
 if (english) {
   document.documentElement.lang = 'en';
-  document.querySelector('meta[name=description]').content = 'Work with Hangul documents, PDFs and images in your browser. No file uploads or sign-up.';
+  document.querySelector('meta[name=description]').content = 'Merge PDFs, convert documents and edit images, video and audio in your browser with Fileply.';
   document.querySelector('.skip-link').textContent = 'Skip to content';
-  document.querySelector('#brand').setAttribute('aria-label', 'PDF Studio home');
+  document.querySelector('#brand').setAttribute('aria-label', 'Fileply home');
   document.querySelector('.top-nav').setAttribute('aria-label', 'Main navigation');
-  document.querySelector('.foot-brand').lastChild.nodeValue = ' PDF Studio';
-  document.querySelector('#credit').textContent = 'Yeouido Middle School · 김가현';
+  document.querySelector('#credit').textContent = 'Made by 김가현';
   language.textContent = '한국어';
   language.lang = 'ko';
 } else {
+  document.querySelector('#about').href = 'about/ko.html';
   document.querySelector('#about').textContent = '소개';
   document.querySelector('#about').lang = 'ko';
 }

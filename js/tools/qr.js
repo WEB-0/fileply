@@ -163,7 +163,7 @@ async function mount(root, ctx) {
     { id: 'pass', type: 'text', label: uiText('암호'), showIf: o => o.kind === 'wifi' && o.sec !== 'nopass' },
     { id: 'sec', type: 'select', label: uiText('보안'), choices: [['WPA', uiText('WPA/WPA2/WPA3 (대부분)')], ['WEP', 'WEP'], ['nopass', uiText('암호 없음')]], default: 'WPA', showIf: isKind('wifi') },
     { id: 'hidden', type: 'check', label: uiText('숨겨진 네트워크'), default: false, showIf: isKind('wifi') },
-    { id: 'batch', type: 'textarea', rows: 7, label: uiText('한 줄에 하나씩'), placeholder: uiText('1반 설문, https://example.com/1\n2반 설문, https://example.com/2'), showIf: isKind('batch'), hint: uiText('“이름, 링크” 로 적으면 이름이 QR 아래에 들어갑니다. 링크만 적어도 됩니다.') },
+    { id: 'batch', type: 'textarea', rows: 7, label: uiText('한 줄에 하나씩'), placeholder: uiText('디자인, https://example.com/1\n기획, https://example.com/2'), showIf: isKind('batch'), hint: uiText('“이름, 링크” 로 적으면 이름이 QR 아래에 들어갑니다. 링크만 적어도 됩니다.') },
     { id: 'caption', type: 'text', label: uiText('아래 안내 문구'), placeholder: uiText('예: 설문 참여하기'), showIf: o => o.kind !== 'batch' },
     { type: 'heading', label: uiText('모양') },
     { id: 'size', type: 'number', label: uiText('크기'), default: 768, min: 256, max: 2048, step: 32, unit: 'px' },
@@ -333,7 +333,7 @@ export default {
   help: [
     uiText('링크(또는 글자)를 붙여 넣으면 바로 QR 코드가 나타납니다. 와이파이 접속용 QR도 만들 수 있습니다.'),
     uiText('아래 안내 문구, 색, 가운데 로고를 넣어 꾸밉니다.'),
-    uiText('PNG·SVG로 저장하거나, ‘인쇄용 PDF’로 A4에 크게 뽑습니다. 반별 링크는 ‘여러 개 한꺼번에’로 한 번에 만듭니다.'),
+    uiText('PNG·SVG로 저장하거나, ‘인쇄용 PDF’로 A4에 크게 뽑습니다. 여러 링크는 ‘여러 개 한꺼번에’로 한 번에 만듭니다.'),
   ],
   mount,
 };

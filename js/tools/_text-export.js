@@ -21,6 +21,6 @@ export async function exportText(base, pages, format) {
   const D = await lib.docx();
   const children = clean.flatMap((page, i) => page.split('\n').map((text, j) =>
     new D.Paragraph({ text, pageBreakBefore: i > 0 && j === 0 })));
-  const doc = new D.Document({ creator: 'PDF Studio', sections: [{ children }] });
+  const doc = new D.Document({ creator: 'Fileply', sections: [{ children }] });
   return { name, blob: await D.Packer.toBlob(doc) };
 }

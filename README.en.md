@@ -1,10 +1,10 @@
-# PDF Studio for schools
+# Fileply
 
-[Open PDF Studio](https://web-0.github.io/pdf-studio/?lang=en) · [Tour the tools](https://web-0.github.io/pdf-studio/about/) · [한국어](README.md)
+[Open Fileply](https://web-0.github.io/pdf-studio/?lang=en) · [Tour the tools](https://web-0.github.io/pdf-studio/about/) · [한국어](README.md)
 
-[![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
+[![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 102 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
+Work with documents, pictures, audio, video and archives in your browser. Fileply has 102 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -12,13 +12,13 @@ Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://we
 
 Each file runs separately. Stop after the active file, retry just the failed items or download completed outputs as a ZIP. Save results before leaving the page. HWP ↔ HWPX converts the whole document and may change formatting. Hangul pages become images in PDF. Text extraction requires selectable text.
 
-## Make your first handout
+## Merge two sample documents
 
-1. [Open two practice sheets](https://web-0.github.io/pdf-studio/?lang=en&demo=orbit#/merge). The browser generates both pages locally.
+1. [Open two sample files](https://web-0.github.io/pdf-studio/?lang=en&demo=orbit#/merge). The browser generates both pages locally.
 2. Put **Orbits** before **Notes** and choose **Merge files**.
 3. Download the two-page PDF. To save paper, open [multiple pages per sheet](https://web-0.github.io/pdf-studio/?lang=en#/nup) and add your download.
 
-The header remembers your language choice in this browser. Save your work before switching languages, since the tool will reload. Language links override your preference for that visit. They change the interface and leave document text alone.
+The app remembers your language choice in this browser. Save your work before switching languages, since the tool will reload. Language links override your preference for that visit. They change the interface and leave document text alone.
 
 ## Run locally
 
@@ -32,7 +32,7 @@ Run `npm run check` and `npm test` with a recent Node.js release. Open [the brow
 
 [Images to HWPX](https://web-0.github.io/pdf-studio/?lang=en#/image-to-hwpx) puts one photo on each page. Optional headings use photo numbers or file names and remain editable as text.
 
-[Fill an HWP template](https://web-0.github.io/pdf-studio/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{class}}`, then one class name per line. Check the formatting before sharing.
+[Fill an HWP template](https://web-0.github.io/pdf-studio/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{name}}`, then one name per line. Check the formatting before sharing.
 
 With Chrome and playwright-core available, run `node tests/start.cjs http://localhost:4173/` against the local site. It checks a three-format PDF merge, sidebar navigation, selection and file handoff at five screen widths. The recent list stores tool IDs only.
 
@@ -60,8 +60,8 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Layers and animation](https://web-0.github.io/pdf-studio/#/psd-layers) Export PSD to ORA or PNG bundles. Image conversion preserves frames between GIF and WebP.
 - [More ebook formats](https://web-0.github.io/pdf-studio/#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
 - [Picture books](https://web-0.github.io/pdf-studio/#/comic-book) Export CBZ and EPUB pictures in file name order.
-- [Ask a PDF](https://web-0.github.io/pdf-studio/#/pdf-ask) Quote passages with page numbers. Optional multilingual E5 compares the top 96 keyword matches.
-- [Subtitles](https://web-0.github.io/pdf-studio/#/subtitles) Download Whisper Tiny on first use and transcribe on device to SRT or WebVTT.
+- [Ask a PDF](https://web-0.github.io/pdf-studio/#/pdf-ask) Quote passages with page numbers. The optional AI search downloads about 135 MB of language data on first use. Multilingual E5 compares up to 96 keyword matches.
+- [Subtitles](https://web-0.github.io/pdf-studio/#/subtitles) Download Whisper Tiny (about 44 MB) on first use and transcribe on device to SRT or WebVTT.
 - [Audio studio](https://web-0.github.io/pdf-studio/#/audio-edit) Trim sound and video, adjust EQ, reduce noise and remove silences. Stereo center reduction depends on the mix.
 - [Screen recorder](https://web-0.github.io/pdf-studio/#/screen-record) Preview before recording. Camera, tab audio and microphone are optional.
 - [Media player](https://web-0.github.io/pdf-studio/#/media-player) Playlist, tone controls, PiP, snapshots and browser-supported remote playback.

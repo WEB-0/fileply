@@ -59,9 +59,9 @@ export async function writeBook(file, pages, format, progress) {
       )
       .join('');
     const header =
-      '<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>other</genre><author><nickname>PDF Studio</nickname></author><book-title>' +
+      '<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>other</genre><author><nickname>Fileply</nickname></author><book-title>' +
       esc(base) +
-      '</book-title><lang>und</lang></title-info><document-info><author><nickname>PDF Studio</nickname></author><date>' +
+      '</book-title><lang>und</lang></title-info><document-info><author><nickname>Fileply</nickname></author><date>' +
       new Date().toISOString().slice(0, 10) +
       '</date><id>' +
       crypto.randomUUID() +

@@ -1,4 +1,4 @@
-import { uiText } from './lang.js';
+import { english, uiText } from './lang.js';
 import { h, icon, fill } from './core/dom.js';
 import { CATEGORIES, TOOLS } from './registry.js';
 
@@ -17,19 +17,24 @@ export function mountRail() {
     nav.append(link);
   }
   add('home', 'tray', uiText('작업 공간'));
-  add('batch-convert', 'swap', uiText('파일별 일괄 변환'));
   add('tools', 'grid', uiText('전체 도구'), TOOLS.length);
   add('favorites', 'star', uiText('즐겨찾기'));
   add('recent', 'history', uiText('최근 사용'));
-  add('school', 'book', uiText('학교 업무'));
-  nav.append(h('h2', null, uiText('도구 분류')));
+  nav.append(h('h2', null, english ? 'Files' : '파일 도구'));
+  add('batch-convert', 'layers', uiText('파일별 일괄 변환'));
   const glyphs = { organize: 'layers', edit: 'edit', security: 'lock', optimize: 'compress',
     hangul: 'hwp', 'to-pdf': 'download', 'from-pdf': 'upload', image: 'image', make: 'pen', formats: 'swap', media: 'sliders' };
-  for (const id of ['hangul', 'organize', 'edit', 'to-pdf', 'from-pdf', 'image', 'media', 'formats', 'security', 'optimize', 'make']) {
-    const group = CATEGORIES.find(c => c.id === id);
-    const title = id === 'organize' ? uiText('PDF 정리') : id === 'edit' ? uiText('PDF 편집') : group.title;
-    add('tools/' + id, glyphs[id], title);
+  function categories(ids) {
+    for (const id of ids) {
+      const group = CATEGORIES.find(c => c.id === id);
+      const title = id === 'organize' ? uiText('PDF 정리') : id === 'edit' ? uiText('PDF 편집') : group.title;
+      const count = TOOLS.filter(t => t.cat === id || t.also?.includes(id)).length;
+      add('tools/' + id, glyphs[id], title, count);
+    }
   }
+  categories(['hangul', 'image', 'media', 'formats', 'make']);
+  nav.append(h('h2', null, 'PDF'));
+  categories(['organize', 'edit', 'to-pdf', 'from-pdf', 'security', 'optimize']);
   document.getElementById('language').prepend(icon('globe'));
   document.getElementById('about').prepend(icon('info'));
   toggle.append(icon('sidebar'));

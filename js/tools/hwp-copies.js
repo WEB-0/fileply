@@ -25,14 +25,14 @@ export default {
   dropTitle: uiText('사본을 만들 한글 양식을 고르세요'),
   dropHint: uiText('HWP 또는 HWPX 한 개를 넣으세요.'),
   help: [
-    uiText('한글 문서에서 바꿔 넣을 곳에 {{학급}}처럼 고유한 문구를 적어 두세요.'),
-    uiText('표시 문구를 원본과 똑같이 적고 아래 칸에 반 이름을 한 줄씩 입력하세요.'),
+    uiText('한글 문서에서 바꿔 넣을 곳에 {{이름}}처럼 고유한 문구를 적어 두세요.'),
+    uiText('표시 문구를 원본과 똑같이 적고 아래 칸에 이름을 한 줄씩 입력하세요.'),
     uiText('바뀔 곳의 개수를 확인하고 사본을 만드세요. 각 파일과 ZIP을 내려받을 수 있습니다.'),
   ],
   options: [
-    { id: 'marker', type: 'text', label: uiText('원본의 표시 문구'), default: english ? '{{class}}' : '{{학급}}' },
+    { id: 'marker', type: 'text', label: uiText('원본의 표시 문구'), default: english ? '{{name}}' : '{{이름}}' },
     { id: 'values', type: 'textarea', label: uiText('사본마다 넣을 내용'), rows: 6,
-      placeholder: english ? 'Class 1\nClass 2' : '1학년 1반\n1학년 2반',
+      placeholder: english ? 'Alex\nSam' : '김민준\n이서연',
       hint: uiText('한 줄에 한 사본을 만듭니다. 빈 줄은 건너뜁니다.') },
   ],
   note: uiText('시험판입니다. 표시 문구와 일치하는 글자를 모두 바꿉니다. 그림 속 글자는 바뀌지 않습니다. 서식과 쪽 배치를 배포 전에 확인하세요.'),
