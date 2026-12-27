@@ -6,6 +6,7 @@ import { encode, flatten } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress, showResult } from '../core/ui.js';
+import { layoutReview } from './_hwp-review.js';
 import { frameHtml, makeFrame, printFrame } from './_cv-print.js';
 
 const ACCEPT = '.hwp,.hwpx';
@@ -282,7 +283,7 @@ export default {
       const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' },
         h('div', { class: 'cv-filebar' }, icon('hwp'), h('span', { class: 'cv-filebar-name', title: file.name }, file.name), h('span', { class: 'muted small' }, uiText`${hw.count}쪽`),
           h('span', { class: 'grow' }), h('button', { class: 'btn btn-sm', onclick: showDrop }, uiText('다른 파일'))),
-        list));
+        layoutReview(hw, list), list));
       fill(work, main, side);
       fill(root, work);
     }
