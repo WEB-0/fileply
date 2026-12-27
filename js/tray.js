@@ -1,5 +1,5 @@
 import { renameRules } from './core/rename-rules.js';
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { getTool } from './registry.js';
 import { activeIntake } from './core/ui.js';
 import { fileChoices } from './core/file-choices.js';
@@ -8,7 +8,7 @@ import { h, fill, icon, toast } from './core/dom.js';
 import { actionsFor, commonActions } from './core/file-actions.js';
 import { zipOutputs, download, fmtBytes, describeError } from './core/files.js';
 
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 
 export function mountTray(go) {
   const label = t('작업 파일', 'Work files');

@@ -1,4 +1,4 @@
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { h, fill, icon } from './core/dom.js';
 import { goalResults } from './goals.js';
 import { actionsFor, commonActions, selectionActions, fileGroups } from './core/file-actions.js';
@@ -14,7 +14,7 @@ function taskContent(symbol, title, description) {
     h('strong', null, title), h('small', null, description)), icon('arrowR', 'start-arrow')];
 }
 
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 const targets = new Map([
   ['pdf-to-docx','Word (DOCX)'], ['pdf-to-hwpx',t('한글 (HWPX)','HWPX')],
   ['pdf-to-image','JPG · PNG'], ['pdf-to-xlsx',t('표 → Excel','Tables to Excel')],
@@ -67,7 +67,7 @@ export function selectionPanel(files, go, clearQuery) {
       t('PDF 1개 · 목표 용량 5MB, 변경 가능','One PDF with an adjustable 5 MB target'));
     if (id === 'merge' && files.length > 1) return taskContent(symbol,
       t('PDF 하나로 합치기','Merge into one PDF'),
-      t('파일 ' + files.length + '개를 원하는 순서로 묶기','Combine ' + files.length + ' files in any order'));
+      t('파일 ' + files.length + '개를 원하는 순서로 묶기',localize('Combine @1 files in any order').replace('@1', files.length)));
     if (id === 'batch-convert' && files.length > 1) return taskContent(symbol,
       t('파일별로 변환하기','Convert separately'),
       t('파일마다 저장 형식을 따로 선택','Choose a format for each file'));

@@ -1,8 +1,8 @@
 import { URLS } from './core/libs.js';
 import { h, modal } from './core/dom.js';
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 
-const t = (ko, en) => (english ? en : ko);
+const t = (ko, en) => (english ? localize(en) : ko);
 const tools = (list) => list.split(' ').map((id) => import.meta.resolve('./tools/' + id + '.js'));
 const scope = new URL('../', import.meta.url);
 const assets = (list) => list.map((path) => new URL(path, scope).href);

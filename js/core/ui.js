@@ -6,7 +6,7 @@ import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { recoveryBanner } from './reload.js';
 import { formPresets, choosePreset, safeSettings, supportsSettings } from './presets.js';
 import { fileChoices } from './file-choices.js';
@@ -432,7 +432,7 @@ export function fileMeta(file, original = null) {
   return m;
 }
 
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 
 function resultReview(ctx, current, limitMB, onCopy) {
   const report = h('div', { class: 'review-body' });

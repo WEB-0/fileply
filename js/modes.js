@@ -1,9 +1,9 @@
 import { h, toast } from './core/dom.js';
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { extOf, isImageFile } from './core/files.js';
 import { groupFor } from './groups.js';
 
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 
 function blocked(family, id, files) {
   if (!files.length) return;

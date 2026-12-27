@@ -1,9 +1,9 @@
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { getTool, TOOLS } from './registry.js';
 
 // A menu entry can have several addressable modes. IDs remain stable in URLs,
 // favorites, recent items and shortcuts. The first mode is the default.
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 function group(title, desc, modes, shared = false) {
   const items = modes.map(([id, ko, en]) => ({ id, label: t(ko, en) }));
   return { title, desc, items, shared, id: items[0].id };

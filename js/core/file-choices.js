@@ -1,6 +1,6 @@
 import { rankChoices } from './recommendations.js';
 import { compactChoices } from '../catalog.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { h, icon } from './dom.js';
 import { toolArt } from './tool-art.js';
 import { comparable, compareFiles } from './visual-compare.js';
@@ -30,8 +30,8 @@ export function fileChoices(tools, run, { renderTask, files = [], limit = 4, she
   const source = !after && files.length === 1 && shelf.sourceOf(files[0]);
   const pair = source ? [source, files[0]] : files;
   if (!after && comparable(pair)) {
-    const title = source ? uiText('원본 비교') : english ? 'Compare pair' : '두 파일 비교';
-    const description = english ? 'View side by side or overlay' : '나란히 놓거나 겹쳐서 차이 확인';
+    const title = source ? uiText('원본 비교') : english ? localize('Compare pair') : '두 파일 비교';
+    const description = english ? localize('View side by side or overlay') : '나란히 놓거나 겹쳐서 차이 확인';
     buttons.splice(source ? 0 : 1, 0, h('button', { type: 'button', class: home ? 'start-compare' : 'chip tray-compare',
       onclick: () => compareFiles(pair, !!source) }, home ? renderTask({icon:'compare', title, desc:description}) : title));
   }
@@ -41,8 +41,8 @@ export function fileChoices(tools, run, { renderTask, files = [], limit = 4, she
     onclick() { toggle(more.getAttribute('aria-expanded') !== 'true'); } });
   function toggle(open) {
     more.setAttribute('aria-expanded', String(open));
-    more.textContent = open ? (english ? 'Show less' : '접기')
-      : (english ? 'More tools (' : '도구 더 보기 (') + rest.length + ')';
+    more.textContent = open ? (english ? localize('Show less') : '접기')
+      : (english ? localize('More tools (') : '도구 더 보기 (') + rest.length + ')';
     for (const button of rest) button.hidden = !open;
     if (open) rest[0].focus({ preventScroll: !home });
   }

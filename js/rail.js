@@ -1,4 +1,4 @@
-import { english, uiText } from './lang.js';
+import { english, uiText, localize } from './lang.js';
 import { h, icon, fill } from './core/dom.js';
 import { directory } from './groups.js';
 import { CATEGORIES } from './registry.js';
@@ -35,14 +35,14 @@ export function mountRail() {
       add('tools/' + id, glyphs[id], title, count, section);
     }
   }
-  categories(english ? 'Files & media' : '파일·미디어', english ? 'Photos, video, HWP' : '이미지, 영상, 한글',
+  categories(english ? localize('Files & media') : '파일·미디어', english ? localize('Photos, video, HWP') : '이미지, 영상, 한글',
     ['hangul', 'image', 'media', 'formats', 'make']);
-  categories('PDF', english ? 'Merge, edit, convert' : '합치기, 편집, 변환',
+  categories('PDF', english ? localize('Merge, edit, convert') : '합치기, 편집, 변환',
     ['organize', 'edit', 'to-pdf', 'from-pdf', 'security', 'optimize']);
   document.getElementById('language').prepend(icon('globe'));
   document.getElementById('about').prepend(icon('info'));
   panel.querySelector('.rail-head').append(h('button', {
-    type: 'button', class: 'rail-close', 'aria-label': english ? 'Close sidebar' : '사이드바 닫기',
+    type: 'button', class: 'rail-close', 'aria-label': english ? localize('Close sidebar') : '사이드바 닫기',
     onclick: () => panel.close(),
   }, icon('close')));
   toggle.append(icon('sidebar'));

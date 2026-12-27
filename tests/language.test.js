@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import messages from '../js/lang-en.js';
+import japanese from '../js/lang-ja.js';
 
 test('Korean default, explicit language links and remembered choice', async () => {
   const original = Object.getOwnPropertyDescriptors(globalThis);
@@ -15,6 +16,11 @@ test('Korean default, explicit language links and remembered choice', async () =
     globalThis.localStorage.getItem = () => 'en';
     globalThis.location.search = '';
     assert.equal((await import('../js/lang.js?saved')).english, true);
+    globalThis.location.search = '?lang=ja';
+    const ja = await import('../js/lang.js?japanese');
+    assert.equal(ja.uiText('내려받기'), 'ダウンロード');
+    assert.equal(ja.uiText`‘${'Download @1'}’의 다른 도구`, '「Download @1」のその他のツール');
+    assert.equal(ja.localize('Missing translation'), 'Missing translation');
     globalThis.location.search = '?lang=ko';
     assert.equal((await import('../js/lang.js?korean')).uiText('내려받기'), '내려받기');
   } finally {
@@ -27,7 +33,7 @@ test('Korean default, explicit language links and remembered choice', async () =
 
 test('translated messages preserve template arguments', () => {
   const parameters = text => [...new Set(text.match(/@\d+/g) ?? [])].sort();
-  for (const [key, value] of Object.entries(messages)) {
+  for (const [key, value] of [...Object.entries(messages), ...Object.entries(japanese)]) {
     assert.deepEqual(parameters(value), parameters(key), key);
   }
 });
