@@ -1,6 +1,7 @@
 import { english, uiText } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
-import { fmtBytes } from '../core/files.js';
+import { presetBar } from '../core/presets.js';
+import { extOf, fmtBytes } from '../core/files.js';
 import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
 import { createJob, original, runJobs, usesDpi, usesPages } from './_batch.js';
@@ -64,8 +65,41 @@ export default {
     const start = h('button', { type: 'button', class: 'btn btn-primary btn-lg bc-run', onclick: run });
     const cancel = h('button', { type: 'button', class: 'btn bc-stop',
       onclick() { stop = true; cancel.disabled = true; cancel.textContent = uiText('현재 파일 처리 후 중지'); } });
+    // Keep settings by input type and ordinal, never by file name.
+    function group(file) {
+      const kind = kindOf(file);
+      return kind === 'hangul' ? extOf(file.name) : kind;
+    }
+    const presets = presetBar('batch-convert', () => {
+      const groups = {};
+      for (const job of jobs) if (job.target) (groups[group(job.file)] ||= []).push(job.target);
+      return Object.keys(groups).length ? { groups, dpi } : null;
+    }, saved => {
+      if (busy) return 0;
+      const next = [150, 200, 300].includes(saved.dpi) ? saved.dpi : dpi;
+      const positions = {};
+      let matched = 0;
+      for (const job of jobs) {
+        const type = group(job.file);
+        const targets = saved.groups?.[type];
+        if (Array.isArray(targets) && targets.length) {
+          const index = positions[type] || 0;
+          positions[type] = index + 1;
+          const target = targets[index % targets.length];
+          if (job.formats.includes(target)) { setTarget(job, target); matched++; }
+        }
+      }
+      if (matched && next !== dpi) {
+        dpi = next;
+        density.value = String(next);
+        for (const job of jobs) if (usesDpi(job.file, job.target)) reset(job);
+      }
+      sync();
+      return matched;
+    }, english ? 'Saves DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
+      : '종류별로 출력 형식 순서와 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
     const panel = h('section', { class: 'panel bc-panel' },
-      h('div', { class: 'bc-top' }, h('div', null, count, size), settings),
+      h('div', { class: 'bc-top' }, h('div', null, count, size), settings), presets,
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
       list, more, note,
@@ -172,6 +206,7 @@ export default {
       note.hidden = !warnings.length;
       note.textContent = warnings.join(' ');
       all.disabled = density.disabled = clear.disabled = busy;
+      presets.hidden = busy;
       more.hidden = busy;
       for (const [job, controls] of rows) {
         controls.select.disabled = busy || !job.target;

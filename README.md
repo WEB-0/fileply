@@ -110,3 +110,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [이미지 형식 변환](https://web-0.github.io/pdf-studio/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. 변환 시 정지 이미지 한 장만 처리합니다.
 - [압축 풀기·다시 압축](https://web-0.github.io/pdf-studio/#/archive-open) 일반 ZIP·7Z·RAR·TAR을 열고 개별 파일을 받거나 ZIP·7Z·TAR로 다시 묶습니다. 암호·분할 압축은 지원하지 않습니다. 폴더를 유지하려면 다시 압축을 선택하세요.
 - [압축 파일 만들기](https://web-0.github.io/pdf-studio/#/archive-create) 여러 파일을 ZIP·7Z·TAR로 묶습니다. 최대 1,000개, 합계 96MB까지 처리합니다.
+- [내 프리셋](https://web-0.github.io/pdf-studio/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.

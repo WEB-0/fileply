@@ -1,0 +1,199 @@
+import { english } from '../lang.js';
+import { h, fill, icon, toast, confirmBox, promptBox } from './dom.js';
+
+// Opt-in only. Never serialize the form, arbitrary text fields or File objects.
+const tools = new Set([
+  'workflow',
+  'model-convert',
+  'drawing-convert',
+  'slides-export',
+  'media-convert',
+  'font-convert',
+  'archive-create',
+  'archive-open',
+  'ebook-export',
+  'hwp-batch',
+  'image-convert',
+  'image-compress',
+  'image-resize',
+  'image-to-pdf',
+  'image-to-hwpx',
+  'pdf-to-image',
+  'pdf-to-pptx',
+  'pdf-to-docx',
+  'pdf-to-hwpx',
+  'pdf-to-xlsx',
+  'compress',
+  'nup',
+  'booklet',
+  'ocr',
+  'grayscale',
+]);
+
+function permitted(f, value) {
+  if (['select', 'seg'].includes(f.type)) return f.choices.some(([v]) => v === value);
+  if (f.type === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  if (f.type === 'check') return typeof value === 'boolean';
+  if (['number', 'range'].includes(f.type))
+    return Number.isFinite(value) && value >= (f.min ?? 0) && value <= (f.max ?? 100000);
+  return false;
+}
+
+export function safeSettings(fields, values) {
+  return Object.fromEntries(
+    fields.filter((f) => f.id && permitted(f, values?.[f.id])).map((f) => [f.id, values[f.id]]),
+  );
+}
+
+export function formPresets(id, fields, form) {
+  if (!tools.has(id) || !Object.keys(safeSettings(fields, form.values)).length) return null;
+  return presetBar(
+    id,
+    () => safeSettings(fields, form.values),
+    (values) => {
+      const safe = safeSettings(fields, values);
+      for (const [key, value] of Object.entries(safe)) form.set(key, value);
+      return Object.keys(safe).length;
+    },
+  );
+}
+
+const title = english ? 'My presets' : '내 프리셋';
+const save = english ? 'Save settings' : '설정 저장';
+const remove = english ? 'Remove preset' : '프리셋 삭제';
+const storageError = english ? 'Browser storage unavailable.' : '브라우저 저장 공간을 확인하세요.';
+export function presetBar(id, snapshot, apply, hint) {
+  const key = 'ps:presets:1:' + id;
+  const list = h('select', {
+    class: 'inp preset-list',
+    'aria-label': title,
+    onchange() {
+      const item = read().find((row) => row.name === list.value);
+      erase.disabled = !item;
+      if (!item) return;
+      const count = apply(item.settings);
+      toast(
+        count
+          ? english
+            ? 'Preset applied.'
+            : '프리셋을 적용했습니다.'
+          : english
+            ? 'No matching settings.'
+            : '적용할 수 있는 설정이 없습니다.',
+        count ? 'info' : 'warn',
+      );
+    },
+  });
+  const erase = h(
+    'button',
+    {
+      type: 'button',
+      class: 'icon-btn sm preset-delete',
+      title: remove,
+      'aria-label': remove,
+      async onclick() {
+        const name = list.value;
+        if (!name || !(await confirmBox(remove, name, english ? 'Delete' : '삭제', true))) return;
+        write(read().filter((p) => p.name !== name));
+      },
+    },
+    icon('trash'),
+  );
+  const add = h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn-sm preset-save',
+      async onclick() {
+        const name = (
+          await promptBox({
+            title: save,
+            label: english ? 'Preset name' : '프리셋 이름',
+            value: list.value,
+            hint:
+              hint ||
+              (english
+                ? 'Save options in this browser. Files, page ranges and typed text are excluded.'
+                : '이 브라우저에 옵션만 저장합니다. 파일·쪽 범위·입력한 문구는 저장하지 않습니다.'),
+            okLabel: english ? 'Save' : '저장',
+          })
+        )?.trim();
+        if (!name) return;
+        if (name.length > 48)
+          return toast(english ? 'Use up to 48 characters.' : '이름은 48자까지 입력하세요.', 'warn');
+        if (
+          read().some((p) => p.name === name) &&
+          !(await confirmBox(
+            english ? 'Replace this preset?' : '이 프리셋을 바꿀까요?',
+            name,
+            english ? 'Replace' : '바꾸기',
+          ))
+        )
+          return;
+        const settings = snapshot();
+        if (!settings)
+          return toast(english ? 'Choose a supported file first.' : '지원하는 파일을 먼저 선택하세요.', 'warn');
+        write([...read().filter((p) => p.name !== name), { name, settings }], name);
+      },
+    },
+    icon('bookmark'),
+    save,
+  );
+  function read() {
+    try {
+      const data = JSON.parse(localStorage.getItem(key));
+      if (Array.isArray(data))
+        return data.filter(
+          (row) => typeof row?.name === 'string' && row.settings && typeof row.settings === 'object',
+        );
+    } catch {
+      /* Storage may be disabled. The converter still works. */
+    }
+    return [];
+  }
+  function write(data, name = '') {
+    try {
+      if (data.length) localStorage.setItem(key, JSON.stringify(data));
+      else localStorage.removeItem(key);
+      refresh(name);
+      toast(
+        name
+          ? english
+            ? 'Preset saved.'
+            : '프리셋을 저장했습니다.'
+          : english
+            ? 'Preset removed.'
+            : '프리셋을 삭제했습니다.',
+      );
+    } catch {
+      toast(storageError, 'error');
+    }
+  }
+  function refresh(selected = '') {
+    const entries = read();
+    fill(
+      list,
+      h('option', { value: '' }, title),
+      entries.map((p) => h('option', { value: p.name }, p.name)),
+    );
+    list.value = selected;
+    list.hidden = erase.hidden = !entries.length;
+    erase.disabled = !selected;
+  }
+  refresh();
+  // Allow the same preset to be reapplied after adjusting a field.
+  const again = h(
+    'button',
+    {
+      type: 'button',
+      class: 'icon-btn sm preset-apply',
+      title: english ? 'Reapply' : '다시 적용',
+      'aria-label': english ? 'Reapply' : '다시 적용',
+      onclick() {
+        list.dispatchEvent(new Event('change'));
+      },
+    },
+    icon('check'),
+  );
+  return h('div', { class: 'presets' }, h('div', { class: 'preset-choices' }, list, again, erase), add);
+}

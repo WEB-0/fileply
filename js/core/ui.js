@@ -1,4 +1,5 @@
 import { uiText } from '../lang.js';
+import { formPresets } from './presets.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
 // 그리고 대부분의 도구가 쓰는 “파일 넣기 → 옵션 → 실행 → 내려받기” 기본 화면(mountSimpleTool)
@@ -406,6 +407,7 @@ export function mountSimpleTool(root, def, ctx) {
   const side = h('aside', { class: 'work-side' },
     h('div', { class: 'panel' },
       fields.length ? h('div', { class: 'panel-h' }, uiText('옵션')) : null,
+      formPresets(ctx.id, fields, form),
       form.el,
       def.note ? h('p', { class: 'note' }, def.note) : null,
       runBtn));
