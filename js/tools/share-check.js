@@ -131,7 +131,22 @@ async function cleanCopy(file, id, format, pages) {
       'No EXIF, GPS or XMP detected in the copy. Review visible content too.') };
 }
 
-function textReview(file, ctx, onSummary) {
+function reviewActions(ctx, current, result) {
+  const { hits, pages, empty } = result;
+  if (!ctx.go || (!hits.length && !empty.length)) return null;
+  function open(tool) {
+    const file = current();
+    const drafts = new Map();
+    if (tool === 'redact') drafts.set('reviewPages', { file, hits, pages });
+    else drafts.set('ocr', { pages: pageRanges(empty) });
+    ctx.go(tool, [file], drafts);
+  }
+  return h('div', { class: 'review-controls' },
+    hits.length ? btn(t('감지된 쪽 가리기', 'Review in Redact PDF'), () => open('redact')) : null,
+    empty.length ? btn(t('글자 없는 쪽 OCR', 'OCR pages without text'), () => open('ocr')) : null);
+}
+
+function textReview(file, ctx, onSummary, current) {
   const start = t('본문에서 개인정보 찾기', 'Check page text');
   const status = h('span', { role: 'status' });
   const report = h('div', { class: 'text-findings' });
@@ -175,7 +190,8 @@ function textReview(file, ctx, onSummary) {
       add(t('읽기 실패', 'Could not read'), failed);
       fill(report, rows.length ? h('dl', { class: 'review-details' }, rows) : null,
         hint(t('쪽 번호만 표시해요. 이름과 이미지 속 글자, 인식 오류는 직접 확인하세요.',
-          'Only page numbers are shown. Check names, images and recognition errors manually.')));
+          'Only page numbers are shown. Check names, images and recognition errors manually.')),
+        reviewActions(ctx, current, result));
     } catch {
       status.textContent = t('본문을 확인하지 못했어요.', 'Could not check page text.');
     } finally {
@@ -193,7 +209,7 @@ function textReview(file, ctx, onSummary) {
 }
 
 // Both entry points use the same checks. Result rows check editable names separately.
-export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary }) {
+export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary, current = () => file }) {
   const info = await inspect(file);
   if (info.pages) await reviewExtras(file, info);
   const { rows, clean, actions, pages } = info;
@@ -222,7 +238,7 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
     : t('새 이름으로 다시 저장합니다. 화질이 바뀔 수 있고 움직이는 사진은 한 장만 남아요.',
       'Re-encodes with a neutral name. Quality may change and animations become a single frame.');
   fill(host, h('dl', { class: 'review-details' }, inline ? null : nameRow(file), rows),
-    pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · '))) : null,
+    pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · ')), current) : null,
     controls.length ? h('div', { class: 'review-copy' }, clean ? hint(note) : null, controls) : null,
     inline ? hint(pages
       ? t('첨부·양식·주석·링크의 내용은 직접 확인하세요.', 'Check the contents of attachments, forms, annotations and links manually.')
