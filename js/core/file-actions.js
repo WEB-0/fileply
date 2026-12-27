@@ -4,6 +4,7 @@ export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown',
 export const bookAccept = '.txt,.docx,.hwp,.hwpx,.pdf';
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
 const formats = {
+  'android-package': { accept: '.apk,.aab', multiple: false },
   'comic-book': { accept: '.cbz', multiple: false },
   'dwg-convert': { accept: '.dwg', multiple: false },
   'archive-open': { accept: '.zip,.7z,.rar,.tar', multiple: false },

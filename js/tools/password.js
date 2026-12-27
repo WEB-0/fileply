@@ -1,4 +1,4 @@
-import { uiText } from '../lang.js';
+import { uiText, english } from '../lang.js';
 // 암호 만들기 — 무작위 암호와 외우기 쉬운 단어 암호. 모두 이 브라우저 안에서만 만들어집니다.
 import { h, fill, icon, toast } from '../core/dom.js';
 import { optionsForm } from '../core/ui.js';
@@ -42,7 +42,7 @@ function makeWords(o) {
   const ws = Array.from({ length: o.count }, () => pick(WORDS));
   if (o.cap) ws[0] = ws[0][0].toUpperCase() + ws[0].slice(1);
   const num = o.num ? String(10 + randInt(90)) : '';
-  return { text: ws.join('-') + (num ? '-' + num : ''), bits: o.count * Math.log2(WORDS.length) + (num ? Math.log2(90) : 0) };
+  return { text: (o.prefix ? o.prefix.slice(0, 24) + '-' : '') + ws.join('-') + (num ? '-' + num : ''), bits: o.count * Math.log2(WORDS.length) + (num ? Math.log2(90) : 0) };
 }
 
 const grade = bits => (bits < 40 ? [uiText('약함'), 1] : bits < 60 ? [uiText('보통'), 2] : bits < 80 ? [uiText('강함'), 3] : [uiText('매우 강함'), 4]);
@@ -96,6 +96,7 @@ export default {
         { id: 'clear', type: 'check', label: uiText('헷갈리는 글자 빼기'), hint: uiText('0·O·o·1·l·I 처럼 손으로 옮겨 적을 때 틀리기 쉬운 글자를 뺍니다.'), default: true },
       ]),
       card(uiText('외우기 쉬운 암호'), makeWords, [
+        { id: 'prefix', type: 'text', label: english ? 'Optional word (up to 24 characters)' : '원하는 단어 (선택, 24자까지)', hint: english ? 'Avoid personal information. This word does not count toward strength.' : '개인정보는 피하세요. 이 단어는 강도에 포함하지 않습니다.' },
         { id: 'count', type: 'seg', label: uiText('단어 수'), default: 4, choices: [[3, uiText('3개')], [4, uiText('4개')], [5, uiText('5개')]] },
         { id: 'num', type: 'check', label: uiText('끝에 숫자 붙이기'), default: true },
         { id: 'cap', type: 'check', label: uiText('첫 글자를 대문자로'), default: false },

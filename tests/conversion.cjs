@@ -649,6 +649,34 @@ const { chromium } = require('playwright-core');
         const [text] = await PS.run('pdf-to-text', [file(pdf[0])], { pages: '1' });
         ok(text.text.includes('A'), 'selectable Word text');
       }
+
+      {
+        const Zip = await PS.lib.jszip(),
+          zip = new Zip();
+        const dex = new Uint8Array(112);
+        dex.set([100, 101, 120, 10]);
+        dex[88] = 8;
+        zip.file('base/manifest/AndroidManifest.xml', 'stub');
+        zip.file('base/dex/classes.dex', dex);
+        zip.file('base/lib/arm64-v8a/libsample.so', 'test');
+        const [report, helper] = await PS.run(
+          'android-package',
+          [new File([await zip.generateAsync({ type: 'blob' })], 'test.aab')],
+          { helper: true },
+        );
+        const info = JSON.parse(report.text);
+        ok(
+          info.abis[0] === 'arm64-v8a' && info.dex[0].methods === 8 && helper.text.includes('build-apks'),
+          'AAB package and helper',
+        );
+        const { measure } = await import('./js/tools/network-check.js');
+        const stats = await measure(
+          new AbortController().signal,
+          () => {},
+          async (url) => new Response(new Uint8Array(Number(new URL(url).searchParams.get('bytes')))),
+        );
+        ok(stats.length === 4 && stats.every(Number.isFinite), 'simulated speed test');
+      }
     });
   } finally {
     await browser.close();
