@@ -8,7 +8,7 @@ const t = (ko, en) => english ? en : ko;
 export const comparable = files => files.length === 2 &&
   files.every(file => file instanceof File && (isImageFile(file) || isPdfFile(file)));
 
-export function compareFiles(files, fromResult = false, firstPage = 1) {
+export function compareFiles(files, fromResult = false, firstPage = 1, marked = []) {
   const title = fromResult ? t('원본과 결과 비교', 'Compare original and result') : t('두 파일 비교', 'Compare two files');
   const dialog = h('dialog', { class: 'visual-compare', 'aria-label': title });
   const captions = h('div', { class: 'vc-labels' });
@@ -89,7 +89,11 @@ export function compareFiles(files, fromResult = false, firstPage = 1) {
         const next = button(t('다음', 'Next'), () => { page++; draw(); });
         prev.disabled = page === 1;
         next.disabled = page === total;
-        fill(pages, prev, h('span', { role: 'status' }, page + ' / ' + total), next);
+        const jump = marked.length > 1 ? h('select', { class:'inp', 'aria-label':t('가린 쪽으로', 'Jump to marked page'),
+          onchange(e) { page = Number(e.target.value); draw(); } },
+          h('option', { value:'', disabled:true, selected:!marked.includes(page) }, t('가린 쪽', 'Marked pages')),
+          marked.map(n => h('option', { value:n, selected:page === n }, t('가린 쪽 ', 'Marked page ') + n))) : null;
+        fill(pages, prev, h('span', { role: 'status' }, page + ' / ' + total), next, jump);
       }
     } catch (error) {
       if (dialog.open) message.textContent = describeError(error);

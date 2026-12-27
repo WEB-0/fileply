@@ -14,7 +14,8 @@ body:has(.visual-compare:modal){overflow:hidden}
 .vc-overlay .vc-pane:first-child{z-index:1;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
 .vc-overlay::after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:white;box-shadow:0 0 3px #1119;z-index:2}
 .visual-compare input[type=range]{width:100%;margin:0 0 9px;accent-color:var(--ink)}
-.vc-pages{justify-content:center;margin:9px 0}
+.vc-pages{justify-content:center;flex-wrap:wrap;margin:9px 0}
+.vc-pages select.inp{width:auto;max-width:100%;min-height:36px;font-size:13px}
 .vc-pages:empty,.visual-compare p:empty{display:none}
 .result-buttons{display:grid;justify-items:stretch;gap:6px}
 .result-buttons .btn{white-space:nowrap}

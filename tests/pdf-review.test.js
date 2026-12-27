@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scanText } from '../js/core/pdf-review.js';
+import { scanText, verifyRasterPages } from '../js/core/pdf-review.js';
+
+test('verify page count and extraction on rasterized pages only', async () => {
+  const doc = fixture([['visible'],[],['unexpected']]);
+  assert.equal(await verifyRasterPages(doc, 2, [2], () => {}), false);
+  assert.equal(await verifyRasterPages(doc, 3, [2], () => {}), true);
+  assert.equal(await verifyRasterPages(doc, 3, [2,3], () => {}), false);
+  assert.deepEqual(doc.cleaned,[2,2,3]);
+});
 
 function fixture(runs) {
   return {

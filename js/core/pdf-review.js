@@ -8,6 +8,19 @@ export function reviewPatterns() {
   ];
 }
 
+// This checks the text layer only. The user still needs to compare the pixels.
+export async function verifyRasterPages(doc, expected, numbers, progress) {
+  if (doc.numPages !== expected) return false;
+  for (const [i, n] of numbers.entries()) {
+    await progress(i, numbers.length);
+    const page = await doc.getPage(n);
+    try {
+      if ((await page.getTextContent()).items.some(it => it.str?.trim())) return false;
+    } finally { page.cleanup(); }
+  }
+  return true;
+}
+
 // Inspect references, not payloads. Do not enumerate names, decode streams,
 // open links or read field values, comments or annotation authors.
 export function structureFlags(doc, lib) {
