@@ -1,6 +1,7 @@
 import { uiText } from '../lang.js';
 // 이미지 편집형 도구(자르기·모자이크·배경 지우기·보정·문서 사진)가 같이 쓰는 부품
 import { h, fill, icon, toast } from '../core/dom.js';
+import { shelf } from '../core/shelf.js';
 import { ACCEPT, extOf, filterAccept, describeError } from '../core/files.js';
 import { dropzone, withProgress, showResult } from '../core/ui.js';
 import { fileToCanvas, newCanvas, scaleCanvas } from '../core/image.js';
@@ -95,6 +96,7 @@ export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
   function incoming(list) {
     const fs = filterAccept(list, accept);
     if (!fs.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
+    shelf.remember(multiple ? fs : fs.slice(0, 1));
     if (cur && cur.add && stage.contains(cur.el)) cur.add(fs); else start(fs);
   }
   const busyNow = () => loading || stage.classList.contains('has-cover');

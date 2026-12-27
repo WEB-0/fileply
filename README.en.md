@@ -6,6 +6,10 @@
 
 Work with documents, pictures, audio, video and archives in your browser. Fileply has 102 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
 
+## Work files
+
+Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
+
 ## Convert a mixed batch
 
 Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/fileply/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.
