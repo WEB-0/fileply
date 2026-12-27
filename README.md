@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 77가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 79가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -105,3 +105,5 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [한글 본문 변환](https://web-0.github.io/pdf-studio/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
 - [여러 작업 이어서 실행](https://web-0.github.io/pdf-studio/#/workflow) 한글·사진·PDF·PPTX를 순서대로 모아 흑백, 모아 찍기, 쪽 번호, 압축을 선택하세요. 중간 파일을 저장할 필요 없이 PDF·PPTX·이미지로 받습니다.
 - [글꼴 변환](https://web-0.github.io/pdf-studio/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
+- [전자책 만들기](https://web-0.github.io/pdf-studio/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
+- [EPUB 본문 변환](https://web-0.github.io/pdf-studio/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
