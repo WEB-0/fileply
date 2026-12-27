@@ -62,7 +62,7 @@ export function mountRail() {
   layout();
 
   return {
-    select(id, tool) {
+    select(id, tool, back) {
       if (compact.matches) panel.close();
       const active = tool && links.has(tool.id) ? tool.id : id;
       for (const [key, { link }] of links) {
@@ -72,7 +72,7 @@ export function mountRail() {
       const title = links.get(id).title;
       const heading = document.getElementById('view-name');
       if (tool) {
-        fill(heading, h('a', { href: '#/tools' }, uiText('전체 도구')), h('span', { 'aria-hidden': 'true' }, '/'),
+        fill(heading, back, h('a', { href: '#/tools' }, uiText('전체 도구')), h('span', { 'aria-hidden': 'true' }, '/'),
           h('a', { href: '#/' + id }, title));
       } else heading.textContent = title;
       return title;

@@ -167,5 +167,5 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       choices.panel);
     changed();
   }
-  return { panel, find: query => choices?.find(query) };
+  return { panel, resumeSelection, find: query => choices?.find(query) };
 }
