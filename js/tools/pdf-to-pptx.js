@@ -37,7 +37,7 @@ export default {
   options: [
     { id: 'mode', type: 'seg', label: t('슬라이드 내용', 'Slide content'), default: 'editable',
       choices: [['editable', t('글자 편집', 'Editable text')], ['picture', t('원본 모양 유지', 'Page images')]] },
-    {id:'objects',type:'check',default:true,showIf:opts=>opts.mode==='editable',label:t('그림·도형·표 따로 편집','Separate pictures, shapes and tables'),hint:t('분리할 수 있는 그림, 단색 사각형과 일반 표를 옮겨요. 표 서식이 바뀌면 체크를 해제하세요.','Extract isolated pictures, solid rectangles and regular tables. Turn off to preserve table styling.')},
+    {id:'objects',type:'check',default:true,showIf:opts=>opts.mode==='editable',label:t('그림·도형·표 따로 편집','Separate pictures, shapes and tables'),hint:t('병합 셀과 단색 배경이 있는 표도 옮겨요. 겹친 그림은 한 장으로 묶고, 복잡한 배경은 그대로 둬요.','Supports merged cells and solid fills. Overlapping graphics move as one picture. Complex backgrounds stay in place.')},
     {...recognitionField,showIf:opts=>opts.mode==='editable'},
     { id: 'size', type: 'select', label: uiText('슬라이드 크기'), default: 'page', choices: [['page', uiText('PDF 쪽 비율 그대로')], ['wide', uiText('16:9 (와이드)')], ['std', uiText('4:3 (표준)')]], hint: uiText('쪽과 슬라이드의 비율이 다르면 흰 여백을 두고 가운데에 놓습니다.') },
     { id: 'dpi', type: 'seg', label: uiText('선명도'), default: 150, choices: [[150, uiText('보통')], [220, uiText('선명하게')]], hint: uiText('‘선명하게’는 파일이 두 배쯤 커집니다.') },
