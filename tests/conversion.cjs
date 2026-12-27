@@ -311,6 +311,30 @@ const { chromium } = require('playwright-core');
         }
         hw.free();
       }
+
+      {
+        const c = document.createElement('canvas');
+        c.width = 200;
+        c.height = 122;
+        const stream = c.captureStream(15),
+          rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        const clips = [];
+        rec.ondataavailable = (e) => clips.push(e.data);
+        const done = new Promise((r) => (rec.onstop = r));
+        rec.start();
+        for (let i = 0; i < 10; i++) {
+          c.getContext('2d').fillStyle = i % 2 ? 'red' : 'blue';
+          c.getContext('2d').fillRect(0, 0, 200, 122);
+          await new Promise((r) => setTimeout(r, 75));
+        }
+        rec.stop();
+        await done;
+        const v = new File(clips, 'clip.webm');
+        const [edited] = await PS.run('video-edit', [v], { caption: '서울', mask: true, codec: 'vp8', fps: 30 });
+        ok(edited.blob.size > 300, 'caption and mask');
+        const pieces = await PS.run('video-edit', [v], { split: true, seconds: 0.4 });
+        ok(pieces.length >= 2 && pieces.every((p) => p.blob.size > 300), 'split MP4');
+      }
     });
   } finally {
     await browser.close();

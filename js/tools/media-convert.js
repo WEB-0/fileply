@@ -27,8 +27,9 @@ export default {
     "소리만 필요하면 MP3 등 오디오 형식을 고르세요. 오디오 파일도 다른 음성 형식으로 바꿀 수 있습니다.",
     "변환하는 동안 이 도구를 열어 두세요. 처음에는 엔진을 내려받습니다.",
   ],
+  rawFiles: true,
   accept: acceptFor('media-convert'),
-  dropHint: english ? 'Short clips and audio · up to 200 MB' : '짧은 영상과 오디오 · 최대 200MB',
+  dropHint: english ? 'Video and audio' : '영상과 오디오',
   action: english ? 'Convert file' : '미디어 변환',
   options: [
     {
@@ -68,8 +69,10 @@ export default {
     ? 'Choose an audio format to extract sound. GIF is silent. The first conversion loads about 31 MB. Leaving this tool stops conversion.'
     : '소리만 추출하려면 오디오 형식을 선택하세요. GIF는 무음입니다. 처음에 엔진 약 31MB를 받고 다른 도구로 이동하면 변환이 멈춥니다.',
   async run({ files: [file], opts, ctx, progress }) {
-    if (file.size > 200 * 1024 ** 2)
-      throw new UserError(english ? 'File exceeds 200 MB.' : '200MB 이하로 잘라서 넣어 주세요.');
+    if (file.size > 64 * 1024 ** 2 && ['mp4','webm'].includes(opts.format)) {
+      const { transcode } = await import('./video-edit.js');
+      return transcode({ files:[file], opts:{...opts,codec:opts.format==='mp4'?'avc':'vp8'}, ctx, progress });
+    }
     progress(null, english ? 'Loading media engine…' : '미디어 엔진을 불러오는 중…');
     const { bytes } = await workerTask(
       new URL('./media-worker.js', import.meta.url),

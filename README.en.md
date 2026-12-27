@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 82 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 83 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -43,7 +43,7 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [3D models](https://web-0.github.io/pdf-studio/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ, PLY, GLB or 3MF to STL, OBJ, PLY, GLB or 3MF. Only the triangulated surface is kept. Check scale before printing.
 - [DXF drawings](https://web-0.github.io/pdf-studio/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.
 - [Export PowerPoint](https://web-0.github.io/pdf-studio/#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
-- [Video and audio](https://web-0.github.io/pdf-studio/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. 200 MB input limit. The engine downloads about 31 MB on first use.
+- [Video and audio](https://web-0.github.io/pdf-studio/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. Large MP4 and WebM exports use streamed browser storage and device codecs. The engine downloads about 31 MB on first use.
 - [Hangul text export](https://web-0.github.io/pdf-studio/#/hwp-batch) Save selected HWP/HWPX pages as editable DOCX, Markdown or HTML. Images, table structure and styling are omitted.
 - [Combine tasks](https://web-0.github.io/pdf-studio/#/workflow) Combine Hangul, photos, PDFs and slides. Optionally convert to grayscale, impose sheets, number and compress before exporting PDF, PPTX or images.
 - [Fonts](https://web-0.github.io/pdf-studio/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
@@ -55,3 +55,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [My presets](https://web-0.github.io/pdf-studio/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.
 - [DWG drawings](https://web-0.github.io/pdf-studio/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.
 - [Hangul to Word](https://web-0.github.io/pdf-studio/#/hwp-batch) Export editable tables and images or preserve pages as pictures.
+- [Video editor](https://web-0.github.io/pdf-studio/#/video-edit) Choose bitrate and frame rate, mask areas, add captions and split clips.

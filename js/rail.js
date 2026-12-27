@@ -24,8 +24,8 @@ export function mountRail() {
   add('school', 'book', uiText('학교 업무'));
   nav.append(h('h2', null, uiText('도구 분류')));
   const glyphs = { organize: 'layers', edit: 'edit', security: 'lock', optimize: 'compress',
-    hangul: 'hwp', 'to-pdf': 'download', 'from-pdf': 'upload', image: 'image', make: 'pen', formats: 'swap' };
-  for (const id of ['hangul', 'organize', 'edit', 'to-pdf', 'from-pdf', 'image', 'formats', 'security', 'optimize', 'make']) {
+    hangul: 'hwp', 'to-pdf': 'download', 'from-pdf': 'upload', image: 'image', make: 'pen', formats: 'swap', media: 'sliders' };
+  for (const id of ['hangul', 'organize', 'edit', 'to-pdf', 'from-pdf', 'image', 'media', 'formats', 'security', 'optimize', 'make']) {
     const group = CATEGORIES.find(c => c.id === id);
     const title = id === 'organize' ? uiText('PDF 정리') : id === 'edit' ? uiText('PDF 편집') : group.title;
     add('tools/' + id, glyphs[id], title);
