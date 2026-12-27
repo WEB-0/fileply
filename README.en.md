@@ -4,7 +4,9 @@
 
 [![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/fileply/about/)
 
-Work with documents, pictures, audio, video and archives in your browser. Fileply has 103 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
+Work with documents, pictures, audio, video and archives in your browser. Fileply groups 103 operations into 67 menus. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
+
+[All tools](https://web-0.github.io/fileply/?lang=en#/tools) has seven sections. On a phone, expand one section or search for a specific action. [Export PDF](https://web-0.github.io/fileply/?lang=en#/pdf-to-image) keeps your page range as you switch between formats. Search for **Rotate pages** or save it as a favorite to go straight there. Choose a mode before loading a file for hands-on edits such as cropping and signing.
 
 ## Work files
 

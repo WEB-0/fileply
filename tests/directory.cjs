@@ -48,13 +48,13 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForFunction(() => location.hash === '#/web-optimize');
       await p.locator('.fileitem').nth(1).waitFor();
       await p.setViewportSize({width:320,height:740});
-      for (const group of dir.groups) {
-        await p.evaluate(id => PS.go(id),group.id);
-        await p.waitForSelector('.tool-modes a[href="#/' + group.id + '"][aria-current]');
+      for (const group of dir.groups) for (const { id } of group.items) {
+        await p.evaluate(id => PS.go(id),id);
+        await p.waitForSelector('.tool-modes a[href="#/' + id + '"][aria-current]');
         await p.waitForSelector('.tool-body > :not(.tool-loading)');
-        assert.ok(await p.locator('.tool-modes').isVisible(), group.id);
+        assert.ok(await p.locator('.tool-modes').isVisible(), id);
         assert.equal(await p.locator('.tool-modes a').count(), group.items.length);
-        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), group.id);
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
       }
       assert.deepEqual(errors, []);
       console.log(lang, dir.count, 'cards, all category counts, deep links, favorites, extraction and mobile modes passed');

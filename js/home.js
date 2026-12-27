@@ -1,26 +1,17 @@
-import { catalogMatcher, searchWords } from './search.js';
+import { searchCatalog, sectionsFor } from './catalog.js';
 import { english, uiText } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
-import { CATEGORIES, TOOLS, SHORTCUTS, getTool } from './registry.js';
+import { TOOLS, SHORTCUTS, getTool } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { directory, groupFor } from './groups.js';
+import { directory } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
-import { actionsFor } from './core/file-actions.js';
+import { acceptsSelection } from './core/file-actions.js';
 
 const queries = new Map();
-const categoryOf = id => CATEGORIES.find(category => category.id === id);
-const normalize = value => searchWords(value).join('');
+const sectionState = new Map();
 const toolUrl = tool => tool.href || '#/' + tool.id;
-const keywords = new Map(TOOLS.map(tool => [
-  tool.id, normalize([tool.id.replaceAll('-', ' '), tool.title, tool.desc, tool.kw, categoryOf(tool.cat).title].join(' ')),
-]));
-
-function matchesGroup(tool, matches) {
-  const family = groupFor(tool.id);
-  return family?.id === tool.id && matches(normalize(family.title));
-}
 
 export function resetHome() { queries.clear(); }
 
@@ -47,7 +38,41 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   const browse = landing ? h('a', { class: 'browse-all', href: '#/tools' },
     uiText('전체 도구'), ' ', String(directory().length), icon('arrowR')) : null;
   const start = landing ? startPanel(go, onCleanup) : null;
-  const list = h('div', { class: 'tool-grid' });
+  const list = h('div');
+  const fold = mode === 'tools' ? h('button', { type: 'button', class: 'text-button catalog-fold',
+    onclick() {
+      const open = !list.querySelector('details[open]');
+      for (const section of list.querySelectorAll('details')) section.open = open;
+      updateFold();
+    },
+  }) : null;
+  // A native toggle event can arrive after a search replaces the list.
+  function rememberSections() {
+    for (const element of list.querySelectorAll('.catalog-section'))
+      sectionState.set(element.dataset.section, element.open);
+  }
+  if (fold) onCleanup(rememberSections);
+  function updateFold() {
+    fold.textContent = list.querySelector('details[open]')
+      ? (english ? 'Collapse all' : '전체 접기') : (english ? 'Expand all' : '전체 펼치기');
+  }
+  function grid(tools) {
+    return h('div', { class: 'tool-grid' + (asList ? ' as-list' : '') }, tools.map(tile));
+  }
+  function sectionList(tools) {
+    const expanded = !matchMedia('(max-width:660px)').matches;
+    return sectionsFor(tools).map(({ id, title, hint, tools }) => {
+      const details = h('details', { class: 'catalog-section', dataset: { section: id }, open: sectionState.get(id) ?? expanded },
+        h('summary', null, icon('down'), h('span', null, title, h('small', null, String(tools.length)),
+          h('span', { class: 'catalog-hint' }, hint))), grid(tools));
+      details.addEventListener('toggle', () => {
+        if (!list.contains(details)) return;
+        sectionState.set(id, details.open);
+        updateFold();
+      });
+      return details;
+    });
+  }
   const label = h(landing ? 'h2' : 'h1');
   const count = h('small', { role: 'status' });
   const clear = history ? h('button', { class: 'text-button', type: 'button', onclick() {
@@ -61,7 +86,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     'aria-label': uiText('도구 검색'),
     oninput() { queries.set(mode, search.value); paint(); },
     onkeydown(event) {
-      if (event.key === 'Enter' && !event.isComposing) list.querySelector('.tool-link')?.click();
+      if (event.key === 'Enter' && search.value.trim() && !event.isComposing) list.querySelector('.tool-link')?.click();
     },
   });
   finder.append(h('label', { class: 'tool-search' }, icon('search'), search, h('kbd', { 'aria-hidden': 'true' }, '/')));
@@ -69,8 +94,10 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     [['grid', uiText('격자 보기')], ['list', uiText('목록 보기')]].map(([id, name]) =>
       h('button', { type: 'button', title: name, 'aria-label': name, dataset: { id },
         onclick() { store.set('layout', id); layout(id); } }, icon(id))));
+  let asList;
   function layout(id) {
-    list.classList.toggle('as-list', id === 'list');
+    asList = id === 'list';
+    for (const group of list.querySelectorAll('.tool-grid')) group.classList.toggle('as-list', asList);
     for (const b of views.children) b.setAttribute('aria-pressed', String(b.dataset.id === id));
   }
   layout(store.get('layout', 'grid') === 'list' ? 'list' : 'grid');
@@ -87,7 +114,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         if (tool.href || !start?.querySelector('.start-row') || event.button || event.metaKey ||
             event.ctrlKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
         const files = shelf.selection;
-        if (!files.length || (tool.id !== 'share-check' && !actionsFor(files).includes(tool.id))) return;
+        if (!acceptsSelection(tool.id, files)) return;
         event.preventDefault();
         go(tool.id, files);
       } },
@@ -98,7 +125,6 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
 
   function paint() {
     const query = search.value.trim();
-    const matches = catalogMatcher(query);
     // Searching the workspace includes every tool without losing a pending selection.
     const homeSection = landing && !query ? section : null;
     const pinned = favorites || homeSection === 'favorites';
@@ -112,11 +138,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         button.setAttribute('aria-pressed', String(homeSection === button.dataset.section));
       }
     }
-    // Search returns direct links to specific operations. Browsing groups them once.
     const browsing = !query && !pinned && !past && homeSection !== 'quick';
-    const hit = browsing ? directory(category?.id) : options.filter(tool => (!pinned || isFav(tool.id))
-      && (!category || tool.cat === category.id || tool.also?.includes(category.id))
-      && (matches(keywords.get(tool.id)) || matchesGroup(tool, matches)));
+    const hit = browsing ? directory(category?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
+      && (!category || tool.cat === category.id || tool.also?.includes(category.id))), query, pinned || past);
     if (browse) browse.hidden = !homeSection || !hit.length;
     label.textContent = query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
     count.textContent = hit.length;
@@ -133,14 +157,18 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
             search.value = ''; queries.delete(mode); paint(); search.focus();
           } }, uiText('검색과 분류 초기화'), icon('arrowR')));
     }
-    fill(list, hit.map(tile), empty);
+    if (fold) { rememberSections(); fold.hidden = !browsing; }
+    if (fold && browsing) {
+      fill(list, sectionList(hit));
+      updateFold();
+    } else fill(list, grid(hit), empty);
   }
   function refresh() {
     const active = document.activeElement;
     const focused = list.contains(active);
     const tile = active.closest('.tool-tile');
     const id = tile?.querySelector('.save-tool')?.dataset.tool;
-    const index = [...list.children].indexOf(tile);
+    const index = [...list.querySelectorAll('.tool-tile')].indexOf(tile);
     paint();
     if (focused) {
       const marks = [...list.querySelectorAll('.save-tool')];
@@ -151,6 +179,6 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   }
   paint();
   fill(app, start, h('section', { class: 'catalog' },
-    h('div', { class: 'catalog-heading' }, switcher, label, count, clear, views), list, browse));
+    h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, views), list, browse));
   return refresh;
 }
