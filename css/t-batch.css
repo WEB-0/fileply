@@ -139,3 +139,8 @@
 .folder-run .btn{max-width:100%;height:auto;white-space:normal;min-height:36px;overflow-wrap:anywhere}
 .folder-run label{font-size:13px;color:var(--ink-2)}
 .folder-run ul:empty{display:none}
+
+.watch-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px var(--gutter);border-bottom:1px solid var(--line);background:var(--surface,#f7f7f8);font-size:13px}
+.watch-status span{flex:1 1 150px;color:var(--ink-2);overflow-wrap:anywhere}
+.watch-status .btn{min-height:34px}
+@media(max-width:600px){.watch-status{gap:6px}.watch-status strong{flex:1}.watch-status span{order:1;flex-basis:100%}}

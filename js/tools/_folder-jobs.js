@@ -10,7 +10,7 @@ export async function distinctDirectories(src, dest) {
   );
 }
 
-// Directory access lasts only for the active panel. Never persist handles,
+// Directory access lasts only for the current tab. Never persist handles,
 // names or prior results. One result folder per run, one input in memory.
 export async function scan({ src, dest, settings, group, seen, stop, progress, transform }) {
   const entries = [];
@@ -84,11 +84,104 @@ export async function scan({ src, dest, settings, group, seen, stop, progress, t
   return { ...counts, errors };
 }
 
+// A watch belongs to this tab, not to the tool that started it. Keep only
+// handles, a settings snapshot and timestamps. Do not retain sample files.
+let activeWatch = false;
+const watchEvents = new EventTarget();
+function watchFolder(src, dest, settings, group) {
+  if (activeWatch) return;
+  let cancelled = false,
+    running = false,
+    timer,
+    folder,
+    saved = 0;
+  const seen = new Map();
+  const label = h('span', { role: 'status' });
+  const now = h(
+    'button',
+    { type: 'button', class: 'btn btn-sm', onclick: check },
+    t('지금 확인', 'Check now'),
+  );
+  const stop = h('button', { type: 'button', class: 'btn btn-sm', onclick: cancel }, t('중지', 'Stop'));
+  const banner = h(
+    'section',
+    { class: 'watch-status', 'aria-label': t('폴더 자동 변환', 'Folder watch') },
+    h('strong', null, t('폴더 자동 변환', 'Folder watch')),
+    label,
+    now,
+    stop,
+  );
+  document.getElementById('app').before(banner);
+  function setActive(value) {
+    activeWatch = value;
+    watchEvents.dispatchEvent(new Event('change'));
+  }
+  function finish(message) {
+    clearTimeout(timer);
+    window.removeEventListener('pagehide', cancel);
+    if (message) {
+      label.textContent = message;
+      now.remove();
+      stop.textContent = t('닫기', 'Close');
+      stop.onclick = () => banner.remove();
+    } else banner.remove();
+    setActive(false);
+  }
+  function cancel() {
+    cancelled = true;
+    clearTimeout(timer);
+    if (!running) {
+      finish();
+      return;
+    }
+    stop.disabled = true;
+    label.textContent = t('현재 파일 처리 후 중지', 'Stopping after this file');
+  }
+  async function check() {
+    if (running || cancelled) return;
+    clearTimeout(timer);
+    running = now.disabled = true;
+    label.textContent = t('확인 중…', 'Checking…');
+    let failure;
+    try {
+      if (!folder) {
+        if (!(await distinctDirectories(src, dest)))
+          throw new Error(t('입력과 저장 폴더를 분리하세요.', 'Choose separate input and output folders.'));
+        if (cancelled) return;
+        folder = await dest.getDirectoryHandle('Fileply-' + crypto.randomUUID().slice(0, 12), {
+          create: true,
+        });
+      }
+      const result = await scan({
+        src,
+        dest: folder,
+        settings,
+        group,
+        seen,
+        stop: () => cancelled,
+        progress: () => {},
+      });
+      if (cancelled) return;
+      saved += result.done;
+      if (result.failed) throw new Error(result.errors[0]);
+      label.textContent = t('저장 ', 'Saved ') + saved + t('개 · 새 파일 대기 중', ' · Waiting for changes');
+      timer = setTimeout(check, 30000);
+    } catch (error) {
+      failure = t('자동 변환 중지 · ', 'Watch stopped · ') + describeError(error);
+    } finally {
+      running = now.disabled = false;
+      if (cancelled || failure) finish(cancelled ? null : failure);
+    }
+  }
+  window.addEventListener('pagehide', cancel);
+  setActive(true);
+  void check();
+}
+
 export function folderPanel(ctx, read, group, setBusy) {
   if (typeof window.showDirectoryPicker !== 'function') return null;
   let src,
     dest,
-    timer,
     session,
     disposed = false,
     working = false;
@@ -107,7 +200,7 @@ export function folderPanel(ctx, read, group, setBusy) {
             if (mode === 'read') src = dir;
             else dest = dir;
             this.textContent = label + ' · ' + dir.name;
-            start.disabled = !(src && dest);
+            refresh();
             status.textContent = '';
           } catch (e) {
             if (e.name !== 'AbortError') status.textContent = describeError(e);
@@ -126,7 +219,6 @@ export function folderPanel(ctx, read, group, setBusy) {
   );
   function end() {
     if (session) session.cancelled = true;
-    clearTimeout(timer);
     if (working) {
       stop.disabled = true;
       return;
@@ -146,6 +238,13 @@ export function folderPanel(ctx, read, group, setBusy) {
       async onclick() {
         const settings = read();
         if (!src || !dest || !settings || session || disposed) return;
+        if (activeWatch) return;
+        if (repeat.checked) {
+          status.textContent = '';
+          fill(errors, []);
+          watchFolder(src, dest, settings, group);
+          return;
+        }
         const state = (session = { cancelled: false }),
           seen = new Map();
         const stopped = () => disposed || state.cancelled || session !== state;
@@ -197,11 +296,6 @@ export function folderPanel(ctx, read, group, setBusy) {
               errors,
               result.errors.map((msg) => h('li', null, msg)),
             );
-            if (!stopped() && repeat.checked && !result.failed) {
-              status.textContent += t(' · 새 파일 대기 중', ' · Waiting for changes');
-              timer = setTimeout(pass, 30000);
-              return;
-            }
             state.cancelled = true;
           } catch (e) {
             status.textContent = e.message || describeError(e);
@@ -216,7 +310,16 @@ export function folderPanel(ctx, read, group, setBusy) {
     },
     t('현재 설정으로 폴더 변환', 'Run with current settings'),
   );
+  function refresh() {
+    if (!session) {
+      start.disabled = activeWatch || !(src && dest);
+      from.disabled = to.disabled = repeat.disabled = activeWatch;
+    }
+  }
+  watchEvents.addEventListener('change', refresh);
+  refresh();
   ctx.onCleanup(() => {
+    watchEvents.removeEventListener('change', refresh);
     disposed = true;
     end();
     src = dest = null;
@@ -239,8 +342,8 @@ export function folderPanel(ctx, read, group, setBusy) {
       null,
       repeat,
       t(
-        ' 이 화면을 열어 둔 동안 30초마다 새 파일과 크기·수정 시각이 바뀐 파일 확인',
-        ' Check new files and changes in size or modification time every 30 seconds while this view is open',
+        ' 다른 도구에서도 계속 변환 · 이 탭에서 30초마다 새 파일과 수정된 파일을 확인해요. 새로고침하거나 탭을 닫으면 중지돼요.',
+        ' Keep watching across tools. Checks for new and changed files every 30 seconds in this tab. Reload or close the tab to stop.',
       ),
     ),
     h('div', null, start, stop),
