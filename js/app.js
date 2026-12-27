@@ -11,6 +11,7 @@ import { mountSimpleTool } from './core/ui.js';
 import { describeError } from './core/files.js';
 import { installMotion } from './core/motion.js';
 
+import { readReload, saveReload } from './core/reload.js';
 import { mountTray } from './tray.js';
 import { shelf } from './core/shelf.js';
 
@@ -47,7 +48,9 @@ function pushRecent(id) {
 
 // ── 이동 ───────────────────────────────────────────────────────────────
 let cleanups = [];
-let pendingDrafts = null;
+let pendingDrafts = readReload();
+let activeTool;
+window.addEventListener('pagehide', () => saveReload(activeTool));
 let pendingFiles = null;   // 다른 도구에서 넘겨받은 파일
 const scrollPositions = new Map();
 let view = '';
@@ -60,6 +63,7 @@ function go(id, files, drafts) {
 }
 
 function route() {
+  activeTool = null;
   cleanups.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
   cleanups = [];
   const id = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]);
@@ -135,6 +139,7 @@ async function renderTool(tool) {
     get active() { return myCleanups === cleanups; },
     done() {},
   };
+  activeTool = ctx;
   pendingFiles = pendingDrafts = null;
   const modes = modeNav(tool, ctx);
   if (modes) root.before(modes);

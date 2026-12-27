@@ -1,5 +1,6 @@
 import { english, uiText } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
+import { recoveryBanner } from '../core/reload.js';
 import { presetBar, choosePreset } from '../core/presets.js';
 import { shelf } from '../core/shelf.js';
 import { extOf, fmtBytes } from '../core/files.js';
@@ -34,6 +35,9 @@ export default {
   mount(root, ctx) {
     let jobs = [];
     let requested = ctx.modeDrafts?.get('presetName');
+    let previous = ctx.modeDrafts?.get('recovered');
+    ctx.currentFiles = () => jobs.map(job=>job.file);
+    ctx.readOptions = snapshot;
     let busy = false, stop = false, disposed = false;
     let dpi = 150;
     const rows = new Map();
@@ -97,13 +101,14 @@ export default {
       const kind = kindOf(file);
       return kind === 'hangul' ? extOf(file.name) : kind;
     }
-    const presets = presetBar('batch-convert', () => {
+    function snapshot() {
       const groups = {};
       for (const job of jobs) if (job.target) (groups[group(job.file)] ||= []).push(job.target);
       return Object.keys(groups).length ? { groups, dpi,
         limitMB:fileBudget.value ? fileBudget.valueAsNumber : undefined,
         zipMB:zipBudget.value ? zipBudget.valueAsNumber : undefined } : null;
-    }, saved => {
+    }
+    function applySettings(saved) {
       if (busy) return 0;
       const next = [150, 200, 300].includes(saved.dpi) ? saved.dpi : dpi;
       const positions = {};
@@ -132,7 +137,8 @@ export default {
       }
       sync();
       return matched;
-    }, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
+    }
+    const presets = presetBar('batch-convert', snapshot, applySettings, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
       : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
     const panel = h('section', { class: 'panel bc-panel' },
       h('div', { class: 'bc-top' }, h('div', null, count, size), settings), presets, limits,
@@ -243,6 +249,10 @@ export default {
       }
       sync();
       if (panel.parentNode !== root) fill(root, panel);
+      if (previous && jobs.some(job => job.target)) {
+        applySettings(previous);
+        previous = null;
+      }
       if (requested && jobs.some(job => job.target)) {
         choosePreset(presets, requested);
         requested = null;
@@ -360,6 +370,6 @@ export default {
     }
 
     if (ctx.initialFiles?.length) add(ctx.initialFiles);
-    else fill(root, first);
+    else fill(root, previous ? recoveryBanner(()=>{ previous = null; first.focus(); }) : null, first);
   },
 };

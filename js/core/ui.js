@@ -5,7 +5,8 @@ import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
 import { english, uiText } from '../lang.js';
-import { formPresets, choosePreset } from './presets.js';
+import { recoveryBanner } from './reload.js';
+import { formPresets, choosePreset, safeSettings, supportsSettings } from './presets.js';
 import { fileChoices } from './file-choices.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
@@ -528,6 +529,9 @@ export function mountSimpleTool(root, def, ctx) {
   const sortable = def.sortable ?? multi;
   const fields = (typeof def.options === 'function' ? def.options(ctx) : def.options) || [];
   const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { updatePreview(); });
+  let previous = ctx.modeDrafts?.get('recovered');
+  ctx.currentFiles = () => st.files.slice();
+  if (supportsSettings(ctx.id)) ctx.readOptions = () => safeSettings(fields, form.values);
   ctx.shareForm?.(() => st.files, form.values);
   ctx.onCleanup(() => { st.seq++; st.files = []; });
 
@@ -588,6 +592,10 @@ export function mountSimpleTool(root, def, ctx) {
     if (def.routeInput && fs[0]) {
       const target = def.routeInput(fs[0]);
       if (target && target !== ctx.id) return ctx.go(target, [fs[0]]);
+    }
+    if (previous) {
+      for (const [key,value] of Object.entries(safeSettings(fields,previous))) form.set(key,value,{silent:true});
+      previous = null;
     }
     shelf.remember(multi ? fs : fs.slice(0, 1));
     st.files = multi ? [...st.files, ...fs] : fs.slice(0, 1);
@@ -679,7 +687,11 @@ export function mountSimpleTool(root, def, ctx) {
     } finally { if (my === st.seq) previewBox.classList.remove('loading'); }
   }, 300);
 
-  function showEmpty() { previewBox?.querySelectorAll('audio,video').forEach(media => media.pause()); st.files = []; fill(stage, big); }
+  function showEmpty() {
+    previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
+    st.files = [];
+    fill(stage, previous ? recoveryBanner(()=>{ previous = null; big.focus(); }) : null, big);
+   }
   function showWork() { fill(stage, work); renderList(); updatePreview(); }
 
   function revealStage() {
