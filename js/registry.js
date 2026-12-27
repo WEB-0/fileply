@@ -95,7 +95,7 @@ export const TOOLS = [
   { id: 'image-rotate', cat: 'image', icon: 'image-rotate', title: uiText('이미지 회전·뒤집기'), desc: uiText('90° 돌리기, 좌우·상하 반전'), kw: '회전 뒤집기 반전 flip rotate' },
   { id: 'image-mosaic', cat: 'image', icon: 'mosaic', title: uiText('모자이크·가리기'), desc: uiText('얼굴·이름표·번호판을 가리기'), kw: '모자이크 블러 가리기 얼굴 초상권 개인정보 blur' },
   { id: 'image-remove-bg', cat: 'image', icon: 'remove-bg', title: uiText('배경 투명하게'), desc: uiText('도장·서명 스캔의 흰 배경 지우기'), kw: '배경 제거 투명 도장 서명 직인 누끼 png' },
-  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: uiText('밝기·대비·흑백·선명하게'), kw: '밝기 대비 채도 흑백 보정 필터 adjust' },
+  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? 'RAW, brightness, contrast and color' : 'RAW 현상·밝기·대비·색상', kw: '밝기 대비 채도 흑백 보정 필터 adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
   { id: 'image-scan', cat: 'image', icon: 'scan', title: uiText('문서 사진 보정'), desc: uiText('휴대폰으로 찍은 문서를 스캔본처럼'), kw: '스캔 보정 기울기 문서 사진 흑백 선명 그림자 제거 deskew' },
   { id: 'image-watermark', cat: 'image', icon: 'image-watermark', title: uiText('이미지 워터마크'), desc: uiText('기관명·로고를 사진에 한꺼번에'), kw: '워터마크 로고 글자 넣기 watermark 출처' },
   { id: 'image-merge', cat: 'image', icon: 'stitch', title: uiText('이미지 이어 붙이기'), desc: uiText('가로·세로·바둑판으로 한 장에'), kw: '이미지 합치기 이어붙이기 콜라주 캡처 붙이기 collage' },

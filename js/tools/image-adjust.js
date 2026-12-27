@@ -1,7 +1,7 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // 밝기·색 보정 — 밝기·대비·채도·색온도·선명하게, 흑백·세피아·반전, 자동 보정
 import { h, icon, toast, debounce, clamp } from '../core/dom.js';
-import { baseName, describeError, tick } from '../core/files.js';
+import { isRaw, baseName, describeError, tick } from '../core/files.js';
 import { fileToCanvas, newCanvas, cloneCanvas, fitCanvas, encode, hasAlpha } from '../core/image.js';
 import { optionsForm } from '../core/ui.js';
 import { imageShell, loadItem, autoFit, thumbStrip, holdButton, pickFmt, FORMAT_FIELDS, boxBlur, percentileOf } from './_ix-common.js';
@@ -68,7 +68,10 @@ export function adjustCanvas(src, s) {
 
 async function open(files, api) {
   const items = [];
-  const load = async f => { const it = await loadItem(f); it.small = fitCanvas(it.prev, 1000); return it; };
+  let raw = {ev:0,wb:'camera'};
+  const load = async (f, options = raw) => {
+    const prev = isRaw(f) && await fileToCanvas(f,{maxSide:1200,raw:options});
+    const it = prev ? {file:f,prev,W:prev._orig.width,H:prev._orig.height} : await loadItem(f); it.small = fitCanvas(it.prev, 1000); return it; };
   for (const f of files) items.push(await load(f));
   let cur = 0, holding = false;
 
@@ -98,10 +101,46 @@ async function open(files, api) {
   };
   const render = debounce(draw, 60);
 
+  const rawForm = optionsForm([
+    {type:'heading',label:english?'Develop RAW':'RAW 현상'},
+    {type:'seg',id:'wb',default:'camera',label:english?'White balance':'화이트 밸런스',
+      choices:[['camera',english?'As shot':'카메라 설정'],['auto',english?'Auto':'자동']]},
+    {type:'range',id:'ev',label:english?'Exposure':'노출',min:-3,max:3,step:.25,default:0,unit:' EV'},
+  ],{},()=>{ develop.disabled = false; runBtn.disabled = true; });
+  const develop = h('button',{class:'btn btn-block',type:'button',disabled:true,async onclick(){
+    const next={...rawForm.values};
+    try {
+      const updated=await api.busy(async progress=>{
+        const list=[];
+        for(const [i,it] of items.entries()){
+          progress(i/items.length,it.file.name);
+          list.push(isRaw(it.file) ? await load(it.file,next) : it);
+        }
+        return list;
+      },english?'Developing RAW…':'RAW 현상 중…');
+      items.splice(0,items.length,...updated);
+      raw=next;
+      develop.disabled=true; runBtn.disabled=false;
+      show();
+    } catch(e){toast(describeError(e),'error',6000);}
+  }},english?'Apply RAW settings':'현상 설정 적용');
+  const rawPanel=h('div',{class:'panel'},rawForm.el,develop,h('p',{class:'note'},english
+    ? 'Applies to RAW files only. Original format saves an 8-bit JPG. Camera and compression support varies.'
+    : 'RAW에만 적용해요. 원래 형식을 선택하면 8비트 JPG로 저장해요. 카메라 기종과 압축 방식에 따라 열리지 않을 수 있어요.'));
   const autoBtn = h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { auto = !auto; autoBtn.classList.toggle('on', auto); draw(); } }, icon('spark'), uiText('자동 보정'));
   const resetBtn = h('button', {
     type: 'button', class: 'btn btn-sm',
-    onclick: () => { auto = false; autoBtn.classList.remove('on'); for (const k of Object.keys(DEFAULTS)) if (k !== 'auto') form.set(k, DEFAULTS[k]); draw(); },
+    onclick: () => {
+      auto = false; autoBtn.classList.remove('on');
+      for (const k of Object.keys(DEFAULTS)) if (k !== 'auto') form.set(k, DEFAULTS[k]);
+      if (!rawPanel.hidden) {
+        rawForm.set('ev',0); rawForm.set('wb','camera');
+        develop.disabled = !raw.ev && raw.wb === 'camera';
+        runBtn.disabled = !develop.disabled;
+        if (!develop.disabled) develop.click();
+      }
+      draw();
+    },
   }, icon('undo'), uiText('처음으로'));
   const hold = holdButton(uiText('원본과 비교'), () => { holding = true; draw(); }, () => { holding = false; draw(); });
 
@@ -113,6 +152,8 @@ async function open(files, api) {
   });
   function show() {
     draw(); strip.render();
+    rawPanel.hidden = !items.some(it=>isRaw(it.file));
+    runBtn.disabled = !rawPanel.hidden && !develop.disabled;
     multiNote.hidden = items.length < 2;
     runBtn.lastChild.textContent = items.length > 1 ? uiText`모두 저장 (${items.length}장)` : uiText('저장');
   }
@@ -131,7 +172,7 @@ async function open(files, api) {
           const it = items[i];
           progress(i / items.length, items.length > 1 ? uiText`${i + 1} / ${items.length}장 보정하는 중` : uiText('보정하는 중'));
           await tick();
-          const full = await fileToCanvas(it.file);
+          const full = await fileToCanvas(it.file,{raw});
           const out = adjustCanvas(full, s);
           const fmt = pickFmt(s.format, it.file, s.format === 'orig' && hasAlpha(out));
           outs.push({ name: uiText`${baseName(it.file.name)}_보정.${fmt}`, blob: await encode(out, fmt, s.quality / 100), note: `${out.width}×${out.height}px` });
@@ -147,7 +188,7 @@ async function open(files, api) {
   const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run }, icon('download'), uiText('저장'));
   const main = h('div', { class: 'work-main' },
     h('div', { class: 'panel ix-pane' }, h('div', { class: 'ix-bar' }, autoBtn, resetBtn, h('span', { class: 'spacer' }), hold), wrap, strip.el));
-  const side = h('aside', { class: 'work-side ix-side' },
+  const side = h('aside', { class: 'work-side ix-side' }, rawPanel,
     h('div', { class: 'panel' }, h('div', { class: 'panel-h' }, uiText('보정')), form.el, multiNote, runBtn,
       h('button', { class: 'btn btn-block ix-again', onclick: api.reset }, uiText('다른 이미지'))));
   const el = h('div', { class: 'work' }, main, side);
@@ -162,6 +203,6 @@ export default {
     uiText('‘원본과 비교’를 누르고 있으면 보정 전 모습이 보입니다. 마음에 들면 ‘저장’을 누릅니다.'),
   ],
   mount(root, ctx) {
-    imageShell(root, ctx, { multiple: true, open, title: uiText('보정할 사진을 골라 주세요'), hint: uiText('어둡게 찍힌 활동사진, 흐릿한 스캔본을 손볼 수 있어요. 여러 장도 됩니다.') });
+    imageShell(root, ctx, { multiple: true, open, title: uiText('보정할 사진을 골라 주세요'), hint: english ? 'Photos and camera RAW · DNG, ARW, NEF, CR2, CR3, RAF and more' : '일반 사진과 카메라 RAW · DNG, ARW, NEF, CR2, CR3, RAF 등' });
   },
 };
