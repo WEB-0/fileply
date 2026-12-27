@@ -1,4 +1,5 @@
-import { uiText } from '../lang.js';
+import { ruledGrid } from './_ruled-grid.js';
+import { english, uiText } from '../lang.js';
 // PDF 표를 Excel로 — 글자의 위치를 보고 행과 열을 나눠 칸에 옮깁니다
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, exportPages } from '../core/pdf.js';
@@ -59,28 +60,40 @@ function toGrid(rows, seps, em) {
 }
 
 /** 쪽들을 읽어 표로 만듭니다. → [{ n, grid }] */
-async function readTables(doc, idx, oneSheet, progress = () => {}) {
+async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true) {
   const pages = [];
   for (let k = 0; k < idx.length; k++) {
     if (k % 4 === 0) { progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
     const page = await doc.getPage(idx[k] + 1);
     const { items } = await pageItems(page);
+    const table = rules && await ruledGrid(page, items, toValue).catch(() => null);
     page.cleanup();
-    pages.push({ n: idx[k] + 1, rows: groupRows(items.filter(i => !i.vertical)) });
+    pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], ...table });
   }
   const emOf = rows => median(rows.flatMap(r => r.items.map(i => i.size))) || 10;
   if (oneSheet) {
     // 여러 쪽에 걸친 표의 열이 어긋나지 않도록 모든 쪽을 함께 보고 열을 정합니다.
     const all = pages.flatMap(p => p.rows), em = emOf(all), seps = findSeparators(all, em);
-    for (const p of pages) p.grid = toGrid(p.rows, seps, em);
+    for (const p of pages) p.grid ??= toGrid(p.rows, seps, em);
   } else {
-    for (const p of pages) { const em = emOf(p.rows); p.grid = toGrid(p.rows, findSeparators(p.rows, em), em); }
+    for (const p of pages) { const em = emOf(p.rows); p.grid ??= toGrid(p.rows, findSeparators(p.rows, em), em); }
   }
   return pages;
 }
 
-function sheetOf(XLSX, grid) {
+function combine(pages) {
+  const grid = [], merges = [];
+  for (const page of pages) {
+    const offset = ({r,c}) => ({r:r+grid.length,c});
+    for (const m of page.merges) merges.push({s:offset(m.s),e:offset(m.e)});
+    for (const row of page.grid) grid.push(row);
+  }
+  return {grid, merges};
+}
+
+function sheetOf(XLSX, {grid, merges}) {
   const ws = XLSX.utils.aoa_to_sheet(grid);
+  if (merges.length) ws['!merges'] = merges;
   const n = Math.max(0, ...grid.map(r => r.length));
   ws['!cols'] = Array.from({ length: n }, (_, c) => {
     let w = 6;
@@ -98,23 +111,29 @@ const def = {
     uiText('‘Excel로 바꾸기’를 누르고, 내려받은 파일에서 어긋난 곳만 손봅니다.'),
   ],
   options: [
+    { id: 'rules', type: 'check', default: true, label: english ? 'Detect ruled tables and merged cells' : '표 테두리와 병합된 셀 인식' },
     { id: 'pages', type: 'pages', label: uiText('바꿀 쪽') },
     { id: 'sheets', type: 'seg', label: uiText('시트 구성'), default: 'page', choices: [['page', uiText('쪽마다 시트')], ['one', uiText('한 시트에 이어서')]], hint: uiText('명렬표처럼 표가 여러 쪽에 이어지면 ‘한 시트에 이어서’가 편합니다.') },
     { id: 'format', type: 'seg', label: uiText('형식'), default: 'xlsx', choices: [['xlsx', 'Excel (XLSX)'], ['csv', 'CSV']] },
   ],
-  note: uiText('글자의 위치만 보고 칸을 나눕니다. 선이 복잡한 표나 병합된 칸은 어긋날 수 있고, 한 칸 안에서 줄이 바뀐 글은 여러 행으로 나뉩니다. 스캔한 PDF는 ‘글자 인식 (OCR)’ 을 먼저 해 주세요.'),
+  note: english ? 'Excel preserves merges in a single clearly ruled table. Other layouts use text spacing. CSV cannot store merges. Scans need OCR.' : '테두리가 뚜렷한 단일 표는 Excel에서 병합 셀을 유지해요. 복잡한 쪽은 글자 간격으로 나눠요. CSV에는 병합이 없고, 스캔본은 먼저 글자 인식이 필요해요.',
   // 첫 쪽이 어떻게 나뉘는지 표로 보여 줍니다.
   async preview({ files, opts }) {
     const doc = await openDoc(files[0]);
     try {
       const first = exportPages(opts.pages, doc.numPages)[0];
-      const [pg] = await readTables(doc, [first], false);
+      const [pg] = await readTables(doc, [first], false, undefined, opts.rules);
       if (!pg.grid.length) return h('p', { class: 'muted' }, uiText`${first + 1}쪽에는 옮길 글자가 없습니다.`);
       const rows = pg.grid.slice(0, 40);
+      const spans = new Map();
+      for (const {s,e} of pg.merges) {
+        for (let i=s.r;i<=e.r;i++) for (let j=s.c;j<=e.c;j++) spans.set(i+','+j,null);
+        spans.set(s.r+','+s.c,{rowSpan:e.r-s.r+1,colSpan:e.c-s.c+1});
+      }
       return h('div', { class: 'cv-gridprev' },
         h('div', { class: 'cv-textprev-cap' }, uiText`${first + 1}쪽 · ${pg.grid.length}행 × ${pg.grid[0].length}열` + (pg.grid.length > 40 ? uiText(' (앞 40행만 표시)') : '')),
         h('div', { class: 'cv-grid-scroll' }, h('table', { class: 'cv-grid' },
-          rows.map(r => h('tr', null, r.map(v => h('td', { class: typeof v === 'number' ? 'num' : '' }, v == null ? '' : String(v))))))));
+          rows.map((r,i) => h('tr', null, r.map((v,j) => spans.get(i+','+j) === null ? null : h('td', { ...spans.get(i+','+j), class: typeof v === 'number' ? 'num' : '' }, v == null ? '' : String(v))))))));
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress }) {
@@ -123,13 +142,13 @@ const def = {
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))];
       const one = opts.sheets === 'one';
-      const pages = (await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m))).filter(p => p.grid.length);
+      const pages = (await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules)).filter(p => p.grid.length);
       if (!pages.length) throw new UserError(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
       progress(0.92, uiText('표 파일을 만드는 중'));
       const XLSX = await lib.xlsx();
       const sheets = one
-        ? [{ name: uiText('표'), grid: pages.flatMap(p => p.grid) }]
-        : pages.map(p => ({ name: uiText`${p.n}쪽`, grid: p.grid }));
+        ? [{ name: uiText('표'), ...combine(pages) }]
+        : pages.map(p => ({ name: uiText`${p.n}쪽`, grid: p.grid, merges: p.merges }));
       const note = s => uiText`${s.grid.length}행 × ${Math.max(...s.grid.map(r => r.length))}열`;
       if (opts.format === 'csv') {
         // 엑셀이 한글을 제대로 읽도록 BOM 을 붙입니다.
@@ -140,7 +159,7 @@ const def = {
         }));
       }
       const wb = XLSX.utils.book_new();
-      for (const s of sheets) XLSX.utils.book_append_sheet(wb, sheetOf(XLSX, s.grid), s.name);
+      for (const s of sheets) XLSX.utils.book_append_sheet(wb, sheetOf(XLSX, s), s.name);
       return {
         name: base + '.xlsx', bytes: new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', compression: true })),
         note: sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0]),

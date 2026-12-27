@@ -29,7 +29,7 @@ export async function pageItems(page) {
     let x = m[4] + Math.min(w, lead * size * 0.3);
     let x1 = m[4] + w - Math.min(w, trail * size * 0.3);
     if (x1 < x) x1 = x;
-    items.push({ str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, vertical: Math.abs(Math.sin(ang)) > 0.7 });
+    items.push({ str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
   }
   return { items, width: vp.width, height: vp.height };
 }

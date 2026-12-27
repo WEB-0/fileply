@@ -1,0 +1,148 @@
+import { groupRows, joinItems } from './_cv-text.js';
+
+// Only use painted vector rules. Incomplete grids fall back to whitespace.
+async function rules(page) {
+  const { OPS: O, Util } = window.pdfjsLib;
+  const { fnArray, argsArray } = await page.getOperatorList();
+  const stack = [],
+    lines = [];
+  let matrix = page.getViewport({ scale: 1 }).transform,
+    path = [],
+    pen,
+    start;
+  const paint = new Set([
+    O.stroke,
+    O.closeStroke,
+    O.fillStroke,
+    O.eoFillStroke,
+    O.closeFillStroke,
+    O.closeEOFillStroke,
+  ]);
+  const point = (x, y) => Util.applyTransform([x, y], matrix);
+  function edge(a, b) {
+    if (!a || !b) return;
+    const axis = Math.abs(a[0] - b[0]) < 0.3 ? 0 : Math.abs(a[1] - b[1]) < 0.3 ? 1 : -1;
+    if (axis < 0 || Math.abs(a[1 - axis] - b[1 - axis]) < 6) return;
+    path.push({
+      axis,
+      pos: a[axis],
+      min: Math.min(a[1 - axis], b[1 - axis]),
+      max: Math.max(a[1 - axis], b[1 - axis]),
+    });
+  }
+  for (let i = 0; i < fnArray.length; i++) {
+    const op = fnArray[i],
+      a = argsArray[i];
+    if (op === O.save) stack.push(matrix);
+    if (op === O.restore) matrix = stack.pop() || matrix;
+    if (op === O.transform) matrix = Util.transform(matrix, a);
+    if (op === O.paintFormXObjectBegin) {
+      stack.push(matrix);
+      if (a[0]) matrix = Util.transform(matrix, a[0]);
+    }
+    if (op === O.paintFormXObjectEnd) matrix = stack.pop() || matrix;
+    if (op === O.constructPath) {
+      const [ops, coords] = a;
+      let j = 0;
+      const next = () => point(coords[j++], coords[j++]);
+      for (const cmd of ops) {
+        if (cmd === O.moveTo) start = pen = next();
+        else if (cmd === O.lineTo) {
+          const q = next();
+          edge(pen, q);
+          pen = q;
+        } else if (cmd === O.rectangle) {
+          const [x, y, w, h] = coords.slice(j, j + 4);
+          j += 4;
+          const corners = [point(x, y), point(x + w, y), point(x + w, y + h), point(x, y + h)];
+          for (let k = 0; k < 4; k++) edge(corners[k], corners[(k + 1) % 4]);
+          start = pen = corners[0];
+        } else if (cmd === O.closePath) {
+          edge(pen, start);
+          pen = start;
+        } else {
+          j += cmd === O.curveTo ? 4 : 2;
+          pen = next();
+        }
+        if (path.length + lines.length > 5000) return [];
+      }
+    }
+    if (paint.has(op) || op === O.fill || op === O.eoFill || op === O.endPath) {
+      if (
+        paint.has(op) ||
+        (op !== O.endPath &&
+          path.length === 2 &&
+          path[0].axis === path[1].axis &&
+          Math.abs(path[0].pos - path[1].pos) < 2)
+      )
+        lines.push(...path);
+      path = [];
+      start = pen = null;
+    }
+  }
+  return lines;
+}
+
+export async function ruledGrid(page, items, toValue) {
+  if (!items.length || items.some((i) => i.angled)) return null;
+  const lines = await rules(page);
+  function clusters(axis) {
+    const list = [];
+    for (const l of lines.filter((l) => l.axis === axis).sort((a, b) => a.pos - b.pos)) {
+      if (!list.length || l.pos - list.at(-1).pos > 2) list.push({ pos: l.pos, edges: [] });
+      list.at(-1).edges.push(l);
+    }
+    return list;
+  }
+  const x = clusters(0),
+    y = clusters(1),
+    w = x.length - 1,
+    h = y.length - 1;
+  if (w < 1 || h < 1 || w > 128 || h > 1000 || w * h > 12000) return null;
+  const full = (line, axis, i) =>
+    line.edges.some((e) => e.min <= axis[i].pos + 2 && e.max >= axis[i + 1].pos - 2);
+  const v = (r, c) => full(x[c], y, r),
+    u = (r, c) => full(y[r], x, c);
+  const grid = Array.from({ length: h }, () => Array(w).fill(null));
+  const owners = new Int32Array(w * h).fill(-1),
+    merges = [],
+    buckets = new Map();
+  for (let r = 0; r < h; r++)
+    for (let c = 0; c < w; c++) {
+      const id = r * w + c;
+      if (owners[id] !== -1) continue;
+      let right = c + 1,
+        below = r + 1;
+      while (right < w && !v(r, right)) right++;
+      while (below < h && !u(below, c)) below++;
+      for (let a = r; a < below; a++)
+        for (let b = c; b < right; b++) {
+          if (
+            owners[a * w + b] !== -1 ||
+            v(a, b) !== (b === c) ||
+            u(a, b) !== (a === r) ||
+            (b === right - 1 && !v(a, right)) ||
+            (a === below - 1 && !u(below, b))
+          )
+            return null;
+          owners[a * w + b] = id;
+        }
+      if (right > c + 1 || below > r + 1) merges.push({ s: { r, c }, e: { r: below - 1, c: right - 1 } });
+    }
+  const find = (a, p) => a.findIndex((l) => l.pos > p) - 1;
+  for (const item of items) {
+    const c = find(x, (item.x + item.x1) / 2),
+      r = find(y, item.y - item.size * 0.35);
+    if (r < 0 || c < 0) return null;
+    const id = owners[r * w + c];
+    if (!buckets.has(id)) buckets.set(id, []);
+    buckets.get(id).push(item);
+  }
+  for (const [id, group] of buckets)
+    grid[Math.floor(id / w)][id % w] = toValue(
+      groupRows(group)
+        .map((row) => joinItems(row.items))
+        .join('\n'),
+    );
+  return { grid, merges };
+}
