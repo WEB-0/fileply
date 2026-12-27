@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 85가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 87가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -120,3 +120,5 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [레이어와 애니메이션](https://web-0.github.io/pdf-studio/#/psd-layers) PSD를 ORA 또는 PNG 묶음으로 내보내고, 이미지 형식 변환에서 GIF와 WebP 사이에 프레임을 유지합니다.
 - [다른 전자책 형식](https://web-0.github.io/pdf-studio/#/ebook-export) 일반 MOBI 6·FB2·EPUB 본문을 읽어 FB2·EPUB·Word 등으로 내보냅니다.
 - [그림책](https://web-0.github.io/pdf-studio/#/comic-book) CBZ·EPUB의 그림을 파일명 순서로 내보냅니다.
+- [PDF에 질문하기](https://web-0.github.io/pdf-studio/#/pdf-ask) 원문을 쪽 번호와 함께 인용합니다. 선택형 E5 의미 검색은 키워드 상위 96개 단락을 비교합니다.
+- [자막 만들기](https://web-0.github.io/pdf-studio/#/subtitles) Whisper Tiny로 SRT·WebVTT를 생성합니다. 모델은 처음에 내려받습니다.
