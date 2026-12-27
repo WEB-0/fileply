@@ -1,5 +1,5 @@
 import { english } from './lang.js';
-import { toast } from './core/dom.js';
+import { offlinePanel } from './offline-tools.js';
 
 const t = (ko, en) => (english ? en : ko);
 const install = document.getElementById('install-app');
@@ -7,24 +7,13 @@ const status = document.getElementById('offline-state');
 let ready = false;
 function refresh() {
   status.textContent = !navigator.onLine
-    ? t('오프라인 · 기본 사진 도구', 'Offline · basic photo tools')
+    ? t('오프라인 도구', 'Offline tools')
     : ready
       ? t('오프라인 준비됨', 'Offline ready')
       : t('오프라인 안내', 'Offline help');
-  status.title = t(
-    'JPG·PNG·WebP 변환, 크기와 용량 조절',
-    'JPG, PNG and WebP conversion, resize and compression',
-  );
+  status.title = t('오프라인 도구 관리', 'Manage offline tools');
 }
-status.onclick = () =>
-  toast(
-    t(
-      '처음엔 인터넷에 연결해 주세요. 준비가 끝나면 JPG·PNG·WebP 변환, 크기와 용량 조절을 오프라인에서도 쓸 수 있어요. PDF, RAW 등은 연결이 필요할 수 있어요.',
-      'Start online. Once ready, convert, resize or compress JPG, PNG and WebP offline. PDF, RAW and other tools may need a connection.',
-    ),
-    'info',
-    8500,
-  );
+status.onclick = offlinePanel;
 install.textContent = t('앱 설치', 'Install app');
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
