@@ -133,6 +133,8 @@ export const TOOLS = [
 
   { id: 'media-player', cat: 'media', icon: 'badge:AV', title: uiText('영상·음악 플레이어'), desc: uiText('재생 목록과 음량·배속·저음 조절'), kw: ' beatflow player PiP cast TV 음량 증폭 시각화' },
 
+  { id: 'device-link', cat: 'make', icon: 'swap', title: uiText('기기 간 전송·리모컨'), desc: uiText('QR로 파일·클립보드 전송과 재생 제어'), kw: ' WebRTC share clipboard sync TV remote 동기화 전송' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

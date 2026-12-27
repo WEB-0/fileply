@@ -1,0 +1,320 @@
+import { t, h, fill, row, panel, hint, btn, field, layout, check, canvasVideo } from './_studio.js';
+import { lib } from '../core/libs.js';
+import { download, safeName, fmtBytes } from '../core/files.js';
+import { scanCanvas } from './qr-read.js';
+import { fileToCanvas } from '../core/image.js';
+const limit = 128 * 1024 * 1024;
+async function encode(description) {
+  const stream = new Blob([JSON.stringify(description)]).stream().pipeThrough(new CompressionStream('deflate'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  return 'PS1.' + btoa(String.fromCharCode(...bytes));
+}
+async function decode(code) {
+  if (!code.startsWith('PS1.') || code.length > 10000)
+    throw Error(t('연결 코드를 확인하세요.', 'Check the pairing code.'));
+  const bytes = Uint8Array.from(atob(code.slice(4)), (c) => c.charCodeAt(0));
+  const data = JSON.parse(
+    await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text(),
+  );
+  if (
+    !['offer', 'answer'].includes(data.type) ||
+    typeof data.sdp !== 'string' ||
+    data.sdp.length > 16000 ||
+    !data.sdp.includes('m=application ') ||
+    /m=(audio|video) /.test(data.sdp)
+  )
+    throw Error('SDP');
+  return data;
+}
+export async function localCode(pc) {
+  await pc.setLocalDescription();
+  if (pc.iceGatheringState !== 'complete')
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, 3500);
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') {
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+    });
+  return encode(pc.localDescription);
+}
+async function qr(code) {
+  const qr = (await lib.qrcode())(0, 'L');
+  qr.addData(code, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount(),
+    canvas = h('canvas', {
+      width: (n + 8) * 5,
+      height: (n + 8) * 5,
+      style: { width: 'min(100%,400px)', margin: 'auto' },
+    });
+  const g = canvas.getContext('2d');
+  g.fillStyle = 'white';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = 'black';
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect((c + 4) * 5, (r + 4) * 5, 5, 5);
+  return canvas;
+}
+export default {
+  help: [
+    t(
+      '같은 네트워크의 두 기기에서 이 도구를 여세요. A에서 코드를 만들어 B에 입력하고 B의 응답 코드를 A에 입력하세요.',
+      'On the same network create a code on A and enter it on B. Return the response from B to A.',
+    ),
+    t('연결 후 선택한 파일 또는 직접 입력한 글만 보냅니다.', 'Send selected files or text only after connecting.'),
+  ],
+  mount(root, ctx) {
+    let pc, channel, recv, url;
+    const state = hint(t('연결 전', 'Disconnected')),
+      code = h('textarea', { class: 'inp', rows: 3, readOnly: true }),
+      input = h('textarea', { class: 'inp', rows: 3 }),
+      qrbox = h('div'),
+      messages = h('div', { class: 'form' }),
+      sendbox = h('fieldset', {
+        disabled: true,
+        class: 'form',
+        style: { border: 'none', minWidth: 0, padding: 0 },
+      }),
+      text = h('textarea', { class: 'inp', rows: 3, maxLength: 8000 }),
+      file = h('input', { type: 'file', style: { width: '100%' } }),
+      view = canvasVideo();
+    const remote = check('상대 기기의 재생 제어 허용', 'Allow peer playback controls');
+    view.controls = true;
+    view.muted = false;
+    view.hidden = true;
+    const scan = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
+    scan.onchange = async () => {
+      try {
+        const hits = await scanCanvas(await fileToCanvas(scan.files[0]));
+        input.value = hits.find((s) => s.startsWith('PS1.')) || '';
+        if (!input.value) throw Error();
+      } catch {
+        state.textContent = t('코드를 다시 촬영해 주세요.', 'Try a clearer QR image.');
+      } finally {
+        scan.value = '';
+      }
+    };
+    function close() {
+      if (channel) {
+        channel.onclose = null;
+        channel.close();
+      }
+      pc?.close();
+      pc = channel = recv = null;
+      code.value = input.value = '';
+      fill(qrbox);
+      sendbox.disabled = true;
+      remote.input.checked = false;
+      state.textContent = t('연결 종료', 'Disconnected');
+      create.disabled = false;
+      apply.disabled = false;
+    }
+    function send(msg) {
+      channel.send(JSON.stringify(msg));
+    }
+    function receive(e) {
+      if (typeof e.data !== 'string') {
+        if (!recv || recv.offset + e.data.byteLength > recv.size) throw Error();
+        recv.parts.push(e.data);
+        recv.offset += e.data.byteLength;
+        return;
+      }
+      const m = JSON.parse(e.data);
+      if (m.kind === 'file') {
+        if (recv || !Number.isInteger(m.size) || m.size < 0 || m.size > limit) throw Error();
+        recv = { name: safeName(String(m.name).slice(0, 200)), parts: [], offset: 0, size: m.size };
+        return;
+      }
+      if (m.kind === 'done') {
+        if (!recv || recv.offset !== recv.size) throw Error();
+        const { parts, name, size } = recv;
+        recv = null;
+        const blob = new Blob(parts);
+        const line = row(btn(name + ' · ' + fmtBytes(size), () => download(blob, name), true));
+        if (/\.(mp4|mp3|ogg|webm|wav|mov|m4a)$/i.test(name))
+          line.append(
+            btn(t('이 화면에서 열기', 'Open in player'), () => {
+              if (url) URL.revokeObjectURL(url);
+              view.src = url = URL.createObjectURL(blob);
+              view.hidden = false;
+            }),
+          );
+        messages.prepend(line);
+        return;
+      }
+      if (m.kind === 'text') {
+        const s = String(m.text).slice(0, 8000);
+        messages.prepend(
+          panel(
+            h('p', { style: { whiteSpace: 'pre-wrap' } }, s),
+            btn(t('복사', 'Copy'), () => navigator.clipboard.writeText(s)),
+          ),
+        );
+        return;
+      }
+      if (m.kind === 'player' && remote.input.checked && view.readyState) {
+        if (m.key === 'play') {
+          if (view.paused) view.play().catch(() => {});
+          else view.pause();
+        }
+        if (m.key === 'mute') view.muted = !view.muted;
+        if (m.key === 'left' || m.key === 'right')
+          view.currentTime = Math.max(0, view.currentTime + (m.key === 'left' ? -10 : 10));
+        if (m.key === 'up' || m.key === 'down')
+          view.volume = Math.max(0, Math.min(1, view.volume + (m.key === 'up' ? 0.1 : -0.1)));
+      }
+    }
+    function bind(c) {
+      channel = c;
+      c.binaryType = 'arraybuffer';
+      c.onclose = close;
+      c.onmessage = (e) => {
+        try {
+          receive(e);
+        } catch {
+          close();
+        }
+      };
+      c.onopen = () => {
+        state.textContent = t('두 기기가 연결됐습니다.', 'Connected.');
+        sendbox.disabled = false;
+        code.value = input.value = '';
+        fill(qrbox);
+        apply.disabled = true;
+      };
+    }
+    function init() {
+      create.disabled = true;
+      pc = new RTCPeerConnection({ iceServers: [] });
+      pc.ondatachannel = (e) => bind(e.channel);
+      pc.onconnectionstatechange = () => {
+        if (pc?.connectionState === 'failed') close();
+      };
+      return pc;
+    }
+    async function display(link) {
+      const s = await localCode(link);
+      if (link !== pc || channel?.readyState === 'open') return;
+      code.value = s;
+      state.textContent = t('이 코드를 상대 기기에 입력하세요.', 'Enter this code on the other device.');
+      try {
+        const canvas = await qr(s);
+        if (code.value === s) fill(qrbox, canvas);
+      } catch {}
+    }
+    const create = btn(
+      t('A · 연결 코드 만들기', 'A · Create code'),
+      async () => {
+        const link = init();
+        bind(link.createDataChannel('transfer'));
+        await display(link);
+      },
+      true,
+    );
+    const apply = btn(
+      t('상대 코드 적용', 'Apply peer code'),
+      async () => {
+        const d = await decode(input.value.trim());
+        if ((pc ? 'answer' : 'offer') !== d.type)
+          throw Error(t('기기 순서를 확인하세요.', 'Check which device created the code.'));
+        const link = pc || init();
+        await link.setRemoteDescription(d);
+        input.value = '';
+        if (d.type === 'offer') await display(link);
+      },
+      true,
+    );
+    const upload = btn(t('파일 보내기', 'Send file'), async () => {
+      const f = file.files[0],
+        link = channel;
+      if (!f || f.size > limit) throw Error(t('128MB 이하의 파일을 선택하세요.', 'Select a file up to 128 MB.'));
+      upload.disabled = true;
+      try {
+        send({ kind: 'file', name: f.name, size: f.size });
+        for (let pos = 0; pos < f.size; pos += 16384) {
+          while (link.bufferedAmount > 524288 && link.readyState === 'open')
+            await new Promise((r) => setTimeout(r, 20));
+          if (link !== channel || link.readyState !== 'open') throw Error('Disconnected');
+          link.send(await f.slice(pos, pos + 16384).arrayBuffer());
+          state.textContent = Math.round((100 * Math.min(f.size, pos + 16384)) / f.size) + '%';
+        }
+        send({ kind: 'done' });
+      } finally {
+        upload.disabled = false;
+      }
+    });
+    const controls = row(
+      ...[
+        ['left', '−10s'],
+        ['play', '▶ / Ⅱ'],
+        ['right', '+10s'],
+        ['down', 'Vol −'],
+        ['up', 'Vol +'],
+        ['mute', t('음소거', 'Mute')],
+      ].map(([key, label]) => btn(label, () => send({ kind: 'player', key }))),
+    );
+    fill(
+      sendbox,
+      file,
+      upload,
+      field(t('보낼 글', 'Text to send'), text),
+      row(
+        btn(t('붙여넣기', 'Paste'), async () => {
+          text.value = (await navigator.clipboard.readText()).slice(0, 8000);
+        }),
+        btn(
+          t('글 보내기', 'Send text'),
+          () => {
+            if (text.value) send({ kind: 'text', text: text.value.slice(0, 8000) });
+          },
+          true,
+        ),
+      ),
+      remote.label,
+      controls,
+    );
+    fill(
+      root,
+      layout(
+        panel(
+          hint(
+            t(
+              '같은 네트워크에서 사용하세요. A의 코드를 B가 적용한 후 B의 응답을 A가 적용합니다. 코드는 두 기기 사이에서만 교환하세요.',
+              'On one network, apply A’s code on B, then apply B’s reply on A. Keep codes private.',
+            ),
+          ),
+          state,
+          row(create, btn(t('연결 종료', 'Disconnect'), close)),
+          qrbox,
+          field(t('내 코드', 'My code'), code),
+          btn(t('코드 복사', 'Copy code'), () => navigator.clipboard.writeText(code.value)),
+          field(t('상대 코드', 'Peer code'), input),
+          row(
+            apply,
+            scan,
+            btn(t('QR 촬영·읽기', 'Read QR image'), () => scan.click()),
+          ),
+        ),
+        panel(
+          sendbox,
+          hint(
+            t(
+              '한 파일당 128MB까지. 받은 미디어를 이 창에서 열면 상대가 재생을 제어할 수 있습니다. 제어는 선택 사항입니다.',
+              'Up to 128 MB each. Optionally allow playback controls for received media opened here.',
+            ),
+          ),
+          view,
+          messages,
+        ),
+      ),
+    );
+    ctx.onCleanup(() => {
+      close();
+      view.pause();
+      if (url) URL.revokeObjectURL(url);
+    });
+  },
+};

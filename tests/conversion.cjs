@@ -559,6 +559,55 @@ const { chromium } = require('playwright-core');
         );
         close();
       }
+
+      {
+        const tool = (await import('./js/tools/device-link.js')).default;
+        const cleanup = [];
+        const mount = () => {
+          const root = document.createElement('div');
+          tool.mount(root, { onCleanup: (f) => cleanup.push(f) });
+          return {
+            root,
+            click: (pattern) =>
+              [...root.querySelectorAll('button')].find((b) => pattern.test(b.textContent)).click(),
+            fields: root.querySelectorAll('textarea'),
+          };
+        };
+        const a = mount(),
+          b = mount();
+        async function until(f) {
+          for (let i = 0; i < 100; i++) {
+            if (f()) return;
+            await new Promise((r) => setTimeout(r, 100));
+          }
+          throw Error('Timeout ' + f);
+        }
+        try {
+          a.click(/A ·/);
+          await until(() => a.fields[0].value && a.root.querySelector('canvas'));
+          const { scanCanvas } = await import('./js/tools/qr-read.js');
+          const [scanned] = await scanCanvas(a.root.querySelector('canvas'));
+          ok(scanned === a.fields[0].value, 'QR round trip');
+          b.fields[1].value = scanned;
+          b.click(/코드 적용|Apply peer/);
+          await until(() => b.fields[0].value);
+          a.fields[1].value = b.fields[0].value;
+          a.click(/코드 적용|Apply peer/);
+          await until(() => !a.root.querySelector('fieldset').disabled);
+          a.fields[2].value = '수업 자료';
+          a.click(/글 보내기|Send text/);
+          await until(() => b.root.textContent.includes('수업 자료'));
+          ok(true, 'WebRTC text');
+          const dt = new DataTransfer();
+          dt.items.add(new File([new Uint8Array(58000)], 'report.txt'));
+          b.root.querySelector('fieldset input[type=file]').files = dt.files;
+          b.click(/파일 보내기|Send file/);
+          await until(() => a.root.textContent.includes('report.txt'));
+          ok(true, 'WebRTC file chunks');
+        } finally {
+          cleanup.forEach((f) => f());
+        }
+      }
     });
   } finally {
     await browser.close();
