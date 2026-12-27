@@ -79,10 +79,27 @@ export function archiveControls(read, source, initialMB, replaceNames) {
   const amount = h('input',{class:'inp zip-limit',type:'number',min:0.001,max:10000,step:0.001,
     placeholder:t('제한 없음','No limit'),value:initialMB ?? '',oninput:reset});
   const button = h('button',{class:'btn btn-primary btn-lg',type:'button',onclick:build});
-  const el = h('div',{class:'result-all'},button,
+  const direct=h('button',{type:'button',class:'btn btn-sm disk-zip',onclick:async()=>{
+    const outputs=read(),seq=++revision;
+    const active=()=>seq===revision&&el.isConnected;
+    direct.disabled=button.disabled=true;
+    try{
+      const picker=window.showSaveFilePicker({suggestedName:stem()+'.zip',types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]});
+      const handle=await picker;
+      const {streamZip}=await import('./disk-zip.js');
+      const controller=new AbortController();
+      const label=h('span',null,'0%');
+      fill(panel,label,h('button',{type:'button',class:'btn btn-sm',onclick:()=>controller.abort()},t('중지','Stop')));
+      await streamZip(outputs,handle,{active,signal:controller.signal,progress:f=>{label.textContent=Math.floor(f*100)+'%'}});
+      if(active())fill(panel,t('저장 완료','Saved'));
+    }catch(e){if(active())fill(panel,e?.name==='AbortError'?t('저장 취소','Save cancelled'):describeError(e));}
+    finally{direct.disabled=button.disabled=false;}
+  }},t('디스크에 바로 저장 (무압축 ZIP)','Save to disk (uncompressed ZIP)'));
+  const el = h('div',{class:'result-all'},button,direct,
     h('label',{class:'zip-budget'},t('ZIP당 상한 (MB)','Per ZIP (MB)'),amount),controls,warning,panel);
   function reset() {
     revision++;
+    direct.hidden=!!amount.value||typeof globalThis.showSaveFilePicker!=='function';
     rules.update();
     const archive = stem() + '.zip';
     caption.textContent = archive;
@@ -101,7 +118,7 @@ export function archiveControls(read, source, initialMB, replaceNames) {
     const current = () => seq === revision && el.isConnected;
     const outputs = read();
     const base = stem() + '.zip';
-    button.disabled = true;
+    direct.disabled = button.disabled = true;
     try {
       if (!amount.value) {
         const blob = await zipOutputs(outputs);
@@ -124,7 +141,7 @@ export function archiveControls(read, source, initialMB, replaceNames) {
       }));
     } catch (e) {
       if (current()) { fill(panel); toast(describeError(e),'error'); }
-    } finally { button.disabled = false; }
+    } finally { direct.disabled = button.disabled = false; }
   }
   reset();
   return {el,reset,clearUndo};
