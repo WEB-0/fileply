@@ -88,18 +88,59 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     store.set('recent', recent);
     paint();
   } }, uiText('목록 지우기')) : null;
+  const hint = h('kbd', { 'aria-hidden': 'true' }, '/');
+  const modified = e => e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey;
+  function focusResult(link) {
+    link.focus({ preventScroll:true });
+    link.scrollIntoView({ block:'nearest' });
+  }
   const search = h('input', {
     class: 'search-inp', type: 'search', autocomplete: 'off', value: queries.get(mode) || '',
     placeholder: favorites ? uiText('즐겨찾기에서 검색') : landing || mode === 'tools' ? uiText('도구 검색') : uiText('이 화면에서 검색'),
     'aria-label': uiText('도구 검색'),
+    'aria-description': english ? 'Use arrow keys to choose a result. Escape returns to search.'
+      : '방향키로 결과를 고르고 Esc로 검색창에 돌아올 수 있습니다.',
     oninput() { queries.set(mode, search.value); paint(); },
     onkeydown(event) {
-      if (event.key !== 'Enter' || !search.value.trim() || event.isComposing) return;
+      if (modified(event) || !search.value.trim()) return;
+      if (event.key === 'Escape') { event.preventDefault(); clearQuery(); return; }
+      if (!['Enter','ArrowDown','ArrowUp'].includes(event.key)) return;
+      // Never jump to an unrelated tool when no match accepts the entire selection.
       const target = start?.querySelector('.start-row') ? start : list;
-      target.querySelector('.tool-link')?.click();
+      const links = target.querySelectorAll('.tool-link');
+      event.preventDefault();
+      if (!links.length) return;
+      if (event.key === 'Enter') links[0].click();
+      else focusResult(links[event.key === 'ArrowUp' ? links.length - 1 : 0]);
     },
   });
-  finder.append(h('label', { class: 'tool-search' }, icon('search'), search, h('kbd', { 'aria-hidden': 'true' }, '/')));
+  finder.append(h('label', { class: 'tool-search' }, icon('search'), search, hint));
+
+  // Use the actual grid so that arrow keys also work in list view and at any zoom.
+  function navigate(event) {
+    if (modified(event) || !search.value.trim() || !event.target.matches('.tool-link')) return;
+    const grid = event.target.closest('.tool-grid,.choice-links');
+    if (!grid) return;
+    const links = [...grid.querySelectorAll('.tool-link')];
+    const i = links.indexOf(event.target);
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    let next;
+    switch (event.key) {
+      case 'ArrowRight': next = i + 1; break;
+      case 'ArrowLeft': next = i - 1; break;
+      case 'ArrowDown': next = Math.min(i + columns, links.length - 1); break;
+      case 'ArrowUp': next = i - columns; break;
+      case 'Home': next = 0; break;
+      case 'End': next = links.length - 1; break;
+      case 'Escape': next = -1; break;
+      default: return;
+    }
+    event.preventDefault();
+    if (next < 0) { search.focus(); search.select(); }
+    else if (links[next]) focusResult(links[next]);
+  }
+  list.addEventListener('keydown', navigate);
+  start?.addEventListener('keydown', navigate);
   const views = h('div', { class: 'layout-toggle' },
     [['grid', uiText('격자 보기')], ['list', uiText('목록 보기')]].map(([id, name]) =>
       h('button', { type: 'button', title: name, 'aria-label': name, dataset: { id },
@@ -145,6 +186,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
 
   function paint() {
     const query = search.value.trim();
+    hint.textContent = query ? (english ? '↓ Select' : '↓ 선택') : '/';
     const matching = workspace?.find(query);
     const selected = !!start?.querySelector('.start-row');
     if (landing) search.placeholder = selected ? (english ? 'Find a task' : '가능한 작업 검색') : uiText('도구 검색');
