@@ -136,7 +136,7 @@ export const TOOLS = [
 
   { id: 'device-link', cat: 'make', icon: 'swap', title: uiText('기기 간 전송·리모컨'), desc: uiText('QR로 파일·클립보드 전송과 재생 제어'), kw: ' WebRTC share clipboard sync TV remote 동기화 전송' },
 
-  { id: 'photo-form', cat: 'image', icon: 'image', title: uiText('제출용 사진·서명'), desc: uiText('이름·촬영일·흰 배경과 픽셀·용량 맞춤'), kw: ' exam signature passport SSC UPSC 입시 증명사진 원서' },
+  { id: 'photo-form', cat: 'image', icon: 'image', title: uiText('제출용 사진·서명'), desc: english ? 'Korean passport, driving licence and exam photos' : '여권·운전면허·시험별 사진 규격과 서명', kw: 'exam signature passport SSC UPSC 입시 증명사진 원서 운전면허 여권 큐넷 Q-Net Qnet 국시원 한국사능력검정 한능검 상공회의소 컴활' },
 
   { id: 'social-grid', cat: 'image', icon: 'grid', title: uiText('SNS 그리드·슬라이드'), desc: uiText('3×3 그리드 또는 이어지는 슬라이드'), kw: ' Instagram carousel 인스타그램 분할' },
 

@@ -134,7 +134,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [화면 녹화](https://web-0.github.io/fileply/#/screen-record) 화면을 선택하고 미리 본 후 직접 녹화를 시작합니다. 카메라·탭 소리·마이크는 선택입니다.
 - [미디어 재생](https://web-0.github.io/fileply/#/media-player) 재생 목록, 이퀄라이저, 작은 창, 화면 저장과 브라우저 지원 기기의 원격 재생을 제공합니다.
 - [기기 간 전송](https://web-0.github.io/fileply/#/device-link) 같은 네트워크에서 양쪽 코드를 직접 교환합니다. 파일·글 보내기와 수신한 미디어의 재생 제어를 지원합니다.
-- [제출 사진과 서명](https://web-0.github.io/fileply/#/photo-form) 규격과 용량 상한, 이름과 날짜를 지정하고 서명을 흰 배경에 정리합니다.
+- [제출 사진과 서명](https://web-0.github.io/fileply/#/photo-form)에서 여권 재발급, 운전면허, 큐넷, 국시원, 한국사능력검정시험, 대한상공회의소 규격을 선택합니다. 제출처 선택 시 이름과 날짜를 넣지 않습니다. 기관별 안내 링크에서 얼굴·배경 조건과 회차별 공고를 확인하세요. 설정한 DPI는 인쇄 크기를 나타내며 원본의 선명도를 높이지 않습니다. 용량을 직접 지정할 수 있는 항목은 해당 기관의 공지에 맞춰 입력하세요. 직접 설정과 서명 기능도 그대로 쓸 수 있습니다.
 - [콜라주와 SNS](https://web-0.github.io/fileply/#/collage) 사진과 동영상을 함께 배치합니다. SNS 도구에서는 파노라마와 3×3 그리드를 만듭니다.
 - [그림 해상도](https://web-0.github.io/fileply/#/pdf-dpi) PDF 속 일반 이미지의 가로·세로 DPI를 측정하거나 쪽을 다시 그립니다.
 - [Word 일괄 변환](https://web-0.github.io/fileply/#/word-batch) DOCX와 PDF를 검색 가능한 PDF로 합칩니다. PDF에서 Word로 옮길 때 표 추정과 삽입 그림을 선택할 수 있습니다.
