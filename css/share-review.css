@@ -6,6 +6,9 @@
 .review-bar label{font-weight:600}
 .review-bar .inp{width:118px}
 .review-bar .btn{margin-left:auto}
+.review-pages .inp{width:auto;min-width:0;max-width:100%;flex:1 1 180px}
+.review-pages .btn{min-height:40px;white-space:normal}
+.review-pages .hint{flex-basis:100%}
 .text-review{font-size:13px;overflow-wrap:anywhere;margin:0 0 14px}
 .text-review .btn{min-height:40px;white-space:normal}
 .text-review .hint{margin:6px 0}

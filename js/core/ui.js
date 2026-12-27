@@ -309,7 +309,7 @@ function resultReview(ctx, current, onCopy) {
     try {
       const { reviewFile } = await import('../tools/share-check.js');
       if (!ctx.active || !details.isConnected) { started = false; return; }
-      status.textContent = await reviewFile(report, current(), { ctx, inline: true, onCopy,
+      status.textContent = await reviewFile(report, current(), { ctx, inline: true, current, onCopy,
         onSummary: text => { status.textContent = text; } });
     } catch (e) {
       status.textContent = t('확인하지 못함', 'Not checked');
