@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "재생 목록과 음량·배속·저음 조절": "Playlist, volume, speed and tone controls",
+  "영상·음악 플레이어": "Video & music player",
+  "탭·화면·카메라·마이크 녹화와 PiP": "Capture screen, camera and audio or float a tab",
+  "화면 녹화·작은 창": "Record & picture in picture",
   "자르기·배속·반주·잡음·무음·10밴드 EQ": "Trim, speed, karaoke, noise, silence and EQ",
   "오디오 편집실": "Audio studio",
   "영상·녹음을 SRT 또는 WebVTT로": "Transcribe speech to SRT or WebVTT",

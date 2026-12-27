@@ -516,6 +516,49 @@ const { chromium } = require('playwright-core');
         const [out] = await PS.run('audio-edit', [input], { silence: true, equalize: true, band250: 3, gain: 80 });
         ok(out.blob.size < 27000 && out.blob.size > 8000, 'remove middle silence');
       }
+
+      {
+        const { default: recorder } = await import('./js/tools/screen-record.js');
+        const root = document.createElement('div');
+        document.body.append(root);
+        const c = document.createElement('canvas'),
+          stream = c.captureStream(20);
+        const devices = navigator.mediaDevices;
+        const previous = Object.getOwnPropertyDescriptor(devices, 'getDisplayMedia');
+        Object.defineProperty(devices, 'getDisplayMedia', { value: async () => stream, configurable: true });
+        let close;
+        try {
+          recorder.mount(root, { onCleanup: (f) => (close = f) });
+          const get = (pattern) => [...root.querySelectorAll('button')].find((b) => pattern.test(b.textContent));
+          get(/화면 선택|Choose screen/).click();
+          const paint = async () => {
+            c.getContext('2d').fillRect(0, 0, 100, 100);
+            await new Promise((r) => setTimeout(r, 110));
+          };
+          for (let i = 0; i < 8 && get(/녹화 시작|Record/).disabled; i++) await paint();
+          get(/녹화 시작|Record/).click();
+          await paint();
+          await paint();
+          get(/공유·녹화 종료|Stop sharing/).click();
+          await paint();
+          ok(
+            get(/녹화 저장|Save recording/) && stream.getTracks()[0].readyState === 'ended',
+            'screen recording from simulated stream',
+          );
+        } finally {
+          close?.();
+          root.remove();
+          if (previous) Object.defineProperty(devices, 'getDisplayMedia', previous);
+          else delete devices.getDisplayMedia;
+        }
+        const { default: player } = await import('./js/tools/media-player.js');
+        player.mount(root, { onCleanup: (f) => (close = f) });
+        ok(
+          root.querySelector('video') && root.querySelectorAll('input[type=range]').length === 4,
+          'volume, speed and tone',
+        );
+        close();
+      }
     });
   } finally {
     await browser.close();
