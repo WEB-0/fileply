@@ -17,8 +17,13 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
   const resume = h('button', { class: 'resume-files', type: 'button', onclick: resumeSelection });
   const intro = h('div', { class: 'hero-intro' },
     h('img', { class: 'file-stack', src: 'assets/file-stack.svg', alt: '', draggable: false }),
-    h('h1', null, uiText('파일을 여기에 놓으세요')),
-    h('p', null, english ? 'Choose files to see what you can do with them.' : '파일 형식에 맞는 도구를 바로 보여드려요.'),
+    h('h1', null, matchMedia('(pointer: coarse)').matches
+      ? (english ? 'Choose your files' : '작업할 파일을 고르세요')
+      : uiText('파일을 여기에 놓으세요')),
+    h('p', null,
+      english ? 'Merge PDFs, compress photos or convert HWP to PDF.' : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',
+      h('br'),
+      english ? 'We’ll suggest tools for the files you choose.' : '선택한 파일에 맞는 작업을 추천해요.'),
     h('div', { class: 'hero-actions' }, pick,
       h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리')), resume);
   const workspace = h('div', { class: 'start-work', hidden: true });

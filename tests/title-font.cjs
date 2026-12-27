@@ -20,12 +20,14 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
         const fit = await p.evaluate(()=>{
           const title = document.querySelector('.hero-intro h1');
           const rect = title.getBoundingClientRect();
+          const description = document.querySelector('.hero-intro p').getBoundingClientRect();
           const art = document.querySelector('.file-stack').getBoundingClientRect();
           return document.documentElement.scrollWidth <= innerWidth &&
             rect.height <= parseFloat(getComputedStyle(title).lineHeight)+1 &&
-            (rect.right <= art.left || rect.top >= art.bottom - 10);
+            (rect.right <= art.left || rect.top >= art.bottom - 10) &&
+            (description.right <= art.left || description.top >= art.bottom);
         });
-        assert.ok(fit, lang+' '+width+' title fits');
+        assert.ok(fit, lang+' '+width+' title and examples fit');
         if (process.env.TITLE_SHOTS && [390,1024,1366].includes(width)) {
           await p.screenshot({path:process.env.TITLE_SHOTS+lang+width+'.png'});
         }
