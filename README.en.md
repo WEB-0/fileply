@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 90 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 91 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -65,3 +65,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Audio studio](https://web-0.github.io/pdf-studio/#/audio-edit) Trim sound and video, adjust EQ, reduce noise and remove silences. Stereo center reduction depends on the mix.
 - [Screen recorder](https://web-0.github.io/pdf-studio/#/screen-record) Preview before recording. Camera, tab audio and microphone are optional.
 - [Media player](https://web-0.github.io/pdf-studio/#/media-player) Playlist, tone controls, PiP, snapshots and browser-supported remote playback.
+- [Device sharing](https://web-0.github.io/pdf-studio/#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player.

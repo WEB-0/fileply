@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "QR로 파일·클립보드 전송과 재생 제어": "Pair via QR to send files, text and playback controls",
+  "기기 간 전송·리모컨": "Device sharing & remote",
   "재생 목록과 음량·배속·저음 조절": "Playlist, volume, speed and tone controls",
   "영상·음악 플레이어": "Video & music player",
   "탭·화면·카메라·마이크 녹화와 PiP": "Capture screen, camera and audio or float a tab",
