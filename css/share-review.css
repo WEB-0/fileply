@@ -58,3 +58,33 @@
  .simple[data-tool=photo-form] .preview-cap{display:none}
  .simple[data-tool=photo-form] .work-side :is(input,button,select){scroll-margin-top:calc(26dvh + 50px)}
 }
+
+/* Keep the full crop visible beside the form on short laptop screens. */
+.photo-position{display:grid;justify-items:center;gap:8px;min-width:0;max-width:100%}
+.photo-position small{display:none}
+@media(min-width:861px) and (pointer:fine){
+ .photo-position canvas{cursor:grab}
+ .photo-position canvas:active{cursor:grabbing}
+ .photo-position small{display:block;font-size:12px;color:var(--muted)}
+}
+@media(min-width:861px){
+ .simple[data-tool=photo-form] .work-main{align-self:stretch;gap:12px}
+ .simple[data-tool=photo-form] .work-main>.panel{
+   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px
+ }
+ .simple[data-tool=photo-form] .fileitem{padding:0;border:none}
+ .simple[data-tool=photo-form] .fileitem .fi-thumb{width:34px;height:44px}
+ .simple[data-tool=photo-form] .dropzone.compact{margin:0;padding:10px}
+ .simple[data-tool=photo-form] .preview{position:sticky;top:calc(var(--bar) + 12px);padding:12px}
+ .simple[data-tool=photo-form] .preview-stage{min-height:150px;padding:12px;grid-template-columns:minmax(0,1fr)}
+ .simple[data-tool=photo-form] .preview-stage canvas{max-height:clamp(160px,calc(100dvh - 370px),620px);object-fit:contain}
+}
+@media(min-width:861px) and (max-height:800px){
+ .tool-page:has(.simple[data-tool=photo-form]) .tool-head{margin:0 0 12px}
+ .simple[data-tool=photo-form] .work-controls{padding:14px}
+ .simple[data-tool=photo-form] .form{gap:8px}
+ .simple[data-tool=photo-form] .field{gap:4px}
+ .simple[data-tool=photo-form] .form .note{margin:0}
+ .simple[data-tool=photo-form] .panel-h{margin-bottom:8px}
+ .simple[data-tool=photo-form] .work-run .btn-block{margin-top:12px}
+}
