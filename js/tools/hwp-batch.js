@@ -15,12 +15,12 @@ export default {
   ],
   options: [
     { id: 'output', type: 'select', label: uiText('문서별 저장 형식'), default: 'pdf',
-      choices: [['pdf', 'PDF'], ['txt', 'TXT'], ['png', 'PNG'], ['docx', 'Word (DOCX)'], ['md', 'Markdown'], ['html', 'HTML']] },
+      choices: [['pdf', 'PDF'], ['txt', 'TXT'], ['png', 'PNG'], ['docx', 'Word (DOCX)'], ['word-image', uiText('Word · 쪽 그림')], ['md', 'Markdown'], ['html', 'HTML']] },
     { id: 'pages', type: 'pages', label: uiText('저장할 쪽'), hint: uiText('모든 문서에 같은 범위를 적용합니다. 첫 쪽만 필요하면 1을 입력하세요.') },
-    { id: 'dpi', type: 'seg', label: uiText('해상도'), default: 150, choices: [[150, '150'], [200, '200'], [300, '300']], showIf: o => ['pdf', 'png'].includes(o.output) },
+    { id: 'dpi', type: 'seg', label: uiText('해상도'), default: 150, choices: [[150, '150'], [200, '200'], [300, '300']], showIf: o => ['pdf', 'png', 'word-image'].includes(o.output) },
     { id: 'marks', type: 'check', label: uiText('쪽 구분 표시 넣기'), default: false, showIf: o => o.output === 'txt' },
   ],
-  note: uiText('PDF는 문서별로, PNG는 쪽별로 저장합니다. TXT·DOCX·Markdown·HTML은 본문 글자를 추출하며 표와 그림의 배치는 유지되지 않습니다. 스캔한 그림의 글자는 OCR을 이용하세요.'),
+  note: uiText('Word는 전체 문서의 글자·표·그림을 옮깁니다. 쪽 범위를 지정하면 글자만 옮깁니다. 수식이나 배치가 중요하면 쪽 그림을 고르세요.'),
   async run({ files, opts, progress }) {
     const results = [];
     // Process one document at a time. Release the WASM handle before opening the next.

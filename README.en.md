@@ -54,3 +54,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Create archive](https://web-0.github.io/pdf-studio/#/archive-create) Combine files into ZIP, 7Z or TAR. Up to 1,000 entries and 96 MB of input.
 - [My presets](https://web-0.github.io/pdf-studio/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.
 - [DWG drawings](https://web-0.github.io/pdf-studio/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.
+- [Hangul to Word](https://web-0.github.io/pdf-studio/#/hwp-batch) Export editable tables and images or preserve pages as pictures.
