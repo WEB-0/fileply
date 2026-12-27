@@ -30,6 +30,8 @@ const tools = new Set([
   'grayscale',
 ]);
 
+export const supportsSettings = id => tools.has(id) || id === 'batch-convert';
+
 function permitted(f, value) {
   if (['select', 'seg'].includes(f.type)) return f.choices.some(([v]) => v === value);
   if (f.type === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);

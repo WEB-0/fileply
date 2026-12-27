@@ -108,6 +108,9 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
 
 /* Directory */
 .catalog{margin-top:34px}
+.recovery-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;border-radius:12px;background:var(--surface);padding:12px 16px;font-size:14px;line-height:1.5}
+.recovery-banner span{flex:1 1 210px;overflow-wrap:anywhere}
+.recovery-banner .text-button{min-height:36px}
 .saved-tasks{margin:8px 0 22px}
 .saved-tasks h2{font-size:14px;letter-spacing:-.02em;margin-bottom:10px}
 .saved-task{display:flex;align-items:center;gap:12px;text-align:left;border-radius:14px;padding:15px;min-width:0;background:var(--surface);border:1px solid var(--line);color:var(--ink)}

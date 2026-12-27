@@ -1,5 +1,7 @@
 # Fileply
 
+After a reload in a tool with presets, reselect your sources to reuse compatible options or choose **Start with defaults**. Temporary tab settings exclude files, names, passwords, text, page ranges and results.
+
 **Size limits** in batch conversion lets you set separate MB limits per output and per ZIP. Over-budget JPGs and photos inside PDFs may be recompressed, including same-format outputs. Other formats are checked only. On multi-file results use **Check & split ZIP** to measure real ZIPs and download independent parts in order. Oversized single entries are identified for separate saving. Renaming a result invalidates the prepared archives.
 
 Use **Replace file** to fix a failed batch entry in place. PDF and image compression, image resizing and conversion, and Hangul batch export let you download completed results first and retry just the failed inputs. Changing all settings starts a new run.
