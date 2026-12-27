@@ -1,3 +1,4 @@
+import { hasModel } from './_ocr-languages.js';
 import { scanReader,recognitionField } from './_scan-reader.js';
 import { editableLayer,scannedLayer } from './_ppt-edit.js';
 import { english, uiText } from '../lang.js';
@@ -63,7 +64,7 @@ export default {
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress }) {
-    const reader = opts.mode==='editable' && ['eng','kor+eng'].includes(opts.recognize) ? scanReader(opts.recognize,progress) : null;
+    const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress) : null;
     const file = files[0], base = baseName(file.name);
     const doc = await openDoc(file);
     try {

@@ -1,4 +1,5 @@
 import { lib } from '../core/libs.js';
+import { modelChoices, languagesFor } from './_ocr-languages.js';
 import { english } from '../lang.js';
 import { UserError } from '../core/files.js';
 
@@ -11,7 +12,7 @@ export function scanReader(language, progress) {
         if (!worker) {
           progress(null, english ? 'Preparing OCR language data…' : '글자 인식 자료를 준비하는 중…');
           const T = await lib.tesseract();
-          worker = await T.createWorker(language === 'eng' ? ['eng'] : ['kor', 'eng'], 1, {});
+          worker = await T.createWorker(languagesFor(language), 1, {});
         }
         const { data } = await worker.recognize(
           canvas,
@@ -49,8 +50,7 @@ export const recognitionField = {
   label: english ? 'Scan recognition' : '스캔 글자 인식',
   choices: [
     ['off', english ? 'Off' : '사용 안 함'],
-    ['kor+eng', english ? 'Korean + English' : '한국어 + 영어'],
-    ['eng', english ? 'English' : '영어'],
+    ...modelChoices,
   ],
   hint: english
     ? 'Downloads OCR data on first use. Check recognized text and numbers.'

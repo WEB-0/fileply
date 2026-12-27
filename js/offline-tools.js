@@ -20,7 +20,7 @@ function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text',
+          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
@@ -52,7 +52,7 @@ function bundles() {
         'Read Korean and English in pictures and scans or create searchable PDFs. Save the PDF tools too for PPTX and Excel export.',
       ),
       urls: [
-        ...tools('ocr image-ocr _im-util'),
+        ...tools('ocr image-ocr _im-util _ocr-languages'),
         import.meta.resolve('./core/pdf-limit.js'),
         ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),
         'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
