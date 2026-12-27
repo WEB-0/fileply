@@ -143,7 +143,8 @@ function reviewActions(ctx, current, result, getLimit) {
     ctx.go(tool, [file], drafts);
   }
   return h('div', { class: 'review-controls' },
-    hits.length ? btn(t('감지된 쪽 가리기', 'Review in Redact PDF'), () => open('redact')) : null,
+    hits.length ? h('button', { class:'btn review-redact', type:'button', onclick:() => open('redact') },
+      t('감지된 쪽 가리기', 'Review in Redact PDF')) : null,
     empty.length ? btn(t('글자 없는 쪽 OCR', 'OCR pages without text'), () => open('ocr')) : null);
 }
 
@@ -178,7 +179,8 @@ function textReview(file, ctx, onSummary, current, getLimit) {
       if (!result) return;
       const { pages, hits, empty, failed, total } = result;
       const count = total - empty.length - failed.length;
-      const summary = t('본문 패턴 감지 ', 'Possible matches on ') + hits.length + t('쪽', ' pages')
+      const summary = t(total + '쪽 중 ' + hits.length + '쪽에서 발견',
+        'Possible matches on ' + hits.length + ' pages out of ' + total)
         + (count < total ? t(' · 미확인 ', ' · unchecked ') + (total - count) + t('쪽', ' pages') : '');
       status.textContent = summary;
       onSummary?.(summary);
@@ -246,7 +248,11 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
       ? t('첨부·양식·주석·링크의 내용은 직접 확인하세요.', 'Check the contents of attachments, forms, annotations and links manually.')
       : t('얼굴과 사진 속 글자는 직접 확인하세요.', 'Check faces and visible text manually.')) : null,
     !inline && actions.length ? h('div', { class: 'review-controls' },
-      actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file], pages ? pdfDrafts(key, file, getLimit()) : undefined)))) : null);
+      actions.map(key => {
+        const button = btn(ctx.tool(key).title, () => ctx.go(key, [file], pages ? pdfDrafts(key, file, getLimit()) : undefined));
+        if (key === 'redact') button.classList.add('general-redact');
+        return button;
+      })) : null);
   return info.summary;
 }
 

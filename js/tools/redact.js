@@ -1,10 +1,11 @@
-import { reviewPatterns, runText, textRuns } from '../core/pdf-review.js';
+import { pageRanges } from '../core/pdf-report.js';
+import { reviewPatterns, runText, textRuns, verifyRasterPages } from '../core/pdf-review.js';
 import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { t } from './_studio.js';
 import { uiText } from '../lang.js';
 // 개인정보 가리기 — 상자로 가린 쪽은 통째로 이미지로 바꿔서, 가려진 글자가 파일에 남지 않게 합니다.
 import { h, fill, icon, toast, confirmBox, clamp } from '../core/dom.js';
-import { ACCEPT, baseName, describeError, filterAccept, isPdfFile, tick } from '../core/files.js';
+import { ACCEPT, UserError, baseName, describeError, filterAccept, isPdfFile, tick } from '../core/files.js';
 import { openDoc, renderPage, loadPdf, newPdf, savePdf, embedCanvas } from '../core/pdf.js';
 import { dropzone, withProgress, showResult } from '../core/ui.js';
 import { boxEditor } from '../core/boxes.js';
@@ -164,7 +165,7 @@ async function mount(root, ctx) {
     const suggest = h('button', { class:'btn btn-sm', type:'button', disabled:true,
       onclick() {
         const list = groups.get(st.pageNo);
-        if (list?.length) search(list.map(pattern), label, st.pageNo);
+        if (list?.length) search(list.map(pattern), list.map(p => p.label).join(', '), st.pageNo);
       } }, t('이 쪽에 상자 표시', 'Suggest boxes on this page'));
     u.markReview = (n, ready) => {
       picker.value = groups.has(n) ? String(n) : '';
@@ -221,7 +222,8 @@ async function mount(root, ctx) {
         h('div', { class: 'field' }, h('div', { class: 'lab' }, uiText('가리개 색')), seg('color', [['black', uiText('검정')], ['white', uiText('흰색')]])),
         h('div', { class: 'field' }, h('div', { class: 'lab' }, uiText('가린 쪽의 해상도')), seg('dpi', [[150, '150'], [200, '200'], [300, '300 dpi']])),
         check('all', uiText('모든 쪽을 이미지로 바꾸기'), uiText('가리지 않은 쪽의 글자도 복사할 수 없게 됩니다.'))),
-      h('p', { class: 'note warn' }, uiText('가린 쪽은 통째로 이미지로 바뀌므로, 가려진 글자는 복사하거나 되살릴 수 없습니다.')),
+      h('p', { class: 'note warn' }, t('상자가 있는 쪽은 이미지로 바뀌어요. 상자 밖의 정보나 문서 속성은 남을 수 있어요.',
+        'Pages with boxes become images. Information outside the boxes and document metadata may remain.')),
       h('button', { class: 'btn btn-primary btn-lg btn-block', type: 'button', onclick: save }, uiText('가려서 저장하기')),
       h('button', { class: 'btn btn-sm btn-ghost btn-block', type: 'button', style: { marginTop: '8px' }, onclick: changeFile }, icon('file'), uiText('다른 파일'))));
     u.work = h('div', { class: 'work' }, h('div', { class: 'work-main' }, reviewBar(u), bar, multi ? strip.el : null,
@@ -304,7 +306,7 @@ async function mount(root, ctx) {
     } catch (e) { console.error(e); toast(describeError(e), 'error'); }
   }
 
-  async function exportPdf(progress) {
+  async function exportPdf(progress, check = () => {}) {
     const N = st.doc.numPages;
     const raster = st.boxes.map(l => st.all || l.length > 0);
     const src = await loadPdf(st.file);
@@ -314,18 +316,21 @@ async function mount(root, ctx) {
     const fillColor = st.color === 'white' ? '#ffffff' : '#000000';
     let ci = 0;
     for (let i = 0; i < N; i++) {
+      check();
       progress(i / N, uiText`${i + 1} / ${N}쪽 처리 중`);
       if (!raster[i]) { out.addPage(copied[ci++]); continue; }
       const canvas = await renderPage(st.doc, i + 1, { dpi: st.dpi });
-      const x = canvas.getContext('2d');
-      x.fillStyle = fillColor;
-      for (const b of st.boxes[i]) {
-        x.fillRect(Math.floor(b.x * canvas.width) - 1, Math.floor(b.y * canvas.height) - 1, Math.ceil(b.w * canvas.width) + 2, Math.ceil(b.h * canvas.height) + 2);
-      }
-      const img = await embedCanvas(out, canvas, { format: 'jpeg', quality: 0.86 });
-      const { width, height } = canvas._pt;
-      out.addPage([width, height]).drawImage(img, { x: 0, y: 0, width, height });
-      canvas.width = canvas.height = 0;
+      try {
+        check();
+        const x = canvas.getContext('2d');
+        x.fillStyle = fillColor;
+        for (const b of st.boxes[i]) {
+          x.fillRect(Math.floor(b.x * canvas.width) - 1, Math.floor(b.y * canvas.height) - 1, Math.ceil(b.w * canvas.width) + 2, Math.ceil(b.h * canvas.height) + 2);
+        }
+        const img = await embedCanvas(out, canvas, { format: 'jpeg', quality: 0.86 });
+        const { width, height } = canvas._pt;
+        out.addPage([width, height]).drawImage(img, { x: 0, y: 0, width, height });
+      } finally { canvas.width = canvas.height = 0; }
       await tick();
     }
     // 문서 정보(제목 등)는 그대로 옮깁니다.
@@ -333,6 +338,7 @@ async function mount(root, ctx) {
       try { const v = src['get' + k](); if (v) out['set' + k](k === 'Keywords' ? [v] : v); } catch { /* 없으면 넘어감 */ }
     }
     progress(1, uiText('저장 중'));
+    check();
     await out.flush();
     sweep(out);
     return savePdf(out);
@@ -340,21 +346,57 @@ async function mount(root, ctx) {
 
   async function save() {
     if (!total() && !st.all) return toast(uiText('가릴 곳에 상자를 먼저 그려 주세요.'), 'warn');
+    const review = ctx.modeDrafts?.get('reviewPages');
+    const missed = review?.file === st.file ? review.hits.filter(n => !st.boxes[n-1].length) : [];
+    if (missed.length) {
+      const proceed = await confirmBox(t('상자가 없는 쪽이 있어요', 'Flagged pages without boxes'),
+        t('검사에서 찾은 ', 'No boxes on pages ') + pageRanges(missed) +
+          t('쪽에 상자가 없어요. 그대로 저장하면 내용이 보일 수 있어요. 취소하면 첫 번째 해당 쪽을 열어요.',
+            '. Details may remain visible. Cancel to review the first of these pages.'),
+        t('그대로 저장', 'Save anyway'), true);
+      if (!ctx.active) return;
+      if (!proceed) return goPage(missed[0]);
+    }
+    const marked = st.boxes.flatMap((list, i) => list.length ? [i+1] : []);
+    const raster = st.all ? st.boxes.map((_,i) => i+1) : marked;
+    let stopped = false;
+    const check = () => {
+      if (stopped || !ctx.active) throw new DOMException('Stopped', 'AbortError');
+    };
     try {
-      const n = total(), pagesWith = st.boxes.filter(l => l.length).length;
-      const bytes = await withProgress(host, exportPdf, uiText('가리는 중…'));
+      const bytes = await withProgress(host, async progress => {
+        const data = await exportPdf((p, text) => progress(0.9*p, text), check);
+        check();
+        const doc = await openDoc(data, { promptPassword:false });
+        try {
+          check();
+          const valid = await verifyRasterPages(doc, st.boxes.length, raster, async (i, count) => {
+            progress(0.9 + 0.1*i/count, t('저장본 확인 중 ', 'Checking copy ') + (i+1) + ' / ' + count);
+            if (i % 5 === 0) await tick();
+            check();
+          });
+          if (!valid) throw new UserError(t('저장본의 쪽 수나 글자층을 확인하지 못했어요. 상자와 원본을 확인하세요.',
+            'The page count or text layer check failed. Review the original and the boxes.'));
+          return data;
+        } finally { await doc.destroy(); }
+      }, uiText('가리는 중…'), () => { stopped = true; });
+      check();
       const work = ui.work;
+      const masked = marked.length ? t(pageRanges(marked) + '쪽에 가리개를 넣었어요. ', 'Pages with boxes ' + pageRanges(marked) + '. ') : '';
+      const note = masked + t('이미지로 바꾼 쪽에서 글자가 추출되지 않았어요. 원본과 비교해 가린 범위를 확인하세요.',
+        'No text was extracted from rasterized pages. Compare the copy with the original to check coverage.');
       showResult(host, {
-        outputs: recheckPdf({ name: baseName(st.file.name) + uiText('_가림.pdf'), bytes }, sourceLimit(ctx, st.file)),
-        inputs: [st.file], ctx,
-        note: uiText`${n}곳(${pagesWith}쪽)을 가렸습니다. 가린 쪽은 이미지로 바뀌어 가려진 글자가 파일에 남아 있지 않습니다. 내보내기 전에 한 번 열어 확인하세요.`,
+        outputs: recheckPdf({ name: baseName(st.file.name) + uiText('_가림.pdf'), bytes,
+          markedPages:marked }, sourceLimit(ctx, st.file)),
+        inputs: [st.file], ctx, note,
+        backLabel: uiText('상자 고쳐 다시 하기'),
         onBack: () => { fill(host, work); goPage(st.pageNo); },
         onReset: () => { close(); showStart(); },
       });
-      const back = host.querySelector('.result-foot .btn');
-      if (back && back.lastChild && back.lastChild.nodeType === 3) back.lastChild.textContent = uiText('상자 고쳐 다시 하기');
       window.scrollTo({ top: 0 });
-    } catch (e) { console.error(e); toast(describeError(e), 'error'); }
+    } catch (e) {
+      if (ctx.active && e.name !== 'AbortError') toast(describeError(e), 'error');
+    }
   }
 
   async function changeFile() {
@@ -372,7 +414,8 @@ export default {
   help: [
     uiText('PDF를 넣고, 가릴 곳을 끌어서 상자를 그립니다.'),
     uiText('이름이나 주민등록번호·전화번호는 ‘글자 찾아 가리기’로 모든 쪽에서 한 번에 찾을 수 있습니다.'),
-    uiText('‘가려서 저장하기’를 누르면 상자가 있는 쪽은 이미지로 바뀌어, 가려진 글자가 파일에서 완전히 사라집니다.'),
+    t('저장 후 가린 쪽을 원본과 비교하세요. 이미지로 바뀐 쪽은 글자를 검색할 수 없어요.',
+      'Compare marked pages with the original after saving. Rasterized pages lose searchable text.'),
     uiText('스캔한 문서는 글자를 찾을 수 없으니 상자를 직접 그려 주세요.'),
   ],
   mount,

@@ -52,7 +52,7 @@ export const TOOLS = [
   { id: 'metadata', cat: 'edit', icon: 'info', title: uiText('문서 정보 보기·수정'), desc: uiText('제목·작성자·쪽 크기 확인하고 고치기'), kw: '메타데이터 문서 정보 속성 작성자 제목 info' },
 
   // ── 보안·개인정보 ──
-  { id: 'redact', cat: 'security', icon: 'redact', title: uiText('개인정보 가리기'), desc: uiText('이름·주민번호를 완전히 지워서 가리기'), kw: '블라인드 처리 가리기 마스킹 개인정보 검게 칠하기 redact 비식별' },
+  { id: 'redact', cat: 'security', icon: 'redact', title: uiText('개인정보 가리기'), desc: english ? 'Mark and compare sensitive areas on PDF pages' : 'PDF에서 가릴 곳을 표시하고 원본과 비교', kw: '블라인드 처리 가리기 마스킹 개인정보 검게 칠하기 redact 비식별' },
   { id: 'protect', cat: 'security', icon: 'lock', title: uiText('PDF 암호 걸기'), desc: uiText('열기 암호·인쇄·복사 제한'), kw: '보호 암호 비밀번호 잠금 protect encrypt' },
   { id: 'unlock', cat: 'security', icon: 'unlock', title: uiText('PDF 암호 풀기'), desc: uiText('암호와 편집 제한 없애기'), kw: '잠금 해제 암호 제거 unlock decrypt 제한' },
   { id: 'remove-metadata', mod: 'metadata', preset: { mode: 'remove' }, cat: 'security', icon: 'eraser', title: uiText('작성자 정보 지우기'), desc: uiText('작성자·프로그램 기록을 삭제'), kw: '메타데이터 제거 작성자 삭제 개인정보' },
