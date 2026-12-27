@@ -19,7 +19,7 @@ export function targets(file) {
 export function original(file, target) {
   const kind = kindOf(file);
   return kind === 'pdf' && target === 'pdf' ||
-    kind === 'image' && imageFormats.includes(target) && extOf(file.name).replace(/^jpeg$/, 'jpg') === target;
+    kind === 'image' && imageFormats.includes(target) && extOf(file.name).replace(/^jpeg$/, 'jpg').replace(/^tif$/, 'tiff') === target;
 }
 
 export function usesPages(file, target) {

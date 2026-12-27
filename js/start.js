@@ -19,7 +19,7 @@ export function startPanel(go) {
     h('div', { class: 'sheets', 'aria-hidden': 'true' },
       h('span', null, h('b', null, '한')), h('span', null, 'PDF'), h('span', null, icon('image'))),
     h('h1', null, uiText('파일을 여기에 놓으세요')),
-    h('p', null, uiText('한글(HWP·HWPX), PDF, 이미지, Word, Excel')),
+    h('p', null, uiText('한글·PDF·사진·Office·영상·압축 파일 등')),
     pick, h('small', { class: 'local-note' }, icon('lock'), uiText('내 기기에서 파일 처리')));
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', {

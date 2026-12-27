@@ -26,7 +26,7 @@ test('page ranges and resolution apply only where the converter uses them', () =
 });
 
 test('PDF and photo pass-through preserves the original, including JPEG aliases', async () => {
-  for (const [name, target] of [['A.PDF', 'pdf'], ['B.JPEG', 'jpg'], ['c.png', 'png']]) {
+  for (const [name, target] of [['A.PDF', 'pdf'], ['B.JPEG', 'jpg'], ['c.png', 'png'], ['d.tif', 'tiff']]) {
     const file = { name };
     assert.ok(original(file, target));
     const result = await convert({ ...createJob(file), target });

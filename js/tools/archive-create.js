@@ -22,6 +22,13 @@ export async function pack({ files, opts, ctx }, open = false) {
 }
 
 export default {
+  help: english ? [
+    "Choose files to pack. A number is added to duplicate names.",
+    "Choose a format and select Create archive. TAR groups files without compressing them.",
+  ] : [
+    "묶을 파일을 선택하세요. 이름이 같으면 뒤에 번호를 붙입니다.",
+    "압축 형식을 고르고 파일 묶기를 누르세요. TAR는 파일을 압축 없이 묶습니다.",
+  ],
   accept: '',
   multiple: true,
   rawFiles: true,

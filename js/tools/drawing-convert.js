@@ -23,6 +23,13 @@ async function render({ files: [file], ctx }) {
 }
 
 export default {
+  help: english ? [
+    "Open a text DXF and check the preview for missing lines.",
+    "Choose SVG for editable lines, or PNG or PDF to insert a drawing into a document.",
+  ] : [
+    "텍스트 DXF를 열고 미리 보기에서 필요한 선이 보이는지 확인하세요.",
+    "선을 편집할 때는 SVG, 문서에 넣을 때는 PNG 또는 PDF를 고르세요.",
+  ],
   accept: acceptFor('drawing-convert'),
   dropHint: english ? 'Text DXF · 2D linework' : '텍스트 DXF · 2D 선 도면',
   action: english ? 'Export drawing' : '도면 내보내기',

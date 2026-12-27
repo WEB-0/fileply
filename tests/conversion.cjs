@@ -12,6 +12,8 @@ const { chromium } = require('playwright-core');
         if (!condition) throw Error(label);
         console.log('✓', label);
       }
+      const checks = await PS.checkAll();
+      ok(checks.bad.length === 0, 'All tools have help and an entry point');
       const file = (o) => new File([o.blob], o.name, { type: o.blob.type });
       const triangle = new File(['v 0 0 0\nv 3 0 0\nv 0 3 0\nf 1 2 3\n'], 'p.obj');
       let model = triangle;
