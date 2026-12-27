@@ -1,0 +1,50 @@
+const {chromium} = require('playwright-core');
+const assert = require('node:assert/strict');
+const base = process.argv[2] || 'http://127.0.0.1:19743/';
+(async()=>{
+  const b=await chromium.launch({channel:'chrome'});
+  try {
+    const p=await b.newPage();
+    p.setDefaultTimeout(18000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    for(const lang of ['ko','en']){
+      const path=base+'about/'+(lang==='ko'?'ko.html':'');
+      await p.goto(path);
+      await p.evaluate(()=>document.fonts.ready);
+      assert.equal(await p.locator('html').getAttribute('lang'),lang);
+      assert.equal(await p.locator('#privacy details').count(),5);
+      assert.equal(await p.locator('.art img').evaluate(e=>e.naturalWidth),660);
+      assert.equal(await p.locator('.primary').evaluate(e=>e.href),base+'?lang='+lang);
+      assert.equal(await p.locator('a.tool').count(),12);
+      assert.deepEqual(await p.evaluate(async()=>{
+        const {getTool}=await import('../js/registry.js');
+        return [...document.querySelectorAll('.tool')].map(el=>el.hash.slice(2)).filter(id=>!getTool(id));
+      }),[]);
+      for(const width of [320,390,768,850,1366]){
+        await p.setViewportSize({width,height:830});
+        for(const key of ['doc','photo','av','convert']){
+          await p.locator('#'+key).check();
+          assert.equal(await p.locator('.tool:visible').count(),3);
+          assert.equal(await p.locator('.'+key+' .tool:visible').count(),3);
+          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        }
+      }
+      await p.click('.language');
+      assert.equal(await p.locator('html').getAttribute('lang'),lang==='ko'?'en':'ko');
+      await p.goto(path);
+      await p.click('.secondary');
+      await p.locator('.fileitem').nth(1).waitFor();
+      await p.click('.work-run .btn-primary');
+      await p.waitForSelector('.result-item');
+      assert.equal(await p.evaluate(async()=>{
+        const {shelf}=await import('./js/core/shelf.js');
+        const {openDoc}=await import('./js/core/pdf.js');
+        const doc=await openDoc(shelf.selection[0]);
+        try{return doc.numPages;}finally{await doc.destroy();}
+      }),2);
+      console.log(lang,'about layout, tool links, language and two-page live example passed');
+    }
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});
