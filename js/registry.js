@@ -103,7 +103,7 @@ export const TOOLS = [
   { id: 'id-photo', cat: 'image', icon: 'idcard', title: uiText('증명사진 인쇄판'), desc: uiText('사진 한 장을 A4·4×6에 여러 장 배치'), kw: '증명사진 반명함 여권 사진 인화 배치 신분증' },
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
   { id: 'share-check', cat: 'security', also: ['image', 'make'], icon: 'shield', title: english ? 'Review before sharing' : '공유 전 검사', desc: english ? 'Check names, size, photo GPS, PDF metadata and text' : '파일명·용량·사진 위치·PDF 문서 정보와 본문 확인', kw: '개인정보 사진 GPS EXIF 메타데이터 공유 점검 위치 이름 위험 업로드 첨부 share privacy check metadata' },
-  { id: 'image-exif', cat: 'image', icon: 'shield', title: uiText('사진 위치정보 지우기'), desc: uiText('촬영 장소·기기 정보(EXIF) 삭제'), kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보' },
+  { id: 'image-exif', cat: 'image', icon: 'shield', title: english ? 'Photo metadata' : '사진 정보 편집', desc: english ? 'Remove GPS and metadata or change JPEG dates' : '위치정보 삭제·JPEG 촬영 시각 변경', kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보 지우기 날짜 시간 일괄 촬영 시각 date time offset remove metadata' },
 
   // ── 파일 변환 ──
   { id: 'media-convert', also: ['media'], cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },

@@ -1,6 +1,6 @@
-import { uiText } from '../lang.js';
-// 사진 위치정보 지우기 — 사진을 다시 저장해 촬영 장소·기기·시각 정보(EXIF)를 모두 없앱니다
-import { ACCEPT, baseName, extOf, tick } from '../core/files.js';
+import { english, uiText } from '../lang.js';
+const t=(ko,en)=>english?en:ko;
+import { UserError, ACCEPT, baseName, extOf, tick } from '../core/files.js';
 import { fileToCanvas, encode } from '../core/image.js';
 import { keepFormat, free } from './_im-util.js';
 
@@ -127,21 +127,41 @@ export default {
   accept: ACCEPT.image,
   multiple: true,
   sortable: false,
-  dropTitle: uiText('위치정보를 지울 사진을 골라 주세요'),
-  dropHint: uiText('누리집·SNS에 올리기 전에, 사진에 숨어 있는 촬영 장소·기기 정보를 지웁니다.'),
-  action: uiText('사진 정보 지우기'),
+  dropTitle: t('사진 정보를 편집할 파일을 고르세요','Choose photos to edit metadata'),
+  dropHint: t('위치 등 숨은 정보를 지우거나 JPEG 촬영 시각을 맞춰요.','Remove metadata or correct JPEG capture times.'),
+  action: t('사본 저장','Save copies'),
   help: [
     uiText('사진을 넣습니다(여러 장 가능).'),
-    uiText('‘사진 정보 지우기’를 누르면 촬영 장소(GPS)·기기·시각 정보가 모두 지워진 새 사진이 만들어집니다.'),
+    t('정보 삭제는 숨은 정보를 지워요. 시각 변경은 JPEG의 위치 및 기기 정보를 유지해요.','Remove strips metadata. Time changes retain GPS and device details in JPEGs.'),
     uiText('결과 목록에서 어떤 정보가 들어 있었는지 확인하고 내려받습니다.'),
   ],
   note: uiText('스마트폰으로 찍은 사진에는 촬영 위치(GPS), 기기 이름, 찍은 시각이 함께 저장됩니다. 공유 전에 필요한 정보만 남기세요.'),
   resultNote: outs => {
+    if (outs[0]?.changedDate) return t('촬영 시각을 바꾼 사본이에요. 위치·기기 등 다른 정보는 남아 있어요.','Capture times updated. Other details including GPS and device information remain.');
     const n = outs.filter(o => o.hadGps).length;
     return (n ? uiText`${outs.length}장 가운데 ${n}장에 위치정보가 들어 있었습니다. ` : uiText('위치정보가 들어 있던 사진은 없었습니다. ')) + uiText('사진을 새로 저장하면서 숨은 정보를 모두 지웠습니다(화질은 거의 그대로입니다).');
   },
-  options: [],
-  async run({ files, progress }) {
+  options: [
+    {id:'operation',type:'seg',label:t('사진 정보','Photo metadata'),default:'strip',
+      choices:[['strip',t('정보 삭제','Remove')],['shift',t('시간 이동','Shift time')],['set',t('시각 지정','Set time')]],
+      hint:t('시간 변경은 JPEG 전용이에요. 위치·기기 등 다른 정보는 그대로 남아요.','Time changes are JPEG only and retain GPS and other metadata.')},
+    {id:'minutes',type:'number',label:t('이동할 시간(분)','Offset in minutes'),default:60,min:-5256000,max:5256000,
+      showIf:v=>v.operation==='shift',hint:t('1시간 앞당기려면 -60을 입력하세요. 기존 EXIF 촬영 시각이 필요해요.','Use -60 for one hour earlier. Requires an EXIF capture time.')},
+    {id:'date',type:'text',label:t('모든 사진의 촬영 시각','Capture time for all photos'),default:'',placeholder:'2026-03-01 09:30:00',
+      showIf:v=>v.operation==='set',hint:t('연-월-일 시:분:초 형식으로 입력하세요. EXIF가 없는 JPEG에도 추가할 수 있어요.','Use YYYY-MM-DD HH:MM:SS. Can add EXIF to a JPEG without metadata.')},
+  ],
+  async run({ files, progress, opts={} }) {
+    if(['shift','set'].includes(opts.operation)){
+      const {changeCapture}=await import('./_capture-time.js');
+      const results=[];
+      for(const [i,file] of files.entries()){
+        progress(i/files.length,file.name);
+        try{ results.push(await changeCapture(file,opts)); }
+        catch(e){throw new UserError(file.name+' · '+(e instanceof UserError?e.message:t('사진을 확인해 주세요.','Check the photo.')));}
+        await tick();
+      }
+      return results;
+    }
     const out = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
