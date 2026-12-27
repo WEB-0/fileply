@@ -1,6 +1,6 @@
 import { english, uiText } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
-import { presetBar } from '../core/presets.js';
+import { presetBar, choosePreset } from '../core/presets.js';
 import { extOf, fmtBytes } from '../core/files.js';
 import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
@@ -32,6 +32,7 @@ export default {
   ],
   mount(root, ctx) {
     let jobs = [];
+    let requested = ctx.modeDrafts?.get('presetName');
     let busy = false, stop = false, disposed = false;
     let dpi = 150;
     const rows = new Map();
@@ -178,6 +179,10 @@ export default {
       }
       sync();
       if (panel.parentNode !== root) fill(root, panel);
+      if (requested && jobs.some(job => job.target)) {
+        choosePreset(presets, requested);
+        requested = null;
+      }
     }
 
     function sync() {

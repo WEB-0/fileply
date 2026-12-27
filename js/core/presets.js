@@ -58,12 +58,37 @@ export function formPresets(id, fields, form) {
   );
 }
 
+const presetKey = id => 'ps:presets:1:' + id;
+function readPresets(id) {
+  try {
+    const rows = JSON.parse(localStorage.getItem(presetKey(id)));
+    if (Array.isArray(rows)) return rows.filter(row => typeof row?.name === 'string' &&
+      row.name.trim() && row.name.length <= 48 && row.settings && typeof row.settings === 'object' &&
+      !Array.isArray(row.settings));
+  } catch { /* Browser storage can be disabled. */ }
+  return [];
+}
+
+// Only pass the name between screens. Each tool validates its own settings.
+export function savedTasks() {
+  return [...tools, 'batch-convert'].flatMap(id => readPresets(id).map(({name}) => ({ id, name })));
+}
+export function choosePreset(container, name) {
+  if (!name) return;
+  const list = container.querySelector('.preset-list');
+  if (!list) return;
+  list.value = name;
+  if (list.value) list.dispatchEvent(new Event('change'));
+  else toast(english ? 'Preset no longer available.' : '저장한 설정을 찾을 수 없어요.', 'warn');
+}
+
 const title = english ? 'My presets' : '내 프리셋';
 const save = english ? 'Save settings' : '설정 저장';
 const remove = english ? 'Remove preset' : '프리셋 삭제';
 const storageError = english ? 'Browser storage unavailable.' : '브라우저 저장 공간을 확인하세요.';
 export function presetBar(id, snapshot, apply, hint) {
-  const key = 'ps:presets:1:' + id;
+  const key = presetKey(id);
+  const read = () => readPresets(id);
   const list = h('select', {
     class: 'inp preset-list',
     'aria-label': title,
@@ -139,18 +164,6 @@ export function presetBar(id, snapshot, apply, hint) {
     icon('bookmark'),
     save,
   );
-  function read() {
-    try {
-      const data = JSON.parse(localStorage.getItem(key));
-      if (Array.isArray(data))
-        return data.filter(
-          (row) => typeof row?.name === 'string' && row.settings && typeof row.settings === 'object',
-        );
-    } catch {
-      /* Storage may be disabled. The converter still works. */
-    }
-    return [];
-  }
   function write(data, name = '') {
     try {
       if (data.length) localStorage.setItem(key, JSON.stringify(data));

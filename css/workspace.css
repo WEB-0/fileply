@@ -108,6 +108,16 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
 
 /* Directory */
 .catalog{margin-top:34px}
+.saved-tasks{margin:8px 0 22px}
+.saved-tasks h2{font-size:14px;letter-spacing:-.02em;margin-bottom:10px}
+.saved-task{display:flex;align-items:center;gap:12px;text-align:left;border-radius:14px;padding:15px;min-width:0;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.saved-task:not(:disabled):hover{border-color:var(--muted)}
+.saved-task:disabled{opacity:.6}
+.saved-task span{min-width:0;flex:1;overflow-wrap:anywhere}
+.saved-task strong,.saved-task small{display:block}
+.saved-task strong{font-size:14px;font-weight:620}
+.saved-task small{font-size:12px;color:var(--muted);margin-top:4px}
+.saved-task .ui-icon{width:17px;flex:none}
 .catalog-heading{display:flex;gap:9px;align-items:center;margin-bottom:15px}
 .catalog-heading :is(h1,h2){font-size:19px;font-weight:680;letter-spacing:-.04em}
 .catalog-heading small{color:var(--muted);font-size:14px;margin-right:auto}

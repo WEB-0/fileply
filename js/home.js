@@ -7,6 +7,7 @@ import { toolArt } from './core/tool-art.js';
 import { directory, groupFor } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
+import { savedTasks } from './core/presets.js';
 import { acceptsSelection } from './core/file-actions.js';
 
 const queries = new Map();
@@ -191,6 +192,28 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       mark);
   }
 
+  function shortcuts(query, selected) {
+    const tasks = savedTasks().filter(({id,name}) => !query ||
+      (name+' '+getTool(id)?.title).toLowerCase().includes(query.toLowerCase()));
+    if (!tasks.length) return null;
+    const files = selected ? shelf.selection : [];
+    return h('section', { class:'saved-tasks' },
+      h('h2', null, english ? 'My tasks' : '내 작업'),
+      h('div', { class:'tool-grid' }, tasks.map(({id,name}) => {
+        const tool = getTool(id);
+        if (!tool) return null;
+        const ready = !files.length || acceptsSelection(id,files);
+        return h('button', { type:'button', class:'saved-task', disabled:!ready,
+          onclick() { go(id, files.slice(), new Map([['presetName',name]])); } },
+          icon('bookmark'), h('span', null, h('strong', null, name),
+            h('small', null, tool.title, ready ? '' : english ? ' · Check file types' : ' · 파일 형식 확인')),
+          icon('arrowR'));
+      })));
+  }
+  const watch = e => { if (!e.key || e.key.startsWith('ps:presets:1:')) paint(); };
+  window.addEventListener('storage', watch);
+  onCleanup(() => window.removeEventListener('storage', watch));
+
   function paint() {
     const query = search.value.trim();
     hint.textContent = query ? (english ? '↓ Select' : '↓ 선택') : '/';
@@ -229,7 +252,8 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     if (clear) clear.hidden = !options.length;
     if (start) start.hidden = !!query && !selected;
     let empty;
-    if (!hit.length) {
+    const tasks = pinned ? shortcuts(query, selected) : null;
+    if (!hit.length && !tasks) {
       const noSaved = pinned && !TOOLS.some(tool => isFav(tool.id));
       const noneRecent = past && !options.length;
       empty = h('div', { class: 'catalog-empty' }, icon(noSaved ? 'star' : noneRecent ? 'history' : 'search'),
@@ -241,7 +265,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     if (fold && browsing) {
       fill(list, sectionList(hit));
       updateFold();
-    } else fill(list, grid(hit), empty);
+    } else fill(list, tasks, grid(hit), empty);
   }
   function refresh() {
     const active = document.activeElement;
