@@ -443,6 +443,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
         shareButton(() => results[i]),
+        o.compressTarget && ctx?.go ? h('button',{
+          type:'button', class:'btn btn-sm fit-again', onclick:() =>
+            ctx.go('compress',[results[i]],new Map([['compress',{mode:'target',limitMB:o.compressTarget}]])),
+        }, t('같은 한도로 압축','Use same limit')) : null,
         !o.pageAudit && o.imagePages?.length && ctx?.go ? h('button', {
           type:'button', class:'btn btn-sm hw-ocr',
           onclick:() => ctx.go('ocr',[results[i]],new Map([['ocr',{pages:o.imagePages.join(', ')}]])),

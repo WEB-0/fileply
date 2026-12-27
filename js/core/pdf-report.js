@@ -31,7 +31,11 @@ export function pageReport(output, inputs, current, ctx) {
   }}, pageNumber, h('span',null,'/ ' + total),
   h('button',{type:'submit',class:'btn btn-sm'},t('압축 전후 비교','Compare compression')),
   missing.length && ctx?.go ? h('button',{type:'button',class:'btn btn-sm source-ocr',onclick() {
-    ctx.go('ocr',[current()],new Map([['ocr',{ pages:pageRanges(missing) }]]));
+    const file = current();
+    ctx.go('ocr',[file],new Map([
+      ['ocr',{pages:pageRanges(missing)}],
+      ['sourceLimit',{file, mb:output.limitMB}],
+    ]));
   }}, t('미감지 쪽 OCR','OCR pages without text')) : null);
   const rows = spans.map(({first,last},index) => {
     const name = inputs[index].name;
