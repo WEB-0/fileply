@@ -14,8 +14,18 @@ export const searchOption = {
 // Unsupported drawing layers may cover text, even if it has layout coordinates.
 const supported = new Set(['Page','PageBg','Header','Body','Column','TextLine','TextRun','Footer',
   'Table','Cell','Line','FnMarker','FootnoteArea']);
-function plain(node) {
-  return supported.has(node.type) && (!node.children || node.children.every(plain));
+function plain(node, painted) {
+  if (!supported.has(node.type)) return false;
+  if (node.type === 'TextRun' && node.text?.trim()) painted.push(node);
+  return !node.children || node.children.every(child => plain(child, painted));
+}
+
+// The layout API may contain original characters even where rhwp paints a
+// substitution. Require agreement with the rendered runs before reading ink.
+function matches(run, painted) {
+  if (run.displayText != null || run.displayCharX != null) return false;
+  if (!painted || run.text !== painted.text) return false;
+  return ['x','y','w','h'].every(key => Math.abs(run[key]-painted.bbox?.[key]) <= 0.25);
 }
 
 // Read one narrow strip per run. Check for visible ink in every non-space
@@ -45,18 +55,20 @@ function visible(ctx, run, sx, sy) {
 
 export function pageRuns(hw, i, canvas) {
   try {
-    if (!plain(JSON.parse(hw.doc.getPageRenderTree(i)))) return [];
+    const painted = [];
+    if (!plain(JSON.parse(hw.doc.getPageRenderTree(i)),painted)) return [];
     const {w,h} = hw.sizes[i];
     const {runs} = JSON.parse(hw.doc.getPageTextLayout(i));
     const ctx = canvas.getContext('2d');
     const kept = [];
     for (const r of runs) {
       if (!r.text.trim()) continue;
+      if (!matches(r,painted[kept.length])) return [];
       if (!/^[\p{L}\p{N}\p{P}\p{S} ]+$/u.test(r.text) ||
           !visible(ctx,r,canvas.width/w,canvas.height/h)) return [];
       kept.push({text:r.text, x:r.x, y:r.y, w:r.w, size:r.fontSize});
     }
-    return kept;
+    return kept.length === painted.length ? kept : [];
   } catch { return []; }
 }
 
