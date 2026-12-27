@@ -300,3 +300,12 @@ input[type=range]{width:100%;accent-color:var(--blue);height:22px;margin:0}
 
 .next select.inp{width:auto;max-width:min(100%,22rem)}
 .next-buttons{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+/* Named settings share the tools' existing controls and neutral palette. */
+.presets,.preset-choices{display:flex;align-items:center;gap:6px;min-width:0}
+.presets{flex-wrap:wrap;justify-content:space-between;margin-bottom:14px}
+.presets[hidden],.preset-choices:has(select[hidden]),.preset-choices:has(button.preset-delete:disabled) .preset-apply{display:none}
+.preset-choices{flex:1 1 195px;max-width:380px}
+.preset-choices select{min-width:0;flex:1}
+.preset-choices button{flex:none}
+.preset-save{font-weight:550}
