@@ -70,7 +70,7 @@ export default {
       dirty = false,
       media = [],
       urls = [];
-    const title = h('input', { class: 'inp', placeholder: t('제목', 'Title'), maxLength: 90 });
+    const title = h('input', { class: 'inp', 'aria-label': t('메모 제목','Note title'), placeholder: t('제목', 'Title'), maxLength: 90 });
     const area = h('div', {
       contentEditable: 'true',
       role: 'textbox',
@@ -81,7 +81,7 @@ export default {
     const state = hint(''),
       list = h('div', { class: 'form' }),
       files = h('div', { class: 'form' }),
-      search = h('input', { type: 'search', class: 'inp', placeholder: t('저장한 메모 검색', 'Search notes') });
+      search = h('input', { type: 'search', class: 'inp', 'aria-label':t('저장한 메모 검색', 'Search notes'), placeholder: t('저장한 메모 검색', 'Search notes') });
     function change() {
       revision++;
       dirty = true;
