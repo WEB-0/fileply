@@ -10,7 +10,7 @@ In **Workflow**, use the arrows to set task order, then save a preset. In **Batc
 
 In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB at a time and stores up to 10,000 entries without compression. For multi-file results leave the ZIP limit blank and choose **Save to disk**. Use a new destination name.
 
-[Mac preview](desktop/macos/README.md) · Apple Silicon, macOS 15 or newer. Includes native conversion tools and the web workspace. Local test build, without Apple notarization.
+[Mac preview](desktop/macos/README.md) · Universal binary for Apple Silicon and Intel, macOS 15 or newer. Includes offline folder conversion and the web workspace. Local test build, without Apple notarization.
 
 ## Choosing a conversion
 

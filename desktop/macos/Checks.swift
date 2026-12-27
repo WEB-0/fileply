@@ -24,6 +24,35 @@ import PDFKit
       try await Action.png.convert([logo], to: file("test.jpg"))
       fatalError("overwrote result")
     } catch is FileplyError {}
+    let src = file("input")
+    let dst = file("output")
+    for d in [src, dst, src.appendingPathComponent("child")] {
+      try fm.createDirectory(at: d, withIntermediateDirectories: false)
+    }
+    for invalid in [src, src.appendingPathComponent("child")] {
+      do {
+        _ = try FolderWatch(src, invalid, .jpeg)
+        fatalError("nested watch")
+      } catch is FileplyError {}
+    }
+    let original = src.appendingPathComponent("source.png")
+    try fm.copyItem(at: logo, to: original)
+    try fm.createSymbolicLink(at: src.appendingPathComponent("other.png"), withDestinationURL: logo)
+    try fm.copyItem(at: logo, to: src.appendingPathComponent("child/internal.png"))
+    let watcher = try FolderWatch(src, dst, .jpeg)
+    func expect(_ n: Int) async throws {
+      let (done, failed) = try await watcher.scan()
+      let files = try fm.contentsOfDirectory(atPath: dst.path)
+      precondition(done == n && failed == 0 && files.count == n)
+    }
+    try await expect(0)
+    try await expect(1)
+    try await expect(1)
+    try fm.setAttributes(
+      [.modificationDate: Date(timeIntervalSinceNow: -5)], ofItemAtPath: original.path)
+    try await expect(1)
+    try await expect(2)
+    print("Watch checks passed (stable, unchanged, changed, nested and linked files)")
     let writer = try AVAssetWriter(outputURL: file("movie.mov"), fileType: .mov)
     let input = AVAssetWriterInput(
       mediaType: .video,

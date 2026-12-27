@@ -17,9 +17,14 @@ for size in 16 32 128 256 512; do
   fi
 done
 iconutil -c icns "$work/Fileply.iconset" -o "$app/Contents/Resources/Fileply.icns"
-swiftc -O -parse-as-library -target arm64-apple-macosx15.0 Native.swift Desktop.swift -o "$app/Contents/MacOS/Fileply"
+for arch in arm64 x86_64; do
+  swiftc -O -parse-as-library -target "$arch-apple-macosx15.0" Native.swift FolderWatch.swift Desktop.swift -o "$work/$arch"
+done
+lipo -create "$work/arm64" "$work/x86_64" -output "$app/Contents/MacOS/Fileply"
+archs=$(lipo -archs "$app/Contents/MacOS/Fileply")
+[[ " $archs " == *' arm64 '* && " $archs " == *' x86_64 '* ]]
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-ditto -c -k --keepParent "$app" "$work/Fileply-macOS-arm64.zip"
-mv "$work/Fileply-macOS-arm64.zip" "$out/Fileply-macOS-arm64.zip"
-echo "$out/Fileply-macOS-arm64.zip"
+ditto -c -k --keepParent "$app" "$work/Fileply-macOS-universal.zip"
+mv "$work/Fileply-macOS-universal.zip" "$out/Fileply-macOS-universal.zip"
+echo "$out/Fileply-macOS-universal.zip"
