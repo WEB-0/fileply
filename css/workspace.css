@@ -74,7 +74,7 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
  .studio-hero:has(.hero-cta:hover) .file-stack{transform:translateY(-5px)}
 }
 .hero-intro h1{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.055em;line-height:1.22;font-weight:690}
-.hero-intro p{color:#616167;font-size:clamp(14px,1.17vw,16px);margin-top:9px;max-width:52%;letter-spacing:-.015em}
+.hero-intro p{color:#616167;font-size:clamp(14px,1.17vw,16px);margin-top:9px;max-width:52%;letter-spacing:-.015em;text-wrap:balance}
 .hero-actions{display:flex;align-items:center;gap:20px;margin-top:28px}
 .hero-cta{display:flex;align-items:center;justify-content:center;gap:8px;height:45px;font-size:14px;font-weight:615}
 .hero-cta .ui-icon{width:18px;height:18px}
