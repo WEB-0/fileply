@@ -11,6 +11,8 @@ import { mountSimpleTool } from './core/ui.js';
 import { describeError } from './core/files.js';
 import { installMotion } from './core/motion.js';
 
+import { sheetHints } from './core/photo-specs.js';
+import { holdWork, takeWork } from './core/language-transfer.js';
 import { readReload, saveReload } from './core/reload.js';
 import { mountTray } from './tray.js';
 import { shelf } from './core/shelf.js';
@@ -211,17 +213,56 @@ if (english) {
   document.querySelector('#about').textContent = '소개';
   document.querySelector('#about').lang = 'ko';
 }
+let reopened;
+try {
+  reopened = await takeWork();
+  if (reopened) {
+    const selected = [];
+    for (const {file, result, source, checked, sheet} of reopened.rows) {
+      if (sheet) sheetHints.set(file,sheet);
+      shelf.remember([file], result, [source]);
+      if (checked) selected.push(file);
+    }
+    shelf.select(selected);
+    if (reopened.tool) {
+      pendingFiles = reopened.inputs;
+      pendingDrafts = {id:reopened.tool, drafts:new Map([['recovered',reopened.settings]])};
+    }
+  }
+} catch {
+  toast(english ? 'The transfer expired. Select the original files again.'
+    : '임시 전달이 만료됐어요. 원본 파일을 다시 선택하세요.', 'warn', 7000);
+}
 const rail = mountRail();
 mountTray(go);
-language.onclick = () => {
-  if ((view === 'tool' || shelf.size || document.querySelector('.start-row')) && !confirm(english
-    ? 'Switching languages clears your selection and unsaved work. Continue?'
-    : '언어를 바꾸면 선택한 파일과 저장하지 않은 작업이 사라집니다. 계속할까요?')) return;
+language.onclick = async () => {
+  if (language.disabled) return;
   const next = english ? 'ko' : 'en';
-  try { localStorage.setItem('ps:language', next); } catch { /* explicit link still works */ }
   const url = new URL(location.href);
   url.searchParams.set('lang', next);
-  location.assign(url);
+  const ctx = activeTool;
+  if (view === 'tool' && !confirm(english
+    ? 'Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?'
+    : '작업 파일은 유지됩니다. 실행 중인 작업은 중단되고 저장하지 않은 편집 내용과 입력한 문구·쪽 범위는 사라집니다. 언어를 바꿀까요?')) return;
+  language.disabled = true;
+  try {
+    if (shelf.size || ctx?.currentFiles?.().length) {
+      await holdWork(() => ({
+        rows:shelf.rows.map(row=>({
+          file:row.file, result:row.result, source:row.source?.file,
+          checked:row.selected, sheet:sheetHints.get(row.file),
+        })),
+        home:!!document.querySelector('.start-row'),
+        tool:ctx?.id, inputs:ctx?.currentFiles?.(), settings:ctx?.readOptions?.(),
+      }),url, () => ctx === activeTool && location.hash === url.hash);
+      if (ctx !== activeTool || location.hash !== url.hash) return;
+    }
+    try { localStorage.setItem('ps:language', next); } catch { /* explicit link still works */ }
+    location.replace(url);
+  } catch {
+    toast(english ? 'This browser could not transfer the files. The current workspace is still open. Save results before switching.'
+      : '이 브라우저에서 파일을 전달할 수 없어 작업 화면을 유지했어요. 결과를 저장하고 작업 파일을 비운 뒤 다시 시도하세요.', 'warn', 7500);
+  } finally { language.disabled = false; }
 };
 window.addEventListener('hashchange', route);
 // “/” 를 누르면 검색 칸으로
@@ -243,6 +284,8 @@ installMotion();
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 route();
+if (reopened?.home && view === 'home') document.querySelector('.resume-files:not([hidden])')?.click();
+reopened = null;
 
 // 개발·점검용 도우미 (주소 끝에 ?dev 를 붙이거나 내 컴퓨터에서 열었을 때만)
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev\b/.test(location.search)) {

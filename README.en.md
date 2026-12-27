@@ -26,7 +26,7 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 ## Work files
 
-Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
+Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.
 
 On the home screen, drop files anywhere or paste a copied screenshot with **Ctrl+V** or **⌘V**. When the search field has focus, paste edits the query.
 
@@ -52,7 +52,7 @@ Each file runs separately. Stop after the active file, retry just the failed ite
 2. Put **Orbits** before **Notes** and choose **Merge files**.
 3. Download the two-page PDF. To save paper, open [multiple pages per sheet](https://web-0.github.io/fileply/?lang=en#/nup) and add your download.
 
-The app remembers your language choice in this browser. Save your work before switching languages, since the tool will reload. Language links override your preference for that visit. They change the interface and leave document text alone.
+The app remembers your language choice in this browser. Switching languages restarts the tool. Finish active processing and save unsaved edits first. Text fields and page ranges are not restored. Language links override your preference for that visit. They change the interface and leave document text alone.
 
 ## Run locally
 
