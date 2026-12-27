@@ -608,6 +608,20 @@ const { chromium } = require('playwright-core');
           cleanup.forEach((f) => f());
         }
       }
+
+      {
+        const img = await PS.sample.image(640, 320);
+        for (const mode of ['photo', 'sign']) {
+          const [out] = await PS.run('photo-form', [img], { mode, name: 'Hong', date: '2026-01-01', limit: 12 });
+          const bmp = await createImageBitmap(out.blob);
+          ok(bmp.width === 200 && bmp.height === 230 && out.blob.size <= 12288, 'application ' + mode);
+          bmp.close();
+        }
+        const tiles = await PS.run('social-grid', [img]);
+        ok(tiles.length === 9, '3x3');
+        const [collage] = await PS.run('collage', [img, img, img], { lead: 'top' });
+        ok((await createImageBitmap(collage.blob)).height === 1080, 'collage');
+      }
     });
   } finally {
     await browser.close();
