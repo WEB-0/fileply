@@ -129,6 +129,10 @@ export const TOOLS = [
 
   { id: 'audio-edit', cat: 'media', icon: 'sliders', title: uiText('오디오 편집실'), desc: uiText('자르기·배속·반주·잡음·무음·10밴드 EQ'), kw: ' karaoke stereo bass volume audio effects trimmer noise remover equalizer silence 저음 음량 조절 효과 음악 동영상' },
 
+  { id: 'screen-record', cat: 'media', icon: 'badge:REC', title: uiText('화면 녹화·작은 창'), desc: uiText('탭·화면·카메라·마이크 녹화와 PiP'), kw: ' screen recorder picture in picture 탭 화면 캡처' },
+
+  { id: 'media-player', cat: 'media', icon: 'badge:AV', title: uiText('영상·음악 플레이어'), desc: uiText('재생 목록과 음량·배속·저음 조절'), kw: ' beatflow player PiP cast TV 음량 증폭 시각화' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
