@@ -261,8 +261,8 @@ function parseGrid(lines, items, toValue) {
   };
 }
 
-// A native slide table replaces only regular grids. Merges and complex
-// backgrounds retain their original rules and individual text boxes.
+// Rectangular spans have already been validated in parseGrid. The slide
+// renderer also checks the visible background of each complete span.
 export async function slideGrids(page, items) {
   if (!items.length) return [];
   const lines = await rules(page);
@@ -287,7 +287,6 @@ export async function slideGrids(page, items) {
     const table = parseGrid(set, members, (s) => s);
     if (
       !table ||
-      table.merges.length ||
       table.grid.length < 2 ||
       table.grid.length > 60 ||
       table.grid[0].length < 2 ||
