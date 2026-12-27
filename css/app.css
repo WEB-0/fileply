@@ -321,6 +321,13 @@ body:has(.modal-back[open]){overflow:hidden}
 .next select.inp{width:auto;max-width:min(100%,22rem)}
 .next-buttons{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 
+.offline-options{display:grid;gap:16px}
+.offline-options section{padding-top:14px;border-top:1px solid var(--line)}
+.offline-options strong{font-size:15px;color:var(--ink)}
+.offline-options section>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.offline-options small{color:var(--ink-2);font-size:12px}
+.offline-options strong+small{display:inline-block;margin-left:8px}
+.offline-options .btn:disabled{opacity:.76}
 /* Named settings share the tools' existing controls and neutral palette. */
 .preset-transfer{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px}
 .preset-transfer button{min-height:32px}

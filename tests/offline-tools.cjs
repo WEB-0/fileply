@@ -1,0 +1,89 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const base = process.argv[2] || 'http://127.0.0.1:4173/';
+(async () => {
+  // Chrome disables installation in private contexts. Use a disposable profile.
+  const browser = await chromium.launchPersistentContext('', { headless: true, channel: 'chrome' });
+  try {
+    const p = await browser.newPage();
+    await p.goto(base + '?dev&lang=ko');
+    await p.waitForFunction(() => window.PS);
+    p.setDefaultTimeout(55000);
+    p.on('pageerror', (e) => console.error(e.message));
+    const cdp = await p.context().newCDPSession(p);
+    await p.waitForSelector('#offline-state');
+    await p.getByText('오프라인 준비됨', { exact: true }).waitFor();
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    console.log('Install checks:', installabilityErrors);
+    await p.click('#offline-state');
+    for (const id of ['pdf', 'word', 'raw']) {
+      const btn = p.locator('[data-pack="' + id + '"]');
+      await btn.click();
+      await p.waitForFunction((id) => {
+        const b = document.querySelector('[data-pack="' + id + '"]');
+        return b.dataset.ready === 'true' || b.parentElement.innerText.includes('못했어요');
+      }, id);
+      assert.equal(await btn.getAttribute('data-ready'), 'true', id);
+    }
+    const inventory = await p.evaluate(async () =>
+      Promise.all(
+        (await caches.keys())
+          .filter((k) => k.startsWith('fileply-pack@'))
+          .map(async (k) => [k, (await (await caches.open(k)).keys()).length]),
+      ),
+    );
+    console.log(inventory);
+    assert.ok(inventory.length === 3 && inventory.every((r) => r[1] > 5));
+    await p.context().setOffline(true);
+    await p.reload();
+    await p.waitForFunction(() => window.PS);
+    const results = await p.evaluate(async () => {
+      const doc = await PS.sample.pdf(2);
+      const merged = await PS.run('merge', [doc, doc]);
+      const split = await PS.run('split', [doc], { mode: 'each' });
+      const slide = await PS.run('pdf-to-pptx', [doc], { mode: 'editable' });
+      const excel = await PS.run('pdf-to-xlsx', [doc]);
+      const { HwpDocument } = await PS.lib.rhwp();
+      const d = HwpDocument.createEmpty();
+      d.createBlankDocument();
+      d.insertText(0, 0, 0, '오프라인 문서');
+      const input = new File([d.exportHwpx()], 'test.hwpx');
+      d.free();
+      const [word] = await PS.run('hwp-batch', [input], { format: 'docx', output: 'docx' });
+      const [out] = await PS.run('word-batch', [new File([word.blob], 'test.docx')], { format: 'hwpx' });
+      const { openHwp } = await import('./js/tools/hwp-to-pdf.js');
+      const reopened = await openHwp(new File([out.blob], 'out.hwpx'));
+      try {
+        return [
+          merged.length,
+          split.length,
+          slide[0].name,
+          excel[0].name,
+          reopened.doc.getPageText(0).includes('오프라인'),
+        ];
+      } finally {
+        reopened.doc.free();
+      }
+    });
+    console.log(results);
+    assert.deepEqual(results, [1, 2, 'sample.pptx', 'sample.xlsx', true]);
+    if (process.argv[3]) {
+      await p.evaluate(() => PS.go('image-adjust'));
+      await p.locator('.ix-tool input[type=file]').first().setInputFiles(process.argv[3]);
+      await p.waitForSelector('.raw-tiff');
+      await p.locator('.ix-side .btn-primary').click();
+      await p.waitForSelector('.result-item');
+      console.log('RAW offline OK');
+    }
+    await p.click('#offline-state');
+    await p.locator('.offline-options section').last().getByText('삭제').click();
+    await p.waitForSelector('[data-pack=raw][data-ready=false]');
+    assert.deepEqual(installabilityErrors, []);
+    console.log('Offline removal OK');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

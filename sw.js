@@ -1,5 +1,5 @@
 // Network first. Only store this installation's public, statically named files.
-// Exclude user input, arbitrary URLs, external libraries and model downloads.
+// Only explicitly saved external tools may enter a separate optional cache.
 const root = self.registration.scope;
 const prefix = 'fileply-' + new URL(root).pathname + '-';
 const name = prefix + '1';
@@ -24,8 +24,29 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const href = request.url;
   const page = request.mode === 'navigate' && [root, home].includes(href.split('?')[0]);
-  if (!page && !asset(href)) return;
+  const selected =
+    /\.(?:js|wasm|ttf)$/.test(href) &&
+    (href.startsWith('https://cdn.jsdelivr.net/npm/') || href.startsWith('https://cdn.sheetjs.com/'));
+  if (!page && !asset(href) && !selected) return;
   const key = page ? home : href;
+  async function optional() {
+    const prefix = 'fileply-pack@' + new URL(root).pathname + ':';
+    for (const k of await caches.keys()) {
+      if (!k.startsWith(prefix)) continue;
+      const hit = await (await caches.open(k)).match(href, { ignoreVary: true });
+      if (hit) return hit;
+    }
+  }
+  if (selected) {
+    // Pinned external resources are opt-in and use exact URL matches.
+    event.respondWith(
+      (async () => {
+        const saved = await optional().catch(() => null);
+        return saved || fetch(request);
+      })(),
+    );
+    return;
+  }
   const response = fetch(request);
   event.waitUntil(
     response
@@ -40,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     response.catch(async () => {
       const cached = await (await caches.open(name)).match(key);
-      return cached || Response.error();
+      return cached || (await optional()) || Response.error();
     }),
   );
 });

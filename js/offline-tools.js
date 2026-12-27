@@ -1,0 +1,176 @@
+import { URLS } from './core/libs.js';
+import { h, modal } from './core/dom.js';
+import { english } from './lang.js';
+
+const t = (ko, en) => (english ? en : ko);
+const tools = (list) => list.split(' ').map((id) => import.meta.resolve('./tools/' + id + '.js'));
+const scope = new URL('../', import.meta.url);
+const assets = (list) => list.map((path) => new URL(path, scope).href);
+const modules = (list) => list.split(' ').map((id) => URLS[id]);
+
+function bundles() {
+  return [
+    {
+      id: 'pdf',
+      label: 'PDF · PowerPoint · Excel',
+      mb: 4.1,
+      help: t(
+        '합치기, 나누기, 쪽 정리, 이미지·PPTX·Excel 내보내기',
+        'Merge, split, organize, export to images, PPTX and Excel',
+      ),
+      urls: [
+        ...tools(
+          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _scan-reader pdf-to-xlsx _ruled-grid _scan-table _cv-text',
+        ),
+        ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx'),
+        ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
+          (style) => URLS.pdfjsFonts + 'LiberationSans-' + style + '.ttf',
+        ),
+      ],
+    },
+    {
+      id: 'word',
+      label: 'HWP · HWPX · Word',
+      mb: 37.4,
+      help: t(
+        '한글과 Word 상호 변환, 문서에서 PDF 만들기',
+        'Convert between Hangul and Word, create PDFs from documents',
+      ),
+      urls: [
+        ...tools(
+          'word-batch _studio doc-to-pdf _cv-print hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _text-export',
+        ),
+        ...modules('rhwp rhwpWasm mammoth purify jszip docx pdflib fontkit hbSubset fontRegular fontBold'),
+      ],
+    },
+    {
+      id: 'raw',
+      label: 'RAW · JPEG',
+      mb: 1.5,
+      help: t(
+        'RAW 현상, 16비트 TIFF 저장, 색 보정과 촬영 시각 변경',
+        'Develop RAW, export 16-bit TIFF, adjust colors and edit capture times',
+      ),
+      urls: [
+        ...tools('image-adjust _ix-common _camera-preview image-exif _capture-time'),
+        import.meta.resolve('./core/task.js'),
+        ...assets(['js/core/raw-worker.js']),
+        'https://cdn.jsdelivr.net/npm/libraw-wasm@1.6.0/dist/libraw.js',
+        'https://cdn.jsdelivr.net/npm/libraw-wasm@1.6.0/dist/libraw.wasm',
+      ],
+    },
+  ];
+}
+
+// Cache separate optional groups. The only keys used here are pinned static
+// files. No open document, user-selected path or arbitrary URL is accepted.
+export function offlinePanel() {
+  const el = h(
+    'div',
+    { class: 'offline-options' },
+    h(
+      'p',
+      null,
+      t(
+        '기본 사진 변환·크기·용량 조절은 준비가 끝나면 바로 쓸 수 있어요. 더 필요한 도구만 온라인일 때 저장하세요.',
+        'Basic photo conversion, resizing and compression are available once ready. Save additional tools while online.',
+      ),
+    ),
+  );
+  for (const pack of bundles()) {
+    const key = 'fileply-pack@' + scope.pathname + ':' + pack.id;
+    const state = h('small', { role: 'status' });
+    const button = h('button', {
+      type: 'button',
+      class: 'btn btn-sm',
+      disabled: true,
+      dataset: { pack: pack.id },
+    });
+    const remove = h('button', { type: 'button', class: 'text-button', hidden: true }, t('삭제', 'Remove'));
+    let working = false;
+    async function update() {
+      try {
+        const cache = await caches.open(key);
+        const saved = new Set((await cache.keys()).map((r) => r.url));
+        const done = pack.urls.filter((url) => saved.has(url)).length;
+        const ready = done === pack.urls.length;
+        button.disabled = ready || working;
+        button.textContent = ready ? t('저장됨', 'Saved') : t('오프라인 저장', 'Save offline');
+        button.dataset.ready = String(ready);
+        remove.hidden = !saved.size;
+        state.textContent = ready
+          ? t('연결 없이 사용할 수 있어요.', 'Available offline.')
+          : done
+            ? t('새 버전을 받으세요.', 'Update available.')
+            : t('온라인에서 사용 중', 'Online only');
+      } catch {
+        state.textContent = t('브라우저 저장 공간을 확인하세요.', 'Check browser storage.');
+      }
+    }
+    button.onclick = async () => {
+      if (working) return;
+      working = button.disabled = true;
+      remove.hidden = true;
+      state.textContent = t('도구를 내려받는 중…', 'Downloading tools…');
+      try {
+        const cache = await caches.open(key);
+        // addAll commits only if every request succeeded.
+        await cache.addAll(
+          pack.urls.map((url) => new Request(url, { credentials: 'omit', cache: 'reload' })),
+        );
+        const current = new Set(pack.urls);
+        for (const r of await cache.keys()) if (!current.has(r.url)) await cache.delete(r);
+        working = false;
+        await update();
+      } catch {
+        working = false;
+        await update();
+        state.textContent = t(
+          '저장하지 못했어요. 인터넷 연결과 여유 공간을 확인하세요.',
+          'Could not save. Check your connection and free space.',
+        );
+      }
+    };
+    remove.onclick = async () => {
+      if (working) return;
+      working = true;
+      button.disabled = remove.disabled = true;
+      try {
+        await caches.delete(key);
+        working = false;
+        await update();
+      } catch {
+        working = false;
+        state.textContent = t('도구를 삭제하지 못했어요.', 'Could not remove these tools.');
+      } finally {
+        remove.disabled = false;
+      }
+    };
+    el.append(
+      h(
+        'section',
+        null,
+        h('strong', null, pack.label),
+        h('small', null, t(`약 ${pack.mb} MB`, `About ${pack.mb} MB`)),
+        h('p', null, pack.help),
+        h('div', null, button, remove, state),
+      ),
+    );
+    update();
+  }
+  el.append(
+    h(
+      'p',
+      null,
+      t(
+        '도구와 글꼴만 저장해요. 작업 파일은 저장하지 않아요. 브라우저가 저장 공간을 정리하면 다시 받아야 해요. OCR·AI, 암호화된 PDF와 일부 특수 글꼴은 인터넷이 필요할 수 있어요.',
+        'Only tools and fonts are saved. Your files stay out of the cache. If your browser clears storage, save the tools again. OCR, AI, protected PDFs and some fonts may need a connection.',
+      ),
+    ),
+  );
+  modal({
+    title: t('오프라인 도구', 'Offline tools'),
+    body: el,
+    actions: [{ label: t('닫기', 'Close'), value: true, primary: true }],
+  });
+}

@@ -23,7 +23,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     await p.context().setOffline(true);
     await p.goto(base + '?dev&lang=en#/image-convert');
     await p.waitForFunction(() => window.PS);
-    await p.getByText('Offline · basic photo tools', { exact: true }).waitFor();
+    await p.getByText('Offline tools', { exact: true }).waitFor();
     const data = await p.evaluate(async () => {
       const { default: convert } = await import('./js/tools/image-convert.js');
       const canvas = document.createElement('canvas');
