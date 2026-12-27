@@ -75,3 +75,13 @@
   .simple:not([data-tool=photo-form]) .work-run .btn-block {flex:1;min-width:0;margin:0;padding:10px}
   .simple .work-options :is(input,select,textarea,button) {scroll-margin-bottom:92px}
 }
+
+.btn.result-share {display:none}
+@media (max-width:860px), (pointer:coarse) {
+  .btn.result-share {display:inline-flex}
+  .result-list .result-buttons .btn {min-height:44px}
+}
+@media(max-width:650px) {
+  .result-buttons:has(.result-share) {display:grid;grid-template-columns:1.2fr 1fr}
+  .result-buttons:has(.result-share) .result-compare {grid-column:1/-1}
+}

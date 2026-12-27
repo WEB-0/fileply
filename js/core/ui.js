@@ -301,6 +301,25 @@ function resultReview(ctx, current, onCopy) {
 }
 
 // ── 결과 화면 ──────────────────────────────────────────────────────────
+// Offer the native file sheet only for files this browser accepts.
+// Read the file on tap because editing any result can renumber its siblings.
+function shareButton(getFile) {
+  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return null;
+  try {
+    if (!navigator.canShare({ files:[getFile()] })) return null;
+  } catch { return null; }
+  const button = h('button', { type:'button', class:'btn result-share', async onclick() {
+    button.disabled = true;
+    try {
+      await navigator.share({ files:[getFile()] });
+    } catch (error) {
+      if (error?.name !== 'AbortError') toast(t('공유할 수 없어요. 내려받기를 이용해 주세요.',
+        'Could not share this file. Use Download instead.'), 'warn');
+    } finally { button.disabled = false; }
+  } }, icon('share'), t('공유', 'Share'));
+  return button;
+}
+
 /**
  * 결과 목록과 내려받기 단추.
  * resultView({ outputs, inputs, ctx, onBack, onReset, saving, note }) → 요소
@@ -395,6 +414,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
         typeof o.text === 'string' ? textPreview(o.text) : null),
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
+        shareButton(() => results[i]),
         compare ? h('button', { class: 'btn btn-sm result-compare', type: 'button',
           onclick: () => compareFiles([sources[i], results[i]], true) }, uiText('원본 비교')) : null));
   });
