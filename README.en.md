@@ -1,5 +1,7 @@
 # Fileply
 
+Attachment limits use decimal KB and MB. Large video exports ask before processing. Above 64 MiB, video editing and MP4/WebM conversion prefer temporary storage. If it cannot be opened, you can opt into memory processing at the risk of tab closure. Device transfers allow video up to 512 MB with both devices' consent above 128 MiB. Other files remain capped at 128 MiB.
+
 [Open Fileply](https://web-0.github.io/fileply/?lang=en) · [Tour the tools](https://web-0.github.io/fileply/about/) · [한국어](README.md)
 
 [![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/fileply/about/)

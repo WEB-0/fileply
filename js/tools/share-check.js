@@ -1,7 +1,7 @@
 import { h, fill, t, btn, panel, hint } from './_studio.js';
 import { icon } from '../core/dom.js';
 import { dropzone, showResult } from '../core/ui.js';
-import { baseName, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
+import { baseName, kbBytes, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
 import { imageType, nameSignals } from '../core/share-review.js';
 import { fileToCanvas, encode } from '../core/image.js';
 import { openDoc } from '../core/pdf.js';
@@ -173,7 +173,7 @@ export default {
       const valid = Number.isInteger(kb) && kb >= 1 && kb <= 10000000;
       let over = 0;
       for (const [file, item] of entries) {
-        const exceeds = valid && file.size > kb * 1000;
+        const exceeds = valid && file.size > kbBytes(kb);
         if (exceeds) over++;
         item.size.classList.toggle('review-warning', exceeds);
         item.size.textContent = file.size.toLocaleString() + ' B' + (exceeds ? t(' · 초과', ' · over') : '');

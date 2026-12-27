@@ -26,6 +26,8 @@
 
 [공유 전 검사](https://web-0.github.io/fileply/#/share-check)에서 이름에 포함된 번호·이메일 패턴과 파일별 용량(1KB = 1,000바이트)을 확인합니다. JPG·PNG·WebP는 64MB까지 EXIF·GPS 등을 확인하고, PDF는 문서 속성을 살핍니다. 검사할 수 없는 형식이나 사진 안의 글자·얼굴, PDF 본문과 첨부물은 직접 점검하세요. 사진 정보 제거 사본은 정지 이미지로 다시 인코딩됩니다. 사진이나 PDF 한 건은 결과 화면에서도 검사할 수 있습니다. 제출용 JPG는 자동으로 확인합니다. **기본 이름 쓰기**는 파일 내용과 메타데이터를 유지하고 이름만 바꿉니다. PDF 문서 정보 제거 사본에는 본문·첨부와 주석 작성자가 남으며 전자서명이 무효가 될 수 있습니다.
 
+사진 압축과 제출용 사진의 용량 상한에도 1KB = 1,000바이트를 적용합니다.
+
 ## 여러 형식을 함께 변환하기
 
 한글·PDF·사진을 첫 화면에 함께 넣고 **파일별 일괄 변환**을 고릅니다. 목록 위에서 공통 형식을 정한 뒤 특정 파일만 따로 바꿀 수도 있습니다. 문서의 쪽 범위는 비워 두면 전체가 선택됩니다. PDF나 사진이 선택한 형식과 같으면 원본을 그대로 포함합니다.
@@ -135,6 +137,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [내 프리셋](https://web-0.github.io/fileply/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.
 - [DWG 도면](https://web-0.github.io/fileply/#/dwg-convert) DWG를 DXF로 변환합니다. SVG·PNG·PDF는 변환된 DXF의 선을 그립니다. 원본 객체·외부 참조·치수는 별도 확인하세요. [LibreDWG 웹 엔진](https://github.com/mlightcad/libredwg-web)을 작업 시 불러옵니다.
 - [한글에서 Word로](https://web-0.github.io/fileply/#/hwp-batch) 전체 문서의 표와 삽입 그림을 옮기거나 쪽을 그림으로 담습니다.
+- 큰 영상은 실행 전에 경고를 확인합니다. 편집과 MP4·WebM 변환은 64MiB를 넘으면 임시 저장소를 우선 사용하고, 열리지 않으면 메모리로 시도할 수 있습니다. 저장 공간·코덱·메모리에 따라 실패할 수 있으니 결과를 먼저 저장하세요. 기기 간 전송은 영상 512MB, 기타 파일 128MiB까지이며 128MiB를 넘는 영상은 양쪽에서 확인합니다.
 - [영상 편집](https://web-0.github.io/fileply/#/video-edit) 코덱·용량·프레임 속도를 조정하고 원하는 시간대로 나눕니다.
 - [DXF에서 DWG로](https://web-0.github.io/fileply/#/drawing-convert) GNU LibreDWG 0.15의 dxf2dwg로 R2000 도면을 만듭니다. [소스와 라이선스](vendor/dxf2dwg/README.md)
 - [레이어와 애니메이션](https://web-0.github.io/fileply/#/psd-layers) PSD를 ORA 또는 PNG 묶음으로 내보내고, 이미지 형식 변환에서 GIF와 WebP 사이에 프레임을 유지합니다.

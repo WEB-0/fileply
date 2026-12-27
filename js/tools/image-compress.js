@@ -1,6 +1,6 @@
 import { uiText } from '../lang.js';
 // 이미지 용량 줄이기 — 화질로 줄이거나 목표 용량(KB)에 맞추기
-import { ACCEPT, baseName, extOf, fmtBytes, tick } from '../core/files.js';
+import { ACCEPT, baseName, extOf, fmtBytes, kbBytes, tick } from '../core/files.js';
 import { fileToCanvas, fitCanvas, encode, encodeUnder } from '../core/image.js';
 
 const outFormat = (file, want) => {
@@ -38,7 +38,7 @@ export default {
       const canvas = fitCanvas(await fileToCanvas(f), +opts.max);
       let blob, note, w = canvas.width, h = canvas.height;
       if (opts.mode === 'target') {
-        const r = await encodeUnder(canvas, { fmt, maxBytes: opts.target * 1024 });
+        const r = await encodeUnder(canvas, { fmt, maxBytes: kbBytes(opts.target) });
         blob = r.blob; w = r.width; h = r.height;
         note = r.reached ? `${w}×${h}` : uiText`${w}×${h} · 목표까지 줄이지 못했어요`;
       } else {
@@ -47,11 +47,16 @@ export default {
       }
       // 줄였는데 오히려 커졌고 형식·크기가 그대로라면 원본을 돌려줍니다.
       const sameFmt = fmt === (extOf(f.name) === 'jpeg' ? 'jpg' : extOf(f.name));
-      const origOk = opts.mode !== 'target' || f.size <= opts.target * 1024;
+      const origOk = opts.mode !== 'target' || f.size <= kbBytes(opts.target);
       if (blob.size >= f.size && sameFmt && !+opts.max && origOk) {
         out.push({ name: f.name, blob: f, note: uiText('이미 충분히 작아 원본 그대로') });
       } else {
         out.push({ name: uiText`${baseName(f.name)}_줄임.${fmt}`, blob, note: `${note} · ${fmtBytes(f.size)} → ${fmtBytes(blob.size)}` });
+      }
+      if (opts.mode === 'target') {
+        const result = out.at(-1);
+        result.overLimit = result.blob.size > kbBytes(opts.target);
+        result.note += ' · ' + result.blob.size.toLocaleString() + ' B';
       }
       canvas.width = canvas.height = 0;
       await tick();

@@ -475,8 +475,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
     }
   }
 
+  const missed = outputs.filter(o => o.overLimit).length;
+  const limitWarning = missed ? (english ? 'Over the size limit (' + missed + ')' : '용량 한도 초과 ' + missed + '개') : '';
   const view = h('div', { class: 'result' },
-    h('div', { class: 'result-head' }, h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, heading || uiText('완료했습니다')), h('p', null, summary))),
+    h('div', { class: 'result-head' }, missed ? null : h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, limitWarning || heading || uiText('완료했습니다')), h('p', null, summary))),
     note ? h('p', { class: 'note' }, note) : null,
     zipBtn ? h('div', { class: 'result-all' }, zipBtn) : null,
     h('div', { class: 'result-list' }, items), review,
@@ -709,6 +711,7 @@ export function mountSimpleTool(root, def, ctx) {
       revealStage();
       ctx.done && ctx.done();
     } catch (e) {
+      if (e?.name === 'AbortError') { showWork(); return; }
       console.error(e);
       showWork();
       toast(describeError(e), 'error', 6000);
