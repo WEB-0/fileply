@@ -5,12 +5,12 @@ body:has(.rail:modal){overflow:hidden}
 .rail{position:fixed;inset:0 auto 0 0;margin:0;padding:0 13px;width:var(--rail);height:100%;height:100dvh;max-height:none;max-width:90vw;border:0;border-right:1px solid #e5e5e6;background:#f6f6f7;color:var(--ink);overflow:auto;overscroll-behavior:contain}
 .rail[open]{display:flex;flex-direction:column}
 .rail::backdrop{background:#18181b38}
-/* Seoul Pleat subset for the wordmark and drop headline only. */
+/* Seoul Pleat subset for the Fileply wordmark. */
 @font-face{
- font-family:'Fileply Pleat';src:url('../assets/fileply-pleat.woff2') format('woff2');
+ font-family:'Fileply Pleat';src:url('../assets/fileply-pleat.woff2?v=2') format('woff2');
  font-weight:400;font-style:normal;font-display:swap;
 }
-.brand,body.at-home:not(.with-rail) .compact-brand,.hero-intro h1{
+.brand,body.at-home:not(.with-rail) .compact-brand{
  font-family:'Fileply Pleat',var(--font);font-weight:400;font-synthesis:none;letter-spacing:-.02em
 }
 .brand img,.foot-brand img{color-scheme:only light}
@@ -73,7 +73,7 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
  .file-stack{transition:transform .35s var(--ease)}
  .studio-hero:has(.hero-cta:hover) .file-stack{transform:translateY(-5px)}
 }
-.hero-intro h1{font-size:clamp(27px,3.2vw,46px);line-height:1.17}
+.hero-intro h1{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.055em;line-height:1.22;font-weight:690}
 .hero-intro p{color:#616167;font-size:clamp(14px,1.17vw,16px);margin-top:9px;max-width:52%;letter-spacing:-.015em}
 .hero-actions{display:flex;align-items:center;gap:20px;margin-top:28px}
 .hero-cta{display:flex;align-items:center;justify-content:center;gap:8px;height:45px;font-size:14px;font-weight:615}
@@ -171,7 +171,7 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .hero-intro::before{mask-image:linear-gradient(0deg,transparent 45%,#000 95%)}
  .file-stack{position:static;width:100%;height:132px;margin:-9px 0 2px}
  .hero-intro p{font-size:13px;max-width:100%;margin-top:5px}
- .hero-intro h1{font-size:clamp(23px,7.4vw,32px)}
+ .hero-intro h1{font-size:23px}
  .hero-actions{margin-top:18px}
  .local-note{font-size:11.5px}
  .catalog{margin-top:23px}.catalog-heading{margin-bottom:4px}

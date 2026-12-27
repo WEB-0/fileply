@@ -29,15 +29,25 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
         if (process.env.TITLE_SHOTS && [390,1024,1366].includes(width)) {
           await p.screenshot({path:process.env.TITLE_SHOTS+lang+width+'.png'});
         }
+        if (width !== 390 && width !== 1366) continue;
+        const brand = width === 390 ? '.compact-brand' : '.brand';
+        for (const selector of [brand,'.hero-intro h1','.hero-intro p']) {
+          const {nodeId} = await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector});
+          const {fonts} = await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+          assert.ok(fonts.length,selector+' rendered at '+width);
+          if (selector === brand) {
+            assert.equal(fonts.length,1);
+            assert.equal(fonts[0].familyName,'Fileply Pleat');
+            assert.ok(fonts[0].isCustomFont);
+          } else {
+            assert.ok(!fonts.some(f=>f.familyName==='Fileply Pleat'));
+            assert.ok(await p.locator(selector).evaluate(el=>
+              getComputedStyle(el).fontFamily === getComputedStyle(document.body).fontFamily
+            ),selector+' uses the body font');
+          }
+        }
       }
-      for (const selector of ['.brand','.hero-intro h1','.hero-intro p']) {
-        const {nodeId} = await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector});
-        const {fonts} = await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
-        const title = selector !== '.hero-intro p';
-        assert.equal(fonts.some(f=>f.familyName==='Fileply Pleat' && f.isCustomFont),title,selector+JSON.stringify(fonts));
-        if (title) assert.equal(fonts.length,1);
-      }
-      console.log(lang,'title font rendered, body unchanged, 320–1920px fit');
+      console.log(lang,'Pleat wordmark, default heading and body fonts, 320–1920px fit');
       await p.close();
     }
   } finally {await browser.close();}

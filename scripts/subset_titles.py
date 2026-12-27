@@ -1,4 +1,4 @@
-"""Build the optional title font from the WOFF2 in WEB-0/seoul-display-type.
+"""Build the Fileply wordmark font from the WOFF2 in WEB-0/seoul-display-type.
 Run with uv run --with 'fonttools[woff]' scripts/subset_titles.py path/to/SeoulPleat-Regular.woff2
 The web app only needs the built asset and accompanying OFL text.
 """
@@ -8,12 +8,12 @@ import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-text = 'Fileply 파일을 여기에 놓으세요 Drop files here'
+text = 'Fileply'
 font = TTFont(sys.argv[1], recalcTimestamp=False)
 if font['name'].getDebugName(6) != 'SeoulPleat-Regular':
     raise ValueError('Expected Seoul Pleat Regular')
 if set(map(ord, text)) - font.getBestCmap().keys():
-    raise ValueError('Missing title characters')
+    raise ValueError('Missing wordmark characters')
 options = subset.Options()
 options.name_IDs = ['*']
 options.name_languages = ['*']
