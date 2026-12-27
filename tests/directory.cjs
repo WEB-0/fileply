@@ -36,7 +36,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForSelector('.tool-modes a[aria-current][href="#/organize"]');
       await p.evaluate(async () => PS.go('organize',[await PS.sample.pdf(3)]));
       await p.locator('.og-grid .thumb').nth(2).waitFor();
-      await p.locator('.og-toolbar button').first().click();
+      await p.locator('.og-toolbar .og-all').click();
       await p.waitForSelector('.og-each');
       assert.equal(await p.locator('.tool-modes').isVisible(), false);
       await p.click('.og-each');

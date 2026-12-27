@@ -1,4 +1,4 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // PDF 쪽 정리 — 순서 바꾸기·회전·삭제·복제·끼워 넣기
 // ‘쪽 추출’·‘쪽 삭제’·‘쪽 회전’ 도구도 이 화면을 씁니다(preset.mode 로 구분).
 import { ACCEPT, baseName, padNum, isPdfFile, filterAccept, describeError, UserError, tick } from '../core/files.js';
@@ -73,8 +73,13 @@ export default {
     const full = mode === 'organize' || mode === 'extract';
     const rangeBtn = tb(uiText('범위 선택'), null, chooseRange, uiText('범위 선택'));
     let rangeDialog = null;
-    const toolbar = h('div', { class: 'toolbar sticky og-toolbar' },
-      tb(uiText('전체 선택'), null, () => setSel(st.items.map(it => it.id)), uiText('전체 선택 (Ctrl+A)')),
+    const more = tb(english ? 'Tools' : '도구', 'sliders', () => {
+      const open = toolbar.classList.toggle('og-expanded');
+      more.setAttribute('aria-expanded', String(open));
+    }, null, 'btn btn-sm og-more');
+    more.setAttribute('aria-expanded', 'false');
+    const toolbar = h('div', { class: 'toolbar sticky og-toolbar' }, more,
+      tb(uiText('전체 선택'), null, () => setSel(st.items.map(it => it.id)), uiText('전체 선택 (Ctrl+A)'), 'btn btn-sm og-all'),
       sel(tb(uiText('선택 해제'), null, () => setSel([]), uiText('선택 해제 (Esc)'))),
       rangeBtn,
       tb(uiText('홀수'), null, () => setSel(st.items.filter((_, i) => i % 2 === 0).map(it => it.id)), uiText('홀수 번째 쪽 고르기')),
@@ -95,7 +100,11 @@ export default {
       h('span', { class: 'sep' }), undoBtn, redoBtn,
       h('span', { class: 'spacer' }),
       h('div', { class: 'seg og-size', role: 'group', 'aria-label': uiText('쪽 그림 크기') }, sizeBtns),
-      countEl, insertInput);
+      countEl, insertInput,
+      tb(uiText('처음부터 다시'), null, reset, null, 'btn btn-sm og-mobile-reset'));
+    // Keep undo/redo and selection actions accessible even with Tools collapsed.
+    for (const b of [undoBtn, redoBtn]) b.classList.add('og-history');
+    for (const b of needSel) if (b.classList.contains('icon-btn')) b.classList.add('og-selection');
 
     const legend = h('div', { class: 'og-legend', hidden: true });
     const grid = h('div', { class: 'thumbs og-grid og-mode-' + mode, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': uiText('쪽 목록') });
@@ -121,7 +130,11 @@ export default {
     const foot = h('div', { class: 'og-foot' }, footLeft, h('span', { class: 'grow' }),
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => reset() }, uiText('처음부터 다시')), second, primary);
 
-    const work = h('div', { class: 'og-work' }, h('p', { class: 'og-hint' }, icon('info'), M.hint), toolbar, legend, wrap, foot);
+    const hint = mode === 'organize' ? [
+      h('span', {class:'og-desktop-hint'}, M.hint),
+      h('span', {class:'og-mobile-hint'}, english ? 'Tap pages, then use the arrows to move them.' : '쪽을 선택한 뒤 화살표로 순서를 바꿀 수 있어요.'),
+    ] : M.hint;
+    const work = h('div', { class: 'og-work' }, h('p', { class: 'og-hint' }, icon('info'), hint), toolbar, legend, wrap, foot);
     const stage = h('div', { class: 'og-root' }, big);
     root.append(stage);
 
@@ -385,6 +398,8 @@ export default {
     }
 
     function reset() {
+      toolbar.classList.remove('og-expanded');
+      more.setAttribute('aria-expanded', 'false');
       st.sources.forEach(s => s.doc && s.doc.destroy());
       urls.splice(0).forEach(u => URL.revokeObjectURL(u));
       thumbs.clear();
