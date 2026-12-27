@@ -41,6 +41,48 @@ export const groups = [
   group(t('CAD 도면 변환', 'Convert CAD drawings'), t('DWG와 DXF를 열고 SVG, PNG, PDF로 저장', 'Open DWG or DXF and export SVG, PNG or PDF'), [
     ['dwg-convert','DWG 열기','Open DWG'], ['drawing-convert','DXF 열기','Open DXF'],
   ]),
+  group(t('PDF 인쇄 배치', 'PDF print layouts'), t('모아 찍기, 소책자, 큰 포스터 나눠 찍기', 'Multiple pages per sheet, booklet or tiled poster'), [
+    ['nup','모아 찍기','Multiple per sheet'], ['booklet','소책자','Booklet'], ['poster','포스터','Poster'],
+  ], true),
+  group(t('PDF 자르기', 'Crop PDF pages'), t('여백·영역 자르기 또는 펼친 두 쪽 분리', 'Crop margins or split a double-page scan in half'), [
+    ['crop','영역 자르기','Crop area'], ['halve','반으로 자르기','Split in half'],
+  ]),
+  group(t('쪽 번호·머리글', 'Page numbers & headers'), t('번호, 제목, 날짜를 머리글·바닥글에 넣기', 'Add numbers, titles or dates in headers and footers'), [
+    ['page-numbers','쪽 번호','Page numbers'], ['header-footer','머리글·바닥글','Headers & footers'],
+  ], true),
+  group(t('워터마크·겹치기', 'Watermark & overlay'), t('글자, 로고 또는 다른 PDF를 겹쳐 넣기', 'Layer text, a logo or another PDF over pages'), [
+    ['watermark','워터마크','Watermark'], ['overlay','PDF·이미지 겹치기','Overlay PDF or image'],
+  ], true),
+  group(t('PDF 암호 관리', 'PDF passwords'), t('열기 암호와 인쇄·복사 제한 설정 또는 해제', 'Set or remove passwords and print or copy restrictions'), [
+    ['protect','암호 걸기','Protect'], ['unlock','암호 풀기','Unlock'],
+  ]),
+  group(t('사진을 문서로', 'Images to document'), t('여러 사진을 PDF 또는 한글 문서로 묶기', 'Combine photos in a PDF or HWPX document'), [
+    ['image-to-pdf','PDF','PDF'], ['image-to-hwpx','한글 (HWPX)','HWPX'],
+  ], true),
+  group(t('이미지 자르기·회전', 'Crop & rotate images'), t('비율에 맞게 자르기, 회전, 좌우·상하 반전', 'Crop to fit, rotate or flip'), [
+    ['image-crop','자르기','Crop'], ['image-rotate','회전·뒤집기','Rotate & flip'],
+  ]),
+  group(t('사진·스캔 보정', 'Photo & scan adjustments'), t('밝기·색 조절 또는 문서 사진을 스캔처럼 보정', 'Adjust color and brightness or clean up document photos'), [
+    ['image-adjust','밝기·색','Light & color'], ['image-scan','문서 사진','Document scan'],
+  ]),
+  group(t('이미지 합치기·콜라주', 'Stitch images & make collages'), t('사진을 이어 붙이거나 영상과 함께 배치', 'Join photos or arrange them with video clips'), [
+    ['image-merge','이어 붙이기','Stitch images'], ['collage','사진·영상 콜라주','Photo & video collage'],
+  ], true),
+  group(t('이미지 나누기', 'Split images'), t('긴 캡처 나누기, SNS 그리드와 슬라이드 만들기', 'Split screenshots, make a grid or a carousel'), [
+    ['image-split','조각으로 나누기','Split into parts'], ['social-grid','SNS 그리드·슬라이드','Grid & carousel'],
+  ], true),
+  group(t('증명사진·서명', 'ID photos & signatures'), t('제출 규격에 맞추거나 한 장에 여러 매 인쇄', 'Prepare a photo or signature for upload, or print a photo sheet'), [
+    ['photo-form','제출용 파일','For upload'], ['id-photo','증명사진 인쇄판','Photo print sheet'],
+  ]),
+  group(t('압축 파일', 'Archives'), t('ZIP·7Z·TAR 만들기, 압축 풀기와 다시 압축', 'Create, extract or repack ZIP, 7Z and TAR archives'), [
+    ['archive-create','압축하기','Create'], ['archive-open','풀기·다시 압축','Extract & repack'],
+  ]),
+  group(t('전자책·만화책 내보내기', 'Export ebooks & comics'), t('본문을 문서로, 그림을 PDF·CBZ·사진으로 저장', 'Export text to documents or pictures to PDF, CBZ or images'), [
+    ['ebook-export','본문 변환','Export text'], ['comic-book','그림 추출','Extract pictures'],
+  ], true),
+  group(t('QR 코드', 'QR codes'), t('QR 만들기 또는 이미지·PDF에서 읽기', 'Create codes or read them from images and PDFs'), [
+    ['qr','만들기','Create'], ['qr-read','읽기','Read'],
+  ]),
 ];
 
 const byId = new Map(groups.flatMap(group => group.items.map(({ id }) => [id, group])));

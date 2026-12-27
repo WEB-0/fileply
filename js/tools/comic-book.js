@@ -1,10 +1,10 @@
 import { english } from '../lang.js';
 import { baseName, UserError, extOf } from '../core/files.js';
 import { lib } from '../core/libs.js';
-import { acceptFor } from '../core/file-actions.js';
+import { bookInput } from '../core/file-actions.js';
 const t = (k, e) => (english ? e : k);
 export default {
-  accept: acceptFor('comic-book'),
+  ...bookInput,
   rawFiles: true,
   dropHint: 'CBZ · EPUB',
   help: [

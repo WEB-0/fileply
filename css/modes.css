@@ -3,8 +3,8 @@
 .tool-modes a:hover{background:#ffffff91}
 .tool-modes a[aria-current]{background:white;color:var(--ink);font-weight:660;box-shadow:0 1px 3px #1313181a,inset 0 0 0 1px #16161a0a}
 .tool-modes a:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.tool-page:not(:has(.tool-body .dropzone:not(.compact))) .tool-modes:not(.live),
-.tool-page:has(.tool-body :is(.result,.progress,.tool-loading,.cover)) .tool-modes{display:none}
+.tool-page:not(:has(.tool-body .dropzone:not(.compact), .tool-body .vw-qr-stage)) .tool-modes:not(.live),
+.tool-page:has(.tool-body :is(.qrr-card,.result,.progress,.tool-loading,.cover)) .tool-modes{display:none}
 @media(max-width:660px){
  .tool-modes{width:100%;margin-bottom:14px}
  .tool-modes a{min-height:40px;font-size:13px;padding:8px}
