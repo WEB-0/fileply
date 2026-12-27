@@ -9,6 +9,11 @@ import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
 import { createJob, targets, routes, original, runJobs, usesDpi, usesPages } from './_batch.js';
 
+function group(file) {
+  const kind = kindOf(file);
+  return kind === 'hangul' ? extOf(file.name) : kind;
+}
+
 function formatLabel(target) {
   return target === 'webp' ? 'WebP' : target.toUpperCase();
 }
@@ -106,10 +111,6 @@ export default {
     const cancel = h('button', { type: 'button', class: 'btn bc-stop',
       onclick() { stop = true; cancel.disabled = true; cancel.textContent = uiText('현재 파일 처리 후 중지'); } });
     // Keep settings by input type and ordinal, never by file name.
-    function group(file) {
-      const kind = kindOf(file);
-      return kind === 'hangul' ? extOf(file.name) : kind;
-    }
     function snapshot() {
       const groups = {};
       for (const job of jobs) if (job.target) (groups[group(job.file)] ||= []).push(job.target);
