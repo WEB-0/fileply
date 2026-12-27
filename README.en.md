@@ -47,3 +47,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Fonts](https://web-0.github.io/pdf-studio/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
 - [Create an EPUB](https://web-0.github.io/pdf-studio/#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title.
 - [Extract EPUB text](https://web-0.github.io/pdf-studio/#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
+- [Image formats](https://web-0.github.io/pdf-studio/#/image-convert) In addition to JPEG, PNG and WebP, save TIFF, BMP, AVIF, GIF, ICO, PSD, JXL, JP2, TGA, QOI, PPM, PBM, DDS, PCX, EXR and HDR. Conversions flatten to a single still image.

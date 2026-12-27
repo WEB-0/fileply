@@ -23,14 +23,19 @@ export function describeError(e) {
   return uiText('처리하는 중에 문제가 생겼습니다. (') + m.slice(0, 160) + ')';
 }
 
+// Single-frame conversions beyond the native browser encoders.
+export const extraImages = ['tiff', 'bmp', 'avif', 'gif', 'ico', 'psd', 'jxl', 'jp2', 'tga',
+  'qoi', 'ppm', 'pbm', 'dds', 'pcx', 'exr', 'hdr'];
+export const imageFormats = ['jpg', 'png', 'webp', ...extraImages];
 export const ACCEPT = {
   pdf: '.pdf,application/pdf',
-  image: 'image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.avif',
+  image: 'image/*,.heic,.heif,.jpeg,.svg,.tif,' + imageFormats.map(ext => '.' + ext).join(','),
 };
 
 export const MIME = {
   pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
-  gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', txt: 'text/plain;charset=utf-8',
+  tiff: 'image/tiff', avif: 'image/avif', ico: 'image/x-icon', jxl: 'image/jxl', jp2: 'image/jp2',
+  psd: 'image/vnd.adobe.photoshop', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', txt: 'text/plain;charset=utf-8',
   html: 'text/html;charset=utf-8', md: 'text/markdown;charset=utf-8', csv: 'text/csv;charset=utf-8',
   json: 'application/json', zip: 'application/zip',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -57,7 +62,7 @@ export function fmtBytes(n) {
 }
 
 export const isPdfFile = f => /pdf$/i.test(f.type || '') || extOf(f.name) === 'pdf';
-export const isImageFile = f => /^image\//.test(f.type || '') || /^(jpe?g|png|webp|gif|bmp|svg|heic|heif|avif|tiff?)$/.test(extOf(f.name));
+export const isImageFile = f => extraImages.includes(extOf(f.name)) || /^image\//.test(f.type || '') || /^(jpe?g|png|webp|gif|bmp|svg|heic|heif|avif|tiff?)$/.test(extOf(f.name));
 
 /** accept 문자열(".pdf,image/*")에 맞는 파일만 남깁니다. */
 export function filterAccept(files, accept) {

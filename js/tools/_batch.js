@@ -1,6 +1,6 @@
 import { uiText } from '../lang.js';
 import { kindOf } from '../core/file-actions.js';
-import { baseName, describeError, extOf, normOutputs, tick, UserError } from '../core/files.js';
+import { imageFormats, baseName, describeError, extOf, normOutputs, tick, UserError } from '../core/files.js';
 
 const images = ['jpg', 'png', 'webp'];
 const pdfTools = {
@@ -11,7 +11,7 @@ export function targets(file) {
   switch (kindOf(file)) {
     case 'hangul': return ['pdf', ...images, 'txt', 'docx', 'md', 'html', extOf(file.name) === 'hwp' ? 'hwpx' : 'hwp'];
     case 'pdf': return [...images, ...Object.keys(pdfTools), 'pdf'];
-    case 'image': return ['pdf', ...images, 'hwpx'];
+    case 'image': return ['pdf', ...imageFormats, 'hwpx'];
     default: return [];
   }
 }
@@ -19,7 +19,7 @@ export function targets(file) {
 export function original(file, target) {
   const kind = kindOf(file);
   return kind === 'pdf' && target === 'pdf' ||
-    kind === 'image' && images.includes(target) && extOf(file.name).replace(/^jpeg$/, 'jpg') === target;
+    kind === 'image' && imageFormats.includes(target) && extOf(file.name).replace(/^jpeg$/, 'jpg') === target;
 }
 
 export function usesPages(file, target) {

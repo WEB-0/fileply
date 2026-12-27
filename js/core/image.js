@@ -1,10 +1,17 @@
 import { uiText } from '../lang.js';
 // 이미지 공통 기능: 읽기(HEIC·SVG 포함) · 크기 바꾸기 · 저장 · 목표 용량 맞추기
 import { lib } from './libs.js';
-import { extOf, UserError, MIME } from './files.js';
+import { extraImages, extOf, UserError, MIME } from './files.js';
 import { canvasBlob } from './pdf.js';
 
 export { canvasBlob };
+
+async function convertRaster(file, from, to, quality = 0.9) {
+  const { workerTask } = await import('./task.js');
+  const { bytes } = await workerTask(new URL('./raster-worker.js', import.meta.url),
+    { file, from, to, quality: Math.round(quality * 100) });
+  return new Blob([bytes], { type: MIME[to] || 'application/octet-stream' });
+}
 
 export function newCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -31,6 +38,10 @@ function loadImg(url) {
  */
 export async function fileToCanvas(file, { maxSide, svgScale = 2 } = {}) {
   let src = file, w, h, drawable;
+  const kind = extOf(file.name).replace(/^tif$/, 'tiff');
+  if (extraImages.includes(kind) && !['gif', 'bmp', 'avif'].includes(kind)) {
+    src = await convertRaster(file, kind, 'png');
+  }
   if (isHeic(file)) {
     const H = await lib.heic();
     try { src = await H.heicTo({ blob: file, type: 'image/png' }); }
@@ -48,6 +59,7 @@ export async function fileToCanvas(file, { maxSide, svgScale = 2 } = {}) {
   try {
     drawable = await createImageBitmap(src, { imageOrientation: 'from-image' });
   } catch {
+    if (kind === 'avif') src = await convertRaster(file, kind, 'png');
     const url = URL.createObjectURL(src);
     try { drawable = await loadImg(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
@@ -117,6 +129,10 @@ export const mimeOf = fmt => MIME[fmt === 'jpeg' ? 'jpg' : fmt] || 'image/png';
 
 /** 캔버스를 형식에 맞게 저장합니다. JPG는 투명 부분을 흰색으로 채웁니다. quality 0~1 */
 export async function encode(canvas, fmt = 'png', quality = 0.9, bg = '#ffffff') {
+  if (extraImages.includes(fmt)) {
+    const input = fmt === 'ico' ? fitCanvas(canvas, 256) : canvas;
+    return convertRaster(await canvasBlob(input, 'image/png'), 'png', fmt, quality);
+  }
   const type = mimeOf(fmt);
   const c = type === 'image/jpeg' ? flatten(canvas, bg) : canvas;
   const blob = await canvasBlob(c, type, quality);
