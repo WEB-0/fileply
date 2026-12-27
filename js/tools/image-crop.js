@@ -158,6 +158,7 @@ async function open(files, api) {
   ]);
 
   async function run() {
+    if (!form.validate()) return;
     const b = box();
     if (!b) return toast(uiText('자를 영역을 끌어서 그려 주세요.'), 'warn');
     const o = { ...form.values };

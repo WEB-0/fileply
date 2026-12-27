@@ -174,7 +174,13 @@ async function mount(root, ctx) {
     { id: 'clear', type: 'check', label: uiText('투명 배경'), default: false, hint: uiText('PNG·SVG에서 배경을 비웁니다.') },
     { id: 'level', type: 'select', label: uiText('오류 복원 수준'), default: 'M', choices: [['L', uiText('낮음 (7%) — 가장 단순')], ['M', uiText('보통 (15%)')], ['Q', uiText('높음 (25%)')], ['H', uiText('가장 높음 (30%) — 구겨져도 읽힘')]], hint: uiText('로고를 넣으면 자동으로 ‘가장 높음’으로 맞춥니다.') },
     { id: 'logo', type: 'file', label: uiText('가운데 로고 (선택)'), accept: ACCEPT.image },
-  ], ctx.preset || {}, () => update());
+  ], ctx.preset || {}, () => {
+    // Disable the old download immediately, even while a logo or font is pending.
+    seq++;
+    cur = null;
+    [...oneBtns.children, batchBtn].forEach(b => { b.disabled = true; });
+    update();
+  });
 
   // A QR code can contain Wi-Fi credentials. Never copy the draft to another mode.
   ctx.canChangeMode = () => {
@@ -223,6 +229,8 @@ async function mount(root, ctx) {
     const batch = form.values.kind === 'batch';
     oneBtns.hidden = batch; batchBtns.hidden = !batch;
     try {
+      if (form.el.querySelector('.field:not([hidden]) input[type=number]:invalid'))
+        throw new UserError(english ? 'Check the QR size.' : 'QR 크기를 확인하세요.');
       const o = readOpts(), items = itemsOf();
       fill(batchBtn, icon('download'), items.length ? uiText`QR ${items.length}개 만들기` : uiText('QR 만들기'));
       if (!items.length) throw new UserError(batch ? uiText('한 줄에 하나씩 적으면 QR 코드가 만들어집니다.') : form.values.kind === 'wifi' ? uiText('네트워크 이름을 적으면 QR 코드가 나타납니다.') : uiText('링크나 글자를 적으면 QR 코드가 나타납니다.'));

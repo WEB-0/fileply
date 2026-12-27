@@ -101,6 +101,14 @@ export function optionsForm(fields, initial = {}, onChange = () => {}, getFiles 
   refresh();
   return {
     el, values, refresh,
+    validate() {
+      const invalid = el.querySelector('.field:not([hidden]) input[type=number]:invalid');
+      if (!invalid) return true;
+      invalid.checkValidity();
+      invalid.focus({preventScroll:true});
+      invalid.closest('.field').scrollIntoView({block:'center'});
+      return false;
+    },
     set(id, v, { silent = false } = {}) {
       values[id] = v;
       items.find(i => i.f.id === id)?.sync?.(v);
@@ -125,6 +133,25 @@ function fallback(f) {
 const POS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
 const POS_NAME = { tl: uiText('왼쪽 위'), tc: uiText('위 가운데'), tr: uiText('오른쪽 위'), ml: uiText('왼쪽 가운데'), mc: uiText('정가운데'), mr: uiText('오른쪽 가운데'), bl: uiText('왼쪽 아래'), bc: uiText('아래 가운데'), br: uiText('오른쪽 아래') };
 
+let fieldId = 0;
+
+function pressed(button, on) {
+  button.classList.toggle('on', on);
+  button.setAttribute('aria-pressed', String(on));
+}
+
+function numberMessage(input) {
+  const { min, max, step, validity } = input;
+  if (validity.valid) return '';
+  if (validity.stepMismatch && !validity.rangeUnderflow && !validity.rangeOverflow)
+    return step === '1' ? t('정수로 입력하세요.', 'Enter a whole number.')
+      : t(step + ' 단위로 입력하세요.', 'Enter a value in steps of ' + step + '.');
+  if (min && max) return t(min + ' 이상 ' + max + ' 이하의 숫자를 입력하세요.', 'Enter a number between ' + min + ' and ' + max + '.');
+  if (min) return t(min + ' 이상의 숫자를 입력하세요.', 'Enter a number of at least ' + min + '.');
+  if (max) return t(max + ' 이하의 숫자를 입력하세요.', 'Enter a number no greater than ' + max + '.');
+  return t('숫자를 입력하세요.', 'Enter a number.');
+}
+
 function buildField(f, values, changed) {
   const set = v => { values[f.id] = v; changed(f.id); };
   if (f.type === 'heading') return { f, row: h('div', { class: 'form-h' }, f.label) };
@@ -143,15 +170,15 @@ function buildField(f, values, changed) {
     case 'seg': {
       const btns = f.choices.map(([v, l]) => h('button', { type: 'button', class: 'seg-b', onclick: () => { sync(v); set(v); } }, l));
       ctrl = h('div', { class: 'seg', role: 'group' }, btns);
-      sync = v => btns.forEach((b, i) => b.classList.toggle('on', f.choices[i][0] === v));
+      sync = v => btns.forEach((b, i) => pressed(b, f.choices[i][0] === v));
       sync(v0);
       break;
     }
     case 'number': {
       const inp = h('input', {
         class: 'inp', type: 'number', min: f.min, max: f.max, step: f.step ?? 1, value: v0,
-        required: !!f.required, 'aria-label': f.label,
-        oninput: () => { const n = inp.valueAsNumber; if (f.required || !isNaN(n)) set(n); },
+        required: f.required !== false, 'aria-label': f.label,
+        oninput: () => set(inp.valueAsNumber),
       });
       ctrl = f.unit ? h('div', { class: 'inp-unit' }, inp, h('span', null, f.unit)) : inp;
       sync = v => { inp.value = v; };
@@ -160,8 +187,8 @@ function buildField(f, values, changed) {
     case 'range': {
       const fmt = f.fmt || (v => v + (f.unit || ''));
       valEl = h('span', { class: 'val' }, fmt(v0));
-      ctrl = h('input', { type: 'range', min: f.min ?? 0, max: f.max ?? 100, step: f.step ?? 1, value: v0, oninput: () => { const n = parseFloat(ctrl.value); valEl.textContent = fmt(n); set(n); } });
-      sync = v => { ctrl.value = v; valEl.textContent = fmt(v); };
+      ctrl = h('input', { type: 'range', 'aria-valuetext':fmt(v0), min: f.min ?? 0, max: f.max ?? 100, step: f.step ?? 1, value: v0, oninput: () => { const n = parseFloat(ctrl.value); valEl.textContent = fmt(n); ctrl.setAttribute('aria-valuetext',fmt(n)); set(n); } });
+      sync = v => { ctrl.value = v; valEl.textContent = fmt(v); ctrl.setAttribute('aria-valuetext',fmt(v)); };
       break;
     }
     case 'textarea':
@@ -178,7 +205,7 @@ function buildField(f, values, changed) {
       const pick = h('input', { type: 'color', value: v0, oninput: () => { set(pick.value); mark(); } });
       const sw = (f.swatches || ['#000000', '#d92d20', '#2268e8', '#1e8e5a', '#8a94a6']).map(c =>
         h('button', { type: 'button', class: 'swatch', title: c, style: { background: c }, onclick: () => { pick.value = c; set(c); mark(); } }));
-      const mark = () => sw.forEach(b => b.classList.toggle('on', b.title.toLowerCase() === String(values[f.id]).toLowerCase()));
+      const mark = () => sw.forEach(b => pressed(b, b.title.toLowerCase() === String(values[f.id]).toLowerCase()));
       ctrl = h('div', { class: 'swatches' }, sw, pick);
       sync = v => { pick.value = v; mark(); };
       mark();
@@ -201,7 +228,7 @@ function buildField(f, values, changed) {
     case 'pos': {
       const btns = POS.map(p => h('button', { type: 'button', class: 'pos-b', title: POS_NAME[p], 'aria-label': POS_NAME[p], disabled: f.only && !f.only.includes(p), onclick: () => { sync(p); set(p); } }));
       ctrl = h('div', { class: 'posgrid' }, btns);
-      sync = v => btns.forEach((b, i) => b.classList.toggle('on', POS[i] === v));
+      sync = v => btns.forEach((b, i) => pressed(b, POS[i] === v));
       sync(v0);
       break;
     }
@@ -209,10 +236,35 @@ function buildField(f, values, changed) {
       ctrl = h('input', { class: 'inp', type: 'text', value: v0, placeholder: f.placeholder || '', autocomplete: 'off', oninput: () => set(ctrl.value) });
       sync = v => { ctrl.value = v; };
   }
-  const row = h('div', { class: 'field' },
-    f.label ? h('div', { class: 'lab' }, h('span', null, f.label), valEl) : null,
-    ctrl,
-    f.hint ? h('p', { class: 'hint' }, f.hint) : null);
+  const id = 'option-' + ++fieldId;
+  const input = ctrl.matches('input,textarea,select') ? ctrl : ctrl.querySelector('input:not([type=hidden]):not([type=file])');
+  const hint = f.hint ? h('p', { class:'hint', id:id+'-hint' }, f.hint) : null;
+  const issue = f.type === 'number' ? h('p', { class:'field-issue', id:id+'-issue', hidden:true, role:'alert' }) : null;
+  if (input) {
+    input.id = id;
+    if (valEl) valEl.setAttribute('aria-hidden','true');
+    if (hint || issue) input.setAttribute('aria-describedby', [hint?.id,issue?.id].filter(Boolean).join(' '));
+    if (issue) {
+      const update = () => {
+        const message = numberMessage(input);
+        input.setAttribute('aria-invalid',String(!!message));
+        issue.hidden = !message;
+        if (issue.textContent !== message) issue.textContent = message;
+      };
+      input.addEventListener('invalid',update);
+      input.addEventListener('input',update);
+      const assign = sync;
+      sync = value => { assign(value); update(); };
+    }
+  }
+  if (!ctrl.matches('input,textarea,select') && f.type !== 'number' && f.label) {
+    ctrl.setAttribute('role','group');
+    ctrl.setAttribute('aria-labelledby',id+'-label');
+    if (hint) ctrl.setAttribute('aria-describedby',hint.id);
+  }
+  const label = f.label ? h(input ? 'label' : 'div', { class:'lab', id:id+'-label', for:input?.id },
+    h('span', null, f.label), valEl) : null;
+  const row = h('div', { class:'field' }, label, ctrl, issue, hint);
   return { f, row, sync };
 }
 
@@ -700,6 +752,13 @@ export function mountSimpleTool(root, def, ctx) {
 
   const updatePreview = debounce(async () => {
     if (!previewBox || !st.files.length) return;
+    if (form.el.querySelector('.field:not([hidden]) input[type=number]:invalid')) {
+      st.seq++;
+      previewBox.classList.remove('loading');
+      fill(previewBox.querySelector('.preview-stage'), h('p', { class:'hint' },
+        t('숫자를 확인하면 미리 보기가 갱신돼요.', 'Correct the number to refresh the preview.')));
+      return;
+    }
     const my = ++st.seq;
     const stageEl = previewBox.querySelector('.preview-stage');
     previewBox.classList.add('loading');
@@ -800,8 +859,7 @@ export function mountSimpleTool(root, def, ctx) {
 
   async function run(resume) {
     if (st.running) return;
-    const invalid = form.el.querySelector('.field:not([hidden]) input[required]:invalid');
-    if (invalid) { invalid.reportValidity(); return; }
+    if (!form.validate()) return;
     const min = def.min ?? 1;
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
     const separate = independent && st.files.length > 1;

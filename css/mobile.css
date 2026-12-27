@@ -7,6 +7,11 @@
     scroll-margin-block:calc(var(--bar,64px) + 12px) 96px;
   }
   .result .name-inp {min-height:42px}
+  .tool-head-actions .btn,.work-options .seg-b,.tool-page .related-list .chip{min-height:40px}
+  .work-options .posgrid{width:144px;aspect-ratio:1}
+  .work-options .field-check{min-height:38px}
+  .work-options .swatch{width:30px;height:30px}
+  .work-options .swatches input[type=color]{width:34px;height:34px}
   .name-row .ext {flex-shrink:0}
 }
 @media (max-width:760px) {

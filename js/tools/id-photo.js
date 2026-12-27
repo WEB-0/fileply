@@ -227,6 +227,7 @@ export default {
     }
 
     async function run() {
+      if (!form.validate()) return;
       try {
         const b = box();
         const outputs = await withProgress(stage, p => build(st.src, b, { ...form.values }, st.file.name, p, st.file), uiText('인쇄판을 만들고 있어요…'));
