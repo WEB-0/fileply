@@ -19,3 +19,19 @@ test('work files preserve selection order when a result is renamed or passed alo
   s.clear();
   assert.deepEqual(s.rows,[]);
 });
+
+test('linked comparisons follow file identity across edits and never retain removed sources', () => {
+  const s = makeShelf();
+  const a = new File(['a'], 'same.jpg'), b = new File(['b'], 'same.jpg');
+  const c = new File(['c'], 'out.jpg'), renamed = new File([c], 'later.jpg');
+  s.remember([a, b]);
+  s.remember([c], true, [b]);
+  s.rename(c, renamed);
+  s.select([a, renamed]);
+  assert.deepEqual(s.selection, [a, renamed]);
+  assert.equal(s.sourceOf(renamed), b);
+  s.remove(a);
+  assert.equal(s.sourceOf(renamed), b);
+  s.remove(b);
+  assert.equal(s.sourceOf(renamed), undefined);
+});

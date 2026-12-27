@@ -3,6 +3,7 @@ import { shelf } from './shelf.js';
 import { nameSignals } from './share-review.js';
 import { english, uiText } from '../lang.js';
 import { formPresets } from './presets.js';
+import { fileChoices } from './file-choices.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
 // 그리고 대부분의 도구가 쓰는 “파일 넣기 → 옵션 → 실행 → 내려받기” 기본 화면(mountSimpleTool)
@@ -321,7 +322,12 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   });
   let names = outputNames(outputs);
   const results = outputs.map(toFile);
-  if (ctx?.active && inputs.length) shelf.remember(results, true);
+  const single = inputs.length === 1 && outputs.length === 1;
+  const paired = inputs.length === outputs.length && (ctx?.id === 'compress' ||
+    ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
+      'image-mosaic','image-scan','image-watermark','image-remove-bg'].includes(ctx?.id));
+  const sources = single || paired ? inputs : [];
+  if (ctx?.active && inputs.length) shelf.remember(results, true, sources);
   let picker;
   const hints = outputs.map(() => h('div', { class: 'name-hint', role: 'status' }));
   const nameChecks = outputs.map(() => h('div', { class: 'name-check', role: 'status' }));
@@ -365,11 +371,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   const namedOutputs = () => outputs.map((o, i) => ({ ...o, name: names[i] }));
   const items = outputs.map((o, i) => {
     const file = results[i];
-    const single = inputs.length === 1 && outputs.length === 1;
-    const paired = inputs.length === outputs.length && (ctx?.id === 'compress' ||
-      ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
-        'image-mosaic','image-scan','image-watermark','image-remove-bg'].includes(ctx?.id));
-    const compare = (single || paired) && comparable([inputs[i], file]);
+    const compare = sources[i] && comparable([sources[i], file]);
     const ext = extOf(o.name);
     const meta = (ext === 'pdf' || /^(jpe?g|png|webp|gif)$/.test(ext)) && outputs.length <= 40 ? fileMeta(file) : null;
     const nameInput = h('input', {
@@ -388,7 +390,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
         compare ? h('button', { class: 'btn btn-sm result-compare', type: 'button',
-          onclick: () => compareFiles([inputs[i], results[i]], true) }, uiText('원본 비교')) : null));
+          onclick: () => compareFiles([sources[i], results[i]], true) }, uiText('원본 비교')) : null));
   });
 
   const zipBtn = outputs.length > 1 ? h('button', {
@@ -427,11 +429,9 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       function suggest() {
         const i = (picker?.selectedIndex || 0) - 1;
         const ids = i < 0 ? all : available([outputs[i]]);
-        fill(buttons, ids.length ? ids.map(id => h('button', {
-          class: 'chip', dataset: { tool: id }, onclick() {
-            ctx.go(id, i < 0 ? results.slice() : [results[i]]);
-          },
-        }, ctx.tool(id).title)) : h('span', { role: 'status' },
+        fill(buttons, ids.length ? fileChoices(ids.map(id => ({ id, ...ctx.tool(id) })), id => {
+          ctx.go(id, i < 0 ? results.slice() : [results[i]]);
+        }, { limit: 3 }) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
       }
       if (outputs.length > 1) {

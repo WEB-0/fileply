@@ -76,7 +76,7 @@ function route() {
   else {
     document.title = view === 'home' ? SITE.name + ' — ' + SITE.tagline : title + ' — ' + SITE.name;
     refreshFavorites = renderHome(app, view, {
-      isFav, toggleFav, go, category, title, finder, recent: store.get('recent', []), store,
+      isFav, toggleFav, go, category, title, finder, onCleanup: fn => cleanups.push(fn), recent: store.get('recent', []), store,
     });
     window.scrollTo({ top: scrollPositions.get(view) || 0, behavior: 'instant' });
   }
