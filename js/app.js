@@ -105,7 +105,7 @@ async function renderTool(tool) {
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
       helpBox,
       root,
-      h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, uiText('파일은 서버로 전송되지 않습니다. 이 브라우저 안에서만 처리됩니다.'))),
+      h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, tool.id==='device-link' ? uiText('직접 보낸 파일과 글은 연결된 기기로 전달됩니다.') : tool.id==='network-check' ? uiText('측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.') : uiText('파일은 서버로 전송되지 않습니다. 이 브라우저 안에서만 처리됩니다.'))),
       related.length ? h('section', { class: 'related' }, h('h2', null, uiText`‘${c.title}’의 다른 도구`),
         h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, t.title)))) : null));
   window.scrollTo({ top: 0, behavior: 'instant' });

@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "직접 보낸 파일과 글은 연결된 기기로 전달됩니다.": "Files and text you send are shared with the paired device.",
+  "측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.": "Starting a test exchanges sample data with Cloudflare.",
   "레이아웃과 색을 고르고 XML로 저장": "Preview layouts and export theme XML",
   "Blogger 테마 만들기": "Blogger themes",
   "Anna University 학점 가중 평균 계산": "Credit-weighted averages for Anna University",
