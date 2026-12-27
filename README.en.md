@@ -9,7 +9,7 @@
 - [Develop RAW](https://web-0.github.io/fileply/?lang=en#/image-adjust) with exposure and white balance controls. Export 8-bit JPG, PNG or WebP, or save the current development as a 16-bit RGB TIFF before applying color filters. Full size is limited to 100 MB and 60 MP. Half size accepts up to 200 MB and 160 MP on supported hardware. If RAW decoding fails, you can opt into an embedded JPEG when available.
 - [Photo metadata](https://web-0.github.io/fileply/?lang=en#/image-exif) can shift JPEG capture times by minutes or assign one timestamp. This retains GPS and device details. Choose **Remove** to strip metadata.
 - Export a named preset as JSON and import it in the same tool. Check the preset name before sharing. Use **Batch rename** in Work files or results to preview substitutions, prefixes, suffixes and sequence numbers.
-- Once the footer says **Offline ready**, JPG, PNG and WebP conversion, resizing and compression work offline. Click the button to save or remove PDF, Hangul/Word and RAW tools individually. Use **Install app** when offered or add the site to your home screen. OCR, AI, protected PDFs and some fonts may need a connection. The offline cache excludes user files.
+- Once the footer says **Offline ready**, JPG, PNG and WebP conversion, resizing and compression work offline. Click the button to save or remove PDF, Hangul/Word, OCR and RAW tools individually. To recognize scans while exporting PPTX or Excel offline, save both PDF and OCR. Use **Install app** when offered or add the site to your home screen. AI models, protected PDFs and some fonts may need a connection. The offline cache excludes user files.
 
 ## Reusing settings
 

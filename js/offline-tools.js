@@ -44,6 +44,35 @@ function bundles() {
       ],
     },
     {
+      id: 'ocr',
+      label: t('글자 인식 · OCR', 'Text recognition · OCR'),
+      mb: 18.6,
+      help: t(
+        '사진·스캔 PDF에서 한국어와 영어 읽기, 검색 가능한 PDF 만들기. PPTX·Excel 변환에는 PDF 도구도 저장하세요.',
+        'Read Korean and English in pictures and scans or create searchable PDFs. Save the PDF tools too for PPTX and Excel export.',
+      ),
+      urls: [
+        ...tools('ocr image-ocr _im-util'),
+        import.meta.resolve('./core/pdf-limit.js'),
+        ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),
+        'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
+        ...['', '-simd'].map(
+          (variant) =>
+            'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core' +
+            variant +
+            '-lstm.wasm.js',
+        ),
+        ...['kor', 'eng'].map(
+          (lang) =>
+            'https://cdn.jsdelivr.net/npm/@tesseract.js-data/' +
+            lang +
+            '/4.0.0_best_int/' +
+            lang +
+            '.traineddata.gz',
+        ),
+      ],
+    },
+    {
       id: 'raw',
       label: 'RAW · JPEG',
       mb: 1.5,
@@ -62,7 +91,7 @@ function bundles() {
   ];
 }
 
-// Cache separate optional groups. The only keys used here are pinned static
+// Cache separate optional groups. The only keys used here are predefined static
 // files. No open document, user-selected path or arbitrary URL is accepted.
 export function offlinePanel() {
   const el = h(
@@ -90,8 +119,8 @@ export function offlinePanel() {
     let working = false;
     async function update() {
       try {
-        const cache = await caches.open(key);
-        const saved = new Set((await cache.keys()).map((r) => r.url));
+        const existing = (await caches.has(key)) ? await (await caches.open(key)).keys() : [];
+        const saved = new Set(existing.map((r) => r.url));
         const done = pack.urls.filter((url) => saved.has(url)).length;
         const ready = done === pack.urls.length;
         button.disabled = ready || working;
@@ -163,8 +192,8 @@ export function offlinePanel() {
       'p',
       null,
       t(
-        '도구와 글꼴만 저장해요. 작업 파일은 저장하지 않아요. 브라우저가 저장 공간을 정리하면 다시 받아야 해요. OCR·AI, 암호화된 PDF와 일부 특수 글꼴은 인터넷이 필요할 수 있어요.',
-        'Only tools and fonts are saved. Your files stay out of the cache. If your browser clears storage, save the tools again. OCR, AI, protected PDFs and some fonts may need a connection.',
+        '도구와 글꼴, 글자 인식 자료만 저장해요. 작업 파일은 저장하지 않아요. 브라우저가 저장 공간을 정리하면 다시 받아야 해요. AI 모델, 암호화된 PDF와 일부 특수 글꼴은 인터넷이 필요할 수 있어요.',
+        'Only tools, fonts and OCR data are saved. Your files stay out of the cache. If your browser clears storage, save the tools again. AI models, protected PDFs and some fonts may need a connection.',
       ),
     ),
   );

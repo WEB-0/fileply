@@ -25,7 +25,7 @@ self.addEventListener('fetch', (event) => {
   const href = request.url;
   const page = request.mode === 'navigate' && [root, home].includes(href.split('?')[0]);
   const selected =
-    /\.(?:js|wasm|ttf)$/.test(href) &&
+    /\.(?:js|wasm|ttf|traineddata\.gz)$/.test(href) &&
     (href.startsWith('https://cdn.jsdelivr.net/npm/') || href.startsWith('https://cdn.sheetjs.com/'));
   if (!page && !asset(href) && !selected) return;
   const key = page ? home : href;
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (event) => {
     }
   }
   if (selected) {
-    // Pinned external resources are opt-in and use exact URL matches.
+    // Predefined external resources are opt-in and use exact URL matches.
     event.respondWith(
       (async () => {
         const saved = await optional().catch(() => null);
