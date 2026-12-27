@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 96가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 98가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -130,3 +130,5 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [콜라주와 SNS](https://web-0.github.io/pdf-studio/#/collage) 사진과 동영상을 함께 배치합니다. SNS 도구에서는 파노라마와 3×3 그리드를 만듭니다.
 - [그림 해상도](https://web-0.github.io/pdf-studio/#/pdf-dpi) PDF 속 일반 이미지의 가로·세로 DPI를 측정하거나 쪽을 다시 그립니다.
 - [Word 일괄 변환](https://web-0.github.io/pdf-studio/#/word-batch) DOCX와 PDF를 검색 가능한 PDF로 합칩니다. PDF에서 Word로 옮길 때 표 추정과 삽입 그림을 선택할 수 있습니다.
+- [안드로이드 패키지](https://web-0.github.io/pdf-studio/#/android-package) APK·AAB의 구성과 크기를 봅니다. [로컬 변환 도우미](scripts/universal_apk.py)는 Python 3과 JDK 17, [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3)으로 시험용 APK를 만듭니다.
+- [속도 측정](https://web-0.github.io/pdf-studio/#/network-check) 시작 버튼을 누를 때만 Cloudflare에 시험용 데이터를 보내고 받습니다.

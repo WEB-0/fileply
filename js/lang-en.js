@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "다운로드·업로드·응답 시간·지터": "Download, upload, latency and jitter",
+  "인터넷 속도 측정": "Network speed test",
+  "APK·AAB 용량과 DEX·ABI 확인": "Inspect APK and AAB size, DEX and ABIs",
+  "안드로이드 앱 검사": "Android package report",
   "검색 가능한 PDF로 저장 또는 합치기": "Create or merge searchable PDFs",
   "Word 일괄 PDF 변환": "Batch Word to PDF",
   "그림별 DPI 보고서와 쪽 해상도 변경": "Inspect image DPI or resample pages",

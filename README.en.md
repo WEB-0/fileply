@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 96 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 98 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -70,3 +70,5 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Collage and social grid](https://web-0.github.io/pdf-studio/#/collage) Arrange photos and video or use the social tool for carousels and 3×3 grids.
 - [Image resolution](https://web-0.github.io/pdf-studio/#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
 - [Batch Word conversion](https://web-0.github.io/pdf-studio/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.
+- [Android packages](https://web-0.github.io/pdf-studio/#/android-package) Inspect APK and AAB size. Build a temporary test APK with the [local helper](scripts/universal_apk.py), Python 3, JDK 17 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3).
+- [Speed test](https://web-0.github.io/pdf-studio/#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
