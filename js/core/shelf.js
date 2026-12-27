@@ -1,10 +1,11 @@
 // File identities, including files with the same name, live only for this page.
 export function makeShelf() {
   const entries = new Map();
+  const order = new Set();
   const listeners = new Set();
   const notify = () => listeners.forEach(fn => fn());
   return {
-    get rows() { return [...entries.values()]; },
+    get rows() { return [...order]; },
     get size() { return entries.size; },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     remember(files, result = false) {
@@ -12,6 +13,7 @@ export function makeShelf() {
       for (const file of files) {
         if (!(file instanceof File) || entries.has(file)) continue;
         const row = { file, result, selected: true };
+        order.add(row);
         fresh.push(row);
         entries.set(file, row);
       }
@@ -31,8 +33,11 @@ export function makeShelf() {
       entries.set(updated, row);
       notify();
     },
-    remove(file) { if (entries.delete(file)) notify(); },
-    clear() { entries.clear(); notify(); },
+    remove(file) {
+      order.delete(entries.get(file));
+      if (entries.delete(file)) notify();
+    },
+    clear() { entries.clear(); order.clear(); notify(); },
   };
 }
 

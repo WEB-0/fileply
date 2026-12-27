@@ -1,5 +1,6 @@
 import { english } from './lang.js';
 import { getTool } from './registry.js';
+import { activeIntake } from './core/ui.js';
 import { comparable, compareFiles } from './core/visual-compare.js';
 import { shelf } from './core/shelf.js';
 import { h, fill, icon, toast } from './core/dom.js';
@@ -49,11 +50,17 @@ export function mountTray(go) {
     summary.textContent = (english ? n + ' selected' : n + '개 선택') + ' · ' + fmtBytes(files.reduce((s,f) => s + f.size, 0));
     const ids = actionsFor(files);
     if (files.length && !ids.includes('share-check')) ids.push('share-check');
-    const choices = ids.map(getTool).filter(Boolean);
+    const receive = activeIntake(files);
+    const current = document.querySelector('.tool-head h1')?.textContent;
+    const open = receive ? h('button', {
+      type: 'button', class: 'btn btn-primary btn-sm tray-import',
+      onclick() { dialog.close(); receive(); },
+    }, english ? 'Open in ' + current : current + '에서 열기') : null;
+    const choices = ids.map(getTool).filter(tool => tool && !(open && tool.title === current));
     const compare = comparable(files) ? h('button', {
       type: 'button', class: 'chip tray-compare', onclick: () => compareFiles(files),
     }, t('두 파일 비교', 'Compare pair')) : null;
-    fill(tools, compare, choices.length ? choices.map(tool => h('button', {
+    fill(tools, open, compare, choices.length || open ? choices.map(tool => h('button', {
       type: 'button', class: 'chip', dataset: { tool: tool.id },
       onclick() { dialog.close(); go(tool.id, files); },
     }, tool.title)) : h('p', { class: 'muted' }, !n

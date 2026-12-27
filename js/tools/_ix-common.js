@@ -146,7 +146,10 @@ export function autoFit(wrap, canvas, { maxVh = 0.7, minH = 260, zoom = 3 } = {}
 export function thumbStrip({ items, current, onPick, onRemove, onAdd, badge }) {
   const input = onAdd ? h('input', {
     type: 'file', accept: ACCEPT.image, multiple: true, hidden: true,
-    onchange: () => { const fs = [...input.files]; input.value = ''; if (fs.length) onAdd(fs); },
+    onchange: () => {
+      const fs = [...input.files]; input.value = '';
+      if (fs.length) { shelf.remember(fs); onAdd(fs); }
+    },
   }) : null;
   const el = h('div', { class: 'ix-strip' });
   const thumb = it => {

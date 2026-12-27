@@ -8,7 +8,7 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 ## Work files
 
-Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
+Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
 
 Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
 

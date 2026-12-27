@@ -17,6 +17,20 @@ import { fileToCanvas } from './image.js';
 let chain = Promise.resolve();
 export const queue = fn => (chain = chain.then(fn, fn));
 
+// Keep file receivers scoped to their element, so closed editors are collectible.
+const intakes = new WeakMap();
+
+export function activeIntake(files) {
+  if (!files.length) return null;
+  const zones = [...document.querySelectorAll('.tool-body .dropzone')]
+    .filter(zone => intakes.has(zone) && zone.getClientRects().length);
+  if (zones.length !== 1) return null;
+  const zone = zones[0];
+  const { accept, multiple, receive } = intakes.get(zone);
+  if ((!multiple && files.length > 1) || filterAccept(files, accept).length !== files.length) return null;
+  return () => { if (zone.isConnected) receive(files); };
+}
+
 // ── 파일 놓는 곳 ───────────────────────────────────────────────────────
 /** dropzone({ accept, multiple, title, hint, onFiles, compact, includeUnsupported }) → 요소 */
 export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false, includeUnsupported = false }) {
@@ -43,6 +57,8 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
     h('div', { class: 'dz-title' }, title),
     compact ? null : h('div', { class: 'dz-hint' }, hint || uiText('여기로 끌어다 놓거나 눌러서 고르세요')),
     compact ? null : h('span', { class: 'dz-pick' }, uiText('파일 선택'), icon('plus')));
+  // Compact pickers can replace an active selection or edit a secondary field.
+  if (!compact) intakes.set(el, { accept, multiple, receive });
   return el;
 }
 
