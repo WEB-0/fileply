@@ -6,7 +6,7 @@ import { shelf } from '../core/shelf.js';
 import { extOf, fmtBytes } from '../core/files.js';
 import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
-import { createJob, routes, original, runJobs, usesDpi, usesPages } from './_batch.js';
+import { createJob, targets, routes, original, runJobs, usesDpi, usesPages } from './_batch.js';
 
 function formatLabel(target) {
   return target === 'webp' ? 'WebP' : target.toUpperCase();
@@ -146,8 +146,19 @@ export default {
       sync();
       return matched;
     }
+    function portableBatch(data) {
+      const groups={};
+      for(const [type,ext] of Object.entries({image:'png',pdf:'pdf',hwp:'hwp',hwpx:'hwpx',document:'docx'})){
+        const list=data?.groups?.[type], valid=targets({name:'sample.'+ext});
+        if(Array.isArray(list) && list.length>0 && list.length<=1000 && list.every(v=>valid.includes(v))) groups[type]=list;
+      }
+      if(!Object.keys(groups).length) return {};
+      const result={groups,dpi:[150,200,300].includes(data.dpi)?data.dpi:150};
+      for(const key of ['zipMB','limitMB']) if(Number.isFinite(data[key]) && data[key]>=.001 && data[key]<=10000) result[key]=data[key];
+      return result;
+    }
     const presets = presetBar('batch-convert', snapshot, applySettings, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
-      : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
+      : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.',undefined,portableBatch);
     const panel = h('section', { class: 'panel bc-panel' },
       h('div', { class: 'bc-top' }, h('div', null, count, size), clear),
       h('div', { class:'bc-tools' }, settings, presets, limits),

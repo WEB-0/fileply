@@ -1,3 +1,4 @@
+import { download } from './files.js';
 import { english } from '../lang.js';
 import { h, fill, icon, toast, confirmBox, promptBox } from './dom.js';
 
@@ -30,7 +31,7 @@ const tools = new Set([
   'grayscale',
 ]);
 
-export const supportsSettings = id => tools.has(id) || id === 'batch-convert';
+export const supportsSettings = (id) => tools.has(id) || id === 'batch-convert';
 
 function permitted(f, value) {
   if (['select', 'seg'].includes(f.type)) return f.choices.some(([v]) => v === value);
@@ -57,24 +58,35 @@ export function formPresets(id, fields, form) {
       for (const [key, value] of Object.entries(safe)) form.set(key, value);
       return Object.keys(safe).length;
     },
-    undefined, form.validate,
+    undefined,
+    form.validate,
+    (values) => safeSettings(fields, values),
   );
 }
 
-const presetKey = id => 'ps:presets:1:' + id;
+const presetKey = (id) => 'ps:presets:1:' + id;
 function readPresets(id) {
   try {
     const rows = JSON.parse(localStorage.getItem(presetKey(id)));
-    if (Array.isArray(rows)) return rows.filter(row => typeof row?.name === 'string' &&
-      row.name.trim() && row.name.length <= 48 && row.settings && typeof row.settings === 'object' &&
-      !Array.isArray(row.settings));
-  } catch { /* Browser storage can be disabled. */ }
+    if (Array.isArray(rows))
+      return rows.filter(
+        (row) =>
+          typeof row?.name === 'string' &&
+          row.name.trim() &&
+          row.name.length <= 48 &&
+          row.settings &&
+          typeof row.settings === 'object' &&
+          !Array.isArray(row.settings),
+      );
+  } catch {
+    /* Browser storage can be disabled. */
+  }
   return [];
 }
 
 // Only pass the name between screens. Each tool validates its own settings.
 export function savedTasks() {
-  return [...tools, 'batch-convert'].flatMap(id => readPresets(id).map(({name}) => ({ id, name })));
+  return [...tools, 'batch-convert'].flatMap((id) => readPresets(id).map(({ name }) => ({ id, name })));
 }
 export function choosePreset(container, name) {
   if (!name) return;
@@ -89,7 +101,7 @@ const title = english ? 'My presets' : '내 프리셋';
 const save = english ? 'Save settings' : '설정 저장';
 const remove = english ? 'Remove preset' : '프리셋 삭제';
 const storageError = english ? 'Browser storage unavailable.' : '브라우저 저장 공간을 확인하세요.';
-export function presetBar(id, snapshot, apply, hint, validate) {
+export function presetBar(id, snapshot, apply, hint, validate, sanitize) {
   const key = presetKey(id);
   const read = () => readPresets(id);
   const list = h('select', {
@@ -161,7 +173,10 @@ export function presetBar(id, snapshot, apply, hint, validate) {
           return;
         const settings = snapshot();
         if (!settings)
-          return toast(english ? 'Choose a supported file first.' : '지원하는 파일을 먼저 선택하세요.', 'warn');
+          return toast(
+            english ? 'Choose a supported file first.' : '지원하는 파일을 먼저 선택하세요.',
+            'warn',
+          );
         write([...read().filter((p) => p.name !== name), { name, settings }], name);
       },
     },
@@ -173,6 +188,7 @@ export function presetBar(id, snapshot, apply, hint, validate) {
       if (data.length) localStorage.setItem(key, JSON.stringify(data));
       else localStorage.removeItem(key);
       refresh(name);
+      toolbar();
       toast(
         name
           ? english
@@ -182,6 +198,7 @@ export function presetBar(id, snapshot, apply, hint, validate) {
             ? 'Preset removed.'
             : '프리셋을 삭제했습니다.',
       );
+      return true;
     } catch {
       toast(storageError, 'error');
     }
@@ -212,5 +229,113 @@ export function presetBar(id, snapshot, apply, hint, validate) {
     },
     icon('check'),
   );
-  return h('div', { class: 'presets' }, h('div', { class: 'preset-choices' }, list, again, erase), add);
+  const tr = (ko, en) => (english ? en : ko);
+  const invalid = () =>
+    toast(
+      tr('이 도구에서 쓸 수 있는 Fileply 설정 파일을 골라 주세요.', 'Choose a Fileply preset for this tool.'),
+      'warn',
+    );
+  function portable(item) {
+    const name = item?.name?.trim();
+    if (!name || name.length > 48 || /[\x00-\x1f]/.test(name)) throw Error();
+    const settings = sanitize(item.settings);
+    if (!Object.keys(settings).length) throw Error();
+    return { name, settings };
+  }
+  function exportFile() {
+    const preset = portable(read().find((r) => r.name === list.value));
+    const json = JSON.stringify({ fileply: 1, tool: id, ...preset }, null, 2);
+    const file = new File([json], 'Fileply-' + id + '.json', { type: 'application/json' });
+    if (file.size > 65536) throw Error();
+    return file;
+  }
+  const send = h(
+    'button',
+    {
+      type: 'button',
+      class: 'text-button preset-export',
+      onclick() {
+        try {
+          const f = exportFile();
+          download(f, f.name);
+        } catch {
+          invalid();
+        }
+      },
+    },
+    tr('내보내기', 'Export'),
+  );
+  const share = h(
+    'button',
+    {
+      type: 'button',
+      class: 'text-button preset-share',
+      async onclick() {
+        try {
+          const files = [exportFile()];
+          if (navigator.canShare?.({ files })) await navigator.share({ files });
+          else download(files[0], files[0].name);
+        } catch (e) {
+          if (e.name !== 'AbortError') invalid();
+        }
+      },
+    },
+    tr('공유', 'Share'),
+  );
+  const input = h('input', {
+    type: 'file',
+    class: 'preset-file',
+    hidden: true,
+    accept: '.json,application/json',
+    async onchange() {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 65536) throw Error();
+        const data = JSON.parse(await file.text());
+        if (data?.tool !== id || data.fileply !== 1 || !data.settings || typeof data.settings !== 'object')
+          throw Error();
+        const preset = portable(data);
+        const replace = read().some((r) => r.name === preset.name);
+        if (
+          !(await confirmBox(
+            replace
+              ? tr('같은 이름의 설정을 바꿀까요?', 'Replace the existing preset?')
+              : tr('프리셋을 가져올까요?', 'Import preset?'),
+            preset.name,
+            tr('가져오기', 'Import'),
+          ))
+        )
+          return;
+        if (write([...read().filter((r) => r.name !== preset.name), preset], preset.name))
+          list.dispatchEvent(new Event('change'));
+      } catch {
+        invalid();
+      }
+    },
+  });
+  const open = h(
+    'button',
+    { class: 'text-button preset-import', type: 'button', onclick: () => input.click() },
+    tr('가져오기', 'Import'),
+  );
+  const transfer = h('div', { class: 'preset-transfer' }, open, input, send, share);
+  function toolbar() {
+    send.hidden = !list.value;
+    share.hidden = !list.value || !navigator.share;
+    transfer.title = tr(
+      '프리셋 이름과 설정만 공유해요. 파일과 입력한 문구는 제외해요.',
+      'Only the preset name and options are shared. Files and typed text are excluded.',
+    );
+  }
+  toolbar();
+  list.addEventListener('change', toolbar);
+  return h(
+    'div',
+    { class: 'presets' },
+    h('div', { class: 'preset-choices' }, list, again, erase),
+    add,
+    transfer,
+  );
 }

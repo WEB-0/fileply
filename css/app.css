@@ -322,6 +322,8 @@ body:has(.modal-back[open]){overflow:hidden}
 .next-buttons{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 
 /* Named settings share the tools' existing controls and neutral palette. */
+.preset-transfer{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px}
+.preset-transfer button{min-height:32px}
 .presets,.preset-choices{display:flex;align-items:center;gap:6px;min-width:0}
 .presets{flex-wrap:wrap;justify-content:space-between;margin-bottom:14px}
 .presets[hidden],.preset-choices:has(select[hidden]),.preset-choices:has(button.preset-delete:disabled) .preset-apply{display:none}
