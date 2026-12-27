@@ -124,7 +124,9 @@ export default {
       hint: uiText('Word(docx) · Excel(xlsx, xls) · CSV · 텍스트(txt) · 마크다운(md) · HTML'),
       onFiles: fs => load(fs[0]),
     });
-    const showDrop = () => fill(root, drop);
+    let activeFile = null;
+    ctx.shareInputs?.(() => activeFile ? [activeFile] : []);
+    const showDrop = () => { activeFile = null; fill(root, drop); };
 
     async function load(file) {
       const ext = extOf(file.name);
@@ -134,10 +136,12 @@ export default {
         return toast(uiText('옛 Word(.doc) 파일은 열 수 없습니다. Word에서 .docx 로 다시 저장하거나 ‘PDF로 내보내기’를 써 주세요.'), 'warn', 8000);
       }
       if (!OK.includes(ext)) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
-      fill(root, drop);
+      showDrop();
       let conv;
       try { conv = await withProgress(root, () => toHtml(file), uiText('문서를 읽는 중')); }
       catch (e) { console.error(e); return toast(describeError(e), 'error', 7000); }
+      if (!ctx.active) return;
+      activeFile = file;
       await showDoc(file, conv);
     }
 
@@ -148,7 +152,8 @@ export default {
         const st = frame?.contentDocument?.getElementById('opt');
         if (st) st.textContent = optCss(form.values, holder.clientWidth);
       }, 60);
-      const form = optionsForm(OPTIONS, {}, apply);
+      const form = optionsForm(OPTIONS, ctx.modeDrafts?.get(ctx.id) || {}, apply);
+      ctx.shareInputs?.(() => activeFile ? [activeFile] : [], form.values);
       const holder = h('div', { class: 'cv-doc-holder' });
       const side = h('aside', { class: 'work-side' }, h('div', { class: 'panel' },
         h('div', { class: 'panel-h' }, uiText('문서 모양')),

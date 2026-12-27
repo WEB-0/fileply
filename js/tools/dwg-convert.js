@@ -1,11 +1,11 @@
 import { english } from '../lang.js';
-import { acceptFor } from '../core/file-actions.js';
+import { cadInput } from '../core/file-actions.js';
 import { baseName, UserError } from '../core/files.js';
 import { workerTask } from '../core/task.js';
 import drawing from './drawing-convert.js';
 
 export default {
-  accept: acceptFor('dwg-convert'),
+  ...cadInput,
   dropHint: 'AutoCAD · DWG',
   help: english ? [
     'Choose a DWG drawing up to 16 MB. External references are not loaded.',

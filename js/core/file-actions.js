@@ -16,6 +16,11 @@ const formats = {
   'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply,.glb,.3mf', multiple: false },
 };
 export const acceptFor = id => formats[id].accept;
+// One picker accepts either format. The extension selects the appropriate parser.
+export const cadInput = {
+  accept: [acceptFor('dwg-convert'), acceptFor('drawing-convert')].join(','),
+  routeInput: file => extOf(file.name) === 'dwg' ? 'dwg-convert' : 'drawing-convert',
+};
 export const pickAccept = [batchAccept, ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
 
 // Accept File objects as well as named tool outputs. Never read file contents here.

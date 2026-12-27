@@ -47,11 +47,13 @@ function pushRecent(id) {
 
 // ── 이동 ───────────────────────────────────────────────────────────────
 let cleanups = [];
+let pendingDrafts = null;
 let pendingFiles = null;   // 다른 도구에서 넘겨받은 파일
 const scrollPositions = new Map();
 let view = '';
 
-function go(id, files) {
+function go(id, files, drafts) {
+  pendingDrafts = drafts ? { id, drafts } : null;
   pendingFiles = files && files.length ? files : null;
   if (pendingFiles) shelf.remember(pendingFiles);
   if (location.hash === '#/' + id) route(); else location.hash = '#/' + id;
@@ -125,6 +127,7 @@ async function renderTool(tool) {
     info: tool,
     preset: tool.preset || {},
     initialFiles: pendingFiles,
+    modeDrafts: pendingDrafts?.id === tool.id ? pendingDrafts.drafts : new Map(),
     tool: getTool,
     go,
     toast,
@@ -132,7 +135,7 @@ async function renderTool(tool) {
     get active() { return myCleanups === cleanups; },
     done() {},
   };
-  pendingFiles = null;
+  pendingFiles = pendingDrafts = null;
   const modes = modeNav(tool, ctx);
   if (modes) root.before(modes);
 

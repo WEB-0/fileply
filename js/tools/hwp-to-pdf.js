@@ -188,6 +188,7 @@ export default {
 
   async mount(root, ctx) {
     let hw = null, file = null, io = null, urls = [], printFrameEl = null;
+    ctx.shareInputs?.(() => file ? [file] : []);
     const close = () => {
       io?.disconnect(); io = null;
       urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
@@ -204,17 +205,20 @@ export default {
     const showDrop = () => { close(); file = null; fill(root, drop); };
 
     async function load(f) {
+      file = null;
       close();
       fill(root, drop);
       try {
         hw = await withProgress(root, async p => { p(null, LOADING); const r = await openHwp(f); p(null, uiText('문서를 여는 중')); return r; }, LOADING);
+        if (!ctx.active) { close(); return; }
         file = f;
         showDoc();
       } catch (e) { console.error(e); toast(describeError(e), 'error', 7000); }
     }
 
     function showDoc() {
-      const form = optionsForm(OPTIONS, {});
+      const form = optionsForm(OPTIONS, ctx.modeDrafts?.get(ctx.id) || {});
+      ctx.shareInputs?.(() => file ? [file] : [], form.values);
       const selected = () => [...new Set(exportPages(form.values.pages, hw.count))].sort((a, b) => a - b);
       const base = baseName(file.name);
 

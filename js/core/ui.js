@@ -497,7 +497,9 @@ export function mountSimpleTool(root, def, ctx) {
   const multi = !!def.multiple;
   const sortable = def.sortable ?? multi;
   const fields = (typeof def.options === 'function' ? def.options(ctx) : def.options) || [];
-  const form = optionsForm(fields, ctx.preset || {}, () => { updatePreview(); });
+  const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { updatePreview(); });
+  ctx.shareForm?.(() => st.files, form.values);
+  ctx.onCleanup(() => { st.seq++; st.files = []; });
 
   const big = dropzone({ accept, multiple: multi, title: def.dropTitle || (multi ? uiText('파일을 여러 개 골라 주세요') : uiText('파일을 골라 주세요')), hint: def.dropHint, onFiles: addFiles });
   const listEl = h('div', { class: 'filelist' });
@@ -536,6 +538,10 @@ export function mountSimpleTool(root, def, ctx) {
   ctx.onCleanup(() => document.removeEventListener('paste', onPaste));
 
   function addFiles(fs) {
+    if (def.routeInput && fs[0]) {
+      const target = def.routeInput(fs[0]);
+      if (target && target !== ctx.id) return ctx.go(target, [fs[0]]);
+    }
     shelf.remember(multi ? fs : fs.slice(0, 1));
     st.files = multi ? [...st.files, ...fs] : fs.slice(0, 1);
     showWork();
