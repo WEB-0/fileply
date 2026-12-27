@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 71가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 73가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -95,3 +95,8 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 검색·탐색 아이콘 일부는 [pqoqubbw/icons](https://github.com/pqoqubbw/icons)를 이 사이트에 맞게 적용했습니다. [아이콘 라이선스](assets/licenses/pqoqubbw-icons.txt)
 
 </details>
+
+## 추가 파일 도구
+
+- [3D 모델](https://web-0.github.io/pdf-studio/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY에서 삼각형 표면을 추출해 STL·OBJ·PLY로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
+- [DXF 도면](https://web-0.github.io/pdf-studio/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.

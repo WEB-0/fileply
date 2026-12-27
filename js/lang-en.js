@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "도면의 선을 SVG·PNG·PDF로": "Drawings as SVG, PNG or PDF",
+  "DXF 도면 변환": "DXF drawings",
+  "STEP·IGES와 메시를 STL·OBJ·PLY로": "Export CAD and mesh geometry as STL, OBJ or PLY",
+  "3D 모델 변환": "3D model converter",
   "전체 쪽": "All pages",
   "파일별 일괄 변환": "Batch converter",
   "한글·PDF·사진을 각각 원하는 형식으로": "Choose a format for each Hangul document, PDF or photo",

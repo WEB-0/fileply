@@ -10,6 +10,7 @@ export const SITE = {
 };
 
 export const CATEGORIES = [
+  { id: 'formats', title: english ? 'File conversions' : '파일 변환', desc: english ? 'Work with more file types' : '다양한 형식의 파일을 변환합니다', hue: 'slate' },
   { id: 'organize', title: uiText('정리'), desc: uiText('합치고, 나누고, 순서를 바꿉니다'), hue: 'blue' },
   { id: 'edit', title: uiText('편집'), desc: uiText('글자·서명·쪽 번호·워터마크를 넣습니다'), hue: 'violet' },
   { id: 'security', title: uiText('보안·개인정보'), desc: uiText('암호를 걸고, 개인정보를 가립니다'), hue: 'rose' },
@@ -101,6 +102,10 @@ export const TOOLS = [
   { id: 'id-photo', cat: 'image', icon: 'idcard', title: uiText('증명사진 인쇄판'), desc: uiText('사진 한 장을 A4·4×6에 여러 장 배치'), kw: '증명사진 반명함 여권 사진 인화 배치 학생증' },
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
   { id: 'image-exif', cat: 'image', icon: 'shield', title: uiText('사진 위치정보 지우기'), desc: uiText('촬영 장소·기기 정보(EXIF) 삭제'), kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보' },
+
+  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·OBJ·PLY로'), kw: 'step stp iges igs brep stl obj ply cad 설계 3d 프린팅' },
+
+  { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
 
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
