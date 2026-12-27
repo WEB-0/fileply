@@ -11,6 +11,7 @@ Use [File conversions](https://web-0.github.io/fileply/?lang=en#/tools/formats) 
 | DWG and DXF | [LibreDWG web 0.10.1](https://www.npmjs.com/package/@mlightcad/libredwg-web/v/0.10.1), [dxf 5.3.1](https://www.npmjs.com/package/dxf/v/5.3.1) | The [separate GNU LibreDWG command](vendor/dxf2dwg/README.md) writes DWG 2000 from DXF. The web reader converts back to DXF. Previews and printouts are scaled linework. |
 | PowerPoint | [pptx-wasm 1.0.0](https://www.npmjs.com/package/pptx-wasm/v/1.0.0), [web-ppt 0.8.0](https://www.npmjs.com/package/@web-ppt/core/v/0.8.0) | Still images. Check fonts and embedded objects. |
 | Video and audio | [FFmpeg WebAssembly core 0.12.10](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) | Large MP4 and WebM exports stream through Mediabunny 1.66.8 and WebCodecs. Actual limits depend on codecs, browser storage and memory. Download temporary results before leaving. Other FFmpeg exports may time out or exceed memory. |
+| Camera RAW | [LibRaw-Wasm 1.6.0](https://github.com/ybouane/LibRaw-Wasm) | The worker loads on demand. Exposure and camera or automatic white balance are applied during development. Output is 8-bit sRGB. |
 | Still images | [ImageMagick WASM 0.0.47](https://www.npmjs.com/package/@imagemagick/magick-wasm/v/0.0.47) | GIF and WebP conversions preserve frame sequences. The PSD layer tool uses ag-psd 34.4.1 to export raster layers and positions. Masks, effects and editable type do not round-trip. |
 | Fonts | [fonteditor-core 2.6.3](https://www.npmjs.com/package/fonteditor-core/v/2.6.3) | WOFF and WOFF2 wrappers preserve the original outline type. |
 | EPUB, web fonts and 3MF | [JSZip 3.10.1](https://www.npmjs.com/package/jszip/v/3.10.1), [fflate 0.8.2](https://www.npmjs.com/package/fflate/v/0.8.2) | EPUB text follows spine order. Extract pictures separately, sorted by file name. FB2 and unencrypted MOBI 6 text and CBZ picture books have dedicated paths. |
@@ -31,6 +32,14 @@ The Hangul document reader and Word writer use the same rhwp and docx versions a
 Run `npm run check`, `npm test` and `npm start`. With Chrome and playwright-core available, run these from another terminal.
 
 ```sh
+node tests/export-layout.cjs
+node tests/word-roundtrip.cjs
+node tests/routes.cjs
+node tests/raw-photo.cjs http://127.0.0.1:4173/ /path/to/photo.ARW
+node tests/offline.cjs
+node tests/preset-transfer.cjs
+node tests/rename-rules.cjs
+node tests/photo-time.cjs
 node tests/conversion.cjs
 node tests/presets.cjs
 node tests/start.cjs

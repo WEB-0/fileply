@@ -1,5 +1,18 @@
 # Fileply
 
+## Choosing a conversion
+
+- [PDF to PowerPoint](https://web-0.github.io/fileply/?lang=en#/pdf-to-pptx) separates supported horizontal text into editable boxes. Shapes remain in the background. Scans, rotated text and complex or high-resolution pages can fall back to page images. Check font substitution on the destination computer.
+- [PDF to Excel](https://web-0.github.io/fileply/?lang=en#/pdf-to-xlsx) detects merges in a single clearly ruled table. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
+- [Hangul to Word](https://web-0.github.io/fileply/?lang=en#/hwp-batch) preserves basic text and paragraph styles, tables and supported pictures in whole-document exports. [Word to Hangul](https://web-0.github.io/fileply/?lang=en#/word-batch) retains editable text, emphasis and basic tables. Pictures become descriptions.
+- [Batch conversion](https://web-0.github.io/fileply/?lang=en#/batch-convert) shows intermediate PDF or PNG steps. Rasterized pages lose editable text. You can process small JPG, PNG and WebP conversions in pairs, up to 6 MB per input.
+- [Develop RAW](https://web-0.github.io/fileply/?lang=en#/image-adjust) with exposure and white balance controls. Export 8-bit JPG, PNG or WebP. Camera and compression support varies. Input limits are 100 MB and 60 MP.
+- [Photo metadata](https://web-0.github.io/fileply/?lang=en#/image-exif) can shift JPEG capture times by minutes or assign one timestamp. This retains GPS and device details. Choose **Remove** to strip metadata.
+- Export a named preset as JSON and import it in the same tool. Check the preset name before sharing. Use **Batch rename** in Work files or results to preview substitutions, prefixes, suffixes and sequence numbers.
+- Once the footer says **Offline ready**, basic JPG, PNG and WebP conversions, resizing and compression work offline. Use **Install app** when offered or add the site to your home screen. External modules for PDF, RAW and AI features may need a connection. The offline cache excludes user files.
+
+## Reusing settings
+
 After a reload in a tool with presets, reselect your sources to reuse compatible options or choose **Start with defaults**. Temporary tab settings exclude files, names, passwords, text, page ranges and results.
 
 **Size limits** in batch conversion lets you set separate MB limits per output and per ZIP. Over-budget JPGs and photos inside PDFs may be recompressed, including same-format outputs. Other formats are checked only. On multi-file results use **Check & split ZIP** to measure real ZIPs and download independent parts in order. Oversized single entries are identified for separate saving. Renaming a result invalidates the prepared archives.
