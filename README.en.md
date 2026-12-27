@@ -10,6 +10,7 @@
 - [Photo metadata](https://web-0.github.io/fileply/?lang=en#/image-exif) can shift JPEG capture times by minutes or assign one timestamp. This retains GPS and device details. Choose **Remove** to strip metadata.
 - Export a named preset as JSON and import it in the same tool. Check the preset name before sharing. Use **Batch rename** in Work files or results to preview substitutions, prefixes, suffixes and sequence numbers.
 - Once the footer says **Offline ready**, JPG, PNG and WebP conversion, resizing and compression work offline. Click the button to save or remove PDF, Hangul/Word, OCR and RAW tools individually. To recognize scans while exporting PPTX or Excel offline, save both PDF and OCR. Use **Install app** when offered or add the site to your home screen. AI models, protected PDFs and some fonts may need a connection. The offline cache excludes user files.
+- Fileply uses the installation path as its app ID so it can coexist with other apps on the same domain. If an older installation appears alongside a new one, download your work before managing installed apps.
 
 ## Reusing settings
 

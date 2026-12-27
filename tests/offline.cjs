@@ -20,6 +20,12 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       async () => await (await fetch(document.querySelector('[rel=manifest]').href)).json(),
     );
     assert.equal(manifest.display, 'standalone');
+    // An explicit manifest ID resolves against the origin, unlike start_url.
+    // Simulate Pages hosting even when this test runs at localhost's root.
+    const path = new URL('/fileply/', base);
+    const start = new URL(manifest.start_url, path);
+    const id = manifest.id ? new URL(manifest.id, start.origin) : start;
+    assert.equal(id.href, path.href);
     await p.context().setOffline(true);
     await p.goto(base + '?dev&lang=en#/image-convert');
     await p.waitForFunction(() => window.PS);

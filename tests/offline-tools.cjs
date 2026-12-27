@@ -14,7 +14,12 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     await p.waitForSelector('#offline-state');
     await p.getByText('오프라인 준비됨', { exact: true }).waitFor();
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-    console.log('Install checks:', installabilityErrors);
+    const { manifest } = await cdp.send('Page.getAppManifest');
+    const expected = new URL('./', base).href;
+    assert.equal(manifest.startUrl, expected);
+    assert.equal(manifest.scope, expected);
+    assert.equal(manifest.id, expected, 'The installation belongs to this deployment path');
+    console.log('Install checks:', manifest.id, installabilityErrors);
     await p.click('#offline-state');
     for (const id of ['pdf', 'word', 'raw']) {
       const btn = p.locator('[data-pack="' + id + '"]');
