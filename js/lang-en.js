@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "DWG를 DXF·SVG·PNG·PDF로": "Export DWG to DXF, SVG, PNG or PDF",
+  "DWG 도면 변환": "DWG drawings",
   "여러 파일을 ZIP·7Z·TAR로 묶기": "Pack files as ZIP, 7Z or TAR",
   "압축 파일 만들기": "Create archive",
   "ZIP·7Z·RAR·TAR을 열고 다시 묶기": "Open ZIP, 7Z, RAR or TAR archives",

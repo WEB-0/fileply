@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 81 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 82 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -51,3 +51,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Extract or repack](https://web-0.github.io/pdf-studio/#/archive-open) Open unencrypted, single-volume ZIP, 7Z, RAR and TAR files. Download files separately or preserve folders by repacking as ZIP, 7Z or TAR.
 - [Create archive](https://web-0.github.io/pdf-studio/#/archive-create) Combine files into ZIP, 7Z or TAR. Up to 1,000 entries and 96 MB of input.
 - [My presets](https://web-0.github.io/pdf-studio/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.
+- [DWG drawings](https://web-0.github.io/pdf-studio/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.

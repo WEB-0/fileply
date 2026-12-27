@@ -4,6 +4,7 @@ export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown',
 export const bookAccept = '.txt,.docx,.hwp,.hwpx,.pdf';
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
 const formats = {
+  'dwg-convert': { accept: '.dwg', multiple: false },
   'archive-open': { accept: '.zip,.7z,.rar,.tar', multiple: false },
   'ebook-export': { accept: '.epub', multiple: false },
   'font-convert': { accept: '.ttf,.otf,.woff,.woff2', multiple: false },
