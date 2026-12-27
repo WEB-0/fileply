@@ -1,6 +1,6 @@
 import { t, h } from './_studio.js';
 import { profiles, selectedProfile, density } from '../core/photo-specs.js';
-import { ACCEPT, baseName, UserError } from '../core/files.js';
+import { ACCEPT, kbBytes, baseName, UserError } from '../core/files.js';
 import { fileToCanvas, newCanvas, encode } from '../core/image.js';
 
 export function drawFit(g, source, x, y, w, h, cover = true, offset = 0.5, horizontal = 0.5, zoom = 1) {
@@ -208,7 +208,7 @@ export default {
     if (!Number.isInteger(limit) || limit < 1 || limit > 5000)
       throw new UserError(t('용량은 1~5000KB 사이 정수로 입력하세요.', 'Enter a whole number from 1 to 5000 KB.'));
     const c = await preview(args);
-    const max = limit * (profile ? 1000 : 1024);
+    const max = kbBytes(limit);
     let lo = 0,
       hi = 1,
       blob;

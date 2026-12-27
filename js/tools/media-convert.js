@@ -1,6 +1,7 @@
 import { english } from '../lang.js';
 import { acceptFor } from '../core/file-actions.js';
 import { baseName, UserError } from '../core/files.js';
+import { largeVideo, warnLarge } from './_video-size.js';
 import { workerTask } from '../core/task.js';
 
 const audio = ['mp3', 'm4a', 'wav', 'flac', 'ogg'];
@@ -69,10 +70,11 @@ export default {
     ? 'Choose an audio format to extract sound. GIF is silent. The first conversion loads about 31 MB. Leaving this tool stops conversion.'
     : '소리만 추출하려면 오디오 형식을 선택하세요. GIF는 무음입니다. 처음에 엔진 약 31MB를 받고 다른 도구로 이동하면 변환이 멈춥니다.',
   async run({ files: [file], opts, ctx, progress }) {
-    if (file.size > 64 * 1024 ** 2 && ['mp4','webm'].includes(opts.format)) {
+    if (largeVideo(file) && ['mp4','webm'].includes(opts.format)) {
       const { transcode } = await import('./video-edit.js');
       return transcode({ files:[file], opts:{...opts,codec:opts.format==='mp4'?'avc':'vp8'}, ctx, progress });
     }
+    if (largeVideo(file)) await warnLarge(file);
     progress(null, english ? 'Loading media engine…' : '미디어 엔진을 불러오는 중…');
     const { bytes } = await workerTask(
       new URL('./media-worker.js', import.meta.url),

@@ -1,3 +1,4 @@
+import { largeVideo, warnLarge } from './_video-size.js';
 import { clipPreview } from './_clip-preview.js';
 import { english } from '../lang.js';
 import { UserError, baseName } from '../core/files.js';
@@ -109,6 +110,7 @@ async function destination(M, large, ctx) {
 }
 
 export async function transcode({ files: [file], opts: o, ctx, progress }) {
+  if (largeVideo(file)) await warnLarge(file);
   const M = await engine(),
     input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
   const codec = o.codec || 'avc',
@@ -133,9 +135,19 @@ export async function transcode({ files: [file], opts: o, ctx, progress }) {
     if (!Number.isFinite(count) || count > 240 || count < 1)
       throw new UserError(t('구간을 조정해 240개 이하로 나눠 주세요.', 'Select a range with up to 240 clips.'));
     const width = Math.max(2, Math.floor(Math.min(await track.getDisplayWidth(), o.size) / 2) * 2);
+    let stream = largeVideo(file) || duration > 300;
+    if (stream && !largeVideo(file)) await warnLarge(file);
     for (let i = 0; i < count; i++) {
       if (closed) throw Error();
-      const dest = await destination(M, file.size > 64 * 1024 ** 2 || duration > 300, ctx);
+      let dest;
+      try {
+        dest = await destination(M, stream, ctx);
+      } catch (error) {
+        if (!stream || i || closed) throw error;
+        await warnLarge(file, true);
+        stream = false;
+        dest = await destination(M, false, ctx);
+      }
       try {
         const output = new M.Output({
           format: ext === 'mp4' ? new M.Mp4OutputFormat({ fastStart: false }) : new M.WebMOutputFormat(),
@@ -182,7 +194,7 @@ export async function transcode({ files: [file], opts: o, ctx, progress }) {
     }
     return out;
   } catch (e) {
-    if (e instanceof UserError) throw e;
+    if (e instanceof UserError || e?.name === 'AbortError') throw e;
     throw new UserError(
       t(
         '저장 공간과 코덱을 확인하세요. WebM·VP8 또는 음소거로 시도해 보세요.',

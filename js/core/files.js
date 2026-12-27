@@ -54,11 +54,14 @@ export function safeName(name) {
   return deviceName.test(cleaned) ? '_' + cleaned : cleaned;
 }
 
+// Attachment limits use decimal units. Internal memory thresholds are separate.
+export const kbBytes = kb => Math.round(kb * 1000);
 export function fmtBytes(n) {
   if (n == null || isNaN(n)) return '';
-  if (n < 1024) return n + ' B';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
-  return (n / 1024 / 1024).toFixed(n < 10485760 ? 2 : 1) + ' MB';
+  if (n < 1000) return n + ' B';
+  if (n < 1000000) return (n / 1000).toFixed(n < 10000 ? 1 : 0) + ' KB';
+  if (n < 1000000000) return (n / 1000000).toFixed(n < 10000000 ? 2 : 1) + ' MB';
+  return (n / 1000000000).toFixed(2) + ' GB';
 }
 
 export const isPdfFile = f => /pdf$/i.test(f.type || '') || extOf(f.name) === 'pdf';

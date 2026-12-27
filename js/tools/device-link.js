@@ -3,7 +3,16 @@ import { lib } from '../core/libs.js';
 import { download, safeName, fmtBytes } from '../core/files.js';
 import { scanCanvas } from './qr-read.js';
 import { fileToCanvas } from '../core/image.js';
-const limit = 128 * 1024 * 1024;
+import { confirmBox } from '../core/dom.js';
+import { transferLimit, canTransfer } from './_video-size.js';
+
+function confirmVideo(name, size, sending) {
+  return confirmBox(sending ? t('큰 영상 보내기', 'Send large video') : t('큰 영상 받기', 'Receive large video'),
+    name + ' · ' + fmtBytes(size) + ' — ' +
+    t('전송 중 두 기기의 탭을 열어 두세요. 받는 기기의 메모리가 부족하면 탭이 닫힐 수 있습니다.',
+      'Keep both tabs open. The receiving tab may close if it runs out of memory.'),
+    sending ? t('보내기', 'Send') : t('받기', 'Receive'));
+}
 async function encode(description) {
   const stream = new Blob([JSON.stringify(description)]).stream().pipeThrough(new CompressionStream('deflate'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -67,7 +76,7 @@ export default {
     t('연결 후 선택한 파일 또는 직접 입력한 글만 보냅니다.', 'Send selected files or text only after connecting.'),
   ],
   mount(root, ctx) {
-    let pc, channel, recv, url, recognition;
+    let pc, channel, recv, url, recognition, pending, offer;
     const state = hint(t('연결 전', 'Disconnected')),
       code = h('textarea', { class: 'inp', rows: 3, readOnly: true }),
       input = h('textarea', { class: 'inp', rows: 3 }),
@@ -104,7 +113,8 @@ export default {
         channel.close();
       }
       pc?.close();
-      pc = channel = recv = null;
+      pending?.(false);
+      pc = channel = recv = offer = null;
       code.value = input.value = '';
       fill(qrbox);
       sendbox.disabled = true;
@@ -119,21 +129,41 @@ export default {
     function receive(e) {
       if (typeof e.data !== 'string') {
         if (!recv || recv.offset + e.data.byteLength > recv.size) throw Error();
+        if (!e.data.byteLength) throw Error();
         recv.parts.push(e.data);
+        if (recv.parts.length === 256) {
+          recv.blocks.push(new Blob(recv.parts));
+          recv.parts.length = 0;
+        }
         recv.offset += e.data.byteLength;
         return;
       }
       const m = JSON.parse(e.data);
-      if (m.kind === 'file') {
-        if (recv || !Number.isInteger(m.size) || m.size < 0 || m.size > limit) throw Error();
-        recv = { name: safeName(String(m.name).slice(0, 200)), parts: [], offset: 0, size: m.size };
+      if (m.kind === 'video-reply') {
+        pending?.(m.accept === true);
+        return;
+      }
+      if (m.kind === 'file' || m.kind === 'video-offer') {
+        const name = safeName(String(m.name).slice(0, 200));
+        const large = m.size > transferLimit;
+        if (recv || offer || !canTransfer(name, m.size) || large !== (m.kind === 'video-offer')) throw Error();
+        const transfer = { name, parts: [], blocks: [], offset: 0, size: m.size };
+        if (!large) { recv = transfer; return; }
+        // Never buffer a large transfer before the receiving device opts in.
+        offer = transfer;
+        confirmVideo(name, m.size, false).then(accept => {
+          if (offer !== transfer) return;
+          offer = null;
+          if (accept) recv = transfer;
+          send({ kind: 'video-reply', accept });
+        }).catch(close);
         return;
       }
       if (m.kind === 'done') {
         if (!recv || recv.offset !== recv.size) throw Error();
-        const { parts, name, size } = recv;
+        const { parts, blocks, name, size } = recv;
         recv = null;
-        const blob = new Blob(parts);
+        const blob = new Blob([...blocks, ...parts]);
         const line = row(btn(name + ' · ' + fmtBytes(size), () => download(blob, name), true));
         if (/\.(mp4|mp3|ogg|webm|wav|mov|m4a)$/i.test(name))
           line.append(
@@ -231,10 +261,20 @@ export default {
     const upload = btn(t('파일 보내기', 'Send file'), async () => {
       const f = file.files[0],
         link = channel;
-      if (!f || f.size > limit) throw Error(t('128MB 이하의 파일을 선택하세요.', 'Select a file up to 128 MB.'));
+      if (!f || !canTransfer(f.name, f.size)) throw Error(t('영상은 512MB, 그 외 파일은 128MiB까지 보낼 수 있어요.', 'Choose video up to 512 MB or other files up to 128 MiB.'));
       upload.disabled = true;
       try {
-        send({ kind: 'file', name: f.name, size: f.size });
+        if (f.size > transferLimit) {
+          if (!await confirmVideo(f.name, f.size, true) || channel !== link) return;
+          state.textContent = t('상대 기기의 확인을 기다립니다.', 'Waiting for the receiving device.');
+          send({ kind: 'video-offer', name: f.name, size: f.size });
+          const accepted = await new Promise(resolve => {
+            const timer = setTimeout(close, 90000);
+            pending = ok => { clearTimeout(timer); pending = null; resolve(ok); };
+          });
+          if (link !== channel) return;
+          if (!accepted) { state.textContent = t('전송 취소', 'Transfer declined'); return; }
+        } else send({ kind: 'file', name: f.name, size: f.size });
         for (let pos = 0; pos < f.size; pos += 16384) {
           while (link.bufferedAmount > 524288 && link.readyState === 'open')
             await new Promise((r) => setTimeout(r, 20));
@@ -391,8 +431,8 @@ export default {
           sendbox,
           hint(
             t(
-              '한 파일당 128MB까지. 받은 미디어를 이 창에서 열면 상대가 재생을 제어할 수 있습니다. 제어는 선택 사항입니다.',
-              'Up to 128 MB each. Optionally allow playback controls for received media opened here.',
+              '영상은 512MB, 그 외 파일은 128MiB까지. 큰 영상은 두 기기에서 확인하세요. 받은 미디어를 이 창에서 열면 상대가 재생을 제어할 수 있습니다. 제어는 선택 사항입니다.',
+              'Video up to 512 MB with confirmation on both devices over 128 MiB. Other files up to 128 MiB. Optionally allow playback controls for received media opened here.',
             ),
           ),
           view,
