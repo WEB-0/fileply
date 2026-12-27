@@ -1,5 +1,7 @@
 # Fileply
 
+[Mac preview](desktop/macos/README.md) · Apple Silicon, macOS 15 or newer. Includes native conversion tools and the web workspace. Local test build, without Apple notarization.
+
 ## Choosing a conversion
 
 - [PDF to PowerPoint](https://web-0.github.io/fileply/?lang=en#/pdf-to-pptx) separates supported text, including rotated lines, into editable boxes. **Separate pictures, shapes and tables** lifts isolated pictures, solid rectangles and simple unmerged grids onto the slide. Compare table styles and alignment before sharing. Optional scan recognition reads high-confidence words on plain light backgrounds. Shapes and uncertain regions remain in the image. Check font substitution on the destination computer.
