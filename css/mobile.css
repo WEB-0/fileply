@@ -1,0 +1,21 @@
+/* Keep text entry readable without triggering Safari's field zoom.
+   Do not limit page zoom or restyle editable text on a document canvas. */
+@media (max-width:860px), (pointer:coarse) {
+  #finder .search-inp, body :is(input,textarea,select).inp {
+    min-width:0;
+    font-size:16px;
+    scroll-margin-block:calc(var(--bar,64px) + 12px) 96px;
+  }
+  .result .name-inp {min-height:42px}
+  .name-row .ext {flex-shrink:0}
+}
+@media (max-width:760px) {
+  .top .tool-search {height:40px}
+  .top .search-inp::placeholder {font-size:13px}
+  .top:has(.search-inp:focus) :is(.compact-brand,#view-name) {display:none}
+  .top:has(.search-inp:focus) #finder {max-width:none;flex:1}
+  .top:has(.search-inp:focus) .tool-search {width:100%}
+  #work-files {height:40px}
+  .simple .work-side .inp:not(textarea) {min-height:42px}
+  .result .name-row {min-width:0}
+}
