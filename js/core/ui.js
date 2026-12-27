@@ -315,12 +315,13 @@ export function progressBox(message = uiText('처리하고 있어요…')) {
   };
 }
 
-function offerStop(progress, stop) {
+function offerStop(progress, stop, betweenFiles = false) {
   const button = h('button', { type:'button', class:'btn stop-task', onclick() {
     button.disabled = true;
-    button.textContent = t('현재 단계 마무리 중…', 'Finishing current step…');
+    button.textContent = betweenFiles ? t('현재 파일 마무리 중…', 'Finishing this file…')
+      : t('현재 단계 마무리 중…', 'Finishing current step…');
     stop();
-  } }, t('작업 중지','Stop task'));
+  } }, betweenFiles ? t('이 파일까지 처리하고 멈추기','Pause after this file') : t('작업 중지','Stop task'));
   progress.el.append(button);
 }
 
@@ -851,15 +852,20 @@ export function mountSimpleTool(root, def, ctx) {
 
   const resultCache = new WeakMap();
   function repairBatch(jobs) {
-    const failed = jobs.filter(job => !job.outputs.length);
+    const failed = jobs.filter(job => !job.outputs.length && job.error);
+    const waiting = jobs.filter(job => !job.outputs.length && !job.error);
+    const paused = waiting.length > 0;
+    const pending = paused ? h('details', { class:'pending-files' },
+      h('summary',null,t('대기 중 ', 'Waiting ') + waiting.length + t('개', '')),
+      h('ol',null,waiting.map(job => h('li',null,job.file.name)))) : null;
     const ready = jobs.filter(job => job.outputs.length);
     const retry = h('button', { type:'button', class:'btn btn-primary retry-run', onclick:()=>run(jobs) },
-      t('실패한 파일 다시 시도','Retry failed files'));
+      paused ? t('남은 파일 이어서 처리','Resume unfinished files') : t('실패한 파일 다시 시도','Retry failed files'));
     const partial = h('button', { type:'button', class:'btn retry-results', hidden:!ready.length,
       onclick() {
         showResult(stage, { resultCache, outputs:ready.flatMap(job => job.outputs), inputs:ready.map(job => job.file), ctx,
           heading:t('완료한 파일만 표시합니다','Completed files only'), saving:def.saving,
-          backLabel:t('실패 목록으로','Back to failures'), onBack:()=>repairBatch(jobs) });
+          backLabel:paused ? t('이어서 처리하기로','Back to paused task') : t('실패 목록으로','Back to failures'), onBack:()=>repairBatch(jobs) });
         revealStage();
       } }, t('완료한 결과 보기','View completed') + ' (' + ready.length + ')');
     const rows = failed.map(job => {
@@ -879,6 +885,9 @@ export function mountSimpleTool(root, def, ctx) {
     });
     fill(stage, h('section', { class:'panel retry-list' },
       h('h3',{role:'status'}, t('완료 ','Completed ') + ready.length + ' / ' + jobs.length),
+      pending,
+      paused ? h('p',{class:'hint'}, t('같은 설정으로 대기 중이거나 실패한 파일만 처리합니다. 이 화면을 나가기 전에 완료한 결과를 저장하세요.',
+        'Resume with the same settings for waiting or failed files. Save completed results before leaving this screen.')) : null,
       rows, h('div',{class:'result-foot'},retry,partial,
         h('button',{type:'button',class:'btn',onclick:showWork},t('전체 설정 변경','Change all settings')))));
     revealStage();
@@ -897,7 +906,9 @@ export function mountSimpleTool(root, def, ctx) {
     previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
     st.running = true;
     const p = progressBox();
-    if (def.canStop && !separate) {
+    let pause = false;
+    if (separate) offerStop(p, () => { pause = true; }, true);
+    else if (def.canStop) {
       st.controller = new AbortController();
       offerStop(p, () => st.controller?.abort());
     }
@@ -913,8 +924,12 @@ export function mountSimpleTool(root, def, ctx) {
         const remaining = jobs.filter(job => !job.outputs.length);
         let completed = 0;
         await runJobs(remaining, {
-          stopped: () => ctx.active === false,
-          update(job, state) { if (state !== 'running') completed++; },
+          stopped: () => pause || ctx.active === false,
+          update(job, state) {
+            if (state !== 'running') completed++;
+            else p.set(completed / remaining.length,
+              (completed + 1) + ' / ' + remaining.length + ' · ' + job.file.name);
+          },
           async transform({file}) {
             const meta = fileMeta(file);
             await meta.ready;
