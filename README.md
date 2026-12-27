@@ -38,7 +38,7 @@
 
 ## 파일을 고르고 결과를 저장하세요
 
-1. 첫 화면에서 **파일 선택**을 누르거나 파일을 끌어 놓습니다. 파일 종류와 개수에 맞는 도구가 나타납니다. Word·Excel·텍스트 문서는 하나씩 열어 주세요.
+1. 첫 화면에서 **파일 선택**을 누르거나 파일을 끌어 놓습니다. 파일 종류와 개수에 맞는 도구가 나타납니다. Word 문서는 여러 개를 PDF와 함께 넣어도 됩니다. Excel과 텍스트 문서는 하나씩 열어 주세요.
 2. 페이지 순서, 가릴 영역, 출력 형식 등 해당 작업에 필요한 옵션을 정합니다.
 3. 결과를 내려받습니다. **이 결과로 이어서**가 표시되면 결과 파일을 다음 도구로 바로 넘길 수 있습니다.
 
@@ -64,7 +64,7 @@
 
 활동지에 넣을 그림을 새로 만들려면 [SVG 이미지 편집](https://web-0.github.io/pdf-studio/#/svg-edit)에서 **빈 SVG로 시작**을 누르세요. 사각형·원·글자를 추가하고 마우스나 손가락으로 끌어 옮기세요. 모서리 손잡이로 크기를 맞춘 뒤 **SVG 저장** 또는 **Ctrl+S**(Mac은 **⌘S**)를 누르면 그림을 바로 내려받습니다. 입력 중인 글자나 색도 함께 저장되고 편집을 이어갈 수 있습니다.
 
-선택한 파일은 기기의 브라우저 안에서 처리합니다. 일부 도구는 처음 열 때 변환 프로그램이나 글자 인식용 언어 자료를 인터넷에서 내려받으므로 네트워크 연결이 필요합니다.
+문서 변환은 기기의 브라우저 안에서 처리합니다. 기기 간 전송은 직접 보낸 파일과 글만 연결된 브라우저에 전달합니다. 속도 측정은 실행할 때 Cloudflare와 시험 데이터를 주고받습니다. 선택 사항인 Android 시험 빌드는 PC에서 별도로 실행합니다. 일부 도구는 처음 열 때 변환 프로그램이나 글자 인식용 언어 자료를 인터넷에서 내려받으므로 네트워크 연결이 필요합니다.
 
 <details>
 <summary>변환·인쇄 전에 알아 두면 좋은 점</summary>
@@ -109,7 +109,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [글꼴 변환](https://web-0.github.io/pdf-studio/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
 - [전자책 만들기](https://web-0.github.io/pdf-studio/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
 - [EPUB 본문 변환](https://web-0.github.io/pdf-studio/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
-- [이미지 형식 변환](https://web-0.github.io/pdf-studio/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. 변환 시 정지 이미지 한 장만 처리합니다.
+- [이미지 형식 변환](https://web-0.github.io/pdf-studio/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. GIF와 WebP 사이에는 애니메이션을 유지합니다. PSD는 아래 레이어 도구를 이용하세요.
 - [압축 풀기·다시 압축](https://web-0.github.io/pdf-studio/#/archive-open) 일반 ZIP·7Z·RAR·TAR을 열고 개별 파일을 받거나 ZIP·7Z·TAR로 다시 묶습니다. 암호·분할 압축은 지원하지 않습니다. 폴더를 유지하려면 다시 압축을 선택하세요.
 - [압축 파일 만들기](https://web-0.github.io/pdf-studio/#/archive-create) 여러 파일을 ZIP·7Z·TAR로 묶습니다. 최대 1,000개, 합계 96MB까지 처리합니다.
 - [내 프리셋](https://web-0.github.io/pdf-studio/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.

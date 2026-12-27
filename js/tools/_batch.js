@@ -62,7 +62,7 @@ export async function convert(job, dpi, progress) {
   }
   if (kind === 'pdf') {
     if (images.includes(target)) return run('pdf-to-image', { format: target, quality: 90 });
-    return run(pdfTools[target], { mode: 'text', layout: 'fidelity', size: 'page', notes: true, sheets: 'page', format: target });
+    return run(pdfTools[target], { mode: target === 'docx' ? 'rich' : 'text', layout: 'fidelity', size: 'page', notes: true, sheets: 'page', format: target });
   }
   if (target === 'hwpx') return run('image-to-hwpx', { caption: 'none', width: 140 });
   if (target === 'pdf') return run('image-to-pdf', { paper: 'A4', orient: 'auto', per: 1, margin: 10, fit: 'contain', quality: 'mid' });

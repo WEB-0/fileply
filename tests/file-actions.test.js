@@ -26,3 +26,16 @@ test('results lead to existing tools, including Hangul and extensionless images'
     for (const id of suggest(name)) assert.ok(getTool(id), id);
   }
 });
+
+test('new tools accept every file in their home selection', () => {
+  assert.ok(suggest('one.docx', 'two.pdf').includes('word-batch'));
+  assert.ok(suggest('sheet.psd').includes('psd-layers'));
+  assert.ok(suggest('one.epub').includes('comic-book'));
+  assert.ok(suggest('clip.mp4').includes('video-edit'));
+  assert.ok(suggest('photo.jpg', 'clip.mp4').includes('collage'));
+  assert.ok(suggest('one.mp3', 'two.ogg').includes('media-player'));
+  assert.ok(!suggest('song.mp3').includes('video-edit'));
+  assert.ok(!suggest('drawing.pdf', 'clip.mp4').includes('collage'));
+  assert.ok(!suggest('photo.jpg', 'clip.mp4').includes('photo-form'));
+  assert.ok(!suggest('code.ts').includes('video-edit'));
+});

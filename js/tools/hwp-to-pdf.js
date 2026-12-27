@@ -1,4 +1,4 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // 한글(HWP·HWPX)을 PDF로 — rhwp 로 문서를 그려서 PDF·이미지로 저장하거나 인쇄합니다
 import { baseName, readBytes, padNum, UserError, describeError, tick } from '../core/files.js';
 import { newPdf, savePdf, exportPages, canvasBlob } from '../core/pdf.js';
@@ -253,6 +253,15 @@ export default {
         h('div', { class: 'panel-h' }, uiText('저장')),
         form.el,
         h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', bytes: await toPdf(hw, idx, form.values.dpi, p), note: uiText`${idx.length}쪽` })) }, icon('download'), uiText('PDF로 저장')),
+        h('button', { class:'btn btn-block', onclick: () => act('Word', async idx => {
+          const { structuredWord } = await import('./_hwp-word.js');
+          if (idx.length !== hw.count) throw new UserError(english ? 'Use page images for a partial export.' : '일부 쪽만 저장할 때는 쪽 그림을 선택하세요.');
+          return structuredWord(hw.doc, base);
+        }) }, icon('doc'), english ? 'Word · full document with tables' : 'Word · 표와 그림 포함 (전체)'),
+        h('button', { class:'btn btn-block', onclick: () => act('Word', async idx => {
+          const { visualWord } = await import('./_hwp-word.js');
+          return visualWord(base, idx, i => pageCanvas(hw, i, form.values.dpi));
+        }) }, icon('image'), uiText('Word · 쪽 그림')),
         h('div', { class: 'cv-actions' },
           h('button', {
             class: 'btn btn-block', onclick: () => act(uiText('인쇄할 문서를 준비하는 중'), async idx => {

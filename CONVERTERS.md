@@ -8,15 +8,23 @@ Use [File conversions](https://web-0.github.io/pdf-studio/?lang=en#/tools/format
 | --- | --- | --- |
 | STEP, IGES, BREP | [occt-import-js 0.0.23](https://www.npmjs.com/package/occt-import-js/v/0.0.23) | Curves become triangles. Design history is not preserved. |
 | Mesh and GLB | [Three.js 0.180.0](https://www.npmjs.com/package/three/v/0.180.0), [glTF Transform 4.2.1](https://www.npmjs.com/package/@gltf-transform/core/v/4.2.1) | Static triangles. Check scale and axes. Use self-contained GLB and single-model 3MF. |
-| DWG and DXF | [LibreDWG web 0.10.1](https://www.npmjs.com/package/@mlightcad/libredwg-web/v/0.10.1), [dxf 5.3.1](https://www.npmjs.com/package/dxf/v/5.3.1) | DWG can be converted to DXF. Previews and printouts are scaled linework. |
+| DWG and DXF | [LibreDWG web 0.10.1](https://www.npmjs.com/package/@mlightcad/libredwg-web/v/0.10.1), [dxf 5.3.1](https://www.npmjs.com/package/dxf/v/5.3.1) | The [separate GNU LibreDWG command](vendor/dxf2dwg/README.md) writes DWG 2000 from DXF. The web reader converts back to DXF. Previews and printouts are scaled linework. |
 | PowerPoint | [pptx-wasm 1.0.0](https://www.npmjs.com/package/pptx-wasm/v/1.0.0), [web-ppt 0.8.0](https://www.npmjs.com/package/@web-ppt/core/v/0.8.0) | Still images. Check fonts and embedded objects. |
-| Video and audio | [FFmpeg WebAssembly core 0.12.10](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) | Short clips up to 200 MB. Conversion may time out on slow devices. |
-| Still images | [ImageMagick WASM 0.0.47](https://www.npmjs.com/package/@imagemagick/magick-wasm/v/0.0.47) | One frame in the canvas color space. No layered output. |
+| Video and audio | [FFmpeg WebAssembly core 0.12.10](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) | Large MP4 and WebM exports stream through Mediabunny 1.66.8 and WebCodecs. Actual limits depend on codecs, browser storage and memory. Download temporary results before leaving. Other FFmpeg exports may time out or exceed memory. |
+| Still images | [ImageMagick WASM 0.0.47](https://www.npmjs.com/package/@imagemagick/magick-wasm/v/0.0.47) | GIF and WebP conversions preserve frame sequences. The PSD layer tool uses ag-psd 34.4.1 to export raster layers and positions. Masks, effects and editable type do not round-trip. |
 | Fonts | [fonteditor-core 2.6.3](https://www.npmjs.com/package/fonteditor-core/v/2.6.3) | WOFF and WOFF2 wrappers preserve the original outline type. |
-| EPUB, web fonts and 3MF | [JSZip 3.10.1](https://www.npmjs.com/package/jszip/v/3.10.1), [fflate 0.8.2](https://www.npmjs.com/package/fflate/v/0.8.2) | EPUB conversion uses the text in reading order. |
+| EPUB, web fonts and 3MF | [JSZip 3.10.1](https://www.npmjs.com/package/jszip/v/3.10.1), [fflate 0.8.2](https://www.npmjs.com/package/fflate/v/0.8.2) | EPUB text follows spine order. Extract pictures separately, sorted by file name. FB2 and unencrypted MOBI 6 text and CBZ picture books have dedicated paths. |
 | Archives | [7z-wasm 1.2.0](https://www.npmjs.com/package/7z-wasm/v/1.2.0) | RAR is read-only. Use repacking to retain folder structure. |
 
-The Hangul document reader and Word writer use the same rhwp and docx versions as the other tools in [libs.js](js/core/libs.js). Conversions to editable documents use the extracted text. Named presets keep options in browser storage and omit input names, free text and files. Choose a non-sensitive preset name on shared devices.
+The Hangul document reader and Word writer use the same rhwp and docx versions as the other tools in [libs.js](js/core/libs.js). Whole-document Word export reads tables and pictures from normalized HWPX. Ranged text export omits them. Page-image mode renders each selected page. PDF to Word can infer tables from gaps and append embedded images, but column boundaries need review. Named presets keep options in browser storage and omit input names, free text and files. Choose a non-sensitive preset name on shared devices.
+
+## Optional models and network features
+
+- [Multilingual E5](https://huggingface.co/Xenova/multilingual-e5-small) ranks up to 96 candidate passages. Citations are original text, with the page number. Scans require OCR first.
+- [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) transcribes on device. The model files download when requested. Check spelling and timestamps.
+- Peer transfers require exchanging both QR codes or pasting both codes. No relay is configured. Networks that block direct peer connections may fail. A remote controls only the receiving player after opt-in. On-device voice control requires local browser support.
+- The [Cloudflare speed test](https://github.com/cloudflare/speedtest) uses approximately 7 MB of synthetic traffic. No personal file data is needed.
+- Android reports run in the browser. For a local test APK, use Python 3 with JDK 17 and [official bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3). Run `python3 scripts/universal_apk.py input.aab bundletool-all-1.18.3.jar test.apk`. Each run creates a temporary signing key. Use the normal Android release workflow for distribution.
 
 ## Verification
 
