@@ -40,7 +40,10 @@ export function subtitles(chunks, duration, vtt) {
 export default {
   accept: acceptFor('media-convert'),
   rawFiles: true,
-  dropHint: 'MP4 · WAV · MP3 · WebM',
+  dropHint: t(
+    'MP4 · WAV · MP3 · WebM ｜ 처음 자막을 만들 때 음성 인식 파일 약 44MB 다운로드',
+    'MP4 · WAV · MP3 · WebM · First transcription downloads about 44 MB of speech data',
+  ),
   help: [
     t('녹음이나 동영상을 선택하고 말하는 언어를 지정하세요.', 'Choose a recording and its spoken language.'),
     t(
@@ -75,8 +78,8 @@ export default {
     },
   ],
   note: t(
-    '첫 실행에 모델을 내려받습니다. 짧은 녹음부터 시작하세요. 음성 트랙을 못 읽으면 WAV로 변환해 보세요.',
-    'Downloads a model on first use. Start with a short clip. Convert to WAV if decoding fails.',
+    '처음 자막을 만들 때 브라우저가 음성 인식 파일을 약 44MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. 녹음과 영상은 이 기기에서만 처리합니다.',
+    'The first transcription downloads about 44 MB of speech data. The browser reuses cached files. Audio and video stay on this device.',
   ),
   async run({ files: [file], opts, progress, ctx }) {
     const decoder = new OfflineAudioContext(1, 1, 16000);
@@ -91,7 +94,7 @@ export default {
       { audio, language: opts.language },
       ctx,
       1800000,
-      (p) => progress(p, t('자막 만드는 중', 'Transcribing')),
+      (p) => progress(p, p <= 0.5 ? t('음성 인식 파일 준비 중', 'Preparing speech data') : t('자막 만드는 중', 'Transcribing')),
     );
     if (!chunks?.some((c) => c.text.trim()))
       throw new UserError(t('말소리를 찾지 못했습니다.', 'No speech detected.'));

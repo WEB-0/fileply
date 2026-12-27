@@ -46,7 +46,7 @@ export async function answer({ files: [file], opts, ctx, progress }) {
       { question, texts: pool.map((p) => p.text) },
       ctx,
       600000,
-      (p) => progress(p, t('의미 검색 중', 'Semantic search')),
+      (p) => progress(p, p <= 0.5 ? t('문장 비교 파일 준비 중', 'Preparing language data') : t('문장 비교 중', 'Comparing passages')),
     );
     matches = pool.map((x, i) => ({ ...x, score: scores[i] })).sort((a, b) => b.score - a.score);
   }
@@ -61,6 +61,10 @@ export async function answer({ files: [file], opts, ctx, progress }) {
 }
 export default {
   help: [
+    t(
+      'AI 검색은 단어가 많이 일치하는 순서로 최대 96개 단락을 골라 질문과 뜻이 가까운 순으로 정렬합니다.',
+      'AI ranks up to 96 keyword-selected passages by how closely their meaning matches the question.',
+    ),
     t(
       '문서에서 답이 나올 만한 문장을 인용하고 원본 쪽 번호를 표시합니다.',
       'Look up passages and cite original page numbers.',
@@ -78,7 +82,21 @@ export default {
         placeholder: t('예산은 얼마인가요?', 'What is the budget?'),
         maxLength: 300,
       }),
-      ai = h('input', { type: 'checkbox' });
+      ai = h('input', { type: 'checkbox', 'aria-describedby': 'search-mode' });
+    const hint = h('p', { class: 'hint', id: 'search-mode', role: 'status' });
+    function describeMode() {
+      hint.textContent = ai.checked
+        ? t(
+            '처음 찾을 때 브라우저가 문장 비교용 파일을 약 135MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. PDF와 질문은 이 기기에서만 처리합니다.',
+            'Your first AI search downloads about 135 MB of language data. The browser reuses cached files. Your PDF and question stay on this device.',
+          )
+        : t(
+            '기본 검색은 AI 파일을 받지 않고 질문에 쓴 단어가 있는 원문과 쪽 번호를 보여줍니다.',
+            'Basic search quotes passages containing your keywords and shows page numbers. It downloads no AI model.',
+          );
+    }
+    ai.onchange = describeMode;
+    describeMode();
     const ask = h(
       'button',
       { class: 'btn btn-primary', type: 'submit', disabled: true },
@@ -139,16 +157,9 @@ export default {
             null,
             ai,
             ' ',
-            t('AI 의미 검색 · 첫 사용 때 약 120MB 다운로드', 'AI semantic search · about 120 MB on first use'),
+            t('AI로 뜻이 비슷한 문장도 찾기', 'Include passages with a similar meaning using AI'),
           ),
-          h(
-            'p',
-            { class: 'hint' },
-            t(
-              '원문을 인용합니다. AI는 키워드 순으로 최대 96개 단락을 다시 비교합니다.',
-              'Answers quote the PDF. AI compares up to 96 keyword-ranked passages.',
-            ),
-          ),
+          hint,
           ask,
         ),
         log,
