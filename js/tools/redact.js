@@ -1,3 +1,4 @@
+import { reviewPatterns, runText, textRuns } from '../core/pdf-review.js';
 import { uiText } from '../lang.js';
 // 개인정보 가리기 — 상자로 가린 쪽은 통째로 이미지로 바꿔서, 가려진 글자가 파일에 남지 않게 합니다.
 import { h, fill, icon, toast, confirmBox, clamp } from '../core/dom.js';
@@ -9,9 +10,7 @@ import { thumbStrip } from './_ed-pages.js';
 
 // 자주 가리는 정보의 모양. g: 가릴 부분의 묶음 번호(없으면 전체)
 const PATTERNS = [
-  { id: 'rrn', label: uiText('주민등록번호'), re: /(\d{6})(\s*[-–~]\s*)([\d*]{7})(?!\d)/g },
-  { id: 'phone', label: uiText('전화번호'), re: /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)|0\d{1,2}[-\s.)]\s?\d{3,4}[-\s.]\d{4}(?!\d)/g },
-  { id: 'email', label: uiText('이메일'), re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g },
+  ...reviewPatterns().map(p => ({ ...p, label: uiText(p.label) })),
   { id: 'account', label: uiText('계좌번호'), re: /\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,4})?(?!\d)/g, skip: m => /^(19|20)\d\d-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$/.test(m) },
 ];
 const esc = c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -21,14 +20,14 @@ const wide = c => (c.charCodeAt(0) > 0x2e7f ? 2 : c === ' ' ? 0.6 : 1);   // 한
 async function findOnPage(doc, n, regs) {
   const page = await doc.getPage(n);
   const vp = page.getViewport({ scale: 1 });
-  const items = (await page.getTextContent()).items.filter(it => typeof it.str === 'string' && it.str.length);
-  page.cleanup();
-  let text = '';
+  let items;
+  try { items = textRuns((await page.getTextContent()).items); }
+  finally { page.cleanup(); }
+  const text = runText(items);
   const map = [];                       // 글자 위치 → [조각 번호, 조각 안 위치]
   items.forEach((it, i) => {
     for (let c = 0; c < it.str.length; c++) map.push([i, c]);
-    text += it.str;
-    if (it.hasEOL) { text += '\n'; map.push(null); }
+    if (it.hasEOL) map.push(null);
   });
   const boxes = [];
   const addRange = (s, e) => {
