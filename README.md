@@ -4,7 +4,7 @@
 
 **사이트 주소** · <https://web-0.github.io/pdf-studio/>
 
-수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 82가지 도구를 쓸 수 있습니다.
+수업 전에 여러 학습지를 한 파일로 묶거나, 학급 소식을 올리기 전에 사진 속 이름표를 가려야 할 때가 있습니다. **내 마음대로 PDF**는 이런 일을 브라우저에서 바로 처리하는 학교용 한글·PDF·이미지 작업실입니다. 설치나 회원가입 없이 83가지 도구를 쓸 수 있습니다.
 
 [![내 마음대로 PDF 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/pdf-studio/)
 
@@ -103,7 +103,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [3D 모델](https://web-0.github.io/pdf-studio/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY·GLB·3MF에서 삼각형 표면을 추출해 STL·OBJ·PLY·GLB·3MF로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
 - [DXF 도면](https://web-0.github.io/pdf-studio/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.
 - [PPT·PPTX 내보내기](https://web-0.github.io/pdf-studio/#/slides-export) PPT·PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 글꼴과 도형 위치가 달라질 수 있습니다.
-- [동영상·오디오](https://web-0.github.io/pdf-studio/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 200MB까지, 짧은 영상 권장. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
+- [동영상·오디오](https://web-0.github.io/pdf-studio/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 큰 MP4와 WebM은 브라우저 저장 공간과 기기 코덱을 사용합니다. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
 - [한글 본문 변환](https://web-0.github.io/pdf-studio/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
 - [여러 작업 이어서 실행](https://web-0.github.io/pdf-studio/#/workflow) 한글·사진·PDF·PPTX를 순서대로 모아 흑백, 모아 찍기, 쪽 번호, 압축을 선택하세요. 중간 파일을 저장할 필요 없이 PDF·PPTX·이미지로 받습니다.
 - [글꼴 변환](https://web-0.github.io/pdf-studio/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
@@ -115,3 +115,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [내 프리셋](https://web-0.github.io/pdf-studio/#/image-compress) 파일을 넣은 뒤 옵션을 정하고 **설정 저장**에서 이름을 붙이세요. 이미지 용량 줄이기, 여러 작업 이어서 실행, 파일별 일괄 변환 등에서 이 브라우저에 설정을 저장합니다. 파일·파일명·쪽 범위·문서 내용은 제외합니다.
 - [DWG 도면](https://web-0.github.io/pdf-studio/#/dwg-convert) DWG를 DXF로 변환합니다. SVG·PNG·PDF는 변환된 DXF의 선을 그립니다. 원본 객체·외부 참조·치수는 별도 확인하세요. [LibreDWG 웹 엔진](https://github.com/mlightcad/libredwg-web)을 작업 시 불러옵니다.
 - [한글에서 Word로](https://web-0.github.io/pdf-studio/#/hwp-batch) 전체 문서의 표와 삽입 그림을 옮기거나 쪽을 그림으로 담습니다.
+- [영상 편집](https://web-0.github.io/pdf-studio/#/video-edit) 코덱·용량·프레임 속도를 조정하고 원하는 시간대로 나눕니다.

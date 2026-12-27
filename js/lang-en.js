@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "자르기·분할·자막·가리기·프레임 속도": "Trim, split, caption, mask and change FPS",
+  "동영상 편집·압축": "Video editor",
   "DWG를 DXF·SVG·PNG·PDF로": "Export DWG to DXF, SVG, PNG or PDF",
   "DWG 도면 변환": "DWG drawings",
   "여러 파일을 ZIP·7Z·TAR로 묶기": "Pack files as ZIP, 7Z or TAR",

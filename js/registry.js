@@ -10,6 +10,7 @@ export const SITE = {
 };
 
 export const CATEGORIES = [
+  { id: 'media', title: english ? 'Video & audio' : '영상·소리', desc: english ? 'Edit, play and record' : '편집하고 재생하고 녹화합니다', hue: 'slate' },
   { id: 'formats', title: english ? 'File conversions' : '파일 변환', desc: english ? 'Work with more file types' : '다양한 형식의 파일을 변환합니다', hue: 'slate' },
   { id: 'organize', title: uiText('정리'), desc: uiText('합치고, 나누고, 순서를 바꿉니다'), hue: 'blue' },
   { id: 'edit', title: uiText('편집'), desc: uiText('글자·서명·쪽 번호·워터마크를 넣습니다'), hue: 'violet' },
@@ -104,7 +105,7 @@ export const TOOLS = [
   { id: 'image-exif', cat: 'image', icon: 'shield', title: uiText('사진 위치정보 지우기'), desc: uiText('촬영 장소·기기 정보(EXIF) 삭제'), kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보' },
 
   // ── 파일 변환 ──
-  { id: 'media-convert', cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
+  { id: 'media-convert', also: ['media'], cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
   { id: 'slides-export', also: ['formats'], cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
   { id: 'workflow', also: ['organize', 'to-pdf'], cat: 'formats', icon: 'layers', title: uiText('여러 작업 이어서 실행'), desc: uiText('합치기부터 모아 찍기·쪽 번호·압축까지'), kw: ' 슬라이드 일괄 자동 변환 묶기 workflow pipeline' },
   { id: 'ebook-create', cat: 'formats', icon: 'book', title: uiText('EPUB 전자책 만들기'), desc: uiText('파일마다 한 장씩 목차가 있는 책으로'), kw: ' 한글 pdf docx txt book epub' },
@@ -115,6 +116,8 @@ export const TOOLS = [
   { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
   { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
+
+  { id: 'video-edit', cat: 'media', icon: 'badge:▶', title: uiText('동영상 편집·압축'), desc: uiText('자르기·분할·자막·가리기·프레임 속도'), kw: ' WhatsApp status cutter resize video FPS 30초 동영상 로고 크기 용량' },
 
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },

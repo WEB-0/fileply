@@ -28,13 +28,14 @@ self.onmessage = async ({ data: { file, opts } }) => {
     ff.setProgress(({ progress }) => {
       if (Number.isFinite(progress)) self.postMessage({ progress });
     });
-    ff.FS.writeFile('/input', new Uint8Array(await file.arrayBuffer()));
+    ff.FS.mkdir('/source');
+    ff.FS.mount(ff.FS.filesystems.WORKERFS, { blobs: [{name:'input',data:file}] }, '/source');
     const dest = '/output.' + opts.format;
     const code = ff.exec(
       '-protocol_whitelist',
       'file',
       '-i',
-      '/input',
+      '/source/input',
       '-map_metadata',
       '-1',
       ...outputArgs(opts),
