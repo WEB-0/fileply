@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 98 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 100 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -72,3 +72,5 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Batch Word conversion](https://web-0.github.io/pdf-studio/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.
 - [Android packages](https://web-0.github.io/pdf-studio/#/android-package) Inspect APK and AAB size. Build a temporary test APK with the [local helper](scripts/universal_apk.py), Python 3, JDK 17 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3).
 - [Speed test](https://web-0.github.io/pdf-studio/#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
+- [Local notes](https://web-0.github.io/pdf-studio/#/notebook) Saved notes and attachments stay in this browser. Export before clearing site data.
+- [Compare](https://web-0.github.io/pdf-studio/#/file-diff) View text, document and sheet differences by line and image differences by pixel.

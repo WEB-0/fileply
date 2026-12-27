@@ -149,6 +149,10 @@ export const TOOLS = [
 
   { id: 'network-check', cat: 'make', icon: 'globe', title: uiText('인터넷 속도 측정'), desc: uiText('다운로드·업로드·응답 시간·지터'), kw: ' ping speedtest' },
 
+  { id: 'notebook', cat: 'make', icon: 'pen', title: uiText('로컬 메모장'), desc: uiText('서식·그림·녹음·파일을 브라우저에 저장'), kw: ' notes memo 첨부 노트 필기' },
+
+  { id: 'file-diff', cat: 'make', icon: 'swap', title: uiText('파일·텍스트 비교'), desc: uiText('코드·한글·Word·PDF·표·사진 차이 보기'), kw: ' diff 비교 텍스트 XLSX 이미지' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
