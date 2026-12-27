@@ -20,12 +20,11 @@
   .result .name-row {min-width:0}
 }
 
-.simple .fi-position {display:none}
 .simple .fileitem {scroll-margin-block:calc(var(--bar) + 12px) 80px}
 @media(max-width:660px) {
   .simple .work-main > .panel {padding:12px}
   .simple .filelist-head {flex-wrap:wrap;gap:4px 10px;margin:0}
-  .simple .filelist-head .muted,.simple .fi-grip,.simple .fi-no {display:none}
+  .simple .filelist-head .muted,.simple .fi-grip {display:none}
   .simple .filelist-head .link {min-height:40px}
   .simple .fileitem {padding:8px;gap:8px;cursor:default}
   .simple .fileitem :is(.fi-name,.fi-meta), .start-row span, .tray-list strong {
