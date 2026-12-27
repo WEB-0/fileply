@@ -27,25 +27,31 @@ const store = {
 };
 function readFavorites() {
   const ids = store.get('fav', null);
-  return Array.isArray(ids) ? ids : [];
+  return Array.isArray(ids) ? [...new Set(ids)].filter(getTool) : [];
 }
 let favs = readFavorites();
 let refreshFavorites;
 window.addEventListener('storage', event => {
-  if (event.key !== 'ps:fav' && event.key !== null) return;
-  if (event.storageArea !== localStorage) return;
+  if (!['ps:fav', 'ps:recent', null].includes(event.key) || event.storageArea !== localStorage) return;
   favs = readFavorites();
+  rail.count('favorites', favs.length);
+  rail.count('recent', recentTools().length);
+  if (event.key === 'ps:recent' && view !== 'recent' && view !== 'home') return;
   refreshFavorites?.();
 });
 const isFav = id => favs.includes(id);
 function toggleFav(id) {
   favs = isFav(id) ? favs.filter(x => x !== id) : [...favs, id];
   store.set('fav', favs);
+  rail.count('favorites', favs.length);
 }
-function pushRecent(id) {
+function recentTools() {
   const saved = store.get('recent', []);
-  const r = [id, ...(Array.isArray(saved) ? saved : []).filter(x => x !== id)].slice(0, 8);
-  store.set('recent', r);
+  return Array.isArray(saved) ? saved.map(getTool).filter(Boolean) : [];
+}
+function saveRecent(ids) {
+  store.set('recent', ids);
+  rail.count('recent', ids.length);
 }
 
 // ── 이동 ───────────────────────────────────────────────────────────────
@@ -118,7 +124,7 @@ function route() {
   else {
     document.title = view === 'home' ? SITE.name + ' — ' + SITE.tagline : title + ' — ' + SITE.name;
     refreshFavorites = renderHome(app, view, {
-      isFav, toggleFav, go, category, title, finder, resume, onCleanup: fn => cleanups.push(fn), recent: store.get('recent', []), store,
+      isFav, toggleFav, go, category, title, finder, resume, onCleanup: fn => cleanups.push(fn), recentTools, saveRecent, store,
     });
     window.scrollTo({ top: resume ? 0 : scrollPositions.get(view) || 0, behavior: 'instant' });
   }
@@ -127,7 +133,7 @@ function route() {
 // ── 도구 화면 ──────────────────────────────────────────────────────────
 async function renderTool(tool) {
   document.title = `${tool.title} — ${SITE.name}`;
-  pushRecent(tool.id);
+  saveRecent([tool.id, ...recentTools().map(t => t.id).filter(id => id !== tool.id)].slice(0, 8));
   const c = catOf(tool.cat);
   const root = h('div', { class: 'tool-body' }, h('div', { class: 'tool-loading' }, h('div', { class: 'spinner' }), uiText('도구를 불러오는 중…')));
   refreshFavorites = () => {
@@ -266,6 +272,8 @@ try {
     : '임시 전달이 만료됐어요. 원본 파일을 다시 선택하세요.', 'warn', 7000);
 }
 const rail = mountRail();
+rail.count('favorites', favs.length);
+rail.count('recent', recentTools().length);
 mountTray(go);
 language.onclick = async () => {
   if (language.disabled) return;
