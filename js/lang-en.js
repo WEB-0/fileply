@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "자르기·배속·반주·잡음·무음·10밴드 EQ": "Trim, speed, karaoke, noise, silence and EQ",
+  "오디오 편집실": "Audio studio",
   "영상·녹음을 SRT 또는 WebVTT로": "Transcribe speech to SRT or WebVTT",
   "자동 자막": "Auto subtitles",
   "답이 있는 문장과 쪽 번호 찾기": "Find relevant quotes with page numbers",

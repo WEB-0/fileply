@@ -18,6 +18,84 @@ function outputArgs({ format, size, mute, rate }) {
     : [...args, '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '5', '-b:v', '1500k'];
 }
 
+function editing(ff, o, input) {
+  const { video, track } = o;
+  if (video && track && o.replace) {
+    return [
+      '-map',
+      '0:v:0',
+      '-map',
+      '1:a:0',
+      '-vf',
+      (o.fx === 'reverse' ? 'reverse,' : '') +
+        'setpts=(PTS-STARTPTS)/' +
+        o.speed / 100 +
+        ',scale=trunc(iw/2)*2:trunc(ih/2)*2',
+      '-af',
+      o.filters + ',volume=' + o.level / 100 + ',apad',
+      '-shortest',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+    ];
+  }
+  let a = '[0:a:0]',
+    v = '[0:v:0]',
+    graph = '';
+  if (o.silence) {
+    const spans = [];
+    ff.setLogger(({ message }) => {
+      const hit = /silence_(start|end):\s*([\d.]+)/.exec(message);
+      if (hit) spans.push([hit[1], Number(hit[2])]);
+    });
+    if (ff.exec(...input, '-vn', '-af', 'silencedetect=n=' + o.threshold + 'dB:d=0.35', '-f', 'null', '-'))
+      throw Error();
+    ff.reset();
+    ff.setLogger(() => {});
+    const ranges = [];
+    let prev = 0;
+    for (const [type, time] of spans) {
+      if (type === 'start' && time > prev + 0.06) ranges.push([prev, time]);
+      if (type === 'end') prev = time;
+    }
+    if (!spans.length || spans.at(-1)[0] === 'end') ranges.push([prev]);
+    if (!ranges.length || ranges.length > 120) throw Error();
+    let pins = '';
+    for (const [i, [start, end]] of ranges.entries()) {
+      const trim = 'trim=start=' + start + (end ? ':end=' + end : '');
+      if (video) graph += v + trim + ',setpts=PTS-STARTPTS[v' + i + '];';
+      graph += a + 'a' + trim + ',asetpts=PTS-STARTPTS[a' + i + '];';
+      pins += (video ? '[v' + i + ']' : '') + '[a' + i + ']';
+    }
+    graph +=
+      pins + 'concat=n=' + ranges.length + ':v=' + (video ? 1 : 0) + ':a=1' + (video ? '[cutv]' : '') + '[cuta];';
+    a = '[cuta]';
+    v = '[cutv]';
+  }
+  graph += a + o.filters + '[mix]';
+  if (track)
+    graph +=
+      ';[1:a:0]volume=' + o.level / 100 + '[extra];[mix][extra]amix=inputs=2:duration=first:normalize=0[final]';
+  if (video)
+    graph +=
+      ';' +
+      v +
+      (o.fx === 'reverse' ? 'reverse,' : '') +
+      'setpts=(PTS-STARTPTS)/' +
+      o.speed / 100 +
+      ',scale=trunc(iw/2)*2:trunc(ih/2)*2[picture]';
+  const args = ['-filter_complex', graph];
+  if (video) args.push('-map', '[picture]', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p');
+  args.push('-map', track ? '[final]' : '[mix]', '-c:a', video ? 'aac' : audioCodecs[o.format]);
+  if (o.format !== 'wav') args.push('-b:a', '192k');
+  return args;
+}
+
 self.onmessage = async ({ data: { file, opts } }) => {
   try {
     const { default: create } = await import(base + 'ffmpeg-core.js');
@@ -29,18 +107,17 @@ self.onmessage = async ({ data: { file, opts } }) => {
       if (Number.isFinite(progress)) self.postMessage({ progress });
     });
     ff.FS.mkdir('/source');
-    ff.FS.mount(ff.FS.filesystems.WORKERFS, { blobs: [{name:'input',data:file}] }, '/source');
+    const blobs = [{ name: 'input', data: file }];
+    if (opts.track) blobs.push({ name: 'track', data: opts.track });
+    ff.FS.mount(ff.FS.filesystems.WORKERFS, { blobs }, '/source');
     const dest = '/output.' + opts.format;
-    const code = ff.exec(
-      '-protocol_whitelist',
-      'file',
-      '-i',
-      '/source/input',
-      '-map_metadata',
-      '-1',
-      ...outputArgs(opts),
-      dest,
-    );
+    const input = ['-protocol_whitelist', 'file'];
+    if (opts.start) input.push('-ss', String(opts.start));
+    if (opts.end) input.push('-t', String(opts.end - opts.start));
+    input.push('-i', '/source/input');
+    const output = opts.studio ? editing(ff, opts, input) : outputArgs(opts);
+    if (opts.track) input.push('-protocol_whitelist', 'file', '-i', '/source/track');
+    const code = ff.exec(...input, '-map_metadata', '-1', ...output, dest);
     if (code !== 0) throw Error();
     const bytes = ff.FS.readFile(dest);
     if (!bytes.length) throw Error();

@@ -484,6 +484,38 @@ const { chromium } = require('playwright-core');
           'SRT rounding',
         );
       }
+
+      {
+        const wav = new ArrayBuffer(32044),
+          dv = new DataView(wav);
+        for (const [i, s] of [
+          [0, 'RIFF'],
+          [8, 'WAVEfmt '],
+          [36, 'data'],
+        ])
+          new Uint8Array(wav, i, s.length).set(new TextEncoder().encode(s));
+        for (const [i, v] of [
+          [4, 32036],
+          [16, 16],
+          [24, 16000],
+          [28, 32000],
+          [40, 32000],
+        ])
+          dv.setUint32(i, v, true);
+        for (const [i, v] of [
+          [20, 1],
+          [22, 1],
+          [32, 2],
+          [34, 16],
+        ])
+          dv.setUint16(i, v, true);
+        const silence = new File([wav], 'silence.wav');
+        for (let i = 0; i < 16000; i++)
+          dv.setInt16(44 + i * 2, i > 3900 && i < 11200 ? 0 : Math.sin(i * 0.1) * 8000, true);
+        const input = new File([wav], 'voice.wav');
+        const [out] = await PS.run('audio-edit', [input], { silence: true, equalize: true, band250: 3, gain: 80 });
+        ok(out.blob.size < 27000 && out.blob.size > 8000, 'remove middle silence');
+      }
     });
   } finally {
     await browser.close();

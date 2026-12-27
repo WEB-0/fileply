@@ -127,6 +127,8 @@ export const TOOLS = [
 
   { id: 'subtitles', cat: 'media', icon: 'badge:CC', title: uiText('자동 자막'), desc: uiText('영상·녹음을 SRT 또는 WebVTT로'), kw: ' Whisper AI 음성 인식 텍스트' },
 
+  { id: 'audio-edit', cat: 'media', icon: 'sliders', title: uiText('오디오 편집실'), desc: uiText('자르기·배속·반주·잡음·무음·10밴드 EQ'), kw: ' karaoke stereo bass volume audio effects trimmer noise remover equalizer silence 저음 음량 조절 효과 음악 동영상' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
