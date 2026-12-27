@@ -3,6 +3,7 @@ import { ACCEPT, extOf, filterAccept } from './files.js';
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
 const formats = {
+  'media-convert': { accept: '.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.ogv,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.aiff', multiple: false },
   'slides-export': { accept: '.pptx,.ppsx', multiple: false },
   'drawing-convert': { accept: '.dxf', multiple: false },
   'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply', multiple: false },

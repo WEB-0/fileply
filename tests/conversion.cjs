@@ -4,7 +4,7 @@ const { chromium } = require('playwright-core');
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const page = await browser.newPage();
-    page.on('console', m => console.log(m.text()));
+    page.on('console', (m) => console.log(m.text()));
     await page.goto((process.argv[2] || 'http://localhost:4173/') + '?dev&lang=ko');
     await page.waitForFunction(() => window.PS?.run);
     await page.evaluate(async () => {
@@ -12,7 +12,7 @@ const { chromium } = require('playwright-core');
         if (!condition) throw Error(label);
         console.log('✓', label);
       }
-      const file = o => new File([o.blob], o.name, { type: o.blob.type });
+      const file = (o) => new File([o.blob], o.name, { type: o.blob.type });
       const triangle = new File(['v 0 0 0\nv 3 0 0\nv 0 3 0\nf 1 2 3\n'], 'p.obj');
       let model = triangle;
       for (const format of ['stl', 'ply', 'obj']) {
@@ -20,42 +20,115 @@ const { chromium } = require('playwright-core');
         ok(out.blob.size > 18 && out.note.includes('1'), model.name + ' → ' + out.name);
         model = file(out);
       }
-      const dxf = ['0','SECTION','2','ENTITIES','0','LINE','8','0','10','0','20','0',
-        '11','100','21','50','0','CIRCLE','8','0','10','50','20','25','40','12','0','ENDSEC','0','EOF',''];
+      const dxf = [
+        '0',
+        'SECTION',
+        '2',
+        'ENTITIES',
+        '0',
+        'LINE',
+        '8',
+        '0',
+        '10',
+        '0',
+        '20',
+        '0',
+        '11',
+        '100',
+        '21',
+        '50',
+        '0',
+        'CIRCLE',
+        '8',
+        '0',
+        '10',
+        '50',
+        '20',
+        '25',
+        '40',
+        '12',
+        '0',
+        'ENDSEC',
+        '0',
+        'EOF',
+        '',
+      ];
       const dx = new File([dxf.join('\n')], 'drawing.dxf');
       const [drawing] = await PS.run('drawing-convert', [dx], { format: 'svg' });
       ok(drawing.text.includes('L1950') && drawing.text.split('M').length === 3, 'DXF → SVG');
 
       {
-        const Pptx=await PS.lib.pptx();
-        const ppt=new Pptx();
-        const red=ppt.addSlide();
-        red.background={color:'F00000'};
-        red.addText('한글 수업',{x:1,y:1,w:4,h:1,fontSize:34});
-        const blue=ppt.addSlide();
-        blue.background={color:'0000FF'};
-        const tile=document.createElement('canvas');
-        tile.width=tile.height=50;tile.getContext('2d').fillStyle='lime';tile.getContext('2d').fillRect(0,0,50,50);
-        blue.addImage({data:tile.toDataURL(),x:0,y:0,w:1,h:1});
-        const deck=new File([await ppt.write({outputType:'blob'})],'수업.pptx');
-        const slides=await PS.run('slides-export',[deck],{format:'png',pages:'2-1',width:1280});
-        ok(slides.length===2 && slides[0].name.endsWith('2.png'),'reverse slides');
-        const colors=[];
-        for (const out of slides){
-         const im=await createImageBitmap(out.blob);
-         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(im,0,0);
-         colors.push(...ctx.getImageData(3,3,1,1).data,...ctx.getImageData(269,3,1,1).data);
-         im.close();
+        const Pptx = await PS.lib.pptx();
+        const ppt = new Pptx();
+        const red = ppt.addSlide();
+        red.background = { color: 'F00000' };
+        red.addText('한글 수업', { x: 1, y: 1, w: 4, h: 1, fontSize: 34 });
+        const blue = ppt.addSlide();
+        blue.background = { color: '0000FF' };
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 50;
+        tile.getContext('2d').fillStyle = 'lime';
+        tile.getContext('2d').fillRect(0, 0, 50, 50);
+        blue.addImage({ data: tile.toDataURL(), x: 0, y: 0, w: 1, h: 1 });
+        const deck = new File([await ppt.write({ outputType: 'blob' })], '수업.pptx');
+        const slides = await PS.run('slides-export', [deck], { format: 'png', pages: '2-1', width: 1280 });
+        ok(slides.length === 2 && slides[0].name.endsWith('2.png'), 'reverse slides');
+        const colors = [];
+        for (const out of slides) {
+          const im = await createImageBitmap(out.blob);
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.drawImage(im, 0, 0);
+          colors.push(...ctx.getImageData(3, 3, 1, 1).data, ...ctx.getImageData(269, 3, 1, 1).data);
+          im.close();
         }
-        ok(colors[1]>210 && colors[6]>210 && colors[8]>210,'slide colors & picture '+colors.join());
-        const slidePDF=await PS.run('slides-export',[deck]);
-        ok((await PS.inspect(slidePDF))[0].pages===2,'two-slide PDF');
-        const oneSlide=await PS.run('slides-export',[deck],{format:'jpg',pages:'1'});
-        ok(oneSlide.length===1&&oneSlide[0].blob.type==='image/jpeg','one JPEG');
-        let rangeFailed=false;
-        try{await PS.run('slides-export',[deck],{pages:'3'})}catch{rangeFailed=true}
-        ok(rangeFailed,'reject out-of-range slide');
+        ok(colors[1] > 210 && colors[6] > 210 && colors[8] > 210, 'slide colors & picture ' + colors.join());
+        const slidePDF = await PS.run('slides-export', [deck]);
+        ok((await PS.inspect(slidePDF))[0].pages === 2, 'two-slide PDF');
+        const oneSlide = await PS.run('slides-export', [deck], { format: 'jpg', pages: '1' });
+        ok(oneSlide.length === 1 && oneSlide[0].blob.type === 'image/jpeg', 'one JPEG');
+        let rangeFailed = false;
+        try {
+          await PS.run('slides-export', [deck], { pages: '3' });
+        } catch {
+          rangeFailed = true;
+        }
+        ok(rangeFailed, 'reject out-of-range slide');
+      }
+
+      {
+        const wav = new ArrayBuffer(32044),
+          dv = new DataView(wav);
+        for (const [i, s] of [
+          [0, 'RIFF'],
+          [8, 'WAVEfmt '],
+          [36, 'data'],
+        ])
+          new Uint8Array(wav, i, s.length).set(new TextEncoder().encode(s));
+        for (const [i, v] of [
+          [4, 32036],
+          [16, 16],
+          [24, 16000],
+          [28, 32000],
+          [40, 32000],
+        ])
+          dv.setUint32(i, v, true);
+        for (const [i, v] of [
+          [20, 1],
+          [22, 1],
+          [32, 2],
+          [34, 16],
+        ])
+          dv.setUint16(i, v, true);
+        const silence = new File([wav], 'silence.wav');
+        const media = async (input, format) => file((await PS.run('media-convert', [input], { format }))[0]);
+        const mp3 = await media(silence, 'mp3');
+        ok(mp3.size > 500 && (await media(mp3, 'wav')).size > 30000, 'WAV → MP3 → WAV');
       }
     });
-  } finally { await browser.close(); }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
