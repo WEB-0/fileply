@@ -1,5 +1,11 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "여러 사진과 영상을 한 화면에 배치": "Combine images and clips in one frame",
+  "사진·동영상 콜라주": "Photo & video collage",
+  "3×3 그리드 또는 이어지는 슬라이드": "Split a photo into nine tiles or panoramic slides",
+  "SNS 그리드·슬라이드": "Social grid & carousel",
+  "이름·촬영일·흰 배경과 픽셀·용량 맞춤": "Name, date, white signature background and KB limits",
+  "제출용 사진·서명": "Application photos & signatures",
   "QR로 파일·클립보드 전송과 재생 제어": "Pair via QR to send files, text and playback controls",
   "기기 간 전송·리모컨": "Device sharing & remote",
   "재생 목록과 음량·배속·저음 조절": "Playlist, volume, speed and tone controls",

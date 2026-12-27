@@ -135,6 +135,12 @@ export const TOOLS = [
 
   { id: 'device-link', cat: 'make', icon: 'swap', title: uiText('기기 간 전송·리모컨'), desc: uiText('QR로 파일·클립보드 전송과 재생 제어'), kw: ' WebRTC share clipboard sync TV remote 동기화 전송' },
 
+  { id: 'photo-form', cat: 'image', icon: 'image', title: uiText('제출용 사진·서명'), desc: uiText('이름·촬영일·흰 배경과 픽셀·용량 맞춤'), kw: ' exam signature passport SSC UPSC 입시 증명사진 원서' },
+
+  { id: 'social-grid', cat: 'image', icon: 'grid', title: uiText('SNS 그리드·슬라이드'), desc: uiText('3×3 그리드 또는 이어지는 슬라이드'), kw: ' Instagram carousel 인스타그램 분할' },
+
+  { id: 'collage', also: ['media'], cat: 'image', icon: 'grid', title: uiText('사진·동영상 콜라주'), desc: uiText('여러 사진과 영상을 한 화면에 배치'), kw: ' reels 릴스 콜라주' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
