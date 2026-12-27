@@ -1,4 +1,4 @@
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 // 글자 인식(OCR) — 스캔한 PDF의 글자를 읽어, 원래 쪽 위에 보이지 않는 글자 층을 얹습니다(검색·복사 가능).
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, renderPage, pageText, loadPdf, savePdf, exportPages, inView } from '../core/pdf.js';
@@ -55,7 +55,7 @@ export default {
       { id: 'lang', type: 'select', label: uiText('언어'), default:defaultModel, choices:modelChoices },
       { id: 'dpi', type: 'select', label: uiText('인식 해상도'), default: 200, choices: [[200, uiText('200 — 보통 (빠름)')], [300, uiText('300 — 작은 글씨까지 (느림)')]] },
       { id: 'out', type: 'seg', label: uiText('결과'), default: 'pdf', choices: [['pdf', uiText('검색되는 PDF')], ['txt', uiText('글자만 (TXT)')], ['both', uiText('둘 다')]] },
-      { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? 'Skip pages with over 20 non-space characters. Short labels alone may be page numbers.' : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
+      { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? localize('Skip pages with over 20 non-space characters. Short labels alone may be page numbers.') : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
       { id: 'pages', type: 'pages', label: uiText('인식할 쪽') },
     ];
     if (target) fields.push({
@@ -66,7 +66,7 @@ export default {
     return fields;
   },
   note: uiText('처음에 인식 자료를 받아요. 중국어·일본어 검색용 PDF를 만들 때는 글꼴도 받아요(약 10~18MB). 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.') +
-    (english ? ' On small screens, touch or low-memory devices, OCR reads one page at a time at up to 10 megapixels.' :
+    (english ? localize(' On small screens, touch or low-memory devices, OCR reads one page at a time at up to 10 megapixels.') :
       ' 작은 화면이나 터치·저메모리 기기에서는 한 쪽씩 최대 1,000만 화소로 인식합니다.'),
   resultNote: outs => outs[0].tip,
   async run({ files, opts, progress, signal, ctx }) {

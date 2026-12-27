@@ -1,6 +1,6 @@
 import { lib } from '../core/libs.js';
 import { modelChoices, languagesFor } from './_ocr-languages.js';
-import { english } from '../lang.js';
+import { english, localize } from '../lang.js';
 import { UserError } from '../core/files.js';
 
 // One lazy worker per export. Run only on rendered pages needing recognition.
@@ -10,7 +10,7 @@ export function scanReader(language, progress) {
     async read(canvas) {
       try {
         if (!worker) {
-          progress(null, english ? 'Preparing OCR language data…' : '글자 인식 자료를 준비하는 중…');
+          progress(null, english ? localize('Preparing OCR language data…') : '글자 인식 자료를 준비하는 중…');
           const T = await lib.tesseract();
           worker = await T.createWorker(languagesFor(language), 1, {});
         }
@@ -33,7 +33,7 @@ export function scanReader(language, progress) {
       } catch {
         throw new UserError(
           english
-            ? 'OCR failed. Check connectivity or turn off scan recognition.'
+            ? localize('OCR failed. Check connectivity or turn off scan recognition.')
             : '글자 인식에 실패했어요. 인터넷 연결을 확인하거나 스캔 인식을 꺼 주세요.',
         );
       }
@@ -47,12 +47,12 @@ export const recognitionField = {
   type: 'select',
   id: 'recognize',
   default: 'off',
-  label: english ? 'Scan recognition' : '스캔 글자 인식',
+  label: english ? localize('Scan recognition') : '스캔 글자 인식',
   choices: [
-    ['off', english ? 'Off' : '사용 안 함'],
+    ['off', english ? localize('Off') : '사용 안 함'],
     ...modelChoices,
   ],
   hint: english
-    ? 'Downloads OCR data on first use. Check recognized text and numbers.'
+    ? localize('Downloads OCR data on first use. Check recognized text and numbers.')
     : '처음 사용할 때 인식 자료를 받아요. 글자와 숫자는 결과를 대조해 주세요.',
 };

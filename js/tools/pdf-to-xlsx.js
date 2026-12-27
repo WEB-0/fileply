@@ -3,7 +3,7 @@ import { hasModel } from './_ocr-languages.js';
 import { scanReader, recognitionField } from './_scan-reader.js';
 import { scanTable } from './_scan-table.js';
 import { ruledGrid } from './_ruled-grid.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 // PDF 표를 Excel로 — 글자의 위치를 보고 행과 열을 나눠 칸에 옮깁니다
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, exportPages } from '../core/pdf.js';
@@ -121,14 +121,14 @@ const def = {
   ],
   options: [
     recognitionField,
-    {id:'typed',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?'Use Excel numbers, dates, currencies and percentages':'숫자·날짜·통화·백분율 자동 인식',hint:english?'Codes such as 001 stay text. Turn off to keep all cells as text.':'001 같은 코드는 글자로 유지해요. 끄면 모든 값을 글자로 저장해요.'},
-    {id:'style',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?'Cell borders, alignment and wrapping':'셀 테두리·정렬·자동 줄 바꿈',hint:english?'Available for up to 30,000 cells.':'3만 칸까지 적용해요.'},
-    { id: 'rules', type: 'check', default: true, label: english ? 'Detect ruled tables and merged cells' : '표 테두리와 병합된 셀 인식' },
+    {id:'typed',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?localize('Use Excel numbers, dates, currencies and percentages'):'숫자·날짜·통화·백분율 자동 인식',hint:english?localize('Codes such as 001 stay text. Turn off to keep all cells as text.'):'001 같은 코드는 글자로 유지해요. 끄면 모든 값을 글자로 저장해요.'},
+    {id:'style',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?localize('Cell borders, alignment and wrapping'):'셀 테두리·정렬·자동 줄 바꿈',hint:english?localize('Available for up to 30,000 cells.'):'3만 칸까지 적용해요.'},
+    { id: 'rules', type: 'check', default: true, label: english ? localize('Detect ruled tables and merged cells') : '표 테두리와 병합된 셀 인식' },
     { id: 'pages', type: 'pages', label: uiText('바꿀 쪽') },
     { id: 'sheets', type: 'seg', label: uiText('시트 구성'), default: 'page', choices: [['page', uiText('쪽마다 시트')], ['one', uiText('한 시트에 이어서')]], hint: uiText('명렬표처럼 표가 여러 쪽에 이어지면 ‘한 시트에 이어서’가 편합니다.') },
     { id: 'format', type: 'seg', label: uiText('형식'), default: 'xlsx', choices: [['xlsx', 'Excel (XLSX)'], ['csv', 'CSV']] },
   ],
-  note: english ? 'Separate ruled tables are stacked in reading order. Enable OCR for image-only pages. Check numbers against the original. CSV cannot store merges.' : '여러 표는 위에서 아래로 이어 붙여요. 스캔한 쪽은 글자 인식을 켜고 숫자를 확인하세요. CSV에는 병합이 없어요.',
+  note: english ? localize('Separate ruled tables are stacked in reading order. Enable OCR for image-only pages. Check numbers against the original. CSV cannot store merges.') : '여러 표는 위에서 아래로 이어 붙여요. 스캔한 쪽은 글자 인식을 켜고 숫자를 확인하세요. CSV에는 병합이 없어요.',
   // 첫 쪽이 어떻게 나뉘는지 표로 보여 줍니다.
   async preview({ files, opts }) {
     const doc = await openDoc(files[0]);

@@ -19,6 +19,10 @@
 - [PDFからPowerPointへ](https://web-0.github.io/fileply/?lang=ja#/pdf-to-pptx)では単純な表や画像を個別に編集できる場合があります。複雑な図や背景は画像として残ります。
 - [ファイルの一括変換](https://web-0.github.io/fileply/?lang=ja#/batch-convert)ではファイルごとに保存形式を選べます。
 
+## 文字認識
+
+[画像](https://web-0.github.io/fileply/?lang=ja#/image-ocr)や[スキャンPDF](https://web-0.github.io/fileply/?lang=ja#/ocr)では、日本語と中国語（簡体字・繁体字）の認識にも対応しています。検索できるPDFを作るときは、該当言語のフォントをダウンロードします。文字認識の結果は原本と照合してください。
+
 ## 保存とプライバシー
 
 変換は端末内で行います。初回はライブラリや認識データのダウンロードに通信が必要な場合があります。共有機能や回線速度テストでは通信が発生します。ページを閉じる前に結果を保存してください。

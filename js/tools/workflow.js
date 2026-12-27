@@ -1,5 +1,5 @@
 import { mergeSearchOption } from './_hwp-search.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { batchAccept, acceptFor, kindOf } from '../core/file-actions.js';
 import { toFile, normOutputs, baseName, UserError, describeError } from '../core/files.js';
 import { getTool } from '../registry.js';
@@ -8,7 +8,7 @@ import { openDoc, pageText } from '../core/pdf.js';
 import { byteLimit, limitField } from '../core/pdf-limit.js';
 
 const bounded = o => o.product === 'bounded';
-const t = (ko,en) => english ? en : ko;
+const t = (ko,en) => english ? localize(en) : ko;
 
 async function checkPdf(result, before, expected, spans, stopped, progress) {
   const doc = await openDoc(result.blob);
@@ -75,7 +75,7 @@ export default {
   accept: batchAccept + ',' + acceptFor('slides-export'),
   multiple: true,
   dropHint: 'PDF · HWP · HWPX · PPT · PPTX · PPSX · JPG · PNG · WebP',
-  action: english ? 'Run tasks' : '한 번에 실행',
+  action: english ? localize('Run tasks') : '한 번에 실행',
   options: [
     { id: 'product', type: 'seg', label: t('작업 방식','Task'),
       choices: [['custom', t('직접 설정','Custom')], ['bounded',t('PDF 한 개로','One PDF')]] },
@@ -87,32 +87,32 @@ export default {
     ...[
       {
         type: 'note',
-        label: english ? 'First combine inputs in list order.' : '목록 순서대로 자료를 먼저 합칩니다.',
+        label: english ? localize('First combine inputs in list order.') : '목록 순서대로 자료를 먼저 합칩니다.',
       },
       {
         id: 'gray',
         type: 'check',
-        label: english ? 'Grayscale (flattens text)' : '흑백으로 변환 (글자도 이미지로)',
+        label: english ? localize('Grayscale (flattens text)') : '흑백으로 변환 (글자도 이미지로)',
       },
       {
         id: 'per',
         type: 'seg',
-        label: english ? 'Pages per sheet' : '한 장에 담을 쪽 수',
+        label: english ? localize('Pages per sheet') : '한 장에 담을 쪽 수',
         choices: [
-          [1, english ? 'Original' : '그대로'],
-          [2, english ? '2 up' : '2쪽'],
-          [4, english ? '4 up' : '4쪽'],
+          [1, english ? localize('Original') : '그대로'],
+          [2, english ? localize('2 up') : '2쪽'],
+          [4, english ? localize('4 up') : '4쪽'],
         ],
       },
       { id: 'number', type: 'check', label: uiText('쪽 번호 넣기'), default: true },
-      { id: 'compress', type: 'check', label: english ? 'Compress photos' : '사진 용량 줄이기', default: true },
+      { id: 'compress', type: 'check', label: english ? localize('Compress photos') : '사진 용량 줄이기', default: true },
       {id:'order',type:'order',default:'gnpc',label:t('실행 순서','Task order'),
        hint:t('켜 둔 작업만 이 순서로 실행해요. 쪽 번호를 모아 찍기 앞으로 옮기면 원래 쪽마다 번호를 붙여요.','Only active tasks run. Put numbering before layout to number each original page.'),
        choices:[['g',t('흑백','Grayscale')],['n',t('모아 찍기','Pages per sheet')],['p',t('쪽 번호','Page numbers')],['c',t('사진 압축','Compress photos')]]},
       {
         id: 'format',
         type: 'select',
-        label: english ? 'Final format' : '최종 형식',
+        label: english ? localize('Final format') : '최종 형식',
         choices: [
           ['pdf', 'PDF'],
           ['pptx', 'PowerPoint (PPTX)'],

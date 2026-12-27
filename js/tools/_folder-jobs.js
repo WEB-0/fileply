@@ -1,8 +1,8 @@
 import { h, fill } from '../core/dom.js';
-import { english } from '../lang.js';
+import { english, localize } from '../lang.js';
 import { describeError, outputNames, safeName, baseName } from '../core/files.js';
 import { createJob, runJobs } from './_batch.js';
-const t = (ko, en) => (english ? en : ko);
+const t = (ko, en) => (english ? localize(en) : ko);
 
 export async function distinctDirectories(src, dest) {
   return (
