@@ -1,22 +1,22 @@
 # Fileply
 
-[Open Fileply](https://web-0.github.io/pdf-studio/?lang=en) · [Tour the tools](https://web-0.github.io/pdf-studio/about/) · [한국어](README.md)
+[Open Fileply](https://web-0.github.io/fileply/?lang=en) · [Tour the tools](https://web-0.github.io/fileply/about/) · [한국어](README.md)
 
-[![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
+[![Fileply workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/fileply/about/)
 
 Work with documents, pictures, audio, video and archives in your browser. Fileply has 102 tools. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
-Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/pdf-studio/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.
+Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/fileply/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.
 
 Each file runs separately. Stop after the active file, retry just the failed items or download completed outputs as a ZIP. Save results before leaving the page. HWP ↔ HWPX converts the whole document and may change formatting. Hangul pages become images in PDF. Text extraction requires selectable text.
 
 ## Merge two sample documents
 
-1. [Open two sample files](https://web-0.github.io/pdf-studio/?lang=en&demo=orbit#/merge). The browser generates both pages locally.
+1. [Open two sample files](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge). The browser generates both pages locally.
 2. Put **Orbits** before **Notes** and choose **Merge files**.
-3. Download the two-page PDF. To save paper, open [multiple pages per sheet](https://web-0.github.io/pdf-studio/?lang=en#/nup) and add your download.
+3. Download the two-page PDF. To save paper, open [multiple pages per sheet](https://web-0.github.io/fileply/?lang=en#/nup) and add your download.
 
 The app remembers your language choice in this browser. Save your work before switching languages, since the tool will reload. Language links override your preference for that visit. They change the interface and leave document text alone.
 
@@ -26,53 +26,53 @@ From the repository root, run `npm start` and open [the English app](http://loca
 
 Run `npm run check` and `npm test` with a recent Node.js release. Open [the browser checks](http://localhost:4173/tests/browser.html) in a fresh browser profile and start the suite. See the [Korean guide](README.md) for library and asset details.
 
-[Merge files](https://web-0.github.io/pdf-studio/?lang=en#/merge) accepts HWP, HWPX, PDFs and photos in the same list. HWP pages become images. Check line breaks before distributing a packet.
+[Merge files](https://web-0.github.io/fileply/?lang=en#/merge) accepts HWP, HWPX, PDFs and photos in the same list. HWP pages become images. Check line breaks before distributing a packet.
 
-[Batch HWP conversion](https://web-0.github.io/pdf-studio/?lang=en#/hwp-batch) exports a PDF or plain text file per document, or a PNG per selected page. Download the results together as a ZIP.
+[Batch HWP conversion](https://web-0.github.io/fileply/?lang=en#/hwp-batch) exports a PDF or plain text file per document, or a PNG per selected page. Download the results together as a ZIP.
 
-[Images to HWPX](https://web-0.github.io/pdf-studio/?lang=en#/image-to-hwpx) puts one photo on each page. Optional headings use photo numbers or file names and remain editable as text.
+[Images to HWPX](https://web-0.github.io/fileply/?lang=en#/image-to-hwpx) puts one photo on each page. Optional headings use photo numbers or file names and remain editable as text.
 
-[Fill an HWP template](https://web-0.github.io/pdf-studio/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{name}}`, then one name per line. Check the formatting before sharing.
+[Fill an HWP template](https://web-0.github.io/fileply/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{name}}`, then one name per line. Check the formatting before sharing.
 
 With Chrome and playwright-core available, run `node tests/start.cjs http://localhost:4173/` against the local site. It checks a three-format PDF merge, sidebar navigation, selection and file handoff at five screen widths. The recent list stores tool IDs only.
 
 ## More file tools
 
-[Open file conversions](https://web-0.github.io/pdf-studio/?lang=en#/tools/formats). Engines load on demand. See [dependencies and tests](CONVERTERS.md).
+[Open file conversions](https://web-0.github.io/fileply/?lang=en#/tools/formats). Engines load on demand. See [dependencies and tests](CONVERTERS.md).
 
-- [3D models](https://web-0.github.io/pdf-studio/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ, PLY, GLB or 3MF to STL, OBJ, PLY, GLB or 3MF. Only the triangulated surface is kept. Check scale before printing.
-- [DXF drawings](https://web-0.github.io/pdf-studio/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.
-- [Export PowerPoint](https://web-0.github.io/pdf-studio/#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
-- [Video and audio](https://web-0.github.io/pdf-studio/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. Large MP4 and WebM exports use streamed browser storage and device codecs. The engine downloads about 31 MB on first use.
-- [Hangul text export](https://web-0.github.io/pdf-studio/#/hwp-batch) Save selected HWP/HWPX pages as editable DOCX, Markdown or HTML. Images, table structure and styling are omitted.
-- [Combine tasks](https://web-0.github.io/pdf-studio/#/workflow) Combine Hangul, photos, PDFs and slides. Optionally convert to grayscale, impose sheets, number and compress before exporting PDF, PPTX or images.
-- [Fonts](https://web-0.github.io/pdf-studio/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
-- [Create an EPUB](https://web-0.github.io/pdf-studio/#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title.
-- [Extract EPUB text](https://web-0.github.io/pdf-studio/#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
-- [Image formats](https://web-0.github.io/pdf-studio/#/image-convert) In addition to JPEG, PNG and WebP, save TIFF, BMP, AVIF, GIF, ICO, PSD, JXL, JP2, TGA, QOI, PPM, PBM, DDS, PCX, EXR and HDR. Use GIF or WebP to preserve animation. For PSD use the layer tool below.
-- [Extract or repack](https://web-0.github.io/pdf-studio/#/archive-open) Open unencrypted, single-volume ZIP, 7Z, RAR and TAR files. Download files separately or preserve folders by repacking as ZIP, 7Z or TAR.
-- [Create archive](https://web-0.github.io/pdf-studio/#/archive-create) Combine files into ZIP, 7Z or TAR. Up to 1,000 entries and 96 MB of input.
-- [My presets](https://web-0.github.io/pdf-studio/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.
-- [DWG drawings](https://web-0.github.io/pdf-studio/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.
-- [Hangul to Word](https://web-0.github.io/pdf-studio/#/hwp-batch) Export editable tables and images or preserve pages as pictures.
-- [Video editor](https://web-0.github.io/pdf-studio/#/video-edit) Choose bitrate and frame rate, mask areas, add captions and split clips.
-- [DXF to DWG](https://web-0.github.io/pdf-studio/#/drawing-convert) Produce R2000 drawings using [GNU LibreDWG 0.15, source and license](vendor/dxf2dwg/README.md).
-- [Layers and animation](https://web-0.github.io/pdf-studio/#/psd-layers) Export PSD to ORA or PNG bundles. Image conversion preserves frames between GIF and WebP.
-- [More ebook formats](https://web-0.github.io/pdf-studio/#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
-- [Picture books](https://web-0.github.io/pdf-studio/#/comic-book) Export CBZ and EPUB pictures in file name order.
-- [Ask a PDF](https://web-0.github.io/pdf-studio/#/pdf-ask) Quote passages with page numbers. The optional AI search downloads about 135 MB of language data on first use. Multilingual E5 compares up to 96 keyword matches.
-- [Subtitles](https://web-0.github.io/pdf-studio/#/subtitles) Download Whisper Tiny (about 44 MB) on first use and transcribe on device to SRT or WebVTT.
-- [Audio studio](https://web-0.github.io/pdf-studio/#/audio-edit) Trim sound and video, adjust EQ, reduce noise and remove silences. Stereo center reduction depends on the mix.
-- [Screen recorder](https://web-0.github.io/pdf-studio/#/screen-record) Preview before recording. Camera, tab audio and microphone are optional.
-- [Media player](https://web-0.github.io/pdf-studio/#/media-player) Playlist, tone controls, PiP, snapshots and browser-supported remote playback.
-- [Device sharing](https://web-0.github.io/pdf-studio/#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player.
-- [Application photos](https://web-0.github.io/pdf-studio/#/photo-form) Choose exact dimensions, a maximum size, name, date and signature treatment.
-- [Collage and social grid](https://web-0.github.io/pdf-studio/#/collage) Arrange photos and video or use the social tool for carousels and 3×3 grids.
-- [Image resolution](https://web-0.github.io/pdf-studio/#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
-- [Batch Word conversion](https://web-0.github.io/pdf-studio/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.
-- [Android packages](https://web-0.github.io/pdf-studio/#/android-package) Inspect APK and AAB size. Build a temporary test APK with the [local helper](scripts/universal_apk.py), Python 3, JDK 17 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3).
-- [Speed test](https://web-0.github.io/pdf-studio/#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
-- [Local notes](https://web-0.github.io/pdf-studio/#/notebook) Saved notes and attachments stay in this browser. Export before clearing site data.
-- [Compare](https://web-0.github.io/pdf-studio/#/file-diff) View text, document and sheet differences by line and image differences by pixel.
-- [Credit-weighted GPA](https://web-0.github.io/pdf-studio/#/grade-average) Anna University grade scales with links to the undergraduate regulations.
-- [Blogger](https://web-0.github.io/pdf-studio/#/blog-theme) Export XML and a sample page with five original layouts and four palettes.
+- [3D models](https://web-0.github.io/fileply/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ, PLY, GLB or 3MF to STL, OBJ, PLY, GLB or 3MF. Only the triangulated surface is kept. Check scale before printing.
+- [DXF drawings](https://web-0.github.io/fileply/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.
+- [Export PowerPoint](https://web-0.github.io/fileply/#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
+- [Video and audio](https://web-0.github.io/fileply/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. Large MP4 and WebM exports use streamed browser storage and device codecs. The engine downloads about 31 MB on first use.
+- [Hangul text export](https://web-0.github.io/fileply/#/hwp-batch) Save selected HWP/HWPX pages as editable DOCX, Markdown or HTML. Images, table structure and styling are omitted.
+- [Combine tasks](https://web-0.github.io/fileply/#/workflow) Combine Hangul, photos, PDFs and slides. Optionally convert to grayscale, impose sheets, number and compress before exporting PDF, PPTX or images.
+- [Fonts](https://web-0.github.io/fileply/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
+- [Create an EPUB](https://web-0.github.io/fileply/#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title.
+- [Extract EPUB text](https://web-0.github.io/fileply/#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
+- [Image formats](https://web-0.github.io/fileply/#/image-convert) In addition to JPEG, PNG and WebP, save TIFF, BMP, AVIF, GIF, ICO, PSD, JXL, JP2, TGA, QOI, PPM, PBM, DDS, PCX, EXR and HDR. Use GIF or WebP to preserve animation. For PSD use the layer tool below.
+- [Extract or repack](https://web-0.github.io/fileply/#/archive-open) Open unencrypted, single-volume ZIP, 7Z, RAR and TAR files. Download files separately or preserve folders by repacking as ZIP, 7Z or TAR.
+- [Create archive](https://web-0.github.io/fileply/#/archive-create) Combine files into ZIP, 7Z or TAR. Up to 1,000 entries and 96 MB of input.
+- [My presets](https://web-0.github.io/fileply/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.
+- [DWG drawings](https://web-0.github.io/fileply/#/dwg-convert) Convert DWG to DXF with the [LibreDWG web engine](https://github.com/mlightcad/libredwg-web). SVG, PNG and PDF show linework only. Check annotations and external references against the original.
+- [Hangul to Word](https://web-0.github.io/fileply/#/hwp-batch) Export editable tables and images or preserve pages as pictures.
+- [Video editor](https://web-0.github.io/fileply/#/video-edit) Choose bitrate and frame rate, mask areas, add captions and split clips.
+- [DXF to DWG](https://web-0.github.io/fileply/#/drawing-convert) Produce R2000 drawings using [GNU LibreDWG 0.15, source and license](vendor/dxf2dwg/README.md).
+- [Layers and animation](https://web-0.github.io/fileply/#/psd-layers) Export PSD to ORA or PNG bundles. Image conversion preserves frames between GIF and WebP.
+- [More ebook formats](https://web-0.github.io/fileply/#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
+- [Picture books](https://web-0.github.io/fileply/#/comic-book) Export CBZ and EPUB pictures in file name order.
+- [Ask a PDF](https://web-0.github.io/fileply/#/pdf-ask) Quote passages with page numbers. The optional AI search downloads about 135 MB of language data on first use. Multilingual E5 compares up to 96 keyword matches.
+- [Subtitles](https://web-0.github.io/fileply/#/subtitles) Download Whisper Tiny (about 44 MB) on first use and transcribe on device to SRT or WebVTT.
+- [Audio studio](https://web-0.github.io/fileply/#/audio-edit) Trim sound and video, adjust EQ, reduce noise and remove silences. Stereo center reduction depends on the mix.
+- [Screen recorder](https://web-0.github.io/fileply/#/screen-record) Preview before recording. Camera, tab audio and microphone are optional.
+- [Media player](https://web-0.github.io/fileply/#/media-player) Playlist, tone controls, PiP, snapshots and browser-supported remote playback.
+- [Device sharing](https://web-0.github.io/fileply/#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player.
+- [Application photos](https://web-0.github.io/fileply/#/photo-form) Choose exact dimensions, a maximum size, name, date and signature treatment.
+- [Collage and social grid](https://web-0.github.io/fileply/#/collage) Arrange photos and video or use the social tool for carousels and 3×3 grids.
+- [Image resolution](https://web-0.github.io/fileply/#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
+- [Batch Word conversion](https://web-0.github.io/fileply/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.
+- [Android packages](https://web-0.github.io/fileply/#/android-package) Inspect APK and AAB size. Build a temporary test APK with the [local helper](scripts/universal_apk.py), Python 3, JDK 17 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3).
+- [Speed test](https://web-0.github.io/fileply/#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
+- [Local notes](https://web-0.github.io/fileply/#/notebook) Saved notes and attachments stay in this browser. Export before clearing site data.
+- [Compare](https://web-0.github.io/fileply/#/file-diff) View text, document and sheet differences by line and image differences by pixel.
+- [Credit-weighted GPA](https://web-0.github.io/fileply/#/grade-average) Anna University grade scales with links to the undergraduate regulations.
+- [Blogger](https://web-0.github.io/fileply/#/blog-theme) Export XML and a sample page with five original layouts and four palettes.
