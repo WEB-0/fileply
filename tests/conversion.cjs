@@ -471,6 +471,19 @@ const { chromium } = require('playwright-core');
         const [r] = await PS.run('ebook-export', [new File([out], 'simple.mobi')], { format: 'txt' });
         ok(r.text.includes('simple text'), 'MOBI 6 text');
       }
+
+      {
+        const pdf = await PS.sample.pdf(3);
+        const [res] = await PS.run('pdf-ask', [pdf], { question: 'Page 2' });
+        ok(res.text.split('\n')[0].includes('Page 2'), 'page 2 cited first');
+        const { subtitles } = await import('./js/tools/subtitles.js');
+        ok(
+          subtitles([{ text: '테스트', timestamp: [0.9998, null] }], 2, false).includes(
+            '00:00:01,000 --> 00:00:02,000',
+          ),
+          'SRT rounding',
+        );
+      }
     });
   } finally {
     await browser.close();

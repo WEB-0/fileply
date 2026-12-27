@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "영상·녹음을 SRT 또는 WebVTT로": "Transcribe speech to SRT or WebVTT",
+  "자동 자막": "Auto subtitles",
+  "답이 있는 문장과 쪽 번호 찾기": "Find relevant quotes with page numbers",
+  "PDF에 질문하기": "Ask a PDF",
   "CBZ·EPUB 그림을 PDF·CBZ·사진으로": "Save CBZ and EPUB images to PDF, CBZ or pictures",
   "만화책·전자책 그림": "Comic books & pictures",
   "그룹을 유지한 OpenRaster 또는 개별 PNG": "Convert layers to OpenRaster or separate PNGs",
