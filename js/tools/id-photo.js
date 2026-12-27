@@ -1,4 +1,5 @@
-import { uiText } from '../lang.js';
+import { density, sheetHints } from '../core/photo-specs.js';
+import { english, uiText } from '../lang.js';
 // 증명사진 인쇄판 — 사진 한 장을 규격에 맞게 잘라 A4·사진 용지에 여러 장 배치
 import { h, fill, icon, toast, debounce, clamp } from '../core/dom.js';
 import { ACCEPT, baseName, filterAccept, describeError, UserError } from '../core/files.js';
@@ -8,13 +9,13 @@ import { dropzone, optionsForm, showResult, withProgress } from '../core/ui.js';
 import { boxEditor } from '../core/boxes.js';
 import { free } from './_im-util.js';
 
-const SIZES = { '3x4': [30, 40], '3.5x4.5': [35, 45], '5x7': [50, 70] };
+const SIZES = { '3x4': [30, 40], '3.5x4.5': [35, 45], '4x5': [40, 50], '5x7': [50, 70] };
 const PAPERS = { A4: [210, 297, 'A4'], '4x6': [102, 152, uiText('4×6인치')], '5x7': [127, 178, uiText('5×7인치')] };
 const DPI = 300, MARGIN = 5;                       // 인쇄 해상도, 용지 가장자리 여백(mm)
 const isCustom = o => o.size === 'custom';
 
 const FIELDS = [
-  { id: 'size', type: 'select', label: uiText('사진 규격'), default: '3x4', choices: [['3x4', uiText('반명함 3×4cm')], ['3.5x4.5', uiText('증명·여권 3.5×4.5cm')], ['5x7', uiText('명함 5×7cm')], ['custom', uiText('직접 입력')]] },
+  { id: 'size', type: 'select', label: uiText('사진 규격'), default: '3x4', choices: [['3x4', uiText('반명함 3×4cm')], ['3.5x4.5', uiText('증명·여권 3.5×4.5cm')], ['4x5', '4×5 cm'], ['5x7', uiText('명함 5×7cm')], ['custom', uiText('직접 입력')]] },
   { id: 'cw', type: 'number', label: uiText('사진 너비'), default: 30, min: 10, max: 200, unit: 'mm', showIf: isCustom },
   { id: 'ch', type: 'number', label: uiText('사진 높이'), default: 40, min: 10, max: 250, unit: 'mm', showIf: isCustom },
   { id: 'paper', type: 'select', label: uiText('인쇄 용지'), default: 'A4', choices: [['A4', 'A4 (210×297mm)'], ['4x6', uiText('4×6인치 사진 용지 (102×152mm)')], ['5x7', uiText('5×7인치 사진 용지 (127×178mm)')]] },
@@ -83,21 +84,15 @@ function drawSheet(canvas, L, photo, ppm, cut) {
   }
 }
 
-/** JPG 머리말에 해상도(dpi)를 적어 넣습니다 — 한글·워드에 넣으면 실제 크기로 들어갑니다. */
-async function setJpegDpi(blob, dpi) {
-  const b = new Uint8Array(await blob.arrayBuffer());
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff && b[3] === 0xe0 && b[6] === 0x4a && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46 && b[10] === 0) {
-    b[13] = 1; b[14] = b[16] = dpi >> 8; b[15] = b[17] = dpi & 255;
-  }
-  return new Blob([b], { type: 'image/jpeg' });
-}
-
 /** 결과 세 가지(인쇄용 PDF · 용지 JPG · 규격 사진 한 장)를 만듭니다. */
-async function build(src, box, o, name, progress = () => {}) {
+async function build(src, box, o, name, progress = () => {}, submitted) {
   const L = sheetLayout(o);
   progress(0.1, uiText('사진을 규격에 맞게 자르는 중'));
   const photo = cropPhoto(src, box, L.w, L.h);
-  const photoBlob = await setJpegDpi(await canvasBlob(photo, 'image/jpeg', 0.95), DPI);
+  // The PDF can embed the exact exported JPEG while the layout still uses the full crop.
+  const unchanged = submitted && sheetHints.get(submitted) === o.size &&
+    box.x === 0 && box.y === 0 && box.w === 1 && box.h === 1;
+  const photoBlob = unchanged ? submitted : await density(await canvasBlob(photo, 'image/jpeg', 0.95), DPI);
 
   progress(0.35, uiText('인쇄용 PDF 만드는 중'));
   const doc = await newPdf();
@@ -114,8 +109,9 @@ async function build(src, box, o, name, progress = () => {}) {
   const ppm = DPI / 25.4;
   const sheet = newCanvas(L.W * ppm, L.H * ppm);
   drawSheet(sheet, L, photo, ppm, o.cut);
-  const sheetBlob = await setJpegDpi(await canvasBlob(sheet, 'image/jpeg', 0.92), DPI);
-  const dims = [`${sheet.width}×${sheet.height}`, `${photo.width}×${photo.height}`];
+  const sheetBlob = await density(await canvasBlob(sheet, 'image/jpeg', 0.92), DPI);
+  const single = unchanged ? src : photo;
+  const dims = [`${sheet.width}×${sheet.height}`, `${single.width}×${single.height}`];
   free(sheet, photo);
   const base = baseName(name), cm = `${L.w / 10}x${L.h / 10}cm`;
   return [
@@ -146,7 +142,9 @@ export default {
     root.append(stage);
 
     const aspect = () => { try { const [w, hh] = photoSize(form.values); return w / hh; } catch { return 3 / 4; } };
-    const resetBox = () => st.ed && st.ed.set([defaultBox(aspect(), st.disp.width / st.disp.height)]);
+    const keepCrop = () => sheetHints.get(st.file) === form.values.size;
+    const resetBox = () => st.ed && st.ed.set([keepCrop() ? { x: 0, y: 0, w: 1, h: 1 }
+      : defaultBox(aspect(), st.disp.width / st.disp.height)]);
     const box = () => {
       if (!st.ed.get().length) resetBox();           // 상자를 지웠으면 처음 상자로
       return st.ed.get()[0];
@@ -157,6 +155,7 @@ export default {
       refresh();
     });
 
+    const guide = h('div', { class: 'panel-h' });
     const photoBox = h('div', { class: 'im-id-stage' });
     const sheetCanvas = h('canvas');
     const info = h('div', { class: 'im-id-info' });
@@ -165,7 +164,7 @@ export default {
       h('div', { class: 'work-main' },
         h('div', { class: 'panel' },
           h('div', { class: 'im-id-head' },
-            h('div', { class: 'panel-h' }, uiText('얼굴이 점선 타원 안에 오도록 상자를 맞추세요')),
+            guide,
             h('button', { class: 'btn btn-sm', onclick: () => { resetBox(); refresh(); } }, uiText('상자 처음으로')),
             dropzone({ accept: ACCEPT.image, title: uiText('다른 사진으로 바꾸기'), onFiles: load, compact: true })),
           photoBox),
@@ -177,7 +176,7 @@ export default {
     const big = dropzone({ accept: ACCEPT.image, title: uiText('증명사진으로 쓸 사진을 골라 주세요'), hint: uiText('정면 얼굴 사진 한 장을 넣으세요. 여기로 끌어다 놓거나 눌러서 고릅니다.'), onFiles: load });
 
     const refresh = debounce(() => {
-      if (!st.disp) return;
+      if (!st.disp || !ctx.active) return;
       try {
         const L = sheetLayout(form.values);
         const b = box();
@@ -204,7 +203,16 @@ export default {
       if (!f) return toast(uiText('이미지 파일을 넣어 주세요.'), 'warn');
       try {
         const src = await fileToCanvas(f, { maxSide: 5000 });
+        if (!ctx.active) return free(src);
+        st.ed?.destroy();
+        st.ed = null;
         free(st.src, st.disp);
+        const sheet = sheetHints.get(f);
+        if (sheet) form.set('size', sheet);
+        guide.textContent = sheet
+          ? (english ? 'Check print size and framing before printing.'
+            : '사진 비율에 맞춘 인쇄 크기예요. 구도와 실제 크기를 확인하세요.')
+          : uiText('얼굴이 점선 타원 안에 오도록 상자를 맞추세요');
         st.file = f; st.src = src;
         st.disp = src.width > 1100 || src.height > 1100 ? fitCanvas(src, 1100) : cloneCanvas(src);
         // 화면에 보일 크기: 높이 520px 을 넘지 않게
@@ -221,7 +229,7 @@ export default {
     async function run() {
       try {
         const b = box();
-        const outputs = await withProgress(stage, p => build(st.src, b, { ...form.values }, st.file.name, p), uiText('인쇄판을 만들고 있어요…'));
+        const outputs = await withProgress(stage, p => build(st.src, b, { ...form.values }, st.file.name, p, st.file), uiText('인쇄판을 만들고 있어요…'));
         showResult(stage, {
           outputs, inputs: [st.file], ctx,
           note: uiText('PDF는 ‘실제 크기(100%)’로 인쇄하세요. JPG 한 장은 사진 인화(4×6 등)를 맡길 때, 규격 사진 한 장은 온라인 제출용으로 쓰기 좋습니다.'),

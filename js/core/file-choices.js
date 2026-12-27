@@ -1,15 +1,17 @@
 import { english, uiText } from '../lang.js';
 import { h, icon } from './dom.js';
 import { comparable, compareFiles } from './visual-compare.js';
+import { sheetHints } from './photo-specs.js';
 import { shelf } from './shelf.js';
 import { toolArt } from './tool-art.js';
 
 // Prioritise the same actions on the home screen, in Work files and after export.
 // The caller already checked format compatibility and supplies the current file(s).
-export function fileChoices(tools, run, { home = false, files = [], limit = 4 } = {}) {
+export function fileChoices(tools, run, { home = false, files = [], limit = 4, sheet } = {}) {
   const priority = tools.some(tool => tool.id === 'image-compress' || tool.id === 'image-resize')
     ? ['image-to-pdf', 'image-compress', 'photo-form', 'share-check', 'image-resize', 'batch-convert', 'image-convert']
     : ['edit', 'merge', 'batch-convert', 'compress', 'share-check', 'split', 'organize'];
+  if (sheet || (files.length === 1 && sheetHints.has(files[0]))) priority.unshift('id-photo');
   const rank = id => priority.includes(id) ? priority.indexOf(id) : priority.length;
   const buttons = [...tools].sort((a,b) => rank(a.id) - rank(b.id)).map(tool =>
     h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },

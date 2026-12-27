@@ -43,7 +43,7 @@ export function actionsFor(files) {
   if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi', 'pdf-to-docx');
   if (one && only('.epub')) choices.push('comic-book');
   if (one && only('.psd')) choices.unshift('psd-layers');
-  if (one && kindOf(files[0]) === 'image') choices.push('photo-form','social-grid');
+  if (one && kindOf(files[0]) === 'image') choices.push('photo-form','id-photo','social-grid');
   if (only(acceptFor('media-convert'))) {
     choices.push('media-player');
     if (one) choices.push('audio-edit','subtitles');
