@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 102 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 102 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Combine DOCX files with PDFs or open Excel and text files individually. Document conversion happens in your browser. Device sharing sends only the files or text you choose to the paired browser. The speed test sends synthetic traffic to Cloudflare on request. The optional Android test build runs separately on your computer. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -49,7 +49,7 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Fonts](https://web-0.github.io/pdf-studio/#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
 - [Create an EPUB](https://web-0.github.io/pdf-studio/#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title.
 - [Extract EPUB text](https://web-0.github.io/pdf-studio/#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
-- [Image formats](https://web-0.github.io/pdf-studio/#/image-convert) In addition to JPEG, PNG and WebP, save TIFF, BMP, AVIF, GIF, ICO, PSD, JXL, JP2, TGA, QOI, PPM, PBM, DDS, PCX, EXR and HDR. Conversions flatten to a single still image.
+- [Image formats](https://web-0.github.io/pdf-studio/#/image-convert) In addition to JPEG, PNG and WebP, save TIFF, BMP, AVIF, GIF, ICO, PSD, JXL, JP2, TGA, QOI, PPM, PBM, DDS, PCX, EXR and HDR. Use GIF or WebP to preserve animation. For PSD use the layer tool below.
 - [Extract or repack](https://web-0.github.io/pdf-studio/#/archive-open) Open unencrypted, single-volume ZIP, 7Z, RAR and TAR files. Download files separately or preserve folders by repacking as ZIP, 7Z or TAR.
 - [Create archive](https://web-0.github.io/pdf-studio/#/archive-create) Combine files into ZIP, 7Z or TAR. Up to 1,000 entries and 96 MB of input.
 - [My presets](https://web-0.github.io/pdf-studio/#/image-compress) Choose settings after opening a file, then select **Save settings**. Presets stay in this browser and exclude files, file names, page ranges and document text.

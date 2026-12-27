@@ -35,6 +35,21 @@ export function kindOf(file) {
 // editors and the Office converter open only the first file they receive.
 export function actionsFor(files) {
   const choices = matchingTools(files);
+  if (!files.length) return choices;
+  const one = files.length === 1;
+  const only = accept => files.every(f => filterAccept([f], accept).length);
+  if (only('.pdf,.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('word-batch');
+  if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi', 'pdf-to-docx');
+  if (one && only('.epub')) choices.push('comic-book');
+  if (one && only('.psd')) choices.unshift('psd-layers');
+  if (one && kindOf(files[0]) === 'image') choices.push('photo-form','social-grid');
+  if (only(acceptFor('media-convert'))) {
+    choices.push('media-player');
+    if (one) choices.push('audio-edit','subtitles');
+  }
+  const video = '.mp4,.mov,.webm,.m4v,.mkv,.ogv';
+  if (one && only(video)) choices.push('video-edit');
+  if (files.length <= 16 && only(ACCEPT.image + ',' + video)) choices.push('collage');
   if (files.length && files.every(f => ['image', 'pdf', 'hangul', 'slides-export'].includes(kindOf(f)))) {
     choices.push('workflow');
   }

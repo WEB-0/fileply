@@ -13,6 +13,7 @@ function formatLabel(target) {
 function guidance({ file, target }) {
   if (!target) return uiText('지원 안 됨');
   if (original(file, target)) return uiText('원본 유지');
+  if (kindOf(file) === 'hangul' && target === 'docx') return english ? 'Word document' : 'Word 문서';
   if (kindOf(file) === 'image') return target === 'pdf' ? uiText('A4 한 장') : uiText('사진 한 장');
   if (['png', 'jpg', 'webp'].includes(target)) return uiText('쪽마다 이미지');
   if (target === 'pdf') return uiText('이미지 PDF');
@@ -194,14 +195,14 @@ export default {
       if (supported.some(job => ['hwp', 'hwpx', 'docx', 'xlsx', 'pptx'].includes(job.target))) {
         warnings.push(uiText('문서 변환은 서식이나 줄바꿈이 달라질 수 있습니다. 배포 전에 결과를 확인하세요.'));
       }
-      if (supported.some(job => kindOf(job.file) === 'hangul' && ['docx', 'md', 'html'].includes(job.target))) {
+      if (supported.some(job => kindOf(job.file) === 'hangul' && (['md', 'html'].includes(job.target) || job.target === 'docx' && job.pages.trim()))) {
         warnings.push(english ? 'Hangul text only. Layout and images are omitted.' : '한글은 본문 글자만 옮깁니다. 그림과 표 배치는 빠집니다.');
       }
       if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
         warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));
       }
       if (supported.some(job => kindOf(job.file) === 'image' && !original(job.file, job.target))) {
-        warnings.push(english ? 'Photos are flattened to one still image per file.' : '사진은 파일당 한 장으로 변환되며 레이어와 애니메이션은 빠집니다.');
+        warnings.push(english ? 'Only GIF and WebP preserve animation between them. Use PSD layers to export individual layers.' : 'GIF와 WebP 사이에는 움직임을 유지합니다. 레이어별 변환에는 PSD 레이어 추출을 이용하세요.');
       }
       note.hidden = !warnings.length;
       note.textContent = warnings.join(' ');
