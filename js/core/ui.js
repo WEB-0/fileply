@@ -1,6 +1,7 @@
 import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
-import { uiText } from '../lang.js';
+import { nameSignals } from './share-review.js';
+import { english, uiText } from '../lang.js';
 import { formPresets } from './presets.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
@@ -269,6 +270,34 @@ export function fileMeta(file) {
   return m;
 }
 
+const t = (ko, en) => english ? en : ko;
+
+function resultReview(ctx, current, onCopy) {
+  const report = h('div', { class: 'review-body' });
+  const status = h('small', { role: 'status' });
+  const submission = ctx.id === 'photo-form';
+  const details = h('details', { class: 'review-inline' },
+    h('summary', null, submission ? t('제출 전 확인', 'Check before submitting') : ctx.tool('share-check').title,
+      ' ', status), report);
+  let started = false;
+  async function check() {
+    if (started) return;
+    started = true;
+    status.textContent = t('확인 중…', 'Checking…');
+    try {
+      const { reviewFile } = await import('../tools/share-check.js');
+      if (!ctx.active || !details.isConnected) { started = false; return; }
+      status.textContent = await reviewFile(report, current(), { ctx, inline: true, onCopy });
+    } catch (e) {
+      status.textContent = t('확인하지 못함', 'Not checked');
+      report.textContent = describeError(e);
+    }
+  }
+  details.ontoggle = () => { if (details.open) check(); };
+  if (submission || ctx.id === 'share-check') queueMicrotask(check);
+  return details;
+}
+
 // ── 결과 화면 ──────────────────────────────────────────────────────────
 /**
  * 결과 목록과 내려받기 단추.
@@ -277,7 +306,7 @@ export function fileMeta(file) {
  *  heading: 일부 파일만 성공했을 때의 결과 제목
  *  saving: true 면 원본 대비 줄어든 용량을 보여 줍니다.
  */
-export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving = false, note, heading }) {
+export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onReset, saving = false, note, heading }) {
   const total = outputs.reduce((s, o) => s + o.blob.size, 0);
   const inTotal = inputs.reduce((s, f) => s + f.size, 0);
   let summary = outputs.length > 1 ? uiText`파일 ${outputs.length}개 · ${fmtBytes(total)}` : fmtBytes(total);
@@ -295,6 +324,23 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
   if (ctx?.active && inputs.length) shelf.remember(results, true);
   let picker;
   const hints = outputs.map(() => h('div', { class: 'name-hint', role: 'status' }));
+  const nameChecks = outputs.map(() => h('div', { class: 'name-check', role: 'status' }));
+  function checkName(i, input) {
+    const flags = nameSignals(names[i]);
+    const label = english
+      ? { phone: 'phone number', id: 'ID number', email: 'email' }
+      : { phone: '전화번호', id: '식별번호', email: '이메일' };
+    const found = flags.map(key => label[key]).join(' · ');
+    fill(nameChecks[i], flags.length ? [
+      h('span', null, english ? 'Possible ' + found + ' in file name' : '파일명에 ' + found + ' 형태가 있어요'),
+      h('button', { type: 'button', class: 'link', onclick() {
+        input.value = 'file-' + (i + 1);
+        rename(i, input.value);
+        input.focus();
+        input.select();
+      } }, t('기본 이름 쓰기', 'Use neutral name')),
+    ] : null);
+  }
   function rename(index, value) {
     edits[index] = value;
     const original = outputs[index].name;
@@ -307,6 +353,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
         const updated = toFile({ ...outputs[i], name: names[i] });
         shelf.rename(results[i], updated);
         results[i] = updated;
+        checkName(i, items[i].querySelector('.name-inp'));
       }
       if (picker) picker.options[i + 1].textContent = names[i];
       const label = extLabels[i];
@@ -330,11 +377,12 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
       'aria-label': outputs.length === 1 ? uiText('파일 이름') : uiText`${i + 1}번째 파일 이름`,
       oninput: () => rename(i, nameInput.value),
     });
+    checkName(i, nameInput);
     return h('div', { class: 'result-item' },
       meta ? meta.thumb : h('div', { class: 'fi-thumb' }, icon(ext === 'zip' ? 'files' : 'doc')),
       h('div', { class: 'result-main' },
         h('div', { class: 'name-row' }, nameInput, extLabels[i]),
-        hints[i],
+        hints[i], nameChecks[i],
         h('div', { class: 'fi-meta' }, meta ? meta.info : fmtBytes(o.blob.size), o.note ? h('span', { class: 'o-note' }, ' · ' + o.note) : null),
         typeof o.text === 'string' ? textPreview(o.text) : null),
       h('div', { class: 'result-buttons' },
@@ -355,10 +403,24 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
     },
   }, icon('download'), uiText`모두 받기 (ZIP, ${outputs.length}개)`) : null;
 
+  // Only a single result needs an in-place review. Keep multi-file selection in the batch tool.
+  const file = results[0];
+  const review = results.length === 1 && ctx?.tool?.('share-check') && (isImageFile(file) || isPdfFile(file))
+    ? resultReview(ctx, () => results[0], output => {
+      if (!view.isConnected) return;
+      const copy = resultView({ ctx, inputs: [results[0]], outputs: normOutputs(output),
+        backLabel: t('이전 결과로', 'Back to result'), onBack() {
+          copy.replaceWith(view);
+          review.querySelector('summary').focus();
+        } });
+      view.replaceWith(copy);
+      copy.scrollIntoView({ block: 'start' });
+    }) : null;
+
   // 이 결과로 다른 도구 이어 하기
   let next = null;
   if (ctx && ctx.go) {
-    const available = files => actionsFor(files).filter(id => (id !== ctx.id || id === 'share-check') && ctx.tool(id));
+    const available = files => actionsFor(files).filter(id => (!review || id !== 'share-check') && (id !== ctx.id || id === 'share-check') && ctx.tool(id));
     const all = available(outputs);
     if (all.length || (outputs.length > 1 && outputs.some(o => available([o]).length))) {
       const buttons = h('div', { class: 'next-buttons' });
@@ -381,15 +443,16 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
     }
   }
 
-  return h('div', { class: 'result' },
+  const view = h('div', { class: 'result' },
     h('div', { class: 'result-head' }, h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, heading || uiText('완료했습니다')), h('p', null, summary))),
     note ? h('p', { class: 'note' }, note) : null,
     zipBtn ? h('div', { class: 'result-all' }, zipBtn) : null,
-    h('div', { class: 'result-list' }, items),
+    h('div', { class: 'result-list' }, items), review,
     h('div', { class: 'result-foot' },
-      onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), uiText('옵션 바꿔 다시 하기')) : null,
+      onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), backLabel || uiText('옵션 바꿔 다시 하기')) : null,
       onReset ? h('button', { class: 'btn', onclick: onReset }, icon('plus'), uiText('새 파일로 시작')) : null),
     next);
+  return view;
 }
 
 /**
@@ -446,7 +509,7 @@ export function mountSimpleTool(root, def, ctx) {
       runBtn));
   const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' }, listEl, more), previewBox);
   const work = h('div', { class: 'work' }, main, side);
-  const stage = h('div', { class: 'simple' });
+  const stage = h('div', { class: 'simple', dataset: { tool: ctx.id } });
   root.append(stage);
 
   // 화면 어디에 놓아도 파일이 들어가게

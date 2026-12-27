@@ -12,7 +12,7 @@ Use **Work files** in the header to add files, reuse originals and results from 
 
 Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
 
-[Review before sharing](https://web-0.github.io/fileply/?lang=en#/share-check) checks names for likely numbers and emails, size (decimal KB), metadata in JPEG, PNG and WebP up to 64 MB, and PDF document properties. Review visible content, attachments and unsupported formats manually. Clean photo copies are re-encoded still images.
+[Review before sharing](https://web-0.github.io/fileply/?lang=en#/share-check) checks names for likely numbers and emails, size (decimal KB), metadata in JPEG, PNG and WebP up to 64 MB, and PDF document properties. Review visible content, attachments and unsupported formats manually. Clean photo copies are re-encoded still images. Check a single photo or PDF in the result view. Application JPEGs are checked automatically. **Use neutral name** changes the name while preserving the exact bytes. A PDF copy without document metadata retains page content, attachments and annotation authors. Editing may invalidate digital signatures.
 
 ## Convert a mixed batch
 
