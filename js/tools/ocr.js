@@ -2,7 +2,7 @@ import { english, uiText } from '../lang.js';
 // 글자 인식(OCR) — 스캔한 PDF의 글자를 읽어, 원래 쪽 위에 보이지 않는 글자 층을 얹습니다(검색·복사 가능).
 import { baseName, UserError, tick } from '../core/files.js';
 import { openDoc, renderPage, pageText, loadPdf, savePdf, exportPages, inView, koreanFont } from '../core/pdf.js';
-import { sizeReport } from '../core/pdf-limit.js';
+import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { lib } from '../core/libs.js';
 
 const LANGS = { 'kor+eng': ['kor', 'eng'], kor: ['kor'], eng: ['eng'] };
@@ -173,12 +173,7 @@ export default {
         check();
         progress(0.98, uiText('저장 중'));
         const result = { name: uiText`${base}_글자인식.pdf`, bytes:await savePdf(pdf), tip };
-        const target = ctx?.modeDrafts?.get('sourceLimit');
-        if (target && target.file === file) {
-          Object.assign(result, sizeReport(result.bytes.length,target.mb));
-          if (result.overLimit) result.compressTarget = target.mb;
-        }
-        out.push(result);
+        out.push(recheckPdf(result, sourceLimit(ctx, file)));
       }
       if (opts.out !== 'pdf') {
         const text = res.map((r, k) => (idx.length > 1 ? uiText`[${idx[k] + 1}쪽]\n` : '') + r.text).join('\n\n');

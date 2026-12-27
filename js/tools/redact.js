@@ -1,4 +1,5 @@
 import { reviewPatterns, runText, textRuns } from '../core/pdf-review.js';
+import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { t } from './_studio.js';
 import { uiText } from '../lang.js';
 // 개인정보 가리기 — 상자로 가린 쪽은 통째로 이미지로 바꿔서, 가려진 글자가 파일에 남지 않게 합니다.
@@ -215,6 +216,8 @@ async function mount(root, ctx) {
           h('div', { class: 'row ed-rd-pats' }, PATTERNS.map(p => h('button', { class: 'chip', type: 'button', onclick: () => search([pattern(p)], p.label) }, p.label)))),
         check('rrnBack', uiText('주민등록번호는 뒤 7자리만 가리기')),
         h('div', { class: 'form-h' }, uiText('저장 옵션')),
+        sourceLimit(ctx, st.file) ? h('p', { class:'hint' },
+          t('저장 후 용량 확인 · ', 'Check size after saving · ') + sourceLimit(ctx, st.file) + ' MB') : null,
         h('div', { class: 'field' }, h('div', { class: 'lab' }, uiText('가리개 색')), seg('color', [['black', uiText('검정')], ['white', uiText('흰색')]])),
         h('div', { class: 'field' }, h('div', { class: 'lab' }, uiText('가린 쪽의 해상도')), seg('dpi', [[150, '150'], [200, '200'], [300, '300 dpi']])),
         check('all', uiText('모든 쪽을 이미지로 바꾸기'), uiText('가리지 않은 쪽의 글자도 복사할 수 없게 됩니다.'))),
@@ -342,7 +345,7 @@ async function mount(root, ctx) {
       const bytes = await withProgress(host, exportPdf, uiText('가리는 중…'));
       const work = ui.work;
       showResult(host, {
-        outputs: { name: baseName(st.file.name) + uiText('_가림.pdf'), bytes },
+        outputs: recheckPdf({ name: baseName(st.file.name) + uiText('_가림.pdf'), bytes }, sourceLimit(ctx, st.file)),
         inputs: [st.file], ctx,
         note: uiText`${n}곳(${pagesWith}쪽)을 가렸습니다. 가린 쪽은 이미지로 바뀌어 가려진 글자가 파일에 남아 있지 않습니다. 내보내기 전에 한 번 열어 확인하세요.`,
         onBack: () => { fill(host, work); goPage(st.pageNo); },

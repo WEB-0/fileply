@@ -26,5 +26,5 @@ export async function fitOutput(output, limitMB, progress) {
     ? excess.toLocaleString() + t(' B 초과',' B over')
     : best === output ? t('한도 이내','Within limit') : t('용량 줄임','Reduced');
   const note = [best.note,best.blob.size.toLocaleString()+' B / '+limitMB+' MB',detail].filter(Boolean).join(' · ');
-  return { ...best, overLimit:excess > 0, note };
+  return { ...best, overLimit:excess > 0, note, ...(ext === 'pdf' ? { limitMB } : {}) };
 }
