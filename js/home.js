@@ -1,5 +1,5 @@
 import { searchCatalog, sectionsFor } from './catalog.js';
-import { english, uiText } from './lang.js';
+import { english, uiText, localize } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
 import { TOOLS, SHORTCUTS, getTool } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
@@ -25,9 +25,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   const favorites = mode === 'favorites';
   const history = mode === 'recent';
   const sections = [
-    ['quick', english ? 'Quick tools' : '바로 쓰기'],
+    ['quick', english ? localize('Quick tools') : '바로 쓰기'],
     ['favorites', uiText('즐겨찾기')],
-    ['recent', english ? 'Recent' : '최근 사용'],
+    ['recent', english ? localize('Recent') : '최근 사용'],
   ];
   let section = store.get('home-section', 'quick');
   if (!sections.some(([id]) => id === section)) section = 'quick';
@@ -66,9 +66,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       updateFold();
     },
   }) : null;
-  const jumpLabel = english ? 'Jump to' : '분류 이동';
+  const jumpLabel = english ? localize('Jump to') : '분류 이동';
   const picker = fold && h('select', {
-    'aria-label': english ? 'Jump to category' : '분류로 이동',
+    'aria-label': english ? localize('Jump to category') : '분류로 이동',
     onchange() {
       const target = list.querySelectorAll('.catalog-section')[picker.selectedIndex - 1];
       if (!target) return;
@@ -88,7 +88,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   if (fold) onCleanup(rememberSections);
   function updateFold() {
     fold.textContent = list.querySelector('details[open]')
-      ? (english ? 'Collapse all' : '전체 접기') : (english ? 'Expand all' : '전체 펼치기');
+      ? (english ? localize('Collapse all') : '전체 접기') : (english ? localize('Expand all') : '전체 펼치기');
   }
   function grid(tools) {
     return h('div', { class: 'tool-grid' + (asList ? ' as-list' : '') }, tools.map(tile));
@@ -196,8 +196,8 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   function tile(tool) {
     const mark = h('button', {
       type: 'button', class: 'save-tool', dataset: { tool: tool.id }, 'aria-label': tool.title + uiText(' 즐겨찾기'),
-      title: isFav(tool.id) ? (english ? 'Remove from favorites' : '즐겨찾기에서 빼기')
-        : (english ? 'Add to favorites' : '즐겨찾기에 추가'), 'aria-pressed': String(isFav(tool.id)),
+      title: isFav(tool.id) ? (english ? localize('Remove from favorites') : '즐겨찾기에서 빼기')
+        : (english ? localize('Add to favorites') : '즐겨찾기에 추가'), 'aria-pressed': String(isFav(tool.id)),
       onclick() { toggleFav(tool.id); refresh(); },
     }, icon('star'));
     return h('article', { class: 'tool-tile' },
@@ -228,7 +228,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     if (!tasks.length) return null;
     const files = selected ? shelf.selection : [];
     return h('section', { class:'saved-tasks' },
-      h('h2', null, english ? 'My tasks' : '내 작업'),
+      h('h2', null, english ? localize('My tasks') : '내 작업'),
       h('div', { class:'tool-grid' }, tasks.map(({id,name}) => {
         const tool = getTool(id);
         if (!tool) return null;
@@ -249,7 +249,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     hint.textContent = query ? (english ? '↓ Select' : '↓ 선택') : '/';
     const matching = workspace?.find(query);
     const selected = !!start?.querySelector('.start-row');
-    if (landing) search.placeholder = selected ? (english ? 'Find a task' : '가능한 작업 검색') : uiText('도구 검색');
+    if (landing) search.placeholder = selected ? (english ? localize('Find a task') : '가능한 작업 검색') : uiText('도구 검색');
     const homeSection = landing && !query ? section : null;
     const pinned = favorites || homeSection === 'favorites';
     const past = history || homeSection === 'recent';
@@ -290,14 +290,14 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         h('strong', null, noSaved ? uiText('아직 즐겨찾기가 비어 있어요') : noneRecent ? uiText('최근 사용한 도구가 없습니다.') : uiText('조건에 맞는 도구가 없어요')),
         noSaved || noneRecent ? h('a', { class: 'text-button', href: '#/tools' }, noSaved ? uiText('전체 도구에서 별을 눌러 추가하기') : uiText('전체 도구'), icon('arrowR'))
           : h('button', { class: 'text-button', type: 'button', onclick: clearQuery },
-            english ? 'Clear search' : '검색어 지우기', icon('close')),
+            english ? localize('Clear search') : '검색어 지우기', icon('close')),
         category && query && searchCatalog(TOOLS, query).length ? h('button', {
           class: 'btn search-all', type: 'button',
           onclick() {
             queries.set('tools', { value: search.value, top: 0 });
             searchAll();
           },
-        }, icon('search'), english ? 'Search all tools' : '전체 도구에서 검색') : null);
+        }, icon('search'), english ? localize('Search all tools') : '전체 도구에서 검색') : null);
     }
     if (fold) { rememberSections(); jump.hidden = fold.hidden = !browsing; }
     if (fold && browsing) {

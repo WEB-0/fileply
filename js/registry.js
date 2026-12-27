@@ -1,4 +1,4 @@
-import { uiText, english } from './lang.js';
+import { uiText, english, localize } from './lang.js';
 // 도구 목록. 여기에 한 줄을 더하면 홈 화면과 검색에 나타납니다.
 //  id     주소(#/id)             mod    js/tools/<mod>.js (없으면 id 와 같음)
 //  cat    분류                   preset 같은 모듈을 다른 초기값으로 열 때
@@ -6,12 +6,12 @@ import { uiText, english } from './lang.js';
 
 export const SITE = {
   name: 'Fileply',
-  tagline: english ? 'Document, image and media tools' : '문서·이미지·미디어 도구',
+  tagline: english ? localize('Document, image and media tools') : '문서·이미지·미디어 도구',
 };
 
 export const CATEGORIES = [
-  { id: 'media', title: english ? 'Video & audio' : '영상·소리', desc: english ? 'Edit, play and record' : '편집하고 재생하고 녹화합니다', hue: 'slate' },
-  { id: 'formats', title: english ? 'File conversions' : '파일 변환', desc: english ? 'Work with more file types' : '다양한 형식의 파일을 변환합니다', hue: 'slate' },
+  { id: 'media', title: english ? localize('Video & audio') : '영상·소리', desc: english ? localize('Edit, play and record') : '편집하고 재생하고 녹화합니다', hue: 'slate' },
+  { id: 'formats', title: english ? localize('File conversions') : '파일 변환', desc: english ? localize('Work with more file types') : '다양한 형식의 파일을 변환합니다', hue: 'slate' },
   { id: 'organize', title: uiText('정리'), desc: uiText('합치고, 나누고, 순서를 바꿉니다'), hue: 'blue' },
   { id: 'edit', title: uiText('편집'), desc: uiText('글자·서명·쪽 번호·워터마크를 넣습니다'), hue: 'violet' },
   { id: 'security', title: uiText('보안·개인정보'), desc: uiText('암호를 걸고, 개인정보를 가립니다'), hue: 'rose' },
@@ -52,7 +52,7 @@ export const TOOLS = [
   { id: 'metadata', cat: 'edit', icon: 'info', title: uiText('문서 정보 보기·수정'), desc: uiText('제목·작성자·쪽 크기 확인하고 고치기'), kw: '메타데이터 문서 정보 속성 작성자 제목 info' },
 
   // ── 보안·개인정보 ──
-  { id: 'redact', cat: 'security', icon: 'redact', title: uiText('개인정보 가리기'), desc: english ? 'Mark and compare sensitive areas on PDF pages' : 'PDF에서 가릴 곳을 표시하고 원본과 비교', kw: '블라인드 처리 가리기 마스킹 개인정보 검게 칠하기 redact 비식별' },
+  { id: 'redact', cat: 'security', icon: 'redact', title: uiText('개인정보 가리기'), desc: english ? localize('Mark and compare sensitive areas on PDF pages') : 'PDF에서 가릴 곳을 표시하고 원본과 비교', kw: '블라인드 처리 가리기 마스킹 개인정보 검게 칠하기 redact 비식별' },
   { id: 'protect', cat: 'security', icon: 'lock', title: uiText('PDF 암호 걸기'), desc: uiText('열기 암호·인쇄·복사 제한'), kw: '보호 암호 비밀번호 잠금 protect encrypt' },
   { id: 'unlock', cat: 'security', icon: 'unlock', title: uiText('PDF 암호 풀기'), desc: uiText('암호와 편집 제한 없애기'), kw: '잠금 해제 암호 제거 unlock decrypt 제한' },
   { id: 'remove-metadata', mod: 'metadata', preset: { mode: 'remove' }, cat: 'security', icon: 'eraser', title: uiText('작성자 정보 지우기'), desc: uiText('작성자·프로그램 기록을 삭제'), kw: '메타데이터 제거 작성자 삭제 개인정보' },
@@ -95,15 +95,15 @@ export const TOOLS = [
   { id: 'image-rotate', cat: 'image', icon: 'image-rotate', title: uiText('이미지 회전·뒤집기'), desc: uiText('90° 돌리기, 좌우·상하 반전'), kw: '회전 뒤집기 반전 flip rotate' },
   { id: 'image-mosaic', cat: 'image', icon: 'mosaic', title: uiText('모자이크·가리기'), desc: uiText('얼굴·이름표·번호판을 가리기'), kw: '모자이크 블러 가리기 얼굴 초상권 개인정보 blur' },
   { id: 'image-remove-bg', cat: 'image', icon: 'remove-bg', title: uiText('배경 투명하게'), desc: uiText('도장·서명 스캔의 흰 배경 지우기'), kw: '배경 제거 투명 도장 서명 직인 누끼 png' },
-  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? 'RAW, brightness, contrast and color' : 'RAW 현상·밝기·대비·색상', kw: '밝기 대비 채도 흑백 보정 필터 adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
+  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? localize('RAW, brightness, contrast and color') : 'RAW 현상·밝기·대비·색상', kw: '밝기 대비 채도 흑백 보정 필터 adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
   { id: 'image-scan', cat: 'image', icon: 'scan', title: uiText('문서 사진 보정'), desc: uiText('휴대폰으로 찍은 문서를 스캔본처럼'), kw: '스캔 보정 기울기 문서 사진 흑백 선명 그림자 제거 deskew' },
   { id: 'image-watermark', cat: 'image', icon: 'image-watermark', title: uiText('이미지 워터마크'), desc: uiText('기관명·로고를 사진에 한꺼번에'), kw: '워터마크 로고 글자 넣기 watermark 출처' },
   { id: 'image-merge', cat: 'image', icon: 'stitch', title: uiText('이미지 이어 붙이기'), desc: uiText('가로·세로·바둑판으로 한 장에'), kw: '이미지 합치기 이어붙이기 콜라주 캡처 붙이기 collage' },
   { id: 'image-split', cat: 'image', icon: 'scissors', title: uiText('이미지 나누기'), desc: uiText('긴 캡처나 큰 그림을 여러 조각으로'), kw: '이미지 분할 자르기 조각 긴 캡처 split' },
   { id: 'id-photo', cat: 'image', icon: 'idcard', title: uiText('증명사진 인쇄판'), desc: uiText('사진 한 장을 A4·4×6에 여러 장 배치'), kw: '증명사진 반명함 여권 사진 인화 배치 신분증' },
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
-  { id: 'share-check', cat: 'security', also: ['image', 'make'], icon: 'shield', title: english ? 'Review before sharing' : '공유 전 검사', desc: english ? 'Check names, size, photo GPS, PDF metadata and text' : '파일명·용량·사진 위치·PDF 문서 정보와 본문 확인', kw: '개인정보 사진 GPS EXIF 메타데이터 공유 점검 위치 이름 위험 업로드 첨부 share privacy check metadata' },
-  { id: 'image-exif', cat: 'image', icon: 'shield', title: english ? 'Photo metadata' : '사진 정보 편집', desc: english ? 'Remove GPS and metadata or change JPEG dates' : '위치정보 삭제·JPEG 촬영 시각 변경', kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보 지우기 날짜 시간 일괄 촬영 시각 date time offset remove metadata' },
+  { id: 'share-check', cat: 'security', also: ['image', 'make'], icon: 'shield', title: english ? localize('Review before sharing') : '공유 전 검사', desc: english ? localize('Check names, size, photo GPS, PDF metadata and text') : '파일명·용량·사진 위치·PDF 문서 정보와 본문 확인', kw: '개인정보 사진 GPS EXIF 메타데이터 공유 점검 위치 이름 위험 업로드 첨부 share privacy check metadata' },
+  { id: 'image-exif', cat: 'image', icon: 'shield', title: english ? localize('Photo metadata') : '사진 정보 편집', desc: english ? localize('Remove GPS and metadata or change JPEG dates') : '위치정보 삭제·JPEG 촬영 시각 변경', kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보 지우기 날짜 시간 일괄 촬영 시각 date time offset remove metadata' },
 
   // ── 파일 변환 ──
   { id: 'media-convert', also: ['media'], cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
@@ -136,7 +136,7 @@ export const TOOLS = [
 
   { id: 'device-link', cat: 'make', icon: 'swap', title: uiText('기기 간 전송·리모컨'), desc: uiText('QR로 파일·클립보드 전송과 재생 제어'), kw: ' WebRTC share clipboard sync TV remote 동기화 전송' },
 
-  { id: 'photo-form', cat: 'image', icon: 'image', title: uiText('제출용 사진·서명'), desc: english ? 'Korean passport, driving licence and exam photos' : '여권·운전면허·시험별 사진 규격과 서명', kw: 'exam signature passport SSC UPSC 입시 증명사진 원서 운전면허 여권 큐넷 Q-Net Qnet 국시원 한국사능력검정 한능검 상공회의소 컴활' },
+  { id: 'photo-form', cat: 'image', icon: 'image', title: uiText('제출용 사진·서명'), desc: english ? localize('Korean passport, driving licence and exam photos') : '여권·운전면허·시험별 사진 규격과 서명', kw: 'exam signature passport SSC UPSC 입시 증명사진 원서 운전면허 여권 큐넷 Q-Net Qnet 국시원 한국사능력검정 한능검 상공회의소 컴활' },
 
   { id: 'social-grid', cat: 'image', icon: 'grid', title: uiText('SNS 그리드·슬라이드'), desc: uiText('3×3 그리드 또는 이어지는 슬라이드'), kw: ' Instagram carousel 인스타그램 분할' },
 
@@ -144,7 +144,7 @@ export const TOOLS = [
 
   { id: 'pdf-dpi', cat: 'optimize', icon: 'image', title: uiText('PDF 해상도 검사'), desc: uiText('그림별 DPI 보고서와 쪽 해상도 변경'), kw: ' dpi resolution resample 해상도' },
 
-  { id: 'word-batch', cat: 'to-pdf', icon: 'badge:W', title: english ? 'Batch Word conversion' : 'Word 일괄 변환', desc: english ? 'Save as Hangul or searchable PDF' : '한글 문서 또는 검색 가능한 PDF로 저장', kw: ' docx word 한글 hwpx hwp pdf 문서 변환 merge' },
+  { id: 'word-batch', cat: 'to-pdf', icon: 'badge:W', title: english ? localize('Batch Word conversion') : 'Word 일괄 변환', desc: english ? localize('Save as Hangul or searchable PDF') : '한글 문서 또는 검색 가능한 PDF로 저장', kw: ' docx word 한글 hwpx hwp pdf 문서 변환 merge' },
 
   { id: 'android-package', cat: 'formats', icon: 'badge:APK', title: uiText('안드로이드 앱 검사'), desc: uiText('APK·AAB 용량과 DEX·ABI 확인'), kw: 'apk aab android bundletool convert 변환' },
 

@@ -1,6 +1,6 @@
 # Fileply
 
-[Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
+[Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
 
 **사이트 주소** · <https://web-0.github.io/fileply/>
 

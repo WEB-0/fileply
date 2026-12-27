@@ -1,4 +1,4 @@
-import { english, uiText } from './lang.js';
+import { english, uiText, localize, locale } from './lang.js';
 import { h, icon, fill, toast } from './core/dom.js';
 import { extOf, fmtBytes } from './core/files.js';
 import { fileGroups, kindOf, pickAccept } from './core/file-actions.js';
@@ -63,10 +63,10 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
   const pick = h('button', { class: 'hero-cta', type: 'button', onclick: () => input.click() },
     icon('plus'), uiText('파일 선택'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘ O' : 'Ctrl O'));
   const resume = h('button', { class: 'resume-files', type: 'button', onclick: resumeSelection });
-  const sampleText = english ? 'Try a sample' : '예시 파일 열기';
+  const sampleText = english ? localize('Try a sample') : '예시 파일 열기';
   const sample = h('button', { class:'try-sample', type:'button', onclick: async () => {
     sample.disabled = true;
-    sample.textContent = english ? 'Preparing…' : '준비 중…';
+    sample.textContent = english ? localize('Preparing…') : '준비 중…';
     try {
       const files = await (await import('./sample.js')).sampleFiles();
       // The user may navigate or select real files while PDF support loads.
@@ -82,14 +82,14 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     folderArt(input, onCleanup),
     h('h1', null, uiText('작업할 파일을 고르세요')),
     h('div', { class:'hero-drop-message' }, icon('download'),
-      english ? 'Drop your files here' : '여기에 파일을 놓으세요'),
+      english ? localize('Drop your files here') : '여기에 파일을 놓으세요'),
     h('p', null,
-      english ? 'Merge PDFs, compress photos or convert HWP to PDF.' : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',
+      english ? localize('Merge PDFs, compress photos or convert HWP to PDF.') : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',
       h('br'),
-      english ? 'We’ll suggest tools for the files you choose.' : '선택한 파일에 맞는 작업을 추천해요.'),
+      english ? localize('We’ll suggest tools for the files you choose.') : '선택한 파일에 맞는 작업을 추천해요.'),
     h('div', { class: 'hero-actions' }, pick, sample, resume),
     h('div', { class: 'hero-notes' },
-      h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리'),
+      h('small', { class: 'local-note' }, icon('lock'), english ? localize('Processed locally') : '내 기기에서 처리'),
       h('span', { class: 'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요'))));
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', { class:'studio-hero' }, input, intro, workspace);
@@ -125,8 +125,8 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       return;
     }
     overlay.querySelector('span').textContent = workspace.hidden
-      ? (english ? 'Drop files to start' : '파일을 놓아 작업 시작')
-      : (english ? 'Add files to selection' : '선택한 파일에 추가');
+      ? (english ? localize('Drop files to start') : '파일을 놓아 작업 시작')
+      : (english ? localize('Add files to selection') : '선택한 파일에 추가');
     overlay.hidden = false;
   });
   listen('dragleave', event => { if (!event.relatedTarget) hide(); });
@@ -148,7 +148,7 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     const count = shelf.selection.length;
     sample.hidden = !!shelf.size;
     resume.hidden = !count;
-    fill(resume, icon('history'), english ? 'Resume (' + count + ')' : '이어서 작업 (' + count + ')');
+    fill(resume, icon('history'), english ? localize('Resume (') + count + ')' : '이어서 작업 (' + count + ')');
     if (!workspace.hidden) paint();
   }
   onCleanup(shelf.subscribe(sync));
@@ -188,15 +188,15 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       workspace.querySelector('.start-scopes [aria-pressed=true]')?.focus({ preventScroll:true });
     }
     const toggles = h('div', { class:'start-scopes', role:'group',
-      'aria-label':english ? 'Select by file type' : '종류별로 선택' });
+      'aria-label':english ? localize('Select by file type') : '종류별로 선택' });
     const addScope = (label, members, pressed) => toggles.append(h('button', {
       type:'button', 'aria-pressed':String(pressed), onclick:() => select(members),
     }, label, ' ', String(members.length)));
-    addScope(english ? 'All' : '전체', subset?.original || files, !subset);
+    addScope(english ? localize('All') : '전체', subset?.original || files, !subset);
     for (const [kind, members] of groups) {
-      const label = kind === 'image' ? (english ? 'Images' : '사진')
-        : kind === 'hangul' ? (english ? 'Hangul' : '한글')
-        : kind === 'pdf' ? 'PDF' : kind.slice(4).toUpperCase() || (english ? 'Other' : '기타');
+      const label = kind === 'image' ? (english ? localize('Images') : '사진')
+        : kind === 'hangul' ? (english ? localize('Hangul') : '한글')
+        : kind === 'pdf' ? 'PDF' : kind.slice(4).toUpperCase() || (english ? localize('Other') : '기타');
       addScope(label, members, subset?.selected[0] === members[0]);
     }
     return toggles;
@@ -213,9 +213,9 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       if (!document.querySelector('dialog:modal')) pick.focus();
       return;
     }
-    const count = english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
+    const count = locale === 'ja' ? files.length + '件' : english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
     const total = fmtBytes(files.reduce((n, f) => n + f.size, 0));
-    const heading = h('h1', { tabIndex: -1 }, english ? 'Selected files' : '선택한 파일',
+    const heading = h('h1', { tabIndex: -1 }, english ? localize('Selected files') : '선택한 파일',
       h('small', null, files.length > 1 ? count + ' · ' + total : count));
     const rows = files.map((file, i) => {
       const kind = kindOf(file);
@@ -235,8 +235,8 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     fill(workspace,
       h('div', { class: 'start-selection' },
         h('div', { class: 'start-top' }, heading,
-          h('button', { class: 'text-button', type: 'button', onclick: () => shelf.select([]) }, english ? 'Deselect all' : '선택 해제')),
-        scopes(files), h('ul', { 'aria-label':english ? 'Selected files' : '선택한 파일' }, rows),
+          h('button', { class: 'text-button', type: 'button', onclick: () => shelf.select([]) }, english ? localize('Deselect all') : '선택 해제')),
+        scopes(files), h('ul', { 'aria-label':english ? localize('Selected files') : '선택한 파일' }, rows),
         h('button', { class: 'start-add', type: 'button', onclick: () => input.click() }, icon('plus'), uiText('파일 더 넣기'))),
       choices.panel);
     changed();

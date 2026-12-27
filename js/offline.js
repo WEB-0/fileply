@@ -1,7 +1,7 @@
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { offlinePanel } from './offline-tools.js';
 
-const t = (ko, en) => (english ? en : ko);
+const t = (ko, en) => (english ? localize(en) : ko);
 const install = document.getElementById('install-app');
 const status = document.getElementById('offline-state');
 let ready = false;
@@ -44,6 +44,7 @@ async function prepare() {
         .filter((url) => url.startsWith(registration.scope)),
       ...[
         './lang-en.js',
+        './lang-ja.js',
         './tools/image-convert.js',
         './tools/image-compress.js',
         './tools/image-resize.js',

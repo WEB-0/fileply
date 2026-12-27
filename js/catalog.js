@@ -1,10 +1,10 @@
 import { goalResults } from './goals.js';
-import { english } from './lang.js';
+import { english, localize } from './lang.js';
 import { CATEGORIES, TOOLS } from './registry.js';
 import { groupFor } from './groups.js';
 import { catalogMatcher, searchWords } from './search.js';
 
-const t = (ko, en) => english ? en : ko;
+const t = (ko, en) => english ? localize(en) : ko;
 const sections = [
   [t('PDF 정리·편집', 'Organize & edit PDFs'), ['organize','edit'],
     t('합치기, 나누기, 서명, 인쇄', 'Merge, split, sign and print')],

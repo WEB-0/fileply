@@ -1,5 +1,5 @@
 import './offline.js';
-import { english, uiText } from './lang.js';
+import { english, uiText, localize, locale } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
@@ -88,7 +88,7 @@ function choiceButton() {
     if (!ctx.active) return;
     returnToChoices = true;
     go('');
-  } }, icon('arrowL'), english ? 'Suggested tools' : '추천 도구');
+  } }, icon('arrowL'), english ? localize('Suggested tools') : '추천 도구');
   function update() {
     const n = shelf.selection.length;
     back.hidden = !n;
@@ -243,15 +243,22 @@ function resetWorkspace() {
 }
 for (const home of document.querySelectorAll('#brand,.compact-brand')) home.addEventListener('click', resetWorkspace);
 const language = document.getElementById('language');
+const alternate = document.getElementById('language-alt');
+if (locale === 'ja') {
+  alternate.lang = 'en';
+  alternate.textContent = 'English';
+  document.querySelector('#about').textContent = '紹介';
+  document.querySelector('#about').lang = 'ja';
+}
 if (english) {
-  document.documentElement.lang = 'en';
+  document.documentElement.lang = locale;
   document.querySelector('meta[name=description]').content = 'Merge PDFs, convert documents and edit images, video and audio in your browser with Fileply.';
-  document.querySelector('.skip-link').textContent = 'Skip to content';
-  document.querySelector('#brand').setAttribute('aria-label', 'Fileply home');
-  document.querySelector('.top-nav').setAttribute('aria-label', 'Main navigation');
+  document.querySelector('.skip-link').textContent = localize('Skip to content');
+  document.querySelector('#brand').setAttribute('aria-label', localize('Fileply home'));
+  document.querySelector('.top-nav').setAttribute('aria-label', localize('Main navigation'));
   document.querySelector('.privacy-link').href = 'about/#privacy';
-  document.querySelector('.privacy-link').textContent = 'Privacy';
-  document.querySelector('.issue-link').textContent = 'Report an issue';
+  document.querySelector('.privacy-link').textContent = localize('Privacy');
+  document.querySelector('.issue-link').textContent = localize('Report an issue');
   language.textContent = '한국어';
   language.lang = 'ko';
 } else {
@@ -283,16 +290,17 @@ const rail = mountRail();
 rail.count('favorites', favs.length);
 rail.count('recent', recentTools().length);
 mountTray(go);
-language.onclick = async () => {
+language.onclick = () => switchTo(english ? 'ko' : 'en');
+alternate.onclick = () => switchTo(locale === 'ja' ? 'en' : 'ja');
+async function switchTo(next) {
   if (language.disabled) return;
-  const next = english ? 'ko' : 'en';
   const url = new URL(location.href);
   url.searchParams.set('lang', next);
   const ctx = activeTool;
   if (view === 'tool' && !confirm(english
-    ? 'Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?'
+    ? localize('Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?')
     : '작업 파일은 유지됩니다. 실행 중인 작업은 중단되고 저장하지 않은 편집 내용과 입력한 문구·쪽 범위는 사라집니다. 언어를 바꿀까요?')) return;
-  language.disabled = true;
+  language.disabled = alternate.disabled = true;
   try {
     if (shelf.size || ctx?.currentFiles?.().length) {
       await holdWork(() => ({
@@ -310,8 +318,8 @@ language.onclick = async () => {
   } catch {
     toast(english ? 'This browser could not transfer the files. The current workspace is still open. Save results before switching.'
       : '이 브라우저에서 파일을 전달할 수 없어 작업 화면을 유지했어요. 결과를 저장하고 작업 파일을 비운 뒤 다시 시도하세요.', 'warn', 7500);
-  } finally { language.disabled = false; }
-};
+  } finally { language.disabled = alternate.disabled = false; }
+}
 window.addEventListener('hashchange', route);
 // “/” 를 누르면 검색 칸으로
 window.addEventListener('keydown', e => {

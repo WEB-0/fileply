@@ -41,6 +41,7 @@
   <nav class="top-nav" aria-label="주 메뉴"></nav>
   <div class="languages">
     <button type="button" id="language" lang="en">English</button>
+    <button type="button" id="language-alt" lang="ja">日本語</button>
     <a href="about/" id="about" lang="en">About</a>
   </div>
 </dialog>
@@ -71,19 +72,21 @@
 <script type="importmap">
 {
   "imports": {
+    "./js/lang.js": "./js/lang.js?v=101",
+    "./js/lang-ja.js": "./js/lang-ja.js?v=101",
     "./js/tools/_excel-values.js": "./js/tools/_excel-values.js?v=100",
     "./js/tools/_folder-jobs.js": "./js/tools/_folder-jobs.js?v=99",
     "./js/tools/archive-create.js": "./js/tools/archive-create.js?v=98",
     "./js/core/disk-zip.js": "./js/core/disk-zip.js?v=98",
     "./js/tools/_ppt-objects.js": "./js/tools/_ppt-objects.js?v=97",
-    "./js/offline-tools.js": "./js/offline-tools.js?v=100",
+    "./js/offline-tools.js": "./js/offline-tools.js?v=101",
     "./js/tools/_camera-preview.js": "./js/tools/_camera-preview.js?v=94",
     "./js/tools/_scan-table.js": "./js/tools/_scan-table.js?v=93",
     "./js/tools/_scan-reader.js": "./js/tools/_scan-reader.js?v=92",
     "./js/tools/image-exif.js": "./js/tools/image-exif.js?v=89",
     "./js/tools/_capture-time.js": "./js/tools/_capture-time.js?v=89",
     "./js/core/rename-rules.js": "./js/core/rename-rules.js?v=88",
-    "./js/offline.js": "./js/offline.js?v=95",
+    "./js/offline.js": "./js/offline.js?v=101",
     "./js/tools/image-adjust.js": "./js/tools/image-adjust.js?v=94",
     "./js/core/raw-worker.js": "./js/core/raw-worker.js?v=94",
     "./js/tools/_batch-worker.js": "./js/tools/_batch-worker.js?v=84",
@@ -128,9 +131,9 @@
     "./js/core/files.js": "./js/core/files.js?v=85",
     "./js/core/dom.js": "./js/core/dom.js?v=64",
     "./js/tools/file-diff.js": "./js/tools/file-diff.js?v=68",
-    "./js/selection.js": "./js/selection.js?v=73",
+    "./js/selection.js": "./js/selection.js?v=101",
     "./js/core/recommendations.js": "./js/core/recommendations.js?v=85",
-    "./js/catalog.js": "./js/catalog.js?v=42",
+    "./js/catalog.js": "./js/catalog.js?v=101",
     "./js/tools/ebook-export.js": "./js/tools/ebook-export.js?v=19",
     "./js/tools/comic-book.js": "./js/tools/comic-book.js?v=19",
     "./js/tools/qr.js": "./js/tools/qr.js?v=65",
@@ -138,25 +141,25 @@
     "./js/tools/hwp-to-pdf.js": "./js/tools/hwp-to-pdf.js?v=76",
     "./js/tools/drawing-convert.js": "./js/tools/drawing-convert.js?v=18",
     "./js/tools/dwg-convert.js": "./js/tools/dwg-convert.js?v=18",
-    "./js/groups.js": "./js/groups.js?v=83",
-    "./js/modes.js": "./js/modes.js?v=19",
+    "./js/groups.js": "./js/groups.js?v=101",
+    "./js/modes.js": "./js/modes.js?v=101",
     "./js/tools/organize.js": "./js/tools/organize.js?v=31",
     "./js/tools/raster.js": "./js/tools/raster.js?v=17",
     "./js/tools/qpdf-ops.js": "./js/tools/qpdf-ops.js?v=17",
-    "./js/home.js": "./js/home.js?v=79",
-    "./js/start.js": "./js/start.js?v=80",
-    "./js/core/ui.js": "./js/core/ui.js?v=99",
+    "./js/home.js": "./js/home.js?v=101",
+    "./js/start.js": "./js/start.js?v=101",
+    "./js/core/ui.js": "./js/core/ui.js?v=101",
     "./js/core/pdf.js": "./js/core/pdf.js?v=82",
-    "./js/tray.js": "./js/tray.js?v=90",
+    "./js/tray.js": "./js/tray.js?v=101",
     "./js/core/shelf.js": "./js/core/shelf.js?v=14",
     "./js/tools/_ix-common.js": "./js/tools/_ix-common.js?v=12",
     "./js/core/file-actions.js": "./js/core/file-actions.js?v=84",
-    "./js/rail.js": "./js/rail.js?v=78",
-    "./js/registry.js": "./js/registry.js?v=89",
+    "./js/rail.js": "./js/rail.js?v=101",
+    "./js/registry.js": "./js/registry.js?v=101",
     "./js/tools/share-check.js": "./js/tools/share-check.js?v=63",
     "./js/tools/id-photo.js": "./js/tools/id-photo.js?v=65",
     "./js/core/photo-specs.js": "./js/core/photo-specs.js?v=15",
-    "./js/core/file-choices.js": "./js/core/file-choices.js?v=77",
+    "./js/core/file-choices.js": "./js/core/file-choices.js?v=101",
     "./js/tools/photo-form.js": "./js/tools/photo-form.js?v=39",
     "./js/lang-en.js": "./js/lang-en.js?v=71",
     "./js/tools/pdf-ask.js": "./js/tools/pdf-ask.js?v=68",
@@ -164,6 +167,6 @@
   }
 }
 </script>
-<script type="module" src="js/app.js?v=86"></script>
+<script type="module" src="js/app.js?v=101"></script>
 </body>
 </html>
