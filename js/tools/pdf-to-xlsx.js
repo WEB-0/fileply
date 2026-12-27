@@ -1,3 +1,4 @@
+import {typedCell,styleSheets} from './_excel-values.js';
 import { scanReader, recognitionField } from './_scan-reader.js';
 import { scanTable } from './_scan-table.js';
 import { ruledGrid } from './_ruled-grid.js';
@@ -49,20 +50,20 @@ function toValue(s) {
 }
 
 /** 행들을 칸 배열(aoa)로 바꿉니다. */
-function toGrid(rows, seps, em) {
+function toGrid(rows, seps, em,value) {
   const colOf = x => { let c = 0; while (c < seps.length && x > seps[c]) c++; return c; };
   return rows.map(r => {
     const cells = [];
     if (!hasBigGap(r, em)) cells[colOf(r.x0 + 0.5)] = [...r.items];     // 제목·문장 줄은 한 칸에 통째로
     else for (const it of r.items) (cells[colOf((it.x + it.x1) / 2)] ||= []).push(it);
     const out = [];
-    for (let c = 0; c <= seps.length; c++) out.push(cells[c] ? toValue(joinItems(cells[c])) : null);
+    for (let c = 0; c <= seps.length; c++) out.push(cells[c] ? value(joinItems(cells[c])) : null);
     return out;
   });
 }
 
 /** 쪽들을 읽어 표로 만듭니다. → [{ n, grid }] */
-async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize) {
+async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue) {
   const reader=['eng','kor+eng'].includes(recognize)?scanReader(recognize,progress):null;
   const pages = [];
   try {
@@ -72,7 +73,7 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
     let { items } = await pageItems(page);
     let segments;
     if(!items.length && reader)({items,segments}=await scanTable(doc,idx[k]+1,reader,rules));
-    const table = rules && await ruledGrid(page, items, toValue,segments).catch(() => null);
+    const table = rules && await ruledGrid(page, items, value,segments).catch(() => null);
     page.cleanup();
     pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], ...table });
   }
@@ -81,9 +82,9 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
   if (oneSheet) {
     // 여러 쪽에 걸친 표의 열이 어긋나지 않도록 모든 쪽을 함께 보고 열을 정합니다.
     const all = pages.flatMap(p => p.rows), em = emOf(all), seps = findSeparators(all, em);
-    for (const p of pages) p.grid ??= toGrid(p.rows, seps, em);
+    for (const p of pages) p.grid ??= toGrid(p.rows, seps, em,value);
   } else {
-    for (const p of pages) { const em = emOf(p.rows); p.grid ??= toGrid(p.rows, findSeparators(p.rows, em), em); }
+    for (const p of pages) { const em = emOf(p.rows); p.grid ??= toGrid(p.rows, findSeparators(p.rows, em), em,value); }
   }
   return pages;
 }
@@ -98,8 +99,8 @@ function combine(pages) {
   return {grid, merges};
 }
 
-function sheetOf(XLSX, {grid, merges}) {
-  const ws = XLSX.utils.aoa_to_sheet(grid);
+function sheetOf(XLSX, {grid, merges},typed) {
+  const ws = XLSX.utils.aoa_to_sheet(typed?grid.map(row=>row.map(typedCell)):grid);
   if (merges.length) ws['!merges'] = merges;
   const n = Math.max(0, ...grid.map(r => r.length));
   ws['!cols'] = Array.from({ length: n }, (_, c) => {
@@ -119,6 +120,8 @@ const def = {
   ],
   options: [
     recognitionField,
+    {id:'typed',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?'Use Excel numbers, dates, currencies and percentages':'숫자·날짜·통화·백분율 자동 인식',hint:english?'Codes such as 001 stay text. Turn off to keep all cells as text.':'001 같은 코드는 글자로 유지해요. 끄면 모든 값을 글자로 저장해요.'},
+    {id:'style',type:'check',default:true,showIf:o=>o.format!=='csv',label:english?'Cell borders, alignment and wrapping':'셀 테두리·정렬·자동 줄 바꿈',hint:english?'Available for up to 30,000 cells.':'3만 칸까지 적용해요.'},
     { id: 'rules', type: 'check', default: true, label: english ? 'Detect ruled tables and merged cells' : '표 테두리와 병합된 셀 인식' },
     { id: 'pages', type: 'pages', label: uiText('바꿀 쪽') },
     { id: 'sheets', type: 'seg', label: uiText('시트 구성'), default: 'page', choices: [['page', uiText('쪽마다 시트')], ['one', uiText('한 시트에 이어서')]], hint: uiText('명렬표처럼 표가 여러 쪽에 이어지면 ‘한 시트에 이어서’가 편합니다.') },
@@ -150,7 +153,7 @@ const def = {
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))];
       const one = opts.sheets === 'one';
-      const pages = (await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize)).filter(p => p.grid.length);
+      const pages = (await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s)).filter(p => p.grid.length);
       if (!pages.length) throw new UserError(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
       progress(0.92, uiText('표 파일을 만드는 중'));
       const XLSX = await lib.xlsx();
@@ -167,9 +170,15 @@ const def = {
         }));
       }
       const wb = XLSX.utils.book_new();
-      for (const s of sheets) XLSX.utils.book_append_sheet(wb, sheetOf(XLSX, s), s.name);
+      for (const s of sheets) XLSX.utils.book_append_sheet(wb, sheetOf(XLSX, s,opts.typed!==false), s.name);
+      let bytes=new Uint8Array(XLSX.write(wb, { type:'array',bookType:'xlsx',compression:true }));
+      const cells=sheets.reduce((n,s)=>s.grid.reduce((count,row)=>count+row.length,n),0);
+      if(opts.style!==false&&cells<=30000){
+        const zip=await (await lib.jszip()).loadAsync(bytes);
+        bytes=await styleSheets(zip,sheets);
+      }
       return {
-        name: base + '.xlsx', bytes: new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', compression: true })),
+        name: base + '.xlsx', bytes,
         note: sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0]),
       };
     } finally { doc.destroy(); }

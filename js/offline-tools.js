@@ -20,7 +20,7 @@ function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _scan-reader pdf-to-xlsx _ruled-grid _scan-table _cv-text',
+          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
