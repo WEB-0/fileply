@@ -1503,7 +1503,7 @@ export default {
   "이미 글자가 있는 쪽은 건너뛰기": "Skip pages with text",
   "글자를 긁을 수 있는 쪽은 다시 인식하지 않습니다.": "Skip pages with selectable text.",
   "인식할 쪽": "Pages to recognize",
-  "처음 한 번은 글자 인식 자료(약 10MB)를 내려받습니다. 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.": "First use downloads about 10 MB. Handwriting, faint copies and tilted scans may be inaccurate.",
+  "처음에 인식 자료를 받아요. 중국어·일본어 검색용 PDF를 만들 때는 글꼴도 받아요(약 10~18MB). 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.": "Downloads OCR data on first use. Searchable Chinese and Japanese PDFs also need a font (10–18 MB). Handwriting, faint copies and tilted scans may be inaccurate.",
   "@1 / @2쪽 글자 읽는 중": "Reading page @1 of @2",
   "글자 인식 엔진을 불러오는 중 (처음 한 번은 글자 인식 자료를 내려받습니다)": "Loading OCR engine and language data",
   "글자 인식 엔진을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.": "Could not load OCR. Check your connection and retry.",

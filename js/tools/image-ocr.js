@@ -1,3 +1,4 @@
+import { defaultModel, modelChoices, languagesFor } from './_ocr-languages.js';
 import { uiText } from '../lang.js';
 // 이미지 글자 인식(OCR) — 사진·캡처 속 글자를 복사할 수 있는 글로
 import { ACCEPT, baseName, tick, UserError } from '../core/files.js';
@@ -36,9 +37,9 @@ export default {
   note: uiText('글자가 또렷하고 반듯하게 찍힌 이미지일수록 잘 읽힙니다. 처음 쓸 때는 언어 자료(약 15MB)를 내려받습니다. 이미지는 어디에도 전송되지 않습니다.'),
   resultNote: uiText('인식 결과에는 틀린 글자가 있을 수 있습니다. 이름·숫자·날짜는 원본과 꼭 견주어 보세요.'),
   options: [
-    { id: 'lang', type: 'select', label: uiText('언어'), default: 'kor+eng', choices: [['kor+eng', uiText('한국어 + 영어')], ['kor', uiText('한국어')], ['eng', uiText('영어')]] },
+    { id: 'lang', type: 'select', label: uiText('언어'), default:defaultModel, choices:modelChoices },
     { id: 'out', type: 'seg', label: uiText('결과'), default: 'each', choices: [['each', uiText('이미지마다 TXT')], ['one', uiText('하나의 TXT로 합치기')]] },
-    { id: 'join', type: 'check', label: uiText('한 글자씩 떨어진 한글 붙이기'), hint: uiText('“학 교 운 영” 처럼 낱자 사이에 빈칸이 들어간 곳을 붙입니다.'), default: true, showIf: o => o.lang !== 'eng' },
+    { id: 'join', type: 'check', label: uiText('한 글자씩 떨어진 한글 붙이기'), hint: uiText('“학 교 운 영” 처럼 낱자 사이에 빈칸이 들어간 곳을 붙입니다.'), default: true, showIf: o => o.lang?.startsWith('kor') },
   ],
   async run({ files, opts, progress, signal }) {
     const check = () => { if (signal?.aborted) throw new DOMException('Stopped','AbortError'); };
@@ -50,7 +51,7 @@ export default {
     const share = 0.9 / files.length;
     let worker;
     try {
-      worker = await Tesseract.createWorker(opts.lang.split('+'), 1, {
+      worker = await Tesseract.createWorker(languagesFor(opts.lang), 1, {
         logger: m => {
           if (m.status === 'recognizing text') progress(0.1 + (cur + (m.progress || 0)) * share, uiText`${cur + 1} / ${files.length}장 읽는 중`);
           else if (STATUS[m.status]) progress(0.1 * (m.progress || 0), STATUS[m.status]);
@@ -75,7 +76,7 @@ export default {
           free(src, big);
           const { data } = await worker.recognize(flat);
           check();
-          texts.push(tidy(data.text, opts.join && opts.lang !== 'eng'));
+          texts.push(tidy(data.text, opts.join && opts.lang?.startsWith('kor')));
         } finally { free(src, big, flat); }
         await tick();
       }

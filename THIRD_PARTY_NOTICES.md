@@ -13,4 +13,6 @@ Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니
 
 ## Optional downloads
 
+Image, PDF and slide or spreadsheet scan recognition use Tesseract language data for the selected language. Searchable Chinese and Japanese PDFs also use local subsets of Noto Sans [SC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanssc), [TC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanstc) or [JP](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosansjp). Each linked directory includes its SIL Open Font License. See [OCR languages and font sources](js/tools/_ocr-languages.js).
+
 Tools can fetch additional libraries, codecs, fonts and model data. See [conversion components](CONVERTERS.md), [library URLs](js/core/libs.js) and the [offline tool catalog](js/offline-tools.js). These downloads remain subject to their authors' terms. Check the relevant version and license before bundling any of them with a distribution.

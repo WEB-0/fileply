@@ -1,11 +1,11 @@
 import { english, uiText } from '../lang.js';
 // 글자 인식(OCR) — 스캔한 PDF의 글자를 읽어, 원래 쪽 위에 보이지 않는 글자 층을 얹습니다(검색·복사 가능).
 import { baseName, UserError, tick } from '../core/files.js';
-import { openDoc, renderPage, pageText, loadPdf, savePdf, exportPages, inView, koreanFont } from '../core/pdf.js';
+import { openDoc, renderPage, pageText, loadPdf, savePdf, exportPages, inView } from '../core/pdf.js';
 import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { lib } from '../core/libs.js';
 
-const LANGS = { 'kor+eng': ['kor', 'eng'], kor: ['kor'], eng: ['eng'] };
+import { defaultModel, modelChoices, languagesFor, layerFont } from './_ocr-languages.js';
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
   'initializing tesseract': uiText('글자 인식 엔진을 준비하는 중'),
@@ -52,7 +52,7 @@ export default {
   options(ctx) {
     const target = ctx.modeDrafts?.get('sourceLimit');
     const fields = [
-      { id: 'lang', type: 'select', label: uiText('언어'), default: 'kor+eng', choices: [['kor+eng', uiText('한국어 + 영어')], ['kor', uiText('한국어')], ['eng', uiText('영어')]] },
+      { id: 'lang', type: 'select', label: uiText('언어'), default:defaultModel, choices:modelChoices },
       { id: 'dpi', type: 'select', label: uiText('인식 해상도'), default: 200, choices: [[200, uiText('200 — 보통 (빠름)')], [300, uiText('300 — 작은 글씨까지 (느림)')]] },
       { id: 'out', type: 'seg', label: uiText('결과'), default: 'pdf', choices: [['pdf', uiText('검색되는 PDF')], ['txt', uiText('글자만 (TXT)')], ['both', uiText('둘 다')]] },
       { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? 'Skip pages with over 20 non-space characters. Short labels alone may be page numbers.' : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
@@ -65,7 +65,7 @@ export default {
     });
     return fields;
   },
-  note: uiText('처음 한 번은 글자 인식 자료(약 10MB)를 내려받습니다. 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.') +
+  note: uiText('처음에 인식 자료를 받아요. 중국어·일본어 검색용 PDF를 만들 때는 글꼴도 받아요(약 10~18MB). 손글씨·흐린 복사본·기울어진 스캔은 잘 읽히지 않습니다.') +
     (english ? ' On small screens, touch or low-memory devices, OCR reads one page at a time at up to 10 megapixels.' :
       ' 작은 화면이나 터치·저메모리 기기에서는 한 쪽씩 최대 1,000만 화소로 인식합니다.'),
   resultNote: outs => outs[0].tip,
@@ -109,7 +109,7 @@ export default {
       for (let wi = 0; wi < count; wi++) {
         check();
         try {
-          workers.push(await T.createWorker(LANGS[opts.lang] || LANGS['kor+eng'], 1, {
+          workers.push(await T.createWorker(languagesFor(opts.lang), 1, {
             logger: m => {
               if (m.status === 'recognizing text') { stage = ''; if (cur[wi] >= 0) { part[cur[wi]] = Math.max(part[cur[wi]], m.progress * 0.98); report(); } }
               else if (STATUS[m.status]) { stage = STATUS[m.status]; progress(null, stage); }
@@ -162,7 +162,7 @@ export default {
         const pdf = await loadPdf(file);
         const pages = pdf.getPages();
         const all = read.map(r => r.lines.map(l => l.words.map(w => w.text).join('')).join('')).join('');
-        const font = await koreanFont(pdf, all);
+        const font = await layerFont(pdf, all, opts.lang);
         const ok = new Set(font.getCharacterSet());
         for (let k = 0; k < idx.length; k++) {
           if (k%8 === 0) await tick();

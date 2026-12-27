@@ -1,4 +1,5 @@
 import {typedCell,styleSheets} from './_excel-values.js';
+import { hasModel } from './_ocr-languages.js';
 import { scanReader, recognitionField } from './_scan-reader.js';
 import { scanTable } from './_scan-table.js';
 import { ruledGrid } from './_ruled-grid.js';
@@ -64,7 +65,7 @@ function toGrid(rows, seps, em,value) {
 
 /** 쪽들을 읽어 표로 만듭니다. → [{ n, grid }] */
 async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue) {
-  const reader=['eng','kor+eng'].includes(recognize)?scanReader(recognize,progress):null;
+  const reader=hasModel(recognize)?scanReader(recognize,progress):null;
   const pages = [];
   try {
   for (let k = 0; k < idx.length; k++) {
