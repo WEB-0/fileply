@@ -1,3 +1,4 @@
+import { archiveControls } from './zip-controls.js';
 import { runJobs } from '../tools/_batch.js';
 import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
@@ -12,7 +13,7 @@ import { actionsFor } from './file-actions.js';
 import { h, fill, icon, toast, debounce } from './dom.js';
 import {
   ACCEPT, fmtBytes, filterAccept, isPdfFile, isImageFile, describeError, normOutputs,
-  download, zipOutputs, toFile, extOf, baseName, outputNames, UserError,
+  download, toFile, extOf, baseName, outputNames, UserError,
 } from './files.js';
 import { openDoc, renderPage, headPages } from './pdf.js';
 import { fileToCanvas } from './image.js';
@@ -334,7 +335,7 @@ function shareButton(getFile) {
  *  heading: 일부 파일만 성공했을 때의 결과 제목
  *  saving: true 면 원본 대비 줄어든 용량을 보여 줍니다.
  */
-export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onReset, saving = false, note, heading, resultCache }) {
+export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onReset, saving = false, note, heading, resultCache, zipMB }) {
   const total = outputs.reduce((s, o) => s + o.blob.size, 0);
   const inTotal = inputs.reduce((s, f) => s + f.size, 0);
   let summary = outputs.length > 1 ? uiText`파일 ${outputs.length}개 · ${fmtBytes(total)}` : fmtBytes(total);
@@ -387,6 +388,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   }
   function rename(index, value) {
     edits[index] = value;
+    archives?.reset();
     const original = outputs[index].name;
     const extLabel = extLabels[index];
     if (extLabel) extLabel.hidden = value.trim() !== baseName(original) && extOf(value.trim()) === extOf(original);
@@ -434,17 +436,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
           o.beforeCompression ? t('압축 전후 비교', 'Compare compression') : uiText('원본 비교')) : null));
   });
 
-  const zipBtn = outputs.length > 1 ? h('button', {
-    class: 'btn btn-primary btn-lg',
-    onclick: async () => {
-      zipBtn.disabled = true;
-      try {
-        const blob = await zipOutputs(namedOutputs());
-        download(blob, baseName(inputs[0]?.name || uiText('결과')) + uiText('_결과.zip'));
-      } catch (e) { toast(describeError(e), 'error'); }
-      zipBtn.disabled = false;
-    },
-  }, icon('download'), uiText`모두 받기 (ZIP, ${outputs.length}개)`) : null;
+  const archives = outputs.length > 1 ? archiveControls(namedOutputs, inputs[0]?.name, zipMB) : null;
 
   // Only a single result needs an in-place review. Keep multi-file selection in the batch tool.
   const file = results[0];
@@ -490,7 +482,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   const view = h('div', { class: 'result' },
     h('div', { class: 'result-head' }, missed ? null : h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, limitWarning || heading || uiText('완료했습니다')), h('p', null, summary))),
     note ? h('p', { class: 'note' }, note) : null,
-    zipBtn ? h('div', { class: 'result-all' }, zipBtn) : null,
+    archives?.el,
     h('div', { class: 'result-list' }, items), review,
     h('div', { class: 'result-foot' },
       onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), backLabel || uiText('옵션 바꿔 다시 하기')) : null,

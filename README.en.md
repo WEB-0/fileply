@@ -1,5 +1,7 @@
 # Fileply
 
+**Size limits** in batch conversion lets you set separate MB limits per output and per ZIP. Over-budget JPGs and photos inside PDFs may be recompressed, including same-format outputs. Other formats are checked only. On multi-file results use **Check & split ZIP** to measure real ZIPs and download independent parts in order. Oversized single entries are identified for separate saving. Renaming a result invalidates the prepared archives.
+
 Use **Replace file** to fix a failed batch entry in place. PDF and image compression, image resizing and conversion, and Hangul batch export let you download completed results first and retry just the failed inputs. Changing all settings starts a new run.
 
 Use **Save settings** in a tool and open it again from **Favorites → My tasks** on Home. Select compatible files first or add them in the tool. Only the preset name and supported settings are saved in your browser. Avoid sensitive names. Select the preset and use the trash icon to delete it.
