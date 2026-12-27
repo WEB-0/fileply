@@ -12,6 +12,11 @@ import { toolArt } from './tool-art.js';
 export function fileChoices(tools, run, { home = false, files = [], limit = 4, sheet, after } = {}) {
   const printSheet = sheet || (files.length === 1 && sheetHints.has(files[0]));
   const choices = rankChoices(compactChoices(tools), files, { sheet: printSheet, after });
+  // Keep the combined PDF shortcut on the first screen beside individual tasks.
+  if (home && files.length > 1) {
+    const index = choices.findIndex(tool => tool.id === 'workflow');
+    if (index > 1) choices.splice(1, 0, choices.splice(index, 1)[0]);
+  }
   const buttons = choices.map(tool =>
     h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },
       title: tool.desc, onclick: () => run(tool.id) },

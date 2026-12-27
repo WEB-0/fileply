@@ -3,6 +3,32 @@ import { batchAccept, acceptFor, kindOf } from '../core/file-actions.js';
 import { toFile, normOutputs, baseName, UserError, describeError } from '../core/files.js';
 import { getTool } from '../registry.js';
 import { optionsForm } from '../core/ui.js';
+import { openDoc, pageText } from '../core/pdf.js';
+import { byteLimit, limitField } from '../core/pdf-limit.js';
+
+const bounded = o => o.product === 'bounded';
+const t = (ko,en) => english ? en : ko;
+
+async function checkPdf(result, before, expected, stopped, progress) {
+  const doc = await openDoc(result.blob);
+  let withText = 0, unknown = 0;
+  try {
+    if (expected && doc.numPages !== expected)
+      throw new UserError(t('압축 후 쪽 수가 달라졌습니다. 원본을 확인하세요.', 'Page count changed after compression. Check the original.'));
+    for (let i=1; i<=doc.numPages; i++) {
+      if (stopped()) throw new DOMException('Cancelled', 'AbortError');
+      progress(i / doc.numPages, t('결과 확인 중 ', 'Checking output ') + i + ' / ' + doc.numPages);
+      try {
+        if ((await pageText(doc, i)).trim()) withText++;
+      } catch { unknown++; }
+    }
+    const pages = english ? doc.numPages + ' pages · Text on ' + withText + ' pages'
+      : '전체 ' + doc.numPages + '쪽 · 글자 감지 ' + withText + '쪽';
+    const unverified = unknown ? (english ? ' · Unchecked pages: ' + unknown : ' · 확인 불가 ' + unknown + '쪽') : '';
+    result.review = [pages + unverified, result.overLimit && result.tip].filter(Boolean).join(' · ');
+    result.beforeCompression = before;
+  } finally { await doc.destroy(); }
+}
 
 // Stage options come from the same definitions as the individual tools.
 export function plan(files, opts) {
@@ -11,6 +37,11 @@ export function plan(files, opts) {
     if (kindOf(f) === 'slides-export') stages.push({ id: 'slides-export', at: i });
   }
   if (files.length > 1 || ['image', 'hangul'].includes(kindOf(files[0]))) stages.push({ id: 'merge' });
+  if (bounded(opts)) {
+    byteLimit(opts.limitMB);
+    stages.push({ id: 'compress', options: { mode: 'target', limitMB: opts.limitMB } });
+    return stages;
+  }
   if (opts.gray) stages.push({ id: 'grayscale', options: { mode: 'gray' } });
   if (opts.per > 1) stages.push({ id: 'nup', options: { per: opts.per, margin: 12 } });
   if (opts.number) stages.push({ id: 'page-numbers' });
@@ -35,44 +66,55 @@ export default {
   dropHint: 'PDF · HWP · HWPX · PPT · PPTX · PPSX · JPG · PNG · WebP',
   action: english ? 'Run tasks' : '한 번에 실행',
   options: [
-    {
-      type: 'note',
-      label: english ? 'First combine inputs in list order.' : '목록 순서대로 자료를 먼저 합칩니다.',
-    },
-    {
-      id: 'gray',
-      type: 'check',
-      label: english ? 'Grayscale (flattens text)' : '흑백으로 변환 (글자도 이미지로)',
-    },
-    {
-      id: 'per',
-      type: 'seg',
-      label: english ? 'Pages per sheet' : '한 장에 담을 쪽 수',
-      choices: [
-        [1, english ? 'Original' : '그대로'],
-        [2, english ? '2 up' : '2쪽'],
-        [4, english ? '4 up' : '4쪽'],
-      ],
-    },
-    { id: 'number', type: 'check', label: uiText('쪽 번호 넣기'), default: true },
-    { id: 'compress', type: 'check', label: english ? 'Compress photos' : '사진 용량 줄이기', default: true },
-    {
-      id: 'format',
-      type: 'select',
-      label: english ? 'Final format' : '최종 형식',
-      choices: [
-        ['pdf', 'PDF'],
-        ['pptx', 'PowerPoint (PPTX)'],
-        ['jpg', 'JPG'],
-        ['png', 'PNG'],
-      ],
-    },
+    { id: 'product', type: 'seg', label: t('작업 방식','Task'),
+      choices: [['custom', t('직접 설정','Custom')], ['bounded',t('PDF 한 개로','One PDF')]] },
+    limitField(bounded),
+    { type: 'note', showIf: bounded, label: t(
+      '목록 순서대로 합친 뒤 용량과 쪽 수를 확인합니다. 한글과 슬라이드는 그림으로 들어갑니다.',
+      'Combine in list order and check size and pages. Hangul documents and slides become page images.') },
+    ...[
+      {
+        type: 'note',
+        label: english ? 'First combine inputs in list order.' : '목록 순서대로 자료를 먼저 합칩니다.',
+      },
+      {
+        id: 'gray',
+        type: 'check',
+        label: english ? 'Grayscale (flattens text)' : '흑백으로 변환 (글자도 이미지로)',
+      },
+      {
+        id: 'per',
+        type: 'seg',
+        label: english ? 'Pages per sheet' : '한 장에 담을 쪽 수',
+        choices: [
+          [1, english ? 'Original' : '그대로'],
+          [2, english ? '2 up' : '2쪽'],
+          [4, english ? '4 up' : '4쪽'],
+        ],
+      },
+      { id: 'number', type: 'check', label: uiText('쪽 번호 넣기'), default: true },
+      { id: 'compress', type: 'check', label: english ? 'Compress photos' : '사진 용량 줄이기', default: true },
+      {
+        id: 'format',
+        type: 'select',
+        label: english ? 'Final format' : '최종 형식',
+        choices: [
+          ['pdf', 'PDF'],
+          ['pptx', 'PowerPoint (PPTX)'],
+          ['jpg', 'JPG'],
+          ['png', 'PNG'],
+        ],
+      },
+      { type: 'note', label: t('한글과 슬라이드는 그림으로 합치고 PPTX에는 쪽마다 그림을 넣습니다. 인쇄 전 결과를 확인하세요.',
+        'Hangul and slide inputs, and PPTX output, use page images. Check the result before printing.') },
+    ].map(field => ({ ...field, showIf: o => !bounded(o) })),
   ],
-  note: english
-    ? 'Hangul and slide inputs, and PPTX output, use page images. Check the result before printing.'
-    : '한글과 슬라이드는 그림으로 합치고 PPTX에는 쪽마다 그림을 넣습니다. 인쇄 전 결과를 확인하세요.',
+  resultNote: results => results[0]?.review,
   async run({ files, opts, progress, ctx }) {
     const stages = plan(files, opts);
+    const verify = bounded(opts);
+    const steps = stages.length + (verify ? 1 : 0);
+    let expected, before;
     if (!stages.length)
       throw new UserError(
         english ? 'Select a task or a different format.' : '작업을 선택하거나 최종 형식을 바꿔 주세요.',
@@ -86,8 +128,9 @@ export default {
     for (const [i, stage] of stages.entries()) {
       if (stopped) throw new UserError(english ? 'Stopped' : '중지했습니다.');
       const tool = getTool(stage.id);
-      const label = i + 1 + ' / ' + stages.length + ' · ' + tool.title;
-      progress(i / stages.length, label);
+      const label = i + 1 + ' / ' + steps + ' · ' + tool.title;
+      progress(i / steps, label);
+      if (verify && stage.id === 'compress') before = inputs[0];
       try {
         const def = (await import('./' + (tool.mod || stage.id) + '.js')).default;
         const step = { ...ctx, id: tool.id, info: tool, preset: tool.preset || {} };
@@ -97,20 +140,24 @@ export default {
           files: stage.at === undefined ? inputs : [inputs[stage.at]],
           opts: { ...values, ...stage.options },
           ctx: step,
-          progress: (p) => progress((i + (p || 0)) / stages.length, label),
+          progress: (p) => progress((i + (p || 0)) / steps, label),
         });
         results = normOutputs(out);
         if (!results.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
+        if (stage.id === 'merge') expected = results[0].pageCount;
         if (stage.at !== undefined) inputs[stage.at] = toFile(results[0]);
         else inputs = results.map(toFile);
       } catch (err) {
         throw new UserError(label + ' — ' + describeError(err));
       }
     }
+    if (verify) {
+      await checkPdf(results[0], before, expected, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
+    }
     const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');
     return results.map((out, i) => ({
       ...out,
-      name: base + (results.length > 1 ? '_' + (i + 1) : '') + '.' + opts.format,
+      name: base + (results.length > 1 ? '_' + (i + 1) : '') + '.' + (verify ? 'pdf' : opts.format),
     }));
   },
 };

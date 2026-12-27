@@ -38,6 +38,16 @@ export function selectionPanel(files, go, clearQuery) {
   const tools = [...allowed].map(getTool);
   const panel = h('div', { class: 'start-choices' });
   const run = id => go(id, files.slice());
+  const combined = files.length > 1 && allowed.has('workflow');
+  const suggested = defaults.map(id => {
+    const tool = getTool(id);
+    return combined && id === 'workflow' ? { ...tool, title:t('PDF 한 개로 · 5MB 목표','One PDF · 5 MB target'),
+      desc:t('순서대로 합치고 용량을 확인합니다. 목표는 바꿀 수 있어요.','Combine in order and check against an editable size limit.') } : tool;
+  });
+  function startSuggested(id) {
+    if (!combined || id !== 'workflow') return run(id);
+    go(id, files.slice(), new Map([[id, { product:'bounded', limitMB:5 }]]));
+  }
   const tabs = h('div', { class: 'choice-tabs', role:'group', 'aria-label':t('작업 종류','Task type') });
   const area = h('div');
   const groups = tasks.map(([key, label, ids]) => [key, label, ids.filter(id => allowed.has(id))])
@@ -61,7 +71,7 @@ export function selectionPanel(files, go, clearQuery) {
     const group = groups.find(([id]) => key === id);
     if (group) fill(area, directLinks(group[2].map(getTool), false));
     else if (defaults.length) fill(area, h('div', { class:'start-grid' },
-      fileChoices(defaults.map(getTool), run, { files, home:true, limit:6 })));
+      fileChoices(suggested, startSuggested, { files, home:true, limit:6 })));
     else fill(area, h('p', { role:'status' }, icon('info'), t(
       '이 선택으로는 아래 작업을 할 수 있어요. 다른 작업은 파일을 나눠 선택하세요.',
       'These tasks accept the whole selection. Select fewer files for other options.')),
