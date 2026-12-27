@@ -3,8 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fileply — 문서·이미지·미디어 도구</title>
-<meta name="description" content="PDF를 합치고, 한글 문서를 변환하고, 사진과 영상을 편집하세요. Fileply는 파일에 맞는 도구를 찾아 브라우저에서 바로 실행합니다.">
+<title>Fileply — PDF 편집, 한글 문서 변환, 사진 용량 줄이기</title>
+<meta name="description" content="Fileply에서 PDF를 합치거나 나누고, 한글(HWP·HWPX) 문서를 PDF로 변환하세요. 사진 용량 줄이기와 영상 자르기도 파일을 업로드하지 않고 브라우저에서 바로 할 수 있어요.">
+<link rel="canonical" href="https://fileply.kr/">
+<meta name="google-site-verification" content="C4hogATPnfK90EHsAFnZ3Xbgy9ap27Ks51zr7IWq7ZA">
+<meta name="naver-site-verification" content="bd54801025b9606260214c5968765773212e15c6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fileply">
+<meta property="og:url" content="https://fileply.kr/">
+<meta property="og:title" content="Fileply — PDF 편집, 한글 문서 변환, 사진 용량 줄이기">
+<meta property="og:description" content="PDF 합치기부터 한글 문서 변환, 사진 압축, 영상 자르기까지 내 기기에서 바로 작업하세요.">
+<meta property="og:image" content="https://fileply.kr/assets/studio-preview.png">
+<meta property="og:image:alt" content="Fileply 작업 공간과 파일 선택 화면">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Fileply",
+  "alternateName": "fileply.kr",
+  "url": "https://fileply.kr/"
+}
+</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -54,7 +74,18 @@
   <div id="finder"></div>
 </header>
 
-<main id="app" class="wrap" tabindex="-1"></main>
+<main id="app" class="wrap" tabindex="-1">
+  <noscript>
+    <section class="studio-hero">
+      <div class="hero-intro">
+        <h1>Fileply</h1>
+        <p>PDF를 합치거나 나누고, 한글 문서를 PDF로 바꾸고, 사진과 영상의 용량을 줄일 수 있어요.</p>
+        <p>파일 작업을 시작하려면 브라우저에서 자바스크립트를 켜 주세요.</p>
+        <p><a href="about/ko.html">도구와 사용법 보기</a> · <a href="about/" lang="en">About Fileply</a></p>
+      </div>
+    </section>
+  </noscript>
+</main>
 
 <footer class="foot">
   <div class="foot-in">
@@ -69,7 +100,6 @@
   </div>
 </footer>
 
-<noscript><p style="padding:40px;text-align:center">이 사이트는 자바스크립트를 켜야 쓸 수 있습니다. Enable JavaScript to use Fileply.</p></noscript>
 <!-- Keep the workspace and its catalog on the same revision across cached visits. -->
 <script type="importmap">
 {
@@ -161,7 +191,7 @@
     "./js/tools/_ix-common.js": "./js/tools/_ix-common.js?v=12",
     "./js/core/file-actions.js": "./js/core/file-actions.js?v=84",
     "./js/rail.js": "./js/rail.js?v=101",
-    "./js/registry.js": "./js/registry.js?v=101",
+    "./js/registry.js": "./js/registry.js?v=108",
     "./js/tools/share-check.js": "./js/tools/share-check.js?v=63",
     "./js/tools/id-photo.js": "./js/tools/id-photo.js?v=65",
     "./js/core/photo-specs.js": "./js/core/photo-specs.js?v=15",

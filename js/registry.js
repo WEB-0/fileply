@@ -6,7 +6,7 @@ import { uiText, english, localize } from './lang.js';
 
 export const SITE = {
   name: 'Fileply',
-  tagline: english ? localize('Document, image and media tools') : '문서·이미지·미디어 도구',
+  tagline: english ? localize('Document, image and media tools') : 'PDF 편집, 한글 문서 변환, 사진 용량 줄이기',
 };
 
 export const CATEGORIES = [
