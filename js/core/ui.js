@@ -3,7 +3,7 @@ import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
 import { english, uiText } from '../lang.js';
-import { formPresets } from './presets.js';
+import { formPresets, choosePreset } from './presets.js';
 import { fileChoices } from './file-choices.js';
 import { actionsFor } from './file-actions.js';
 // 도구 화면의 공통 부품: 파일 놓는 곳 · 옵션 양식 · 진행 표시 · 결과 · 쪽 고르기
@@ -723,6 +723,7 @@ export function mountSimpleTool(root, def, ctx) {
     } finally { st.running = false; }
   }
 
+  choosePreset(options, ctx.modeDrafts?.get('presetName'));
   if (ctx.initialFiles && ctx.initialFiles.length) {
     const fs = filterAccept(ctx.initialFiles, accept);
     if (fs.length) addFiles(fs); else showEmpty();

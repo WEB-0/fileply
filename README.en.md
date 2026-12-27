@@ -1,5 +1,7 @@
 # Fileply
 
+Use **Save settings** in a tool and open it again from **Favorites → My tasks** on Home. Select compatible files first or add them in the tool. Only the preset name and supported settings are saved in your browser. Avoid sensitive names. Select the preset and use the trash icon to delete it.
+
 Search for **PDF under 5 MB**, **photo 500 KB** or **merge two files**. Fileply fills in the size for review before you run. Choose one combined PDF or a limit per file. A partial match shows the exact number of selected files it will use. Matching uses local rules and does not read file contents.
 
 Select several PDFs, photos, Hangul documents or slides and choose **One PDF · 5 MB target**, or select **One PDF** in [Run tasks](https://web-0.github.io/fileply/?lang=en#/workflow). Adjust the order and limit, then compare the combined PDF before and after compression. Hangul documents and slides become images. The report counts pages with detectable text, which does not guarantee accuracy or layout fidelity.
