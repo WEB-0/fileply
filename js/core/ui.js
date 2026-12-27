@@ -432,6 +432,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
         shareButton(() => results[i]),
+        o.imagePages?.length && ctx?.go ? h('button', {
+          type:'button', class:'btn btn-sm hw-ocr',
+          onclick:() => ctx.go('ocr',[results[i]],new Map([['ocr',{pages:o.imagePages.join(', ')}]])),
+        }, t('그림 쪽 글자 인식(OCR)', 'OCR image-only pages')) : null,
         compare ? h('button', { class: 'btn btn-sm result-compare', type: 'button',
           onclick: () => compareFiles([source, results[i]], true) },
           o.beforeCompression ? t('압축 전후 비교', 'Compare compression') : uiText('원본 비교')) : null));

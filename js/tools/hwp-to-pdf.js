@@ -6,6 +6,7 @@ import { encode, flatten } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress, showResult } from '../core/ui.js';
+import { searchOption, pageRuns, addSearch } from './_hwp-search.js';
 import { layoutReview } from './_hwp-review.js';
 import { frameHtml, makeFrame, printFrame } from './_cv-print.js';
 
@@ -72,10 +73,11 @@ async function pageCanvas(hw, i, dpi) {
 }
 
 // Draw straight into the destination to avoid building and reparsing an intermediate PDF.
-async function appendPages(pdf, hw, idx, dpi, progress) {
+async function appendPages(pdf, hw, idx, dpi, progress, layers) {
   for (let k = 0; k < idx.length; k++) {
     progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 그리는 중`);
     const i = idx[k], c = await pageCanvas(hw, i, dpi);
+    if (layers) layers.push(pageRuns(hw, i, c));
     // JPEG 과 PNG 중 작은 쪽을 넣습니다(글자만 있는 쪽은 PNG 가 더 작고 또렷함).
     let blob = await canvasBlob(c, 'image/jpeg', 0.92), png = false;
     if (idx.length <= 40) { const p = await canvasBlob(c, 'image/png'); if (p.size < blob.size) { blob = p; png = true; } }
@@ -96,11 +98,21 @@ export async function appendHwp(pdf, file, progress) {
   } finally { hw.doc.free(); }
 }
 
-async function toPdf(hw, idx, dpi, progress) {
+async function toPdf(hw, idx, dpi, progress, searchable) {
   const pdf = await newPdf();
-  await appendPages(pdf, hw, idx, dpi, progress);
+  const layers = searchable ? [] : null;
+  await appendPages(pdf, hw, idx, dpi, progress, layers);
+  const imagePages = layers ? await addSearch(pdf, layers, progress) : [];
+  const count = idx.length - imagePages.length;
+  let note = uiText`${idx.length}쪽`;
+  if (searchable) {
+    note = english ? 'Searchable text on ' + count + ' of ' + idx.length + ' pages'
+      : idx.length + '쪽 중 ' + count + '쪽에 검색용 글자 추가';
+    if (imagePages.length) note += (english ? ' · Image-only pages ' : ' · 그림으로 남은 쪽 ') +
+      imagePages.slice(0,10).join(', ') + (imagePages.length > 10 ? '…' : '');
+  }
   progress(1, uiText('저장 중'));
-  return savePdf(pdf);
+  return { bytes:await savePdf(pdf), note, imagePages };
 }
 
 async function toText(hw, idx, base, marks, progress, format) {
@@ -154,6 +166,7 @@ export async function buildPrintFrame(hw, idx, title) {
 }
 
 const OPTIONS = [
+  searchOption,
   { id: 'pages', type: 'pages', label: uiText('저장할 쪽'), hint: uiText('비워 두면 모든 쪽을 저장합니다.') },
   { id: 'dpi', type: 'seg', label: uiText('해상도'), default: 200, choices: [[150, '150'], [200, '200'], [300, '300']], hint: uiText('화면으로 볼 문서는 150, 인쇄할 문서는 300을 권합니다.') },
 ];
@@ -162,7 +175,8 @@ export default {
   help: [
     uiText('HWP 또는 HWPX 파일을 넣으면 화면에 문서가 보입니다.'),
     uiText('‘PDF로 저장’을 누르면 보이는 모양 그대로 PDF가 만들어집니다.'),
-    uiText('PDF에서 글자를 선택·검색해야 하면 ‘인쇄해서 PDF로 저장’을 쓰세요.'),
+    english ? 'Enable searchable text to copy or search. Use OCR for pages left as images.'
+      : '검색·복사용 글자를 켜고 저장하세요. 그림으로 남은 쪽은 결과에서 글자 인식(OCR)을 선택할 수 있어요.',
   ],
   // 화면 없이 실행(점검·다른 도구에서 넘겨받을 때): opts.output = 'pdf' | 'png' | 'jpg' | 'webp' | 'txt' | 'docx' | 'md' | 'html'
   async run({ files, opts = {}, progress = () => {} }) {
@@ -183,7 +197,7 @@ export default {
       if (['png', 'jpg', 'webp'].includes(opts.output)) {
         return await toImages(hw, idx, opts.dpi || 200, base, progress, opts.output);
       }
-      return { name: base + '.pdf', bytes: await toPdf(hw, idx, opts.dpi || 200, progress) };
+      return { name: base + '.pdf', ...await toPdf(hw, idx, opts.dpi || 200, progress, opts.searchable) };
     } finally { hw.doc.free(); }
   },
 
@@ -257,7 +271,7 @@ export default {
       const side = h('aside', { class: 'work-side' }, h('div', { class: 'panel' },
         h('div', { class: 'panel-h' }, uiText('저장')),
         form.el,
-        h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', bytes: await toPdf(hw, idx, form.values.dpi, p), note: uiText`${idx.length}쪽` })) }, icon('download'), uiText('PDF로 저장')),
+        h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', ...await toPdf(hw, idx, form.values.dpi, p, form.values.searchable) })) }, icon('download'), uiText('PDF로 저장')),
         h('button', { class:'btn btn-block', onclick: () => act('Word', async idx => {
           const { structuredWord } = await import('./_hwp-word.js');
           if (idx.length !== hw.count) throw new UserError(english ? 'Use page images for a partial export.' : '일부 쪽만 저장할 때는 쪽 그림을 선택하세요.');
@@ -277,7 +291,7 @@ export default {
             }),
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
           h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p)) }, icon('image'), uiText('이미지(PNG)로 저장'))),
-        h('p', { class: 'note' }, uiText('‘PDF로 저장’은 쪽을 그림으로 담습니다. 글자를 선택·검색할 수 있는 PDF가 필요하면 ‘인쇄해서 PDF로 저장’을 누르고, 인쇄 창의 ‘대상(프린터)’을 “PDF로 저장”으로 고르세요.')),
+        h('p', { class: 'note' }, english ? 'Pages are saved as images. The optional text layer uses the document layout. OCR may misread scans or special characters.' : '쪽은 그림으로 저장합니다. 검색용 글자는 문서에서 위치를 읽어 추가합니다. 스캔본은 OCR로 이어서 처리할 수 있으며 인식 오류가 있을 수 있어요.'),
         miss.length ? h('p', { class: 'note warn' }, uiText`이 컴퓨터에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
         h('p', { class: 'hint' }, uiText('복잡한 표·그림·수식이 있는 문서는 한글 프로그램에서 볼 때와 다르게 보일 수 있습니다. 저장하기 전에 왼쪽 미리 보기를 꼭 확인해 주세요.'))));
       const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' },

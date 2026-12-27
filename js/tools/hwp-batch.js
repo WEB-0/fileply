@@ -1,5 +1,6 @@
 import { uiText } from '../lang.js';
 import { describeError, UserError } from '../core/files.js';
+import { searchOption } from './_hwp-search.js';
 import hangul from './hwp-to-pdf.js';
 
 export default {
@@ -18,6 +19,7 @@ export default {
       choices: [['pdf', 'PDF'], ['txt', 'TXT'], ['png', 'PNG'], ['docx', 'Word (DOCX)'], ['word-image', uiText('Word · 쪽 그림')], ['md', 'Markdown'], ['html', 'HTML']] },
     { id: 'pages', type: 'pages', label: uiText('저장할 쪽'), hint: uiText('모든 문서에 같은 범위를 적용합니다. 첫 쪽만 필요하면 1을 입력하세요.') },
     { id: 'dpi', type: 'seg', label: uiText('해상도'), default: 150, choices: [[150, '150'], [200, '200'], [300, '300']], showIf: o => ['pdf', 'png', 'word-image'].includes(o.output) },
+    { ...searchOption, showIf:o => o.output === 'pdf' },
     { id: 'marks', type: 'check', label: uiText('쪽 구분 표시 넣기'), default: false, showIf: o => o.output === 'txt' },
   ],
   note: uiText('Word는 전체 문서의 글자·표·그림을 옮깁니다. 쪽 범위를 지정하면 글자만 옮깁니다. 수식이나 배치가 중요하면 쪽 그림을 고르세요.'),

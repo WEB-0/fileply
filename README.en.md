@@ -28,6 +28,8 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 In [Hangul preview](https://web-0.github.io/fileply/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
 
+Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to overlay source text on the page image. The first font download is about 3 MB. Pages with unsupported graphics, glyphs or unverified coordinates stay as images. Select **OCR image-only pages** to process those pages. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
+
 [Six synthetic samples](tests/hwp-samples.js) cover HWP and HWPX. The [Chrome test](tests/hwp-quality.cjs) builds a separate reference PDF from fixed coordinates and checks page counts, dimensions and ink near both ends of each label. It does not certify full fidelity to Hancom Office.
 
 ## Work files
