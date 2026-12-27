@@ -13,6 +13,13 @@ async function convertRaster(file, from, to, quality = 0.9) {
   return new Blob([bytes], { type: MIME[to] || 'application/octet-stream' });
 }
 
+// Also used to predict export dimensions without decoding a full-size second copy.
+export function rasterSize(w, h, maxSide) {
+  let k = maxSide ? Math.min(1, maxSide / Math.max(w,h)) : 1;
+  if (w * k * h * k > 6e7) k = Math.sqrt(6e7 / (w * h));
+  return { width:Math.max(1, Math.round(w*k)), height:Math.max(1, Math.round(h*k)) };
+}
+
 export function newCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));
@@ -67,11 +74,8 @@ export async function fileToCanvas(file, { maxSide, svgScale = 2 } = {}) {
   return finish();
 
   function finish() {
-    let k = 1;
-    if (maxSide && Math.max(w, h) > maxSide) k = maxSide / Math.max(w, h);
-    // 브라우저 캔버스 한계(약 1.6억 화소)보다 훨씬 안쪽으로 제한
-    if (w * k * h * k > 6e7) k = Math.sqrt(6e7 / (w * h));
-    const c = newCanvas(w * k, h * k);
+    const size = rasterSize(w,h,maxSide);
+    const c = newCanvas(size.width, size.height);
     const ctx = c.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(drawable, 0, 0, c.width, c.height);

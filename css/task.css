@@ -43,3 +43,99 @@
  #view-name .tool-back:not([hidden]) ~ *{display:none}
  .tool-head h1{font-size:21px}
 }
+
+/* The input pane and settings share a baseline on large screens. */
+.work .panel,.work .preview,.tool-body>.bc-panel{border-radius:19px;border-color:#1d1d231c;box-shadow:var(--glass-edge),var(--glass-shadow)}
+.work .panel-h,.preview-cap{font-size:16px;font-weight:680;letter-spacing:-.035em;color:var(--ink)}
+.work .lab,.work .check-lab{font-size:13.5px;color:#303034}
+.work .check-lab{font-weight:570}
+.work .hint,.work .check-lab small{font-size:12.5px;line-height:1.48;color:#606067}
+.work .seg{border-radius:11px;background:linear-gradient(#ededf0,#f4f4f6);padding:4px}
+.work .seg-b,.work .seg-pill{border-radius:8px}
+.work .seg-b{font-size:13px}
+.work .inp{border-radius:10px}
+.work .btn-block{border-radius:12px;white-space:normal}
+.work .work-side{min-width:0}
+.input-head,.settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.input-head{margin-bottom:14px}
+.input-head h2,.settings-head h2{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:680;letter-spacing:-.035em;margin:0}
+.settings-head{padding-bottom:14px;margin-bottom:17px;border-bottom:1px solid var(--line-2);min-height:51px}
+.settings-head .ui-icon{width:17px;height:17px}
+.settings-head .presets{margin:0;min-width:0;max-width:100%}
+.settings-head .presets:has(.preset-list:not([hidden])){width:100%}
+.settings-head .preset-save{min-height:34px;border-radius:10px;border-color:transparent;background:#f3f3f5}
+.settings-head .preset-save .ui-icon{width:14px;height:14px}
+.file-total{font-size:12px;line-height:22px;min-width:22px;text-align:center;padding-inline:6px;background:#e9e9ed;color:#49494f;border-radius:7px;font-variant-numeric:tabular-nums}
+.file-total:empty{display:none}
+.input-head .dropzone.compact{
+ min-height:36px;padding:7px 12px;gap:5px;margin:0;border:1px solid #1b1b2421;
+ background:linear-gradient(#fff,#f9f9fa);box-shadow:var(--glass-edge),0 2px 5px #11111809
+}
+.input-head .dropzone.compact:is(:hover,.over){border-color:#909098;background:#fff}
+.input-panel{background:linear-gradient(138deg,#fafafb,#f0f0f3)}
+.input-panel .fileitem{border-color:#17172018;box-shadow:var(--glass-edge),0 2px 6px -3px #22222b1f;border-radius:13px}
+.input-panel .fileitem.drop-to{border-color:var(--ink);background:#ededf1}
+.simple .input-panel .fi-name{font-size:14.5px;font-weight:610;line-height:1.4}
+.input-panel .fi-meta{font-size:12.5px;font-variant-numeric:tabular-nums}
+.simple .filelist-head{flex-wrap:wrap;gap:4px 12px;min-height:32px;margin:0;color:var(--muted);font-weight:500}
+.input-hint{font-size:12.5px;font-weight:450;color:#606067}
+.input-size{font-variant-numeric:tabular-nums}
+.input-panel .filelist-head .link{min-height:32px;color:#444448}
+.original summary{display:flex;align-items:center;gap:7px;min-height:38px;color:#4c4c51;font-weight:570;cursor:pointer;list-style:none;font-size:13px}
+.original summary::-webkit-details-marker{display:none}
+.original .ui-icon{width:16px;height:16px}
+.original .ui-icon:last-child{margin-left:auto}
+.original[open] .ui-icon:last-child{transform:rotate(180deg)}
+.original-stage,.simple:not([data-tool=photo-form]) .preview-stage:has(.resize-sample){
+ display:grid;place-items:center;grid-template-columns:minmax(0,1fr);padding:22px 16px;min-height:195px;border-radius:13px;
+ background:radial-gradient(#28283514 .75px,transparent .95px) 0 0/14px 14px,linear-gradient(135deg,#eeeff1,#e4e4e8);
+ box-shadow:inset 0 0 0 1px #11111708,inset 0 3px 10px #11111704
+}
+.original-stage canvas,.preview-stage .resize-sample canvas{max-width:100%;height:auto;max-height:clamp(220px,40dvh,460px);object-fit:contain}
+.preview-stage .resize-sample canvas{max-height:clamp(155px,calc(100dvh - 615px),385px)}
+@media(max-width:860px){
+ .preview-stage .resize-sample canvas{max-height:clamp(120px,21dvh,215px)}
+}
+.original-stage canvas,.resize-sample .im-pv{box-shadow:0 1px 3px #15151c14,0 10px 24px -7px #19191f42}
+.original-stage canvas{background:#fff}
+.resize-sample{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:100%;min-width:0;line-height:1.5}
+.resize-sample span{font-size:13px;font-weight:600;color:#37373c;font-variant-numeric:tabular-nums;text-align:center}
+@media(min-width:861px) and (max-height:800px){
+ .simple[data-tool=photo-form] .settings-head{min-height:0;padding:0;margin:0;border:none}
+ .simple[data-tool=photo-form] .settings-head h2{font-size:14px}
+ .simple[data-tool=photo-form] .work-options :is(.lab,.hint,.check-lab small){font-size:12px}
+}
+@media(min-width:861px){
+ .simple:not([data-tool=photo-form]) .work{grid-template-columns:minmax(0,1fr) clamp(330px,28vw,408px);gap:22px}
+ .simple:not([data-tool=photo-form]) .work-controls{padding:20px 22px 0}
+ .simple:not([data-tool=photo-form]) .work-run{
+  display:block;position:sticky;bottom:0;z-index:2;padding:16px 0 20px;
+  background:linear-gradient(transparent,#fff 16px,#fff 90%,transparent)
+ }
+ .simple:not([data-tool=photo-form]) .work-run .btn-block{margin:0}
+ .simple:not([data-tool=photo-form]) .work-options :is(input,select,textarea,button){scroll-margin-bottom:95px}
+ .simple:not([data-tool=photo-form]) .input-panel .fileitem{padding:10px 12px}
+ .simple .input-panel .fileitem:not([draggable=true]) .fi-thumb{width:52px;height:62px}
+ .simple .input-panel .icon-btn.sm{width:32px;height:34px}
+}
+@media(max-width:1150px){
+ .filelist-head .input-hint{order:1;width:100%;margin-bottom:4px}
+}
+@media(max-width:860px){
+ .input-head{margin-bottom:9px}
+ .input-head .dropzone.compact,.settings-head .preset-save,.original summary{min-height:40px}
+ .input-head h2,.settings-head h2{font-size:16px;gap:6px}
+ .input-head .dropzone.compact{padding-inline:10px}
+ .input-panel .filelist-head .link{min-height:40px}
+ .simple .filelist-head{gap:2px 9px}
+ .settings-head{padding-bottom:10px;margin-bottom:14px}
+ .simple:not([data-tool=photo-form]) .work-options:has(.panel-h,.note){border-radius:17px;box-shadow:var(--glass-shadow)}
+ .simple:not([data-tool=photo-form]) .work-run .btn{border-radius:11px}
+ .original:not([open]){margin-bottom:-5px}
+}
+@media(max-width:360px){
+ .input-head h2{font-size:15px}
+ .input-head .dropzone.compact{padding-inline:7px;gap:2px}
+ .input-head .dropzone.compact .dz-title,.simple .filelist-head .link{font-size:12px}
+ .simple .filelist-head{gap:1px 7px}
+}
