@@ -7,7 +7,14 @@
 .bc-budgets .hint{margin-top:8px;color:var(--muted);line-height:1.5}
 .result-all .btn{max-width:100%;white-space:normal;height:auto;min-height:42px;line-height:1.45;overflow-wrap:anywhere}
 .zip-parts{flex-basis:100%;font-size:13px;overflow-wrap:anywhere}
-.zip-parts:empty{display:none}
+.zip-parts:empty,.zip-name-warning:empty{display:none}
+.zip-names,.zip-name-warning{flex-basis:100%;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.zip-names summary{cursor:pointer;padding:8px 0;color:var(--ink-2)}
+.zip-names summary strong{margin-left:10px;color:var(--ink);font-weight:580}
+.zip-names label,.zip-names>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.zip-names .inp{max-width:340px;min-width:0;flex:1 1 150px}
+.zip-names .hint{display:block;margin:8px 0}
+.zip-name-warning{color:#85490a}
 .bc-replace{grid-column:1/-1;justify-self:start}
 .pending-files{font-size:14px;overflow-wrap:anywhere;margin:10px 0}
 .pending-files summary{cursor:pointer;padding:10px 0;font-weight:600}
