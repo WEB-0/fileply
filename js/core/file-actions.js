@@ -11,7 +11,7 @@ const formats = {
   'media-convert': { accept: '.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.ogv,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.aiff', multiple: false },
   'slides-export': { accept: '.ppt,.pptx,.ppsx', multiple: false },
   'drawing-convert': { accept: '.dxf', multiple: false },
-  'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply', multiple: false },
+  'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply,.glb,.3mf', multiple: false },
 };
 export const acceptFor = id => formats[id].accept;
 export const pickAccept = [batchAccept, ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');

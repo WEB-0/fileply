@@ -20,7 +20,7 @@ export default {
   "PPT·PPTX 내보내기": "Export PowerPoint",
   "도면의 선을 SVG·PNG·PDF로": "Drawings as SVG, PNG or PDF",
   "DXF 도면 변환": "DXF drawings",
-  "STEP·IGES와 메시를 STL·OBJ·PLY로": "Export CAD and mesh geometry as STL, OBJ or PLY",
+  "STEP·IGES와 메시를 STL·GLB·3MF 등으로": "Convert CAD and meshes to STL, GLB, 3MF and more",
   "3D 모델 변환": "3D model converter",
   "전체 쪽": "All pages",
   "파일별 일괄 변환": "Batch converter",
