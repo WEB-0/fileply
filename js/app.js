@@ -201,10 +201,13 @@ async function renderTool(tool) {
   if (myCleanups !== cleanups) return;   // 불러오는 사이에 다른 화면으로 이동함
   const url = new URL(location.href);
   if (tool.id === 'merge' && url.searchParams.get('demo') === 'orbit' && !ctx.initialFiles) {
+    const reverse = url.searchParams.get('sampleOrder') === 'reverse';
     url.searchParams.delete('demo');
+    url.searchParams.delete('sampleOrder');
     history.replaceState(history.state, '', url);
     try {
       ctx.initialFiles = await (await import('./sample.js')).sampleFiles();
+      if (reverse) ctx.initialFiles.reverse();
     } catch {
       if (myCleanups === cleanups) toast(english ? 'Sample unavailable. Choose your own files below.' : '예시를 열 수 없습니다. 파일을 직접 선택하세요.', 'warn');
     }

@@ -62,7 +62,7 @@ const assert = require('node:assert/strict');
       assert.match(await p.innerText('.dz-hint'), /44/);
       assert.deepEqual(aiRequests, []);
       await p.click('#about');
-      const sample = p.locator('a[href*="demo=orbit"][href$="#/merge"]');
+      const sample = p.locator('.intro a[href*="demo=orbit"][href$="#/merge"]');
       await sample.waitFor();
       assert.equal(await p.locator('html').getAttribute('lang'), lang);
       await p.locator('.art img').evaluate(img => img.decode());

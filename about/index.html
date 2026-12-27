@@ -12,9 +12,10 @@
 <meta property="og:title" content="Fileply">
 <meta property="og:description" content="Combine PDFs and Hangul documents, compress photos or trim a video. Open your files in the browser without installing an app.">
 <meta property="og:image" content="https://web-0.github.io/fileply/assets/studio-en.png">
-<link rel="stylesheet" href="about.css?v=10">
+<link rel="stylesheet" href="about.css?v=11">
+<script type="module" src="about.js?v=1"></script>
 </head>
-<body>
+<body id="top">
 <header class="wrap">
   <a class="brand" href="../?lang=en"><img width="34" height="34" alt="" src="../favicon.svg?v=7">Fileply</a>
   <nav aria-label="About Fileply">
@@ -25,22 +26,38 @@
   </nav>
 </header>
 <main>
-  <section class="intro wrap">
-    <div>
-      <h1>Edit documents,<br><span>photos and video.</span></h1>
-      <p>Combine files into a single PDF, shrink photos to fit an email or trim a video. It all runs in your browser.</p>
-      <div class="actions">
-        <a class="primary" href="../?lang=en">Open Fileply <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-        <a class="secondary" href="../?lang=en&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> Try sample PDFs</a>
+  <section class="intro">
+    <div class="wrap">
+      <div>
+        <h1>Edit documents,<br><span>photos and video.</span></h1>
+        <p>Combine files into a single PDF, shrink photos to fit an email or trim a video. It all runs in your browser.</p>
+        <div class="actions">
+          <a class="primary" href="../?lang=en">Open Fileply <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+          <a class="secondary" href="../?lang=en&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> Try a PDF merge</a>
+        </div>
+        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> On your device. No installation or sign-up.</div>
       </div>
-      <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> On your device. No installation or sign-up.</div>
+      <div class="showcase">
+        <div class="art">
+          <img src="folder.svg?v=3" width="660" height="540" alt="" fetchpriority="high">
+          <div class="sheets" hidden>
+            <button type="button" data-pick="doc" aria-label="Explore document tools"></button>
+            <button type="button" data-pick="photo" aria-label="Explore image tools"></button>
+            <button type="button" data-pick="av" aria-label="Explore video and audio tools"></button>
+            <button type="button" data-pick="convert" aria-label="Explore conversion tools"></button>
+          </div>
+        </div>
+        <div class="hint" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m8 8 13 5-5 2 4 5-2 1-4-5-2 5ZM4 4l1 1M9 1v3M1 9h3m9-4 2-2M3 15l2-2"/></svg>
+          Choose a file or the folder to explore tools
+        </div>
+      </div>
     </div>
-    <div class="art"><img src="folder.svg?v=1" width="660" height="540" alt="" fetchpriority="high"></div>
   </section>
   <section id="tools" class="tools">
     <div class="wrap">
       <div class="tools-head">
-        <h2>Popular tools</h2>
+        <h2>Explore the tools</h2>
         <a class="all" href="../?lang=en#/tools">All tools <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </div>
       <div class="picker">
@@ -51,60 +68,68 @@
           <label><input type="radio" id="convert" name="kind">Convert</label>
         </div>
         <div class="group doc">
-          <a class="tool" href="../?lang=en#/merge">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2 M10 9h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2 M11 15h7m-3-3 3 3-3 3"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Merge PDFs</h3><p>Arrange PDFs, Korean documents and photos in order and save them as a single PDF.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/hwp-to-pdf">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>HWP to PDF</h3><p>Preview HWP and HWPX files and add searchable text where the layout can be verified.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/ocr">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5 M8 10V8h8v2m-4-2v8m-2 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Scan to text</h3><p>Recognize text in scans, then copy the words or save a searchable PDF.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=en#/merge">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2 M10 9h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2 M11 15h7m-3-3 3 3-3 3"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Merge PDFs</h3><p>Combine PDFs, HWP files and photos in the order you choose.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/hwp-to-pdf">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>HWP to PDF</h3><p>Preview HWP and HWPX files and save them as PDFs.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/ocr">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5 M8 10V8h8v2m-4-2v8m-2 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Scan to text</h3><p>Recognize text in scans, then copy the words or save a searchable PDF.</p>
+            </a>
+          </div>
         </div>
         <div class="group photo">
-          <a class="tool" href="../?lang=en#/image-compress">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3m13 5h-5V3m0 18v-5h5M3 16h5v5M8 8 3 3m13 5 5-5m-5 13 5 5M8 16l-5 5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Compress photos</h3><p>Set a size target per photo and check the saved size in bytes.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/image-resize">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M14 9h.1"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Resize images</h3><p>Fit a batch of images to the same dimensions.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/image-scan">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M2 12h20M7 9V7h10v2M7 15v2h10v-2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Clean up scans</h3><p>Straighten a photo of a document and adjust the background.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=en#/image-compress">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3m13 5h-5V3m0 18v-5h5M3 16h5v5M8 8 3 3m13 5 5-5m-5 13 5 5M8 16l-5 5"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Compress photos</h3><p>Set a size target per photo and check the saved size in bytes.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/image-resize">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M14 9h.1"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Resize images</h3><p>Fit a batch of images to the same dimensions.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/image-scan">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M2 12h20M7 9V7h10v2M7 15v2h10v-2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Clean up scans</h3><p>Straighten a photo of a document and adjust the background.</p>
+            </a>
+          </div>
         </div>
         <div class="group av">
-          <a class="tool" href="../?lang=en#/video-edit">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM10 8l6 4-6 4z"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Trim a video</h3><p>Choose start and end times to save a shorter clip.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/media-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Extract audio</h3><p>Save the soundtrack from a video as an audio file.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/subtitles">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM5 12h3m3 0h8M5 15h7m3 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Create subtitles</h3><p>Transcribe speech and create timed captions for your video.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=en#/video-edit">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM10 8l6 4-6 4z"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Trim a video</h3><p>Choose start and end times to save a shorter clip.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/media-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Extract audio</h3><p>Save the soundtrack from a video as an audio file.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/subtitles">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM5 12h3m3 0h8M5 15h7m3 0h4"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Create subtitles</h3><p>Transcribe speech and create timed captions for your video.</p>
+            </a>
+          </div>
         </div>
         <div class="group convert">
-          <a class="tool" href="../?lang=en#/batch-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M3 12h18"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Batch conversion</h3><p>Choose a different output format for each file in a mixed batch.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/pdf-to-docx">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 10l1 6 2-4 2 4 1-6"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>PDF to Word</h3><p>Move text from your PDF into an editable Word document.</p>
-          </a>
-          <a class="tool" href="../?lang=en#/image-convert">
-            <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M14 8h.2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
-            <h3>Convert images</h3><p>Save pictures in JPG, PNG, WebP and other image formats.</p>
-          </a>
+          <div class="links">
+            <a class="tool" href="../?lang=en#/batch-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M3 12h18"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Batch conversion</h3><p>Choose a different output format for each file in a mixed batch.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/pdf-to-docx">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 10l1 6 2-4 2 4 1-6"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>PDF to Word</h3><p>Move text from your PDF into an editable Word document.</p>
+            </a>
+            <a class="tool" href="../?lang=en#/image-convert">
+              <div class="row"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M14 8h.2"/></svg></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></div>
+              <h3>Convert images</h3><p>Save pictures in JPG, PNG, WebP and other image formats.</p>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -126,7 +151,7 @@
 </main>
 <footer class="wrap">
   <a class="brand" href="../?lang=en"><img width="34" height="34" alt="" src="../favicon.svg?v=7">Fileply</a>
-  <div class="footlinks"><a href="#privacy">Privacy</a><a href="https://github.com/WEB-0/fileply/issues">Report an issue ↗</a></div>
+  <div class="footlinks"><a href="#privacy">Privacy</a><a href="https://github.com/WEB-0/fileply/issues">Report an issue ↗</a><a class="back" href="#top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v15"/></svg></a></div>
 </footer>
 </body>
 </html>
