@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 71 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 73 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -35,3 +35,8 @@ Run `npm run check` and `npm test` with a recent Node.js release. Open [the brow
 [Fill an HWP template](https://web-0.github.io/pdf-studio/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{class}}`, then one class name per line. Check the formatting before sharing.
 
 With Chrome and playwright-core available, run `node tests/start.cjs http://localhost:4173/` against the local site. It checks a three-format PDF merge, sidebar navigation, selection and file handoff at five screen widths. The recent list stores tool IDs only.
+
+## More file tools
+
+- [3D models](https://web-0.github.io/pdf-studio/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ or PLY to STL, OBJ or PLY. Only the triangulated surface is kept. Check scale before printing.
+- [DXF drawings](https://web-0.github.io/pdf-studio/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.

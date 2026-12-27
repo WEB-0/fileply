@@ -64,7 +64,7 @@ export function startPanel(go) {
     const choices = actionsFor(files).map(getTool);
     const advice = files.some(file => !kindOf(file))
       ? uiText('지원하지 않는 파일을 빼면 가능한 작업이 표시됩니다.')
-      : uiText('Word, Excel, 텍스트 문서는 한 번에 하나씩 열어 주세요.');
+      : english ? 'Open these files separately.' : '이 조합은 한 번에 처리할 수 없어요. 파일을 하나씩 열어 주세요.';
     fill(workspace,
       h('div', { class: 'start-selection' },
         h('div', { class: 'start-top' }, heading,

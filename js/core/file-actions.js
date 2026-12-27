@@ -2,12 +2,20 @@ import { ACCEPT, extOf, filterAccept } from './files.js';
 
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
-export const pickAccept = [batchAccept, ...documents.map(ext => '.' + ext)].join(',');
+const formats = {
+  'drawing-convert': { accept: '.dxf', multiple: false },
+  'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply', multiple: false },
+};
+export const acceptFor = id => formats[id].accept;
+export const pickAccept = [batchAccept, ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
 
 // Accept File objects as well as named tool outputs. Never read file contents here.
 export function kindOf(file) {
   const ext = extOf(file.name);
   if (ext === 'hwp' || ext === 'hwpx') return 'hangul';
+  for (const [id, format] of Object.entries(formats)) {
+    if (filterAccept([file], format.accept).length) return id;
+  }
   if (documents.includes(ext)) return 'document';
   if (filterAccept([file], ACCEPT.pdf).length) return 'pdf';
   if (filterAccept([file], ACCEPT.image).length) return 'image';
@@ -20,6 +28,9 @@ export function actionsFor(files) {
   const kinds = new Set(files.map(kindOf));
   const one = files.length === 1;
   if (!files.length || kinds.has('')) return [];
+  for (const [id, format] of Object.entries(formats)) {
+    if (kinds.has(id)) return kinds.size === 1 && (one || format.multiple) ? [id] : [];
+  }
   if (kinds.has('document')) return one ? ['doc-to-pdf'] : [];
   if (kinds.size > 1) return kinds.has('hangul') ? ['merge', 'batch-convert'] : ['merge', 'batch-convert', 'organize'];
   if (kinds.has('hangul')) return one ? ['hwp-to-pdf', 'hwp-copies', 'hwp-batch', 'merge'] : ['hwp-batch', 'batch-convert', 'merge'];
