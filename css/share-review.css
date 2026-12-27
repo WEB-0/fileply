@@ -19,6 +19,15 @@
 .review-intro.has-review .dropzone .dz-title{font-size:14px;margin:0}
 .review-intro.has-review .dropzone .dz-icon{width:19px;height:19px;margin:0}
 .review-controls:not(:first-child){margin-top:12px}
+.source-report{font-size:13px;overflow-wrap:anywhere}
+.source-report ol{list-style:none;padding:0;margin:0 0 12px;max-height:240px;overflow:auto}
+.source-report li,.source-controls{display:flex;gap:10px;align-items:center}
+.source-report li{justify-content:space-between;border-bottom:1px solid var(--line-2);padding:4px 0}
+.source-report li button{font-variant-numeric:tabular-nums;flex:none;padding:9px 4px}
+.source-report p{margin:6px 0;line-height:1.55}
+.source-controls{flex-wrap:wrap;padding:8px 0 14px}
+.source-controls .inp{width:82px}
+.source-controls button{min-height:38px}
 .review-inline{border-block:1px solid var(--line-2);padding:2px 0}
 .review-inline summary{cursor:pointer;font-size:14px;font-weight:630;padding:12px 0}
 .review-inline summary small{font-size:12px;color:var(--muted);font-weight:480;margin-inline-start:5px}

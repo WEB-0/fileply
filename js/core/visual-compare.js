@@ -8,7 +8,7 @@ const t = (ko, en) => english ? en : ko;
 export const comparable = files => files.length === 2 &&
   files.every(file => file instanceof File && (isImageFile(file) || isPdfFile(file)));
 
-export function compareFiles(files, fromResult = false) {
+export function compareFiles(files, fromResult = false, firstPage = 1) {
   const title = fromResult ? t('원본과 결과 비교', 'Compare original and result') : t('두 파일 비교', 'Compare two files');
   const dialog = h('dialog', { class: 'visual-compare', 'aria-label': title });
   const captions = h('div', { class: 'vc-labels' });
@@ -30,7 +30,7 @@ export function compareFiles(files, fromResult = false) {
   const button = (name, action) => h('button', { type: 'button', class: 'btn btn-sm', onclick: action }, name);
   const close = () => dialog.close();
   const docs = [], images = [];
-  let page = 1, total = 1;
+  let page = firstPage, total = 1;
   function release(canvas) { if (canvas) canvas.width = canvas.height = 0; }
   function clearPages() {
     stage.querySelectorAll('canvas').forEach(canvas => { if (!images.includes(canvas)) release(canvas); });

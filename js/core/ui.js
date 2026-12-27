@@ -1,3 +1,4 @@
+import { pageReport } from './pdf-report.js';
 import { archiveControls } from './zip-controls.js';
 import { runJobs } from '../tools/_batch.js';
 import { comparable, compareFiles } from './visual-compare.js';
@@ -442,7 +443,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
         shareButton(() => results[i]),
-        o.imagePages?.length && ctx?.go ? h('button', {
+        !o.pageAudit && o.imagePages?.length && ctx?.go ? h('button', {
           type:'button', class:'btn btn-sm hw-ocr',
           onclick:() => ctx.go('ocr',[results[i]],new Map([['ocr',{pages:o.imagePages.join(', ')}]])),
         }, t('그림 쪽 글자 인식(OCR)', 'OCR image-only pages')) : null,
@@ -498,7 +499,9 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
     h('div', { class: 'result-head' }, missed ? null : h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, limitWarning || heading || uiText('완료했습니다')), h('p', null, summary))),
     note ? h('p', { class: 'note' }, note) : null,
     archives?.el,
-    h('div', { class: 'result-list' }, items), review,
+    h('div', { class: 'result-list' }, items),
+    outputs.length === 1 && outputs[0].pageAudit ? pageReport(outputs[0], inputs, () => results[0], ctx) : null,
+    review,
     h('div', { class: 'result-foot' },
       onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), backLabel || uiText('옵션 바꿔 다시 하기')) : null,
       onReset ? h('button', { class: 'btn', onclick: onReset }, icon('plus'), uiText('새 파일로 시작')) : null),
