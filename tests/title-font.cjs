@@ -12,6 +12,8 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await cdp.send('CSS.enable');
       await p.goto(base+'?lang='+lang);
       await p.waitForSelector('.hero-intro h1');
+      assert.equal(await p.innerText('.hero-intro h1'),lang === 'ko' ? '작업할 파일을 고르세요' : 'Choose your files');
+      assert.ok(await p.locator('.drop-hint').isVisible());
       await p.evaluate(()=>document.fonts.ready);
       const {root} = await cdp.send('DOM.getDocument');
       for (const width of [320,390,660,661,780,1024,1110,1366,1920]) {
@@ -21,13 +23,15 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
           const title = document.querySelector('.hero-intro h1');
           const rect = title.getBoundingClientRect();
           const description = document.querySelector('.hero-intro p').getBoundingClientRect();
+          const actions = document.querySelector('.hero-actions').getBoundingClientRect();
           const art = document.querySelector('.file-stack').getBoundingClientRect();
           return document.documentElement.scrollWidth <= innerWidth &&
             rect.height <= parseFloat(getComputedStyle(title).lineHeight)+1 &&
             (rect.right <= art.left || rect.top >= art.bottom - 10) &&
-            (description.right <= art.left || description.top >= art.bottom);
+            (description.right <= art.left || description.top >= art.bottom) &&
+            (actions.right <= art.left || actions.top >= art.bottom);
         });
-        assert.ok(fit, lang+' '+width+' title and examples fit');
+        assert.ok(fit, lang+' '+width+' title, examples and file controls fit');
         if (process.env.TITLE_SHOTS && [390,1024,1366].includes(width)) {
           await p.screenshot({path:process.env.TITLE_SHOTS+lang+width+'.png'});
         }
