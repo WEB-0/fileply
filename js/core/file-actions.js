@@ -55,6 +55,7 @@ export function actionsFor(files) {
   if (only([ACCEPT.pdf, ACCEPT.image].join(','))) choices.push('share-check');
   if (only('.pdf,.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('word-batch');
   if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi');
+  if (only(batchAccept + ',.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('batch-convert');
   if (one && kinds.has('pdf')) choices.push('pdf-to-docx','ocr','redact','crop','nup','qr-read');
   if (one && only('.epub')) choices.push('comic-book');
   if (one && only('.psd')) choices.unshift('psd-layers');
