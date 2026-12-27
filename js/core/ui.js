@@ -1,3 +1,4 @@
+import { shelf } from './shelf.js';
 import { uiText } from '../lang.js';
 import { formPresets } from './presets.js';
 import { actionsFor } from './file-actions.js';
@@ -18,9 +19,10 @@ export const queue = fn => (chain = chain.then(fn, fn));
 // ── 파일 놓는 곳 ───────────────────────────────────────────────────────
 /** dropzone({ accept, multiple, title, hint, onFiles, compact, includeUnsupported }) → 요소 */
 export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false, includeUnsupported = false }) {
+  const receive = files => { shelf.remember(files); onFiles(files); };
   const input = h('input', {
     type: 'file', accept, multiple, hidden: true,
-    onchange: () => { const fs = [...input.files]; input.value = ''; if (fs.length) onFiles(fs); },
+    onchange: () => { const fs = [...input.files]; input.value = ''; if (fs.length) receive(fs); },
   });
   const el = h('div', {
     class: 'dropzone' + (compact ? ' compact' : ''), tabIndex: 0, role: 'button',
@@ -34,7 +36,7 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
       const dropped = [...e.dataTransfer.files];
       const fs = includeUnsupported ? dropped : filterAccept(dropped, accept);
       if (!fs.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
-      onFiles(multiple ? fs : fs.slice(0, 1));
+      receive(multiple ? fs : fs.slice(0, 1));
     },
   }, input, icon(compact ? 'plus' : 'upload', 'dz-icon'),
     h('div', { class: 'dz-title' }, title),
@@ -272,6 +274,8 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
     return suffix ? h('span', { class: 'ext' }, suffix) : null;
   });
   let names = outputNames(outputs);
+  const results = outputs.map(toFile);
+  if (ctx?.active && inputs.length) shelf.remember(results, true);
   let picker;
   const hints = outputs.map(() => h('div', { class: 'name-hint', role: 'status' }));
   function rename(index, value) {
@@ -282,6 +286,11 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
     names = outputNames(outputs, edits);
     // 이름 하나를 바꾸면 다른 행의 중복 번호도 바뀔 수 있습니다.
     hints.forEach((hint, i) => {
+      if (results[i].name !== names[i]) {
+        const updated = toFile({ ...outputs[i], name: names[i] });
+        shelf.rename(results[i], updated);
+        results[i] = updated;
+      }
       if (picker) picker.options[i + 1].textContent = names[i];
       const label = extLabels[i];
       const expected = edits[i] + (label && !label.hidden ? label.textContent : '');
@@ -333,8 +342,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
         const ids = i < 0 ? all : available([outputs[i]]);
         fill(buttons, ids.length ? ids.map(id => h('button', {
           class: 'chip', onclick() {
-            const files = namedOutputs();
-            ctx.go(id, (i < 0 ? files : [files[i]]).map(toFile));
+            ctx.go(id, i < 0 ? results.slice() : [results[i]]);
           },
         }, ctx.tool(id).title)) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
@@ -434,6 +442,7 @@ export function mountSimpleTool(root, def, ctx) {
   ctx.onCleanup(() => document.removeEventListener('paste', onPaste));
 
   function addFiles(fs) {
+    shelf.remember(multi ? fs : fs.slice(0, 1));
     st.files = multi ? [...st.files, ...fs] : fs.slice(0, 1);
     showWork();
   }

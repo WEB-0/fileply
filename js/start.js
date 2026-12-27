@@ -5,7 +5,7 @@ import { actionsFor, kindOf, pickAccept } from './core/file-actions.js';
 import { getTool } from './registry.js';
 import { toolArt } from './core/tool-art.js';
 
-// File objects stay in this view until the user selects a tool or leaves home.
+import { shelf } from './core/shelf.js';
 export function startPanel(go) {
   let files = [];
   const input = h('input', {
@@ -39,6 +39,7 @@ export function startPanel(go) {
 
   function add(list) {
     if (!list?.length) return;
+    shelf.remember(list);
     files.push(...list);
     paint();
   }

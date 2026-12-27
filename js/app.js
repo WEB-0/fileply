@@ -9,6 +9,9 @@ import { mountSimpleTool } from './core/ui.js';
 import { describeError } from './core/files.js';
 import { installMotion } from './core/motion.js';
 
+import { mountTray } from './tray.js';
+import { shelf } from './core/shelf.js';
+
 const app = document.getElementById('app');
 const catOf = id => CATEGORIES.find(c => c.id === id);
 
@@ -48,6 +51,7 @@ let view = '';
 
 function go(id, files) {
   pendingFiles = files && files.length ? files : null;
+  if (pendingFiles) shelf.remember(pendingFiles);
   if (location.hash === '#/' + id) route(); else location.hash = '#/' + id;
 }
 
@@ -122,6 +126,7 @@ async function renderTool(tool) {
     go,
     toast,
     onCleanup: fn => myCleanups.push(fn),
+    get active() { return myCleanups === cleanups; },
     done() {},
   };
   pendingFiles = null;
@@ -192,8 +197,9 @@ if (english) {
   document.querySelector('#about').lang = 'ko';
 }
 const rail = mountRail();
+mountTray(go);
 language.onclick = () => {
-  if ((view === 'tool' || document.querySelector('.start-row')) && !confirm(english
+  if ((view === 'tool' || shelf.size || document.querySelector('.start-row')) && !confirm(english
     ? 'Switching languages clears your selection and unsaved work. Continue?'
     : '언어를 바꾸면 선택한 파일과 저장하지 않은 작업이 사라집니다. 계속할까요?')) return;
   const next = english ? 'ko' : 'en';
