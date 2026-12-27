@@ -21,9 +21,12 @@ const assert = require('node:assert/strict');
     await p.locator('.hero-cta').waitFor();
     await p.click('.top-nav a[href="#/tools/hangul"]');
     await p.locator('.catalog h1').waitFor();
-    for (const id of ['hwp-copies', 'hwp-batch', 'hwp-to-pdf', 'image-to-hwpx', 'pdf-to-hwpx', 'merge', 'batch-convert']) {
+    for (const id of ['hwp-copies', 'hwp-to-pdf', 'image-to-hwpx', 'pdf-to-hwpx', 'merge', 'batch-convert']) {
       assert.equal(await p.locator('.tool-link[href="#/' + id + '"]').count(), 1);
     }
+    assert.equal(await p.locator('.tool-link[href="#/hwp-batch"]').count(), 0);
+    await p.click('.tool-link[href="#/hwp-to-pdf"]');
+    await p.waitForSelector('.tool-modes a[href="#/hwp-batch"]');
     await p.click('#brand');
     await p.locator('.hero-cta').waitFor();
     await p.fill('.search-inp', 'HWPX');

@@ -1,5 +1,5 @@
 import { english } from '../lang.js';
-import { acceptFor } from '../core/file-actions.js';
+import { cadInput } from '../core/file-actions.js';
 import { baseName, UserError } from '../core/files.js';
 import { workerTask } from '../core/task.js';
 import { lib } from '../core/libs.js';
@@ -30,7 +30,7 @@ export default {
     "텍스트 DXF를 열고 미리 보기에서 필요한 선이 보이는지 확인하세요.",
     "선을 편집할 때는 SVG, 문서에 넣을 때는 PNG 또는 PDF를 고르세요.",
   ],
-  accept: acceptFor('drawing-convert'),
+  ...cadInput,
   dropHint: english ? 'Text DXF · 2D linework' : '텍스트 DXF · 2D 선 도면',
   action: english ? 'Export drawing' : '도면 내보내기',
   options: [{ id: 'format', type: 'seg', label: english ? 'Output' : '저장 형식',
