@@ -9,7 +9,7 @@ const formats = {
   'ebook-export': { accept: '.epub', multiple: false },
   'font-convert': { accept: '.ttf,.otf,.woff,.woff2', multiple: false },
   'media-convert': { accept: '.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.ogv,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.aiff', multiple: false },
-  'slides-export': { accept: '.pptx,.ppsx', multiple: false },
+  'slides-export': { accept: '.ppt,.pptx,.ppsx', multiple: false },
   'drawing-convert': { accept: '.dxf', multiple: false },
   'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply', multiple: false },
 };

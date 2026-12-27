@@ -17,7 +17,7 @@ export default {
   "영상 형식을 바꾸거나 소리만 추출": "Convert video or extract audio",
   "동영상·오디오 변환": "Video & audio",
   "슬라이드를 PDF·PNG·JPG로": "Slides to PDF, PNG or JPG",
-  "PPTX 내보내기": "Export PowerPoint",
+  "PPT·PPTX 내보내기": "Export PowerPoint",
   "도면의 선을 SVG·PNG·PDF로": "Drawings as SVG, PNG or PDF",
   "DXF 도면 변환": "DXF drawings",
   "STEP·IGES와 메시를 STL·OBJ·PLY로": "Export CAD and mesh geometry as STL, OBJ or PLY",
