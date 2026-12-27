@@ -125,6 +125,10 @@ function route() {
     document.title = view === 'home' ? SITE.name + ' — ' + SITE.tagline : title + ' — ' + SITE.name;
     refreshFavorites = renderHome(app, view, {
       isFav, toggleFav, go, category, title, finder, resume, onCleanup: fn => cleanups.push(fn), recentTools, saveRecent, store,
+      searchAll() {
+        scrollPositions.delete('tools');
+        location.hash = '#/tools';
+      },
     });
     window.scrollTo({ top: resume ? 0 : scrollPositions.get(view) || 0, behavior: 'instant' });
   }
@@ -317,7 +321,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.key !== '/' || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   const inp = document.querySelector('.search-inp');
-  if (inp) { e.preventDefault(); inp.focus(); }
+  if (inp) { e.preventDefault(); inp.focus({ preventScroll: true }); }
 });
 installMotion();
 // 창에 파일을 떨어뜨렸을 때 브라우저가 그 파일을 열어 버리지 않게
