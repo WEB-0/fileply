@@ -2,7 +2,7 @@ import { uiText } from '../lang.js';
 // 한글(HWP·HWPX)을 PDF로 — rhwp 로 문서를 그려서 PDF·이미지로 저장하거나 인쇄합니다
 import { baseName, readBytes, padNum, UserError, describeError, tick } from '../core/files.js';
 import { newPdf, savePdf, exportPages, canvasBlob } from '../core/pdf.js';
-import { flatten } from '../core/image.js';
+import { encode, flatten } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress, showResult } from '../core/ui.js';
@@ -119,13 +119,15 @@ async function toText(hw, idx, base, marks, progress) {
   return { name: base + '.txt', text: pages.join('\n\n') + '\n', note: uiText`${idx.length}쪽` };
 }
 
-async function toPngs(hw, idx, dpi, base, progress) {
+async function toImages(hw, idx, dpi, base, progress, format = 'png') {
   const out = [];
   for (let k = 0; k < idx.length; k++) {
     progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 그리는 중`);
     const c = await pageCanvas(hw, idx[k], dpi);
-    out.push({ name: `${base}_${padNum(idx[k] + 1, hw.count)}.png`, blob: await canvasBlob(c, 'image/png'), note: `${c.width}×${c.height}` });
-    c.width = c.height = 0;
+    try {
+      const name = `${base}_${padNum(idx[k] + 1, hw.count)}.${format}`;
+      out.push({ name, blob: await encode(c, format), note: `${c.width}×${c.height}` });
+    } finally { c.width = c.height = 0; }
     await tick();
   }
   return out;
@@ -157,7 +159,7 @@ export default {
     uiText('‘PDF로 저장’을 누르면 보이는 모양 그대로 PDF가 만들어집니다.'),
     uiText('PDF에서 글자를 선택·검색해야 하면 ‘인쇄해서 PDF로 저장’을 쓰세요.'),
   ],
-  // 화면 없이 실행(점검·다른 도구에서 넘겨받을 때): opts.output = 'pdf' | 'png' | 'txt'
+  // 화면 없이 실행(점검·다른 도구에서 넘겨받을 때): opts.output = 'pdf' | 'png' | 'jpg' | 'webp' | 'txt'
   async run({ files, opts = {}, progress = () => {} }) {
     progress(null, LOADING);
     const hw = await openHwp(files[0]);
@@ -165,7 +167,9 @@ export default {
       const idx = [...new Set(exportPages(opts.pages, hw.count))].sort((a, b) => a - b);
       const base = baseName(files[0].name);
       if (opts.output === 'txt') return await toText(hw, idx, base, opts.marks, progress);
-      if (opts.output === 'png') return await toPngs(hw, idx, opts.dpi || 200, base, progress);
+      if (['png', 'jpg', 'webp'].includes(opts.output)) {
+        return await toImages(hw, idx, opts.dpi || 200, base, progress, opts.output);
+      }
       return { name: base + '.pdf', bytes: await toPdf(hw, idx, opts.dpi || 200, progress) };
     } finally { hw.doc.free(); }
   },
@@ -246,7 +250,7 @@ export default {
               return null;
             }),
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
-          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toPngs(hw, idx, form.values.dpi, base, p)) }, icon('image'), uiText('이미지(PNG)로 저장'))),
+          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p)) }, icon('image'), uiText('이미지(PNG)로 저장'))),
         h('p', { class: 'note' }, uiText('‘PDF로 저장’은 쪽을 그림으로 담습니다. 글자를 선택·검색할 수 있는 PDF가 필요하면 ‘인쇄해서 PDF로 저장’을 누르고, 인쇄 창의 ‘대상(프린터)’을 “PDF로 저장”으로 고르세요.')),
         miss.length ? h('p', { class: 'note warn' }, uiText`이 컴퓨터에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
         h('p', { class: 'hint' }, uiText('복잡한 표·그림·수식이 있는 문서는 한글 프로그램에서 볼 때와 다르게 보일 수 있습니다. 저장하기 전에 왼쪽 미리 보기를 꼭 확인해 주세요.'))));

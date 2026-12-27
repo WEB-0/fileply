@@ -4,7 +4,13 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 70 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 71 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+
+## Convert a mixed batch
+
+Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/pdf-studio/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.
+
+Each file runs separately. Stop after the active file, retry just the failed items or download completed outputs as a ZIP. Save results before leaving the page. HWP ↔ HWPX converts the whole document and may change formatting. Hangul pages become images in PDF. Text extraction requires selectable text.
 
 ## Make your first handout
 

@@ -6,10 +6,10 @@ import { getTool } from '../js/registry.js';
 const suggest = (...names) => actionsFor(names.map(name => ({ name })));
 
 test('suggestions accept the entire batch or none of it', () => {
-  assert.deepEqual(suggest('a.PDF', 'b.hwpx', 'c.jpg'), ['merge']);
-  assert.deepEqual(suggest('a.PDF', 'b.png'), ['merge', 'organize']);
-  assert.deepEqual(suggest('a.PDF', 'b.pdf'), ['merge', 'organize', 'compress']);
-  assert.deepEqual(suggest('a.hwpx', 'b.HWP'), ['hwp-batch', 'merge']);
+  assert.deepEqual(suggest('a.PDF', 'b.hwpx', 'c.jpg'), ['merge', 'batch-convert']);
+  assert.deepEqual(suggest('a.PDF', 'b.png'), ['merge', 'batch-convert', 'organize']);
+  assert.deepEqual(suggest('a.PDF', 'b.pdf'), ['merge', 'batch-convert', 'organize', 'compress']);
+  assert.deepEqual(suggest('a.hwpx', 'b.HWP'), ['hwp-batch', 'batch-convert', 'merge']);
   assert.deepEqual(suggest('a.docx', 'b.HWP'), []);
   assert.deepEqual(suggest('a.pptx', 'b.pdf'), []);
   assert.deepEqual(suggest(), []);
