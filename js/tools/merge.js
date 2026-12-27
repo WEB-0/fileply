@@ -64,23 +64,23 @@ export default {
       const f = files[i];
       progress(i / files.length, uiText`${i + 1} / ${files.length} 합치는 중`);
       const start = out.getPageCount();
-      if (/\.hwpx?$/i.test(f.name)) {
-        try {
+      try {
+        if (/\.hwpx?$/i.test(f.name)) {
           const { appendHwp } = await import('./hwp-to-pdf.js');
           await appendHwp(out, f, (fraction, status) => progress((i + fraction) / files.length, f.name + ' · ' + status));
-        } catch (error) {
-          throw new UserError(f.name + ' — ' + describeError(error));
+        } else if (isPdfFile(f)) {
+          const src = await loadPdf(f);
+          (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+        } else {
+          // 이미지는 A4 한 쪽에 맞춰 넣습니다(가로 사진은 가로 용지).
+          const c = await fileToCanvas(f, { maxSide: 3000 });
+          const img = await embedCanvas(out, c, hasAlpha(c) ? { format: 'png' } : { format: 'jpeg', quality: 0.9 });
+          const [pw, ph] = c.width > c.height ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
+          const k = Math.min(pw / c.width, ph / c.height);
+          out.addPage([pw, ph]).drawImage(img, { x: (pw - c.width * k) / 2, y: (ph - c.height * k) / 2, width: c.width * k, height: c.height * k });
         }
-      } else if (isPdfFile(f)) {
-        const src = await loadPdf(f);
-        (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
-      } else {
-        // 이미지는 A4 한 쪽에 맞춰 넣습니다(가로 사진은 가로 용지).
-        const c = await fileToCanvas(f, { maxSide: 3000 });
-        const img = await embedCanvas(out, c, hasAlpha(c) ? { format: 'png' } : { format: 'jpeg', quality: 0.9 });
-        const [pw, ph] = c.width > c.height ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
-        const k = Math.min(pw / c.width, ph / c.height);
-        out.addPage([pw, ph]).drawImage(img, { x: (pw - c.width * k) / 2, y: (ph - c.height * k) / 2, width: c.width * k, height: c.height * k });
+      } catch (error) {
+        throw new UserError(f.name + ' — ' + describeError(error));
       }
       const added = out.getPageCount() - start;
       if (!added) throw new UserError(uiText`“${f.name}” 에는 쪽이 없습니다.`);
@@ -97,6 +97,6 @@ export default {
     }
     if (opts.outline) setOutline(out, marks);
     progress(1, uiText('저장 중'));
-    return { name: baseName(files[0].name) + uiText('_합침.pdf'), bytes: await savePdf(out) };
+    return { name: baseName(files[0].name) + uiText('_합침.pdf'), pageCount: out.getPageCount(), bytes: await savePdf(out) };
   },
 };

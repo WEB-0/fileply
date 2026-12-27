@@ -1,5 +1,7 @@
 # Fileply
 
+Select several PDFs, photos, Hangul documents or slides and choose **One PDF · 5 MB target**, or select **One PDF** in [Run tasks](https://web-0.github.io/fileply/?lang=en#/workflow). Adjust the order and limit, then compare the combined PDF before and after compression. Hangul documents and slides become images. The report counts pages with detectable text, which does not guarantee accuracy or layout fidelity.
+
 In [Compress PDF](https://web-0.github.io/fileply/?lang=en#/compress), choose **By size** to set a per-file limit in MB. For 500 KB enter 0.5. The app tries up to three photo quality levels from the original, keeping text intact. If none fits, it shows the smallest result and the exact excess.
 
 Attachment limits use decimal KB and MB. Large video exports ask before processing. Above 64 MiB, video editing and MP4/WebM conversion prefer temporary storage. If it cannot be opened, you can opt into memory processing at the risk of tab closure. Device transfers allow video up to 512 MB with both devices' consent above 128 MiB. Other files remain capped at 128 MiB.
