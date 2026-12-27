@@ -1,0 +1,41 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const url = process.argv[2] || 'http://127.0.0.1:19743/';
+(async () => {
+  const b = await chromium.launch({channel:'chrome'});
+  try {
+    const p = await b.newPage({viewport:{width:390,height:820}});
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    p.setDefaultTimeout(12000);
+    await p.goto(url + '?dev&lang=en');
+    await p.waitForFunction(() => window.PS);
+    await p.evaluate(async () => PS.go('image-resize',[await PS.sample.image(900,640)]));
+    await p.click('.work-side .btn-primary');
+    await p.click('.result-compare');
+    await p.locator('.vc-stage canvas').nth(1).waitFor();
+    assert.match(await p.innerText('.vc-labels'), /900 × 640/);
+    await p.click('.vc-toolbar .btn');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.inputValue('.visual-compare input'), '49');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.visual-compare', { state:'detached' });
+    await p.reload();
+    await p.waitForFunction(() => window.PS);
+    await p.evaluate(async () => PS.go('merge', [await PS.sample.pdf(1),await PS.sample.pdf(2)]));
+    await p.waitForSelector('.fileitem');
+    await p.click('#work-files');
+    await p.click('.tray-compare');
+    await p.locator('.vc-stage canvas').nth(1).waitFor();
+    await p.click('.vc-pages button:last-child');
+    await p.getByText('No matching page.').waitFor();
+    await p.waitForSelector('.vc-pages button:disabled:last-child');
+    assert.equal(await p.locator('.vc-stage canvas').count(),1);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.visual-compare',{state:'detached'});
+    assert.ok(await p.isVisible('.file-tray'));
+    assert.deepEqual(errors, []);
+    console.log('Result comparison, slider, missing page and dialog cleanup passed');
+  } finally { await b.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});

@@ -10,6 +10,8 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. Removing a file from this list leaves the open editor unchanged. The list lives in tab memory. Save results before switching languages, reloading or closing the tab.
 
+Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
+
 ## Convert a mixed batch
 
 Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/fileply/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.

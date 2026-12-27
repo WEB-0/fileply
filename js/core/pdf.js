@@ -101,9 +101,10 @@ async function decrypt(bytes, name) {
 
 // ── pdf.js: 화면에 그리기·글자 읽기 ────────────────────────────────────
 /** pdf.js 문서를 엽니다. 다 쓰면 doc.destroy() 를 불러 주세요. */
-export async function openDoc(src) {
+export async function openDoc(src, options) {
   const pdfjsLib = await lib.pdfjs();
-  const bytes = await pdfBytes(src);
+  const preview = options?.promptPassword === false;
+  const bytes = preview ? await readBytes(src) : await pdfBytes(src);
   const task = pdfjsLib.getDocument({
     data: bytes.slice(),             // pdf.js 가 버퍼를 가져가므로 사본을 넘깁니다.
     cMapUrl: URLS.pdfjsCMaps, cMapPacked: true,
@@ -111,11 +112,12 @@ export async function openDoc(src) {
     isEvalSupported: false,
   });
   let tries = 0;
-  task.onPassword = update => {
+  if (!preview) task.onPassword = update => {
     askPassword(src.name, tries++ > 0).then(pw => { if (pw == null) task.destroy(); else update(pw); });
   };
   try { return await task.promise; }
   catch (e) {
+    if (preview && e.name === 'PasswordException') throw new UserError(uiText('암호가 필요한 PDF는 미리 볼 수 없습니다.'));
     if (/destroy/i.test(e.message || '')) throw new UserError(uiText('암호를 입력하지 않아 파일을 열 수 없습니다.'));
     throw e;
   }
