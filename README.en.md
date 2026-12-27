@@ -24,6 +24,12 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 [All tools](https://web-0.github.io/fileply/?lang=en#/tools) has seven sections. On a phone, expand one section or search for a specific action. [Export PDF](https://web-0.github.io/fileply/?lang=en#/pdf-to-image) keeps your page range as you switch between formats. Search for **Rotate pages** or save it as a favorite to go straight there. Choose a mode before loading a file for hands-on edits such as cropping and signing.
 
+## Review a Hangul document
+
+In [Hangul preview](https://web-0.github.io/fileply/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
+
+[Six synthetic samples](tests/hwp-samples.js) cover HWP and HWPX. The [Chrome test](tests/hwp-quality.cjs) builds a separate reference PDF from fixed coordinates and checks page counts, dimensions and ink near both ends of each label. It does not certify full fidelity to Hancom Office.
+
 ## Work files
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.

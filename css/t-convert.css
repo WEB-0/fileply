@@ -17,6 +17,11 @@
 .cv-filebar-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .cv-filebar .grow{flex:1}
 
+.hw-review{font-size:13px;line-height:1.55;margin:0 0 14px;overflow-wrap:anywhere}
+.hw-review summary{cursor:pointer;font-weight:600}
+.hw-findings{color:var(--muted);margin-top:8px}
+.hw-findings>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.hw-findings button{padding:6px 2px}
 .cv-pages{background:var(--surface);border-radius:12px;padding:18px;max-height:76vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px}
 .cv-page{width:100%;max-width:760px;position:relative}
 .cv-page-in{background:#fff;box-shadow:0 2px 14px #23416b1f;width:100%}
