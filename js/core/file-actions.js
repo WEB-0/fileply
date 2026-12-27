@@ -47,16 +47,22 @@ export function kindOf(file) {
 // Each suggestion must take the entire selection. In particular, most PDF
 // editors and the Office converter open only the first file they receive.
 export function actionsFor(files) {
-  const choices = matchingTools(files);
+  const kinds = new Set(files.map(kindOf));
+  const choices = matchingTools(files, kinds);
   if (!files.length) return choices;
   const one = files.length === 1;
   const only = accept => files.every(f => filterAccept([f], accept).length);
   if (only([ACCEPT.pdf, ACCEPT.image].join(','))) choices.push('share-check');
   if (only('.pdf,.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('word-batch');
-  if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi', 'pdf-to-docx');
+  if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi');
+  if (one && kinds.has('pdf')) choices.push('pdf-to-docx','ocr','redact','crop','nup','qr-read');
   if (one && only('.epub')) choices.push('comic-book');
   if (one && only('.psd')) choices.unshift('psd-layers');
-  if (one && kindOf(files[0]) === 'image') choices.push('photo-form','id-photo','social-grid');
+  if (kinds.size === 1 && kinds.has('image')) {
+    if (one) choices.push('photo-form','id-photo','social-grid','image-remove-bg');
+    else choices.push('image-merge');
+    choices.push('image-ocr','image-adjust','image-scan','image-watermark','image-split','image-exif','qr-read');
+  }
   if (only(acceptFor('media-convert'))) {
     choices.push('media-player');
     if (one) choices.push('audio-edit','subtitles');
@@ -64,7 +70,7 @@ export function actionsFor(files) {
   const video = '.mp4,.mov,.webm,.m4v,.mkv,.ogv';
   if (one && only(video)) choices.push('video-edit');
   if (files.length <= 16 && only(ACCEPT.image + ',' + video)) choices.push('collage');
-  if (files.length && files.every(f => ['image', 'pdf', 'hangul', 'slides-export'].includes(kindOf(f)))) {
+  if ([...kinds].every(kind => ['image', 'pdf', 'hangul', 'slides-export'].includes(kind))) {
     choices.push('workflow');
   }
   if (files.length && files.every(f => filterAccept([f], bookAccept).length)) choices.push('ebook-create');
@@ -86,8 +92,7 @@ export function acceptsSelection(id, files) {
   return all('image') && ['image-rotate','image-adjust','image-scan','image-merge','image-split','qr-read'].includes(id);
 }
 
-function matchingTools(files) {
-  const kinds = new Set(files.map(kindOf));
+function matchingTools(files, kinds) {
   const one = files.length === 1;
   if (!files.length || kinds.has('')) return [];
   for (const [id, format] of Object.entries(formats)) {

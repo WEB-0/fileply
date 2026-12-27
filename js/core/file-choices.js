@@ -1,3 +1,4 @@
+import { rankChoices } from './recommendations.js';
 import { compactChoices } from '../catalog.js';
 import { english, uiText } from '../lang.js';
 import { h, icon } from './dom.js';
@@ -9,12 +10,9 @@ import { toolArt } from './tool-art.js';
 // Prioritise the same actions on the home screen, in Work files and after export.
 // The caller already checked format compatibility and supplies the current file(s).
 export function fileChoices(tools, run, { home = false, files = [], limit = 4, sheet } = {}) {
-  const priority = tools.some(tool => tool.id === 'image-compress' || tool.id === 'image-resize')
-    ? ['image-to-pdf', 'image-compress', 'photo-form', 'share-check', 'image-resize', 'batch-convert', 'image-convert']
-    : ['edit', 'merge', 'batch-convert', 'compress', 'share-check', 'split', 'organize'];
-  if (sheet || (files.length === 1 && sheetHints.has(files[0]))) priority.unshift('id-photo');
-  const rank = id => priority.includes(id) ? priority.indexOf(id) : priority.length;
-  const buttons = compactChoices(tools).sort((a,b) => rank(a.id) - rank(b.id)).map(tool =>
+  const printSheet = sheet || (files.length === 1 && sheetHints.has(files[0]));
+  const choices = rankChoices(compactChoices(tools), files, { sheet: printSheet });
+  const buttons = choices.map(tool =>
     h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },
       title: tool.desc, onclick: () => run(tool.id) },
       home ? toolArt(tool.icon) : null, tool.title, home ? icon('arrowR', 'start-arrow') : null));

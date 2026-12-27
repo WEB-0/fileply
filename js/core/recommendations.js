@@ -1,0 +1,57 @@
+import { kindOf } from './file-actions.js';
+import { extOf } from './files.js';
+
+const MiB = 1024 ** 2;
+const scan = /스캔|(?:^|[^a-z])(?:scan(?:ned)?|camscanner)(?![a-z])/i;
+const capture = /캡[처쳐]|스크린\s?샷|(?:^|[^a-z])(?:screen[ _-]?(?:shot|capture)|capture)(?![a-z])/i;
+
+// Names and sizes are hints, never eligibility checks. No file is decoded or
+// written to storage here. A partial match must not steer the whole selection.
+function priorities(files) {
+  const [first] = files;
+  if (!first) return [];
+  const kinds = new Set(files.map(kindOf));
+  const one = files.length === 1;
+  const all = expression => files.every(f => expression.test(f.name.normalize('NFC')));
+  if (kinds.size > 1) return ['word-batch','merge','batch-convert','collage','organize','share-check'];
+  switch (kindOf(first)) {
+    case 'pdf':
+      if (!one) return ['merge','organize','compress','batch-convert','share-check'];
+      return [
+        ...(all(scan) ? ['ocr'] : []),
+        ...(first.size >= 10 * MiB ? ['compress'] : []),
+        'edit','organize','pdf-to-image','compress','split','share-check','ocr',
+      ];
+    case 'image': {
+      const hints = [];
+      if (one && extOf(first.name) === 'psd') hints.push('psd-layers');
+      if (one && extOf(first.name) === 'svg') hints.push('svg-edit');
+      if (all(scan)) hints.push('image-scan','image-ocr');
+      if (all(capture)) hints.push('image-ocr','image-mosaic');
+      if (one && /증명사진|여권사진|passport[ _-]?photo|id[ _-]?photo/i.test(first.name.normalize('NFC')))
+        hints.push('photo-form','id-photo');
+      return one
+        ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','image-ocr','share-check']
+        : [...hints,'image-to-pdf','image-merge','image-compress','batch-convert','share-check','image-crop'];
+    }
+    case 'hangul':
+      return one ? ['hwp-to-pdf','hwp-copies','merge'] : ['hwp-batch','merge','batch-convert'];
+    case 'document':
+      return ['doc-to-pdf','word-batch'];
+    case 'media-convert':
+      return ['video-edit','audio-edit','media-convert','subtitles','media-player'];
+    default:
+      return [kindOf(first)];
+  }
+}
+
+// Unranked options retain the order provided by the compatibility list.
+export function rankChoices(tools, files, { sheet = false } = {}) {
+  const order = priorities(files);
+  if (sheet) order.unshift('id-photo');
+  const rank = id => {
+    const i = order.indexOf(id);
+    return i < 0 ? order.length : i;
+  };
+  return [...tools].sort((a,b) => rank(a.id) - rank(b.id));
+}
