@@ -145,7 +145,8 @@ function buildField(f, values, changed) {
     case 'number': {
       const inp = h('input', {
         class: 'inp', type: 'number', min: f.min, max: f.max, step: f.step ?? 1, value: v0,
-        oninput: () => { const n = parseFloat(inp.value); if (!isNaN(n)) set(n); },
+        required: !!f.required, 'aria-label': f.label,
+        oninput: () => { const n = inp.valueAsNumber; if (f.required || !isNaN(n)) set(n); },
       });
       ctrl = f.unit ? h('div', { class: 'inp-unit' }, inp, h('span', null, f.unit)) : inp;
       sync = v => { inp.value = v; };
@@ -689,6 +690,8 @@ export function mountSimpleTool(root, def, ctx) {
 
   async function run() {
     if (st.running) return;
+    const invalid = form.el.querySelector('.field:not([hidden]) input[required]:invalid');
+    if (invalid) { invalid.reportValidity(); return; }
     const min = def.min ?? 1;
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
     const bad = !def.rawFiles && st.files.find(f => fileMeta(f).error);
