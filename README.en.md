@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 94 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 96 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -68,3 +68,5 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Device sharing](https://web-0.github.io/pdf-studio/#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player.
 - [Application photos](https://web-0.github.io/pdf-studio/#/photo-form) Choose exact dimensions, a maximum size, name, date and signature treatment.
 - [Collage and social grid](https://web-0.github.io/pdf-studio/#/collage) Arrange photos and video or use the social tool for carousels and 3×3 grids.
+- [Image resolution](https://web-0.github.io/pdf-studio/#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
+- [Batch Word conversion](https://web-0.github.io/pdf-studio/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.

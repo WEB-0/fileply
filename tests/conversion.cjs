@@ -622,6 +622,33 @@ const { chromium } = require('playwright-core');
         const [collage] = await PS.run('collage', [img, img, img], { lead: 'top' });
         ok((await createImageBitmap(collage.blob)).height === 1080, 'collage');
       }
+
+      {
+        const { PDFDocument } = await PS.lib.pdflib(),
+          d = await PDFDocument.create(),
+          p = d.addPage([600, 800]);
+        for (const [i, text] of ['A', 'B', 'C', 'D'].entries())
+          p.drawText(text, { x: 45 + (i % 2) * 200, y: 750 - Math.floor(i / 2) * 26, size: 12 });
+        const bmp = await d.embedJpg(await (await PS.sample.image(144, 72)).arrayBuffer());
+        p.drawImage(bmp, { x: 45, y: 300, width: 72, height: 36 });
+        const doc = new File([await d.save()], 'drawing.pdf');
+        const [report] = await PS.run('pdf-dpi', [doc]);
+        ok(report.text.includes('144,72,144,144'), 'effective DPI');
+        const [raster] = await PS.run('pdf-dpi', [doc], { report: false, dpi: 96 });
+        ok(raster.blob.size > 200, 'resample');
+        const words = await PS.run('pdf-to-docx', [doc, doc], { mode: 'rich' });
+        const xml = await (await (await PS.lib.jszip()).loadAsync(words[0].blob))
+          .file('word/document.xml')
+          .async('string');
+        ok(
+          words.length === 2 && xml.includes('<w:tbl>') && xml.includes('<w:drawing>'),
+          'Word native tables and images',
+        );
+        const pdf = await PS.run('word-batch', [file(words[0]), doc]);
+        ok((await PS.inspect(pdf))[0].pages === 2, 'Word + PDF');
+        const [text] = await PS.run('pdf-to-text', [file(pdf[0])], { pages: '1' });
+        ok(text.text.includes('A'), 'selectable Word text');
+      }
     });
   } finally {
     await browser.close();
