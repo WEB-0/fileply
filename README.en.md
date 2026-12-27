@@ -42,7 +42,7 @@ Drop two photos or PDFs on the home screen to compare them. Select a single pair
 
 ## Convert a mixed batch
 
-Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/fileply/?lang=en#/batch-convert). Choose a format per file or set a common target first. A PDF or photo already in the chosen format stays unchanged. Leave page ranges blank for all pages.
+Drop HWP, HWPX, PDFs and images together and choose [Batch converter](https://web-0.github.io/fileply/?lang=en#/batch-convert). Choose a format per file or set a common target first. With the per-file limit blank, PDFs and photos already in the chosen format stay unchanged. Leave page ranges blank for all pages.
 
 Each file runs separately. Stop after the active file, retry just the failed items or download completed outputs as a ZIP. Save results before leaving the page. HWP ↔ HWPX converts the whole document and may change formatting. Hangul pages become images in PDF. Text extraction requires selectable text.
 

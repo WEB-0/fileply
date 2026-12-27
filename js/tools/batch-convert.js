@@ -28,7 +28,7 @@ function guidance({ file, target }) {
 export default {
   help: [
     uiText('한글 문서, PDF, 사진을 함께 넣고 파일마다 저장 형식을 고르세요.'),
-    uiText('같은 형식으로 맞추려면 목록 위의 ‘한꺼번에 설정’을 쓰세요. 같은 형식의 PDF와 사진은 원본을 유지합니다.'),
+    uiText('같은 형식으로 맞추려면 목록 위의 ‘한꺼번에 설정’을 쓰세요. 결과 파일당 상한을 넘는 PDF와 JPG는 같은 형식이어도 압축을 시도합니다.'),
     uiText('쪽 범위는 1-3, 5처럼 적습니다. 비워 두면 전체를 변환합니다.'),
     uiText('오류가 난 파일은 설정을 고치고 다시 시도하세요. 완료한 파일은 유지됩니다.'),
   ],
@@ -85,7 +85,10 @@ export default {
       if (!field.validity.valid) field.value = '';
     }
     function resetBudget() {
-      for (const job of jobs) if (job.outputs.length) reset(job);
+      for (const job of jobs) {
+        if (job.outputs.length) reset(job);
+        else status(job);
+      }
       sync();
     }
     fileBudget.oninput = resetBudget;
@@ -175,10 +178,11 @@ export default {
       const text = running ? message || uiText('변환 중…') : job.error ? uiText('변환 실패')
         : done ? uiText('완료') + ' · ' + fmtBytes(job.outputs.reduce((n, item) => n + item.blob.size, 0)) : guidance(job);
       const over = job.outputs.some(item=>item.overLimit);
-      const pending = fileBudget.value && !done && !running && !job.error &&
-        ['jpg','pdf'].includes(job.target) && original(job.file,job.target);
+      const pending = !done && !running && !job.error && fileBudget.value && fileBudget.validity.valid &&
+        job.file.size > Math.round(fileBudget.valueAsNumber * 1000000) &&
+        ['jpg', 'pdf'].includes(job.target) && original(job.file, job.target);
       fill(label, done && !over ? icon('check') : null, over ? (english ? 'Over limit' : '한도 초과')
-        : pending ? (english ? 'Check size' : '용량 확인') : text);
+        : pending ? (english ? 'Will compress' : '압축 예정') : text);
       if (running) label.title = text;
       else label.removeAttribute('title');
     }
@@ -191,7 +195,7 @@ export default {
       const placeholder = h('span', { class: 'bc-no-range', hidden: !pages.hidden }, '—');
       const select = h('select', { class: 'inp bc-format', 'aria-label': file.name + ' · ' + uiText('바꿀 형식'),
         onchange() { setTarget(job, select.value); sync(); } },
-        formats.length ? formats.map(id => h('option', { value: id }, formatLabel(id) + (original(file, id) ? ' · ' + uiText('원본') : '')))
+        formats.length ? formats.map(id => h('option', { value: id }, formatLabel(id) + (original(file, id) ? (english ? ' · Input' : ' · 입력 형식') : '')))
           : h('option', null, '—'));
       const label = h('span', { class: 'bc-state' });
       const error = h('div', { class: 'bc-error' });
