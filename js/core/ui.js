@@ -234,9 +234,19 @@ export function progressBox(message = uiText('처리하고 있어요…')) {
   };
 }
 
+function offerStop(progress, stop) {
+  const button = h('button', { type:'button', class:'btn stop-task', onclick() {
+    button.disabled = true;
+    button.textContent = t('현재 단계 마무리 중…', 'Finishing current step…');
+    stop();
+  } }, t('작업 중지','Stop task'));
+  progress.el.append(button);
+}
+
 /** root 의 내용을 진행 표시로 덮고 fn(progress) 을 실행합니다. 끝나면 원래대로. */
-export async function withProgress(root, fn, message) {
+export async function withProgress(root, fn, message, stop) {
   const p = progressBox(message);
+  if (stop) offerStop(p, stop);
   const cover = h('div', { class: 'cover' }, p.el);
   root.classList.add('has-cover');
   root.append(cover);

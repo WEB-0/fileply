@@ -2,7 +2,8 @@ import { english, uiText } from '../lang.js';
 // 한글(HWP·HWPX)을 PDF로 — rhwp 로 문서를 그려서 PDF·이미지로 저장하거나 인쇄합니다
 import { baseName, readBytes, padNum, UserError, describeError, tick } from '../core/files.js';
 import { newPdf, savePdf, exportPages, canvasBlob } from '../core/pdf.js';
-import { encode, flatten } from '../core/image.js';
+import { previews } from './_hwp-preview.js';
+import { encode } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress, showResult } from '../core/ui.js';
@@ -55,6 +56,7 @@ async function pageCanvas(hw, i, dpi) {
     hw.doc.renderPageToCanvas(i, c, scale);
     if (!c.width || !c.height) throw new Error('empty');
   } catch {
+    c.width = c.height = 0;
     // 직접 그리기가 안 되면 SVG 를 그림으로 바꿔 그립니다.
     const url = URL.createObjectURL(new Blob([hw.doc.renderPageSvg(i)], { type: 'image/svg+xml' }));
     try {
@@ -67,9 +69,16 @@ async function pageCanvas(hw, i, dpi) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     } finally { URL.revokeObjectURL(url); }
   }
-  const out = flatten(c, '#ffffff');
-  if (out !== c) c.width = c.height = 0;
-  return out;
+  // Fill behind the ink without allocating a second page-sized bitmap.
+  const g = c.getContext('2d');
+  g.save();
+  g.resetTransform();
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'destination-over';
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.restore();
+  return c;
 }
 
 // Draw straight into the destination to avoid building and reparsing an intermediate PDF.
@@ -77,13 +86,19 @@ async function appendPages(pdf, hw, idx, dpi, progress, layers) {
   for (let k = 0; k < idx.length; k++) {
     progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 그리는 중`);
     const i = idx[k], c = await pageCanvas(hw, i, dpi);
-    if (layers) layers.push(pageRuns(hw, i, c));
-    // JPEG 과 PNG 중 작은 쪽을 넣습니다(글자만 있는 쪽은 PNG 가 더 작고 또렷함).
-    let blob = await canvasBlob(c, 'image/jpeg', 0.92), png = false;
-    if (idx.length <= 40) { const p = await canvasBlob(c, 'image/png'); if (p.size < blob.size) { blob = p; png = true; } }
-    c.width = c.height = 0;
+    let blob, png = false;
+    try {
+      if (layers) layers.push(pageRuns(hw, i, c));
+      blob = await canvasBlob(c, 'image/jpeg', 0.92);
+      if (idx.length <= 40) {
+        const lossless = await canvasBlob(c, 'image/png');
+        if (lossless.size < blob.size) { blob = lossless; png = true; }
+      }
+    } finally { c.width = c.height = 0; }
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const img = png ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+    // Flush this image now so pdf-lib needn't retain every decoded PNG until save.
+    await img.embed();
     const w = hw.sizes[i].w * 0.75, hgt = hw.sizes[i].h * 0.75;      // px(96dpi) → pt
     pdf.addPage([w, hgt]).drawImage(img, { x: 0, y: 0, width: w, height: hgt });
     await tick();
@@ -202,11 +217,14 @@ export default {
   },
 
   async mount(root, ctx) {
-    let hw = null, file = null, io = null, urls = [], printFrameEl = null;
+    let hw = null, file = null, release = null, printFrameEl = null;
+    let revision = 0, task = null;
     ctx.shareInputs?.(() => file ? [file] : []);
     const close = () => {
-      io?.disconnect(); io = null;
-      urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+      revision++;
+      task?.abort();
+      task = null;
+      release?.(); release = null;
       printFrameEl?.remove(); printFrameEl = null;
       try { hw?.doc.free(); } catch { /* 이미 닫힘 */ }
       hw = null;
@@ -223,9 +241,11 @@ export default {
       file = null;
       close();
       fill(root, drop);
+      const id = revision;
       try {
-        hw = await withProgress(root, async p => { p(null, LOADING); const r = await openHwp(f); p(null, uiText('문서를 여는 중')); return r; }, LOADING);
-        if (!ctx.active) { close(); return; }
+        const opened = await withProgress(root, async p => { p(null, LOADING); const r = await openHwp(f); p(null, uiText('문서를 여는 중')); return r; }, LOADING);
+        if (!ctx.active || id !== revision) { opened.doc.free(); return; }
+        hw = opened;
         file = f;
         showDoc();
       } catch (e) { console.error(e); toast(describeError(e), 'error', 7000); }
@@ -237,41 +257,47 @@ export default {
       const selected = () => [...new Set(exportPages(form.values.pages, hw.count))].sort((a, b) => a - b);
       const base = baseName(file.name);
 
-      // 쪽 미리 보기: 화면에 들어올 때 SVG 를 그림으로 만들어 넣습니다.
       const list = h('div', { class: 'cv-pages' });
-      const paint = cell => {
-        if (!hw || cell.dataset.done) return;
-        cell.dataset.done = '1';
-        try {
-          const url = URL.createObjectURL(new Blob([hw.doc.renderPageSvg(+cell.dataset.i)], { type: 'image/svg+xml' }));
-          urls.push(url);
-          cell.querySelector('.cv-page-in').append(h('img', { src: url, alt: uiText`${+cell.dataset.i + 1}쪽`, draggable: false }));
-        } catch (err) { console.warn(err); }
-      };
-      io = new IntersectionObserver(es => {
-        for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); paint(e.target); }
-      }, { root: list, rootMargin: '600px' });
       hw.sizes.forEach((s, i) => {
         const cell = h('div', { class: 'cv-page', dataset: { i } },
           h('div', { class: 'cv-page-in', style: { aspectRatio: `${s.w} / ${s.h}` } }), h('span', { class: 'cv-page-no' }, `${i + 1} / ${hw.count}`));
         list.append(cell);
-        if (i < 2) paint(cell); else io.observe(cell);      // 앞의 두 쪽은 바로 그립니다
       });
 
       const work = h('div', { class: 'work' });
-      const act = async (label, fn) => {
+      function resume() {
+        fill(root, work);
+        release = previews(hw, list, pageCanvas);
+      }
+      const act = async (label, fn, canStop = false) => {
+        if (task) return;
         let idx;
         try { idx = selected(); } catch (e) { return toast(describeError(e), 'warn'); }
+        const control = task = new AbortController();
+        const check = () => {
+          if (control.signal.aborted || !ctx.active) throw new DOMException('Stopped','AbortError');
+        };
         try {
-          const outputs = await withProgress(work, p => fn(idx, p), label);
-          if (outputs) showResult(root, { outputs, inputs: [file], ctx, onBack: () => { fill(root, work); }, onReset: showDrop });
-        } catch (e) { console.error(e); toast(describeError(e), 'error', 7000); }
+          const outputs = await withProgress(work, p => fn(idx, (...args) => {
+            check();
+            p(...args);
+          }), label, canStop ? () => control.abort() : null);
+          check();
+          if (outputs) {
+            release?.(); release = null;
+            showResult(root, { outputs, inputs:[file], ctx, onBack:resume, onReset:showDrop });
+          }
+        } catch (e) {
+          if (control.signal.aborted || !ctx.active || e.name === 'AbortError') {
+            if (task === control && ctx.active) toast(english ? 'Stopped. Your options are unchanged.' : '작업을 중지했어요. 설정은 그대로입니다.');
+          } else { console.error(e); toast(describeError(e), 'error', 7000); }
+        } finally { if (task === control) task = null; }
       };
       const miss = missingFonts(hw.fonts);
       const side = h('aside', { class: 'work-side' }, h('div', { class: 'panel' },
         h('div', { class: 'panel-h' }, uiText('저장')),
         form.el,
-        h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', ...await toPdf(hw, idx, form.values.dpi, p, form.values.searchable) })) }, icon('download'), uiText('PDF로 저장')),
+        h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', ...await toPdf(hw, idx, form.values.dpi, p, form.values.searchable) }), true) }, icon('download'), uiText('PDF로 저장')),
         h('button', { class:'btn btn-block', onclick: () => act('Word', async idx => {
           const { structuredWord } = await import('./_hwp-word.js');
           if (idx.length !== hw.count) throw new UserError(english ? 'Use page images for a partial export.' : '일부 쪽만 저장할 때는 쪽 그림을 선택하세요.');
@@ -290,7 +316,7 @@ export default {
               return null;
             }),
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
-          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p)) }, icon('image'), uiText('이미지(PNG)로 저장'))),
+          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p), true) }, icon('image'), uiText('이미지(PNG)로 저장'))),
         h('p', { class: 'note' }, english ? 'Pages are saved as images. The optional text layer uses the document layout. OCR may misread scans or special characters.' : '쪽은 그림으로 저장합니다. 검색용 글자는 문서에서 위치를 읽어 추가합니다. 스캔본은 OCR로 이어서 처리할 수 있으며 인식 오류가 있을 수 있어요.'),
         miss.length ? h('p', { class: 'note warn' }, uiText`이 컴퓨터에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
         h('p', { class: 'hint' }, uiText('복잡한 표·그림·수식이 있는 문서는 한글 프로그램에서 볼 때와 다르게 보일 수 있습니다. 저장하기 전에 왼쪽 미리 보기를 꼭 확인해 주세요.'))));
@@ -299,7 +325,7 @@ export default {
           h('span', { class: 'grow' }), h('button', { class: 'btn btn-sm', onclick: showDrop }, uiText('다른 파일'))),
         layoutReview(hw, list), list));
       fill(work, main, side);
-      fill(root, work);
+      resume();
     }
 
     // 화면 어디에 놓아도 열리게
@@ -308,6 +334,7 @@ export default {
       const f = [...(e.dataTransfer?.files || [])].find(x => /\.hwpx?$/i.test(x.name));
       if (!e.dataTransfer?.files.length) return;
       e.preventDefault();
+      if (task) return;
       if (f) load(f); else toast(uiText('HWP·HWPX 파일만 열 수 있습니다.'), 'warn');
     });
 
