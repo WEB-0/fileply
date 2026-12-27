@@ -74,7 +74,7 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Screen recorder](https://web-0.github.io/fileply/#/screen-record) Preview before recording. Camera, tab audio and microphone are optional.
 - [Media player](https://web-0.github.io/fileply/#/media-player) Playlist, tone controls, PiP, snapshots and browser-supported remote playback.
 - [Device sharing](https://web-0.github.io/fileply/#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player.
-- [Application photos](https://web-0.github.io/fileply/#/photo-form) Choose exact dimensions, a maximum size, name, date and signature treatment.
+- [Application photos](https://web-0.github.io/fileply/#/photo-form) Choose a Korean passport, driving licence, Q-Net, KHPLEI, Korean History or KCCI profile. Review face, background and exam rules at the linked official site. Density tags describe print size and cannot add detail. Enter the size limit from the application notice when the field is editable. Manual photo and signature modes remain available.
 - [Collage and social grid](https://web-0.github.io/fileply/#/collage) Arrange photos and video or use the social tool for carousels and 3×3 grids.
 - [Image resolution](https://web-0.github.io/fileply/#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
 - [Batch Word conversion](https://web-0.github.io/fileply/#/word-batch) Combine reflowed DOCX and PDF pages. PDF to Word optionally infers tables and appends embedded images.
