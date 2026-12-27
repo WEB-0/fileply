@@ -31,3 +31,12 @@ body:has(.file-tray:modal){overflow:hidden}
  .file-tray .tray-line .btn{font-size:12px;padding-inline:9px}
 }
 @media(max-width:370px){.compact-brand img{display:none}.top{gap:5px}}
+.resume-files{display:inline-flex;align-items:center;min-height:38px;margin-top:8px;border:0;background:transparent;padding:0;font-size:13px;color:var(--ink-2);font-weight:550;text-decoration:underline;text-underline-offset:4px}
+.start-grid .choices-more:not(:first-child){grid-column:1/-1;min-height:38px;justify-content:center;padding:6px 8px;font-size:13px;color:var(--muted);border-color:transparent;box-shadow:none;background:transparent}
+.start-grid .choices-more:hover:not(:first-child),.resume-files:hover{color:var(--ink)}
+.choices-more.chip{font-weight:600;background:var(--surface)}
+.tray-tools button,.next-buttons button{max-width:100%;white-space:normal}
+@media(max-width:760px){
+ .tray-tools button,.next-buttons button{min-height:38px}
+ .tray-list li{padding:7px 10px}
+}

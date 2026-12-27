@@ -7,8 +7,8 @@ const suggest = (...names) => actionsFor(names.map(name => ({ name })));
 
 test('suggestions accept the entire batch or none of it', () => {
   assert.deepEqual(suggest('a.PDF', 'b.hwpx', 'c.jpg'), ['merge', 'batch-convert', 'workflow']);
-  assert.deepEqual(suggest('a.PDF', 'b.png'), ['merge', 'batch-convert', 'organize', 'workflow']);
-  assert.deepEqual(suggest('a.PDF', 'b.pdf'), ['merge', 'batch-convert', 'organize', 'compress', 'workflow', 'ebook-create']);
+  assert.deepEqual(suggest('a.PDF', 'b.png'), ['merge', 'batch-convert', 'organize', 'share-check', 'workflow']);
+  assert.deepEqual(suggest('a.PDF', 'b.pdf'), ['merge', 'batch-convert', 'organize', 'compress', 'share-check', 'workflow', 'ebook-create']);
   assert.deepEqual(suggest('a.hwpx', 'b.HWP'), ['hwp-batch', 'batch-convert', 'merge', 'workflow', 'ebook-create']);
   assert.deepEqual(suggest('a.docx', 'b.HWP'), ['ebook-create']);
   assert.deepEqual(suggest('a.PPT'), ['slides-export', 'workflow']);

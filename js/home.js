@@ -16,7 +16,7 @@ const keywords = new Map(TOOLS.map(tool => [
 
 export function resetHome() { queries.clear(); }
 
-export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, recent, store }) {
+export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, onCleanup, recent, store }) {
   const landing = mode === 'home';
   const favorites = mode === 'favorites';
   const history = mode === 'recent';
@@ -38,7 +38,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     }, text))) : null;
   const browse = landing ? h('a', { class: 'browse-all', href: '#/tools' },
     uiText('전체 도구'), ' ', String(TOOLS.length), icon('arrowR')) : null;
-  const start = landing ? startPanel(go) : null;
+  const start = landing ? startPanel(go, onCleanup) : null;
   const list = h('div', { class: 'tool-grid' });
   const label = h(landing ? 'h2' : 'h1');
   const count = h('small', { role: 'status' });

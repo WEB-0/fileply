@@ -1,7 +1,7 @@
 import { english } from './lang.js';
 import { getTool } from './registry.js';
 import { activeIntake } from './core/ui.js';
-import { comparable, compareFiles } from './core/visual-compare.js';
+import { fileChoices } from './core/file-choices.js';
 import { shelf } from './core/shelf.js';
 import { h, fill, icon, toast } from './core/dom.js';
 import { actionsFor } from './core/file-actions.js';
@@ -22,17 +22,16 @@ export function mountTray(go) {
     shelf.remember(add.files); add.value = '';
   } });
   const all = h('input', { type: 'checkbox', onchange() {
-    for (const row of shelf.rows) row.selected = all.checked;
-    paint();
+    shelf.select(all.checked ? shelf.rows.map(row => row.file) : []);
+    for (const input of list.querySelectorAll('input')) input.checked = all.checked;
   } });
   const clear = h('button', { type: 'button', class: 'text-button', onclick() {
     if (confirm(t('이 탭의 작업 목록을 비울까요? 저장하지 않은 결과는 먼저 내려받으세요.',
       'Clear the work list in this tab? Download any unsaved results first.'))) shelf.clear();
   } }, t('목록 비우기', 'Clear list'));
-  const selected = () => shelf.rows.filter(row => row.selected).map(row => row.file);
   let busy = false;
   const save = h('button', { type: 'button', class: 'btn btn-primary', async onclick() {
-    const files = selected();
+    const files = shelf.selection;
     if (!files.length || busy) return;
     busy = save.disabled = true;
     try {
@@ -42,7 +41,7 @@ export function mountTray(go) {
     finally { busy = false; if (dialog.open) actions(); }
   } });
   function actions() {
-    const files = selected(), n = files.length;
+    const files = shelf.selection, n = files.length;
     all.checked = n > 0 && n === shelf.size;
     all.indeterminate = n > 0 && n < shelf.size;
     save.disabled = busy || !n;
@@ -57,13 +56,10 @@ export function mountTray(go) {
       onclick() { dialog.close(); receive(); },
     }, english ? 'Open in ' + current : current + '에서 열기') : null;
     const choices = ids.map(getTool).filter(tool => tool && !(open && tool.title === current));
-    const compare = comparable(files) ? h('button', {
-      type: 'button', class: 'chip tray-compare', onclick: () => compareFiles(files),
-    }, t('두 파일 비교', 'Compare pair')) : null;
-    fill(tools, open, compare, choices.length || open ? choices.map(tool => h('button', {
-      type: 'button', class: 'chip', dataset: { tool: tool.id },
-      onclick() { dialog.close(); go(tool.id, files); },
-    }, tool.title)) : h('p', { class: 'muted' }, !n
+    fill(tools, open, choices.length || open ? fileChoices(choices, id => {
+      dialog.close();
+      go(id, files);
+    }, { files, limit: 6 }) : h('p', { class: 'muted' }, !n
       ? t('작업할 파일을 선택하세요.', 'Select files to continue.')
       : t('이 조합을 함께 열 도구가 없어요. 파일을 따로 선택해 보세요.', 'No tool accepts this selection. Try selecting one file.')));
   }
@@ -72,7 +68,7 @@ export function mountTray(go) {
     const items = shelf.rows.map((row, i) => {
       const { file, result, selected } = row;
       const checkbox = h('input', { type: 'checkbox', checked: selected, onchange() {
-        row.selected = checkbox.checked; actions();
+        shelf.select(shelf.rows.filter(r => r === row ? checkbox.checked : r.selected).map(r => r.file));
       } });
       return h('li', null, h('label', null, checkbox,
         h('span', null, h('strong', { title: file.name }, file.name),
@@ -84,10 +80,12 @@ export function mountTray(go) {
       t('파일을 추가하거나 여기에 끌어 놓으세요.', 'Add files or drop them here.')));
     actions();
   }
-  function sync() {
+  function sync(selectionOnly) {
     count.textContent = shelf.size;
     trigger.setAttribute('aria-label', label + ' (' + shelf.size + ')');
-    if (dialog.open) paint();
+    if (!dialog.open) return;
+    if (selectionOnly) actions();
+    else paint();
   }
   const close = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('닫기', 'Close'),
     onclick() { dialog.close(); } }, icon('close'));

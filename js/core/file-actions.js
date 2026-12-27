@@ -38,7 +38,7 @@ export function actionsFor(files) {
   if (!files.length) return choices;
   const one = files.length === 1;
   const only = accept => files.every(f => filterAccept([f], accept).length);
-  if ((one && only('.pdf')) || only(ACCEPT.image)) choices.push('share-check');
+  if (only([ACCEPT.pdf, ACCEPT.image].join(','))) choices.push('share-check');
   if (only('.pdf,.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('word-batch');
   if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi', 'pdf-to-docx');
   if (one && only('.epub')) choices.push('comic-book');
