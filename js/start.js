@@ -1,12 +1,12 @@
 import { english, uiText } from './lang.js';
 import { h, icon, fill } from './core/dom.js';
 import { extOf, fmtBytes } from './core/files.js';
-import { actionsFor, kindOf, pickAccept } from './core/file-actions.js';
-import { getTool } from './registry.js';
-import { fileChoices } from './core/file-choices.js';
+import { kindOf, pickAccept } from './core/file-actions.js';
+import { selectionPanel } from './selection.js';
 
 import { shelf } from './core/shelf.js';
-export function startPanel(go, onCleanup) {
+export function startPanel(go, onCleanup, changed, clearQuery) {
+  let choices;
   const input = h('input', {
     type: 'file', multiple: true, hidden: true, accept: pickAccept,
     onchange() { add(input.files); input.value = ''; },
@@ -67,7 +67,9 @@ export function startPanel(go, onCleanup) {
     intro.hidden = !!files.length;
     workspace.hidden = !files.length;
     if (!files.length) {
+      choices = null;
       fill(workspace);
+      changed();
       if (!document.querySelector('dialog:modal')) pick.focus();
       return;
     }
@@ -84,20 +86,18 @@ export function startPanel(go, onCleanup) {
         h('b', null, kind ? extOf(file.name).slice(0, 5).toUpperCase() || kind : '?'),
         h('span', { title: file.name }, file.name), h('small', null, kind ? fmtBytes(file.size) : uiText('지원 안 됨')), remove);
     });
-    const choices = actionsFor(files).map(getTool);
     const advice = files.some(file => !kindOf(file))
       ? uiText('지원하지 않는 파일을 빼면 가능한 작업이 표시됩니다.')
       : english ? 'Open these files separately.' : '이 조합은 한 번에 처리할 수 없어요. 파일을 하나씩 열어 주세요.';
+    choices = selectionPanel(files, go, advice, clearQuery);
     fill(workspace,
       h('div', { class: 'start-selection' },
         h('div', { class: 'start-top' }, heading,
           h('button', { class: 'text-button', type: 'button', onclick: () => shelf.select([]) }, english ? 'Deselect all' : '선택 해제')),
         h('ul', null, rows),
         h('button', { class: 'start-add', type: 'button', onclick: () => input.click() }, icon('plus'), uiText('파일 더 넣기'))),
-      h('div', { class: 'start-choices' }, h('h2', null, uiText('어떤 작업을 할까요?')),
-        choices.length ? h('div', { class: 'start-grid' },
-          fileChoices(choices, id => go(id, files.slice()), { files, home: true, limit: 6 }))
-          : h('p', { role: 'status' }, icon('info'), advice)));
+      choices.panel);
+    changed();
   }
-  return panel;
+  return { panel, find: query => choices?.find(query) };
 }
