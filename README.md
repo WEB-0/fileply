@@ -107,3 +107,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [글꼴 변환](https://web-0.github.io/pdf-studio/#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
 - [전자책 만들기](https://web-0.github.io/pdf-studio/#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
 - [EPUB 본문 변환](https://web-0.github.io/pdf-studio/#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
+- [이미지 형식 변환](https://web-0.github.io/pdf-studio/#/image-convert) JPG·PNG·WebP 외에 TIFF·BMP·AVIF·GIF·ICO·PSD·JXL·JP2·TGA·QOI·PPM·PBM·DDS·PCX·EXR·HDR을 저장합니다. 변환 시 정지 이미지 한 장만 처리합니다.

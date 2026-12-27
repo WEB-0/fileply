@@ -139,7 +139,7 @@ const { chromium } = require('playwright-core');
           const xml = await (await Z.loadAsync(word.blob)).file('word/document.xml').async('string');
           ok(xml.includes('안내문') && xml.includes('&lt;b&gt;'), doc.name + ' → DOCX');
           for (const target of ['md', 'html']) {
-            const [o] = PS.files.normOutputs(await convert({ ...createJob(doc), target }, () => {}));
+            const [o] = PS.files.normOutputs(await convert({ ...createJob(doc), target }, 150, () => {}));
             const markup = await o.blob.text();
             ok(markup.includes('안녕') && !markup.includes('<b>'), doc.name + ' → ' + target);
           }
@@ -202,6 +202,21 @@ const { chromium } = require('playwright-core');
           rejected = true;
         }
         ok(rejected, 'skip protected book');
+      }
+
+      {
+        const { extraImages } = await import('./js/core/files.js');
+        const { convert, createJob, original } = await import('./js/tools/_batch.js');
+        const input = await PS.sample.image(122, 89, { type: 'image/png' });
+        for (const format of extraImages) {
+          const [out] = await PS.run('image-convert', [input], { format });
+          const src = file(out);
+          ok(out.blob.size > 32 && original(src, format), out.name);
+          const [png] = PS.files.normOutputs(await convert({ ...createJob(src), target: 'png' }, 150, () => {}));
+          const bm = await createImageBitmap(png.blob);
+          ok(bm.width === 122 && bm.height === 89, format + ' → PNG');
+          bm.close();
+        }
       }
     });
   } finally {

@@ -166,6 +166,9 @@ export default {
       if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
         warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));
       }
+      if (supported.some(job => kindOf(job.file) === 'image' && !original(job.file, job.target))) {
+        warnings.push(english ? 'Photos are flattened to one still image per file.' : '사진은 파일당 한 장으로 변환되며 레이어와 애니메이션은 빠집니다.');
+      }
       note.hidden = !warnings.length;
       note.textContent = warnings.join(' ');
       all.disabled = density.disabled = clear.disabled = busy;

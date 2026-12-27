@@ -1,0 +1,33 @@
+const base = 'https://cdn.jsdelivr.net/npm/@imagemagick/magick-wasm@0.0.47/dist/';
+self.onmessage = async ({ data: { file, from, to, quality } }) => {
+  try {
+    const { ImageMagick, initializeImageMagick, MagickReadSettings, ResourceLimits } = await import(
+      base + 'index.js'
+    );
+    await initializeImageMagick(new URL(base + 'x86/magick.wasm'));
+    ResourceLimits.width = 24000n;
+    ResourceLimits.height = 24000n;
+    ResourceLimits.memory = 384n * 1024n * 1024n;
+    ResourceLimits.disk = 0n;
+    const settings = new MagickReadSettings();
+    settings.format = from.toUpperCase();
+    settings.frameCount = 1;
+    const input = new Uint8Array(await file.arrayBuffer());
+    const bytes = ImageMagick.read(input, settings, (im) => {
+      if (im.width * im.height > 60000000) throw Error();
+      im.autoOrient();
+      im.strip();
+      if (to !== 'png') im.quality = quality;
+      return im.write(to.toUpperCase(), (b) => b.slice());
+    });
+    if (!bytes.length) throw Error();
+    self.postMessage({ bytes }, [bytes.buffer]);
+  } catch {
+    self.postMessage({
+      error: [
+        '이미지를 처리하지 못했습니다. 파일 형식·크기와 인터넷 연결을 확인하세요.',
+        'Could not process this image. Check its format, size and your connection.',
+      ],
+    });
+  }
+};
