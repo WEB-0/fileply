@@ -45,9 +45,28 @@ function priorities(files) {
   }
 }
 
+// Reorder eligible actions only. For instance, scanning can yield a PDF or
+// a photo. Only the matching OCR tool will be present in the candidate list.
+const followUp = new Map([
+  ['merge', ['page-numbers','compress','organize']],
+  ['split', ['compress','share-check','organize']],
+  ['organize', ['page-numbers','compress','edit']],
+  ['page-numbers', ['compress','protect','watermark']],
+  ['image-to-pdf', ['organize','page-numbers','compress']],
+  ['pdf-to-image', ['image-compress','image-crop','image-merge']],
+  ['image-scan', ['ocr','image-ocr','image-to-pdf']],
+  ['camera', ['ocr','image-scan','image-ocr']],
+  ['image-crop', ['image-compress','photo-form','image-to-pdf']],
+  ['image-resize', ['image-compress','image-to-pdf','image-watermark']],
+  ['image-compress', ['image-to-pdf','image-resize','image-convert']],
+  ['video-edit', ['media-player','media-convert','subtitles']],
+  ['audio-edit', ['media-player','media-convert','subtitles']],
+  ['media-convert', ['media-player','video-edit','audio-edit']],
+]);
+
 // Unranked options retain the order provided by the compatibility list.
-export function rankChoices(tools, files, { sheet = false } = {}) {
-  const order = priorities(files);
+export function rankChoices(tools, files, { sheet = false, after } = {}) {
+  const order = [...(followUp.get(after) || []), ...priorities(files)];
   if (sheet) order.unshift('id-photo');
   const rank = id => {
     const i = order.indexOf(id);

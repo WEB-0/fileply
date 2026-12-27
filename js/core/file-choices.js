@@ -9,16 +9,17 @@ import { toolArt } from './tool-art.js';
 
 // Prioritise the same actions on the home screen, in Work files and after export.
 // The caller already checked format compatibility and supplies the current file(s).
-export function fileChoices(tools, run, { home = false, files = [], limit = 4, sheet } = {}) {
+export function fileChoices(tools, run, { home = false, files = [], limit = 4, sheet, after } = {}) {
   const printSheet = sheet || (files.length === 1 && sheetHints.has(files[0]));
-  const choices = rankChoices(compactChoices(tools), files, { sheet: printSheet });
+  const choices = rankChoices(compactChoices(tools), files, { sheet: printSheet, after });
   const buttons = choices.map(tool =>
     h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },
       title: tool.desc, onclick: () => run(tool.id) },
       home ? toolArt(tool.icon) : null, tool.title, home ? icon('arrowR', 'start-arrow') : null));
-  const source = files.length === 1 && shelf.sourceOf(files[0]);
+  // Result rows already have their own comparison button.
+  const source = !after && files.length === 1 && shelf.sourceOf(files[0]);
   const pair = source ? [source, files[0]] : files;
-  if (comparable(pair)) {
+  if (!after && comparable(pair)) {
     buttons.splice(source ? 0 : 1, 0, h('button', { type: 'button', class: home ? 'start-compare' : 'chip tray-compare',
       onclick: () => compareFiles(pair, !!source) }, home ? toolArt('compare') : null,
       source ? uiText('원본 비교') : english ? 'Compare pair' : '두 파일 비교'));
