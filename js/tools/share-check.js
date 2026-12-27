@@ -1,13 +1,13 @@
 import { h, fill, t, btn, panel, hint } from './_studio.js';
 import { uiText } from '../lang.js';
-import { reviewPatterns, scanText } from '../core/pdf-review.js';
+import { reviewPatterns, scanText, structureFlags } from '../core/pdf-review.js';
 import { pageRanges } from '../core/pdf-report.js';
 import { icon } from '../core/dom.js';
 import { dropzone, showResult } from '../core/ui.js';
 import { baseName, tick, kbBytes, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
 import { imageType, nameSignals } from '../core/share-review.js';
 import { fileToCanvas, encode } from '../core/image.js';
-import { openDoc } from '../core/pdf.js';
+import { loadPdf, openDoc } from '../core/pdf.js';
 import { readPhotoInfo } from './image-exif.js';
 
 const labels = {
@@ -74,11 +74,37 @@ async function inspect(file) {
           'Quick cleanup is unavailable for protected or signed PDFs.'), true));
         summary = t('보호·서명 확인 필요', 'Check protection or signatures');
       } else if (tags.length) clean = 'pdf';
-    } finally { doc.destroy(); }
+    } finally { await doc.destroy(); }
   } else {
     rows.push(line(t('메타데이터', 'Metadata'), t('지원하지 않는 형식 · 이름과 용량만 확인', 'Unsupported format · name and size only'), true));
   }
   return { rows, actions, clean, pages, pdfMetadata, summary: summary || unknown() };
+}
+
+async function reviewExtras(file, info) {
+  const title = t('첨부·양식·주석·링크', 'Attachments, forms, annotations and links');
+  const unchecked = reason => {
+    info.rows.push(line(title, reason, true));
+    info.summary += t(' · 추가 항목 미확인', ' · Extra items unchecked');
+  };
+  if (file.size > 64000000)
+    return unchecked(t('64MB 초과 · 직접 확인하세요.', 'Over 64 MB · review manually.'));
+  try {
+    const doc = await loadPdf(new Uint8Array(await file.arrayBuffer()));
+    if (doc.getPageCount() !== info.pages) return unchecked(unknown());
+    const { attachments, forms, attached, widgets, comments, links } = structureFlags(doc, window.PDFLib);
+    if (!attachments && !forms && !comments.length && !links.length) {
+      info.rows.push(line(title, empty()));
+      return;
+    }
+    const add = (label, pages) => info.rows.push(line(label,
+      pages.length ? pageRanges(pages) + t('쪽', '') : t('문서에 있음', 'In document'), true));
+    if (attachments) add(t('첨부 파일', 'Attachments'), attached);
+    if (forms) add(t('양식', 'Forms'), widgets);
+    if (comments.length) add(t('주석', 'Annotations'), comments);
+    if (links.length) add(t('링크', 'Links'), links);
+    info.summary += t(' · 추가 항목 확인 필요', ' · Review extra items');
+  } catch { unchecked(unknown()); }
 }
 
 async function cleanCopy(file, id, format, pages) {
@@ -169,6 +195,7 @@ function textReview(file, ctx, onSummary) {
 // Both entry points use the same checks. Result rows check editable names separately.
 export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary }) {
   const info = await inspect(file);
+  if (info.pages) await reviewExtras(file, info);
   const { rows, clean, actions, pages } = info;
   const pdf = clean === 'pdf';
   const controls = [];
@@ -190,15 +217,15 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
       } finally { control.disabled = false; }
     }, true));
   }
-  const note = pdf ? t('새 이름으로 문서 속성을 지웁니다. 본문·첨부와 주석 작성자는 남습니다. 전자서명이 무효가 될 수 있어요.',
-    'Creates a renamed copy. Content, attachments and annotation authors remain. Digital signatures may be invalidated.')
+  const note = pdf ? t('새 이름으로 문서 속성을 지웁니다. 본문·첨부·양식·주석·링크는 남을 수 있어요. 전자서명이 무효가 될 수 있어요.',
+    'Creates a renamed copy. Content, attachments, forms, annotations and links may remain. Digital signatures may be invalidated.')
     : t('새 이름으로 다시 저장합니다. 화질이 바뀔 수 있고 움직이는 사진은 한 장만 남아요.',
       'Re-encodes with a neutral name. Quality may change and animations become a single frame.');
   fill(host, h('dl', { class: 'review-details' }, inline ? null : nameRow(file), rows),
     pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · '))) : null,
     controls.length ? h('div', { class: 'review-copy' }, clean ? hint(note) : null, controls) : null,
     inline ? hint(pages
-      ? t('첨부와 주석은 직접 확인하세요.', 'Check attachments and annotations manually.')
+      ? t('첨부·양식·주석·링크의 내용은 직접 확인하세요.', 'Check the contents of attachments, forms, annotations and links manually.')
       : t('얼굴과 사진 속 글자는 직접 확인하세요.', 'Check faces and visible text manually.')) : null,
     !inline && actions.length ? h('div', { class: 'review-controls' },
       actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file])))) : null);
@@ -209,8 +236,8 @@ export default {
   help: [
     t('파일명에서 한국 전화번호, 주민등록번호와 비슷한 숫자, 이메일 패턴을 찾습니다.',
       'Checks names for likely Korean phone and resident ID numbers and email addresses.'),
-    t('PDF 본문 검사를 누르면 번호나 이메일 형식이 있는 쪽을 찾습니다. 사진과 첨부는 직접 확인하세요.',
-      'Run a page check to locate number and email patterns in PDF text. Check photos and attachments manually.'),
+    t('PDF 본문 검사를 누르면 번호나 이메일 형식이 있는 쪽을 찾습니다. 64MB 이하 PDF는 첨부·양식·주석·링크가 있는지도 확인합니다.',
+      'Run a page check to locate number and email patterns in PDF text. PDFs up to 64 MB are also checked for attachment, form, annotation and link references.'),
   ],
   mount(root, ctx) {
     const entries = new Map();

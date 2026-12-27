@@ -8,6 +8,38 @@ export function reviewPatterns() {
   ];
 }
 
+// Inspect references, not payloads. Do not enumerate names, decode streams,
+// open links or read field values, comments or annotation authors.
+export function structureFlags(doc, lib) {
+  const { PDFName, PDFDict, PDFArray } = lib;
+  const key = name => PDFName.of(name);
+  const names = doc.catalog.lookupMaybe(key('Names'), PDFDict);
+  const form = doc.catalog.lookupMaybe(key('AcroForm'), PDFDict);
+  const fields = form?.lookupMaybe(key('Fields'), PDFArray);
+  let attachments = !!names?.has(key('EmbeddedFiles')) || doc.catalog.has(key('AF'));
+  let forms = !!fields?.size() || !!form?.has(key('XFA'));
+  const comments = [], widgets = [], links = [], attached = [];
+  for (const [i, page] of doc.getPages().entries()) {
+    const list = page.node.lookupMaybe(key('Annots'), PDFArray);
+    const types = new Set();
+    if (page.node.has(key('AF'))) types.add('attached');
+    for (let j = 0; j < (list?.size() || 0); j++) {
+      const annot = list.lookup(j, PDFDict);
+      const subtype = annot.lookup(key('Subtype'), PDFName);
+      if (annot.has(key('AF')) || annot.has(key('FS')) || subtype === key('FileAttachment'))
+        types.add('attached');
+      if (subtype === key('Widget')) types.add('widgets');
+      else if (subtype === key('Link')) types.add('links');
+      else if (subtype !== key('FileAttachment')) types.add('comments');
+    }
+    for (const [type, target] of Object.entries({ comments, widgets, links, attached }))
+      if (types.has(type)) target.push(i + 1);
+  }
+  attachments ||= !!attached.length;
+  forms ||= !!widgets.length;
+  return { attachments, forms, attached, widgets, comments, links };
+}
+
 export function textRuns(items) {
   return items.filter(it => typeof it.str === 'string' && it.str.length);
 }
