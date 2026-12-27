@@ -71,6 +71,21 @@ export function actionsFor(files) {
   return choices;
 }
 
+// Search and favorites contain more direct links than the suggested actions.
+// Pass the selection through only when the target can take all of it.
+export function acceptsSelection(id, files) {
+  if (!files.length) return false;
+  if (id === 'share-check' || actionsFor(files).includes(id)) return true;
+  const all = kind => files.every(file => kindOf(file) === kind);
+  if (all('pdf')) {
+    if (['rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx'].includes(id)) return true;
+    return files.length === 1 && ['fill','sign','annotate','metadata','remove-metadata','nup','booklet','poster',
+      'crop','halve','overlay','header-footer','grayscale','invert','rasterize','pdf-to-text','pdf-to-pptx',
+      'pdf-to-xlsx','extract-images','qr-read','unlock'].includes(id);
+  }
+  return all('image') && ['image-rotate','image-adjust','image-scan','image-merge','image-split','qr-read'].includes(id);
+}
+
 function matchingTools(files) {
   const kinds = new Set(files.map(kindOf));
   const one = files.length === 1;

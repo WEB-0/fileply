@@ -34,8 +34,10 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await drop(false);
       assert.equal(await p.locator('.start-row').count(), 1);
       assert.equal(await p.locator('.start-grid [data-tool]:visible').count(), 6);
-      await p.click('.start-grid .choices-more');
       assert.ok(await p.locator('.start-grid [data-tool=image-crop]').isVisible());
+      assert.equal(await p.locator('.start-grid [data-tool=image-convert]').count(), 0);
+      await p.click('.start-grid .choices-more');
+      assert.ok(await p.locator('.start-grid [data-tool=workflow]').isVisible());
       await p.click('.start-grid .choices-more');
       if (lang === 'ko') {
         await p.click('.tool-link[href="#/image-compress"]');

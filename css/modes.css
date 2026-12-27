@@ -8,5 +8,7 @@
 @media(max-width:660px){
  .tool-modes{width:100%;margin-bottom:14px}
  .tool-modes a{min-height:40px;font-size:13px;padding:8px}
+ .tool-modes:has(a:nth-child(7)) a{flex:1 0 22%;min-width:0;padding:6px 3px;font-size:12px}
+ .tool-modes:has(a:nth-child(7)) a:nth-child(n+5){flex-basis:30%}
 }
 @media print{.tool-modes{display:none}}

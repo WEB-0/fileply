@@ -245,3 +245,28 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 @media(max-width:350px){
  .hero-actions{flex-direction:column;gap:10px}
 }
+
+/* All tools has a single place for each task. Keep category browsing flat. */
+.catalog-section + .catalog-section{border-top:1px solid var(--line-2)}
+.catalog-section[open]{padding-bottom:23px}
+.catalog-section[open]:last-child{padding-bottom:0}
+.catalog-section summary{display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;list-style:none;font-size:15px;font-weight:650;min-height:49px;letter-spacing:-.02em}
+.catalog-section summary::-webkit-details-marker{display:none}
+.catalog-section summary .ui-icon{width:16px;height:16px;stroke-width:2;color:var(--ink-2)}
+.catalog-section:not([open]) summary .ui-icon{transform:rotate(-90deg)}
+.catalog-section summary small{margin-left:9px;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:0}
+.catalog-section:not([open]) summary{padding-block:13px}
+.catalog-section .catalog-hint{display:block;color:var(--muted);font-size:13px;line-height:1.45;font-weight:400;margin-top:3px}
+.catalog-section[open] .catalog-hint{display:none}
+.catalog-section summary:hover .ui-icon{color:var(--ink)}
+.catalog-section[open] + .catalog-section{border-top:0}
+.catalog-section summary:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:6px}
+.catalog-heading .catalog-fold{font-size:13px;font-weight:500;margin:0 6px 0 0;min-height:32px}
+@media(max-width:660px){
+ .catalog-section[open]{padding-bottom:13px}
+ .catalog-section summary{font-size:14px;min-height:45px}
+ .catalog-section .catalog-hint{font-size:12px}
+ .catalog-section:not([open]) summary{padding-block:14px}
+ .catalog-heading:has(.catalog-fold:not([hidden])){margin-bottom:2px;gap:6px}
+ .catalog-heading .catalog-fold{font-size:12px;margin-right:2px}
+}
