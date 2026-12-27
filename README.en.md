@@ -8,7 +8,7 @@
 
 In **Workflow**, use the arrows to set task order, then save a preset. In **Batch conversion**, add a sample for each file type and select the outputs. Browsers with directory access can apply those choices to a folder. Watch mode checks top-level files every 30 seconds for new names or changes in size or modification time as you switch tools in the same tab. Inactive tabs may pause. Stop from the banner or reload or close the tab.
 
-In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB at a time and stores up to 10,000 entries without compression. For multi-file results leave the ZIP limit blank and choose **Save to disk**. Use a new destination name.
+In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB at a time and stores up to 10,000 entries. Choose **Compress while writing** on supported browsers to use streaming DEFLATE. For multi-file results leave the ZIP limit blank and choose **Save to disk**. Use a new destination name.
 
 [Mac preview](desktop/macos/README.md) · Universal binary for Apple Silicon and Intel, macOS 15 or newer. Includes offline folder conversion and the web workspace. Local test build, without Apple notarization.
 

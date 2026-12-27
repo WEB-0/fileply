@@ -1,4 +1,4 @@
-import { streamZip, chooseZip } from '../core/disk-zip.js';
+import { streamZip, chooseZip, deflateAvailable } from '../core/disk-zip.js';
 import { english } from '../lang.js';
 import { baseName, outputNames, UserError } from '../core/files.js';
 import { workerTask } from '../core/task.js';
@@ -46,7 +46,12 @@ export default {
     await streamZip(
       files.map((blob) => ({ name: blob.name, blob })),
       handle,
-      { progress, signal, active: () => ctx.active !== false },
+      {
+        progress,
+        signal,
+        compress: !!opts.deflate && deflateAvailable(),
+        active: () => ctx.active !== false,
+      },
     );
     return true;
   },
@@ -62,12 +67,26 @@ export default {
           : []),
       ],
     },
+    ...(deflateAvailable()
+      ? [
+          {
+            id: 'deflate',
+            type: 'check',
+            default: false,
+            showIf: (o) => o.format === 'disk',
+            label: english ? 'Compress while writing' : '저장하면서 압축하기',
+            hint: english
+              ? 'Useful for documents and text. Photos and video may take longer with little reduction.'
+              : '문서·텍스트에 적합해요. 사진·영상은 시간이 더 걸리고 용량이 거의 줄지 않을 수 있어요.',
+          },
+        ]
+      : []),
   ],
   note:
     typeof globalThis.showSaveFilePicker === 'function'
       ? english
-        ? 'ZIP to disk saves up to 10,000 files without compression. Pick a new name. Standard ZIP, TAR and 7Z accept 96 MB total.'
-        : '대용량 ZIP은 파일 1만 개까지 압축 없이 디스크에 바로 저장해요. 새 파일명을 선택하세요. 일반 ZIP·TAR·7Z는 총 96MB까지예요.'
+        ? 'ZIP to disk saves up to 10,000 files with optional compression. Pick a new name. Standard ZIP, TAR and 7Z accept 96 MB total.'
+        : '대용량 ZIP은 파일 1만 개까지 디스크에 바로 저장해요. 새 파일명을 선택하세요. 일반 ZIP·TAR·7Z는 총 96MB까지예요.'
       : english
         ? 'TAR groups files without compression. Duplicate names are numbered.'
         : 'TAR는 용량을 줄이지 않고 파일을 묶습니다. 같은 이름에는 번호가 붙습니다.',
