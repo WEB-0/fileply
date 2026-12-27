@@ -1,4 +1,5 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
+import { fitPdf, limitField } from '../core/pdf-limit.js';
 // PDF 용량 줄이기 — 문서 속 사진만 다시 압축하거나(글자는 그대로), 쪽 전체를 이미지로 바꿉니다.
 import { baseName, fmtBytes, tick } from '../core/files.js';
 import { loadPdf, pdfBytes, qpdf, rasterizePdf, savePdf } from '../core/pdf.js';
@@ -110,7 +111,7 @@ async function repack(bytes) {
 
 async function compressOne(file, opts, progress) {
   const lv = LEVEL[opts.level] || LEVEL.mid;
-  let bytes, tip;
+  let bytes, tip, noPhotos = false;
   if (opts.method === 'raster') {
     bytes = await rasterizePdf(file, { dpi: lv.dpi, quality: lv.rq, progress: (f, m) => progress(f * 0.95, m) });
     tip = uiText('쪽 전체를 이미지로 바꿨습니다. 글자 검색이 필요하면 ‘글자 인식(OCR)’을 이어서 쓰세요.');
@@ -119,6 +120,7 @@ async function compressOne(file, opts, progress) {
     try { doc = await loadPdf(file); } catch { /* pdf-lib 이 못 여는 문서는 구조만 다시 압축 */ }
     if (doc) {
       const r = await shrinkImages(doc, lv, (f, m) => progress(f * 0.8, m));
+      noPhotos = !r.total;
       stripInfo(doc, opts.strip);
       progress(0.85, uiText('저장 중'));
       bytes = await savePdf(doc);
@@ -129,13 +131,13 @@ async function compressOne(file, opts, progress) {
   }
   if (bytes.length >= file.size) {
     return {
-      name: file.name, blob: file, note: uiText('더 줄일 수 없어 원본 그대로'),
+      name: file.name, blob: file, noPhotos, note: uiText('더 줄일 수 없어 원본 그대로'),
       tip: opts.method === 'raster'
         ? uiText('이미지로 바꾸면 오히려 커지는 문서입니다. ‘사진만 줄이기’ 방식을 써 보세요.')
         : uiText('이미 충분히 작은 문서입니다. 스캔본이라면 ‘쪽 전체를 이미지로’ 방식을, 더 줄여야 하면 ‘강하게’를 골라 보세요.'),
     };
   }
-  return { name: uiText`${baseName(file.name)}_줄임.pdf`, bytes, note: `${fmtBytes(file.size)} → ${fmtBytes(bytes.length)}`, tip };
+  return { name: uiText`${baseName(file.name)}_줄임.pdf`, bytes, noPhotos, note: `${fmtBytes(file.size)} → ${fmtBytes(bytes.length)}`, tip };
 }
 
 export default {
@@ -151,17 +153,28 @@ export default {
     uiText('스캔한 문서인데 잘 줄지 않으면 ‘쪽 전체를 이미지로’ 방식을 써 보세요.'),
   ],
   options: [
-    { id: 'level', type: 'seg', label: uiText('줄이는 정도'), default: 'mid', choices: [['low', uiText('약하게')], ['mid', uiText('보통')], ['high', uiText('강하게')]], hint: uiText('약하게는 화질 우선, 강하게는 용량 우선입니다. 먼저 ‘보통’으로 해 보세요.') },
-    { id: 'method', type: 'select', label: uiText('방식'), default: 'images', choices: [['images', uiText('글자는 그대로, 사진만 줄이기 (권장)')], ['raster', uiText('스캔본 전용: 쪽 전체를 이미지로')]] },
-    { type: 'note', warn: true, label: uiText('쪽 전체가 이미지로 바뀌어 글자 검색·복사가 되지 않고, 글자가 조금 흐려집니다. 스캔한 문서에만 쓰세요.'), showIf: o => o.method === 'raster' },
-    { id: 'strip', type: 'check', label: uiText('문서 정보 지우기'), hint: uiText('만든 사람·만든 프로그램 같은 숨은 정보를 함께 지웁니다.'), default: false, showIf: o => o.method !== 'raster' },
+    { id: 'mode', type: 'seg', label: english ? 'Compression' : '줄이는 방법',
+      choices: [['quality', english ? 'By quality' : '화질로'], ['target', english ? 'By size' : '목표 용량으로']] },
+    limitField(o => o.mode === 'target', true),
+    { id: 'level', type: 'seg', showIf: o => o.mode !== 'target', label: uiText('줄이는 정도'), default: 'mid', choices: [['low', uiText('약하게')], ['mid', uiText('보통')], ['high', uiText('강하게')]], hint: uiText('약하게는 화질 우선, 강하게는 용량 우선입니다. 먼저 ‘보통’으로 해 보세요.') },
+    { id: 'method', type: 'select', showIf: o => o.mode !== 'target', label: uiText('방식'), default: 'images', choices: [['images', uiText('글자는 그대로, 사진만 줄이기 (권장)')], ['raster', uiText('스캔본 전용: 쪽 전체를 이미지로')]] },
+    { type: 'note', warn: true, label: uiText('쪽 전체가 이미지로 바뀌어 글자 검색·복사가 되지 않고, 글자가 조금 흐려집니다. 스캔한 문서에만 쓰세요.'), showIf: o => o.mode !== 'target' && o.method === 'raster' },
+    { id: 'strip', type: 'check', label: uiText('문서 정보 지우기'), hint: uiText('만든 사람·만든 프로그램 같은 숨은 정보를 함께 지웁니다.'), default: false, showIf: o => o.mode !== 'target' && o.method !== 'raster' },
   ],
   resultNote: outs => (outs.length === 1 ? outs[0].tip : null),
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, ctx }) {
     const out = [];
     for (let i = 0; i < files.length; i++) {
       const head = files.length > 1 ? `(${i + 1}/${files.length}) ` : '';
-      out.push(await compressOne(files[i], opts, (f, m) => progress((i + f) / files.length, head + (m || ''))));
+      if (ctx?.active === false) throw new DOMException('Cancelled', 'AbortError');
+      const report = (f, m) => progress((i + f) / files.length, head + (m || ''));
+      if (opts.mode === 'target') {
+        out.push(await fitPdf(files[i], opts.limitMB, (level, index, count) => {
+          if (ctx?.active === false) throw new DOMException('Cancelled', 'AbortError');
+          return compressOne(files[i], { level, method: 'images' }, (f, m) =>
+            report((index + f) / count, (index + 1) + '/' + count + ' · ' + (m || '')));
+        }));
+      } else out.push(await compressOne(files[i], opts, report));
       await tick();
     }
     return out;
