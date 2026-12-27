@@ -1,5 +1,7 @@
 {
   "name": "fileply",
+  "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Fileply — 문서·이미지·미디어 도구 (빌드 없이 그대로 배포하는 정적 사이트)",

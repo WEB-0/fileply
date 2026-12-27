@@ -2,6 +2,8 @@
 
 [日本語で開く](https://web-0.github.io/fileply/?lang=ja) · [한국어](README.md) · [English](README.en.md)
 
+[リリース](https://github.com/WEB-0/fileply/releases) · [開発への参加](CONTRIBUTING.md) · [MIT](LICENSE) · [外部ライセンス](THIRD_PARTY_NOTICES.md)
+
 ブラウザでPDF、画像、動画、韓国語のHWP文書などを扱えるツールです。インストールや会員登録は不要です。日本語版はベータ版です。作業スペース、ツール一覧、主な操作を日本語で表示します。一部の詳細設定やヘルプは英語で表示されます。
 
 ## PDFを結合する

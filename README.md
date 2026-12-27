@@ -2,6 +2,8 @@
 
 [Fileply 소개](https://web-0.github.io/fileply/about/ko.html) · [English guide](README.en.md) · [日本語ガイド](README.ja.md) · [Open in English](https://web-0.github.io/fileply/?lang=en) · [영문 소개](https://web-0.github.io/fileply/about/) · [예제 PDF 합치기](https://web-0.github.io/fileply/?lang=en&demo=orbit#/merge)
 
+[릴리스](https://github.com/WEB-0/fileply/releases) · [변경 내역](CHANGELOG.md) · [기여 안내](CONTRIBUTING.md) · [MIT](LICENSE) · [외부 라이선스](THIRD_PARTY_NOTICES.md)
+
 **사이트 주소** · <https://web-0.github.io/fileply/>
 
 문서, 사진, 영상, 압축 파일을 열면 선택한 파일에 맞는 도구가 나타납니다. **Fileply**에서 PDF를 합치고, 사진을 줄이고, 영상에서 소리를 추출하세요. 설치나 회원가입 없이 브라우저에서 103가지 기능을 사용할 수 있습니다.
