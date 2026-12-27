@@ -151,6 +151,10 @@ textarea.inp{resize:vertical;line-height:1.55}
 .form{display:flex;flex-direction:column;gap:15px}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.field-issue{color:#a02320;font-size:13px;line-height:1.5}
+.field .inp[aria-invalid=true]{border-color:#a02320;box-shadow:0 0 0 1px #a02320}
+.field label.lab{cursor:pointer}
+.field .seg .seg-b{white-space:normal;overflow-wrap:anywhere;word-break:keep-all;min-width:0}
 .val{font-weight:500;color:var(--blue-d);font-variant-numeric:tabular-nums}
 .hint{font-size:12px;color:var(--muted);line-height:1.5}
 .form-h{font-size:11.5px;font-weight:650;color:var(--faint);letter-spacing:.04em;padding-top:8px;border-top:1px solid var(--line-2);margin-top:2px}

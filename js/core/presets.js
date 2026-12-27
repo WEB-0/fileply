@@ -57,6 +57,7 @@ export function formPresets(id, fields, form) {
       for (const [key, value] of Object.entries(safe)) form.set(key, value);
       return Object.keys(safe).length;
     },
+    undefined, form.validate,
   );
 }
 
@@ -88,7 +89,7 @@ const title = english ? 'My presets' : '내 프리셋';
 const save = english ? 'Save settings' : '설정 저장';
 const remove = english ? 'Remove preset' : '프리셋 삭제';
 const storageError = english ? 'Browser storage unavailable.' : '브라우저 저장 공간을 확인하세요.';
-export function presetBar(id, snapshot, apply, hint) {
+export function presetBar(id, snapshot, apply, hint, validate) {
   const key = presetKey(id);
   const read = () => readPresets(id);
   const list = h('select', {
@@ -132,6 +133,7 @@ export function presetBar(id, snapshot, apply, hint) {
       type: 'button',
       class: 'btn btn-sm preset-save',
       async onclick() {
+        if (validate && !validate()) return;
         const name = (
           await promptBox({
             title: save,
