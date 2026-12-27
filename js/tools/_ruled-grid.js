@@ -83,9 +83,89 @@ async function rules(page) {
   return lines;
 }
 
-export async function ruledGrid(page, items, toValue) {
+// Join segments that touch or cross. Each connected set describes one
+// candidate table. A broken grid must not consume text belonging to another.
+function groups(lines) {
+  const parent = lines.map((_, i) => i);
+  function root(i) {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  }
+  const boxes = lines.map((l) =>
+    l.axis === 0 ? [l.pos, l.min, l.pos, l.max] : [l.min, l.pos, l.max, l.pos],
+  );
+  for (let i = 0; i < boxes.length; i++) {
+    const [x, y, right, bottom] = boxes[i];
+    for (let j = 0; j < i; j++) {
+      const b = boxes[j];
+      if (b[0] <= right + 2 && b[2] >= x - 2 && b[1] <= bottom + 2 && b[3] >= y - 2)
+        parent[root(j)] = root(i);
+    }
+  }
+  const sets = new Map();
+  for (const [i, l] of lines.entries()) {
+    const key = root(i);
+    if (!sets.has(key)) sets.set(key, []);
+    sets.get(key).push(l);
+  }
+  return [...sets.values()].filter(
+    (g) => g.length >= 5 && g.some((l) => l.axis === 0) && g.some((l) => l.axis === 1),
+  );
+}
+
+export async function ruledGrid(page, items, toValue, detected) {
+  if (!items.length) return null;
+  const lines = detected ?? (await rules(page));
+  if (!lines.length || lines.length > 5000) return null;
+  const candidates = groups(lines);
+  if (candidates.length > 80) return null;
+  const spans = candidates
+    .map((segments) => {
+      const xs = segments.filter((l) => l.axis === 0).map((l) => l.pos);
+      const ys = segments.filter((l) => l.axis === 1).map((l) => l.pos);
+      return {
+        segments,
+        x: Math.min(...xs),
+        right: Math.max(...xs),
+        y: Math.min(...ys),
+        bottom: Math.max(...ys),
+      };
+    })
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  if (spans.length === 1) return parseGrid(spans[0].segments, items, toValue);
+  const unused = new Set(items),
+    blocks = [];
+  for (const { segments, x, right, y, bottom } of spans) {
+    const inside = [...unused].filter((it) => {
+      const cx = (it.x + it.x1) / 2,
+        cy = it.y - it.size * 0.35;
+      return cx >= x && cx < right && cy >= y && cy < bottom;
+    });
+    const table = parseGrid(segments, inside, toValue);
+    if (!table) continue;
+    blocks.push({ y, ...table });
+    for (const it of inside) unused.delete(it);
+  }
+  if (!blocks.length) return null;
+  for (const row of groupRows([...unused]))
+    blocks.push({ y: row.y, grid: [[joinItems(row.items)]], merges: [] });
+  const grid = [],
+    merges = [];
+  for (const block of blocks.sort((a, b) => a.y - b.y)) {
+    for (const { s, e } of block.merges)
+      merges.push({ s: { r: s.r + grid.length, c: s.c }, e: { r: e.r + grid.length, c: e.c } });
+    for (const row of block.grid) grid.push(row);
+  }
+  const width = Math.max(...grid.map((row) => row.length));
+  for (const row of grid) while (row.length < width) row.push(null);
+  return { grid, merges };
+}
+
+function parseGrid(lines, items, toValue) {
   if (!items.length || items.some((i) => i.angled)) return null;
-  const lines = await rules(page);
   function clusters(axis) {
     const list = [];
     for (const l of lines.filter((l) => l.axis === axis).sort((a, b) => a.pos - b.pos)) {
