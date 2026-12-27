@@ -47,18 +47,20 @@ export async function fileToCanvas(file, { maxSide, svgScale = 2, raw } = {}) {
   let src = file, w, h, drawable;
   const kind = extOf(file.name).replace(/^tif$/, 'tiff');
   if (isRaw(file)) {
-    if (file.size > 100 * 1024 ** 2) throw new UserError(english ? 'RAW files must be 100 MB or smaller.' : 'RAW는 파일당 100MB까지 열 수 있어요.');
+    const preview=!!raw?.preview;
+    if (file.size > ((preview||raw?.half)?200:100) * 1024 ** 2) throw new UserError(english ? 'RAW limit is 100 MB, or 200 MB at half size in Light & color.' : 'RAW는 100MB까지, 밝기·색 보정의 절반 크기는 200MB까지 열 수 있어요.');
     const { workerTask } = await import('./task.js');
-    const {width,height,pixels} = await workerTask(new URL('./raw-worker.js', import.meta.url),{file,raw});
+    const {width,height,pixels,orig,large} = await workerTask(new URL('./raw-worker.js', import.meta.url),{file,raw,preview});
     const canvas = newCanvas(width,height);
     canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
     if (maxSide && Math.max(width,height)>maxSide) {
       drawable=canvas; w=width; h=height;
-      const preview=finish();
+      const small=finish();
+      small._orig=orig; small._large=large;
       canvas.width=canvas.height=0;
-      return preview;
+      return small;
     }
-    canvas._orig={width,height};
+    canvas._orig=orig; canvas._large=large;
     return canvas;
   }
   if (extraImages.includes(kind) && !['gif', 'bmp', 'avif'].includes(kind)) {
