@@ -1,7 +1,10 @@
 import { h, fill, t, btn, panel, hint } from './_studio.js';
+import { uiText } from '../lang.js';
+import { reviewPatterns, scanText } from '../core/pdf-review.js';
+import { pageRanges } from '../core/pdf-report.js';
 import { icon } from '../core/dom.js';
 import { dropzone, showResult } from '../core/ui.js';
-import { baseName, kbBytes, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
+import { baseName, tick, kbBytes, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
 import { imageType, nameSignals } from '../core/share-review.js';
 import { fileToCanvas, encode } from '../core/image.js';
 import { openDoc } from '../core/pdf.js';
@@ -102,8 +105,69 @@ async function cleanCopy(file, id, format, pages) {
       'No EXIF, GPS or XMP detected in the copy. Review visible content too.') };
 }
 
+function textReview(file, ctx, onSummary) {
+  const start = t('본문에서 개인정보 찾기', 'Check page text');
+  const status = h('span', { role: 'status' });
+  const report = h('div', { class: 'text-findings' });
+  let running = false, stopped = false;
+  const control = btn(start, async () => {
+    if (running) {
+      stopped = true;
+      control.disabled = true;
+      status.textContent = t('중지 중…', 'Stopping…');
+      return;
+    }
+    running = true;
+    stopped = false;
+    fill(report);
+    onSummary?.('');
+    const active = () => !stopped && control.isConnected && ctx.active;
+    control.textContent = t('중지', 'Stop');
+    status.textContent = t('PDF 여는 중…', 'Opening PDF…');
+    let doc;
+    try {
+      doc = await openDoc(file, { promptPassword: false });
+      const result = await scanText(doc, active, async (n, total) => {
+        if (n === 1 || n % 5 === 0 || n === total) {
+          status.textContent = n + ' / ' + total + t('쪽 검사 중', ' pages');
+          await tick();
+        }
+      });
+      if (!result) return;
+      const { pages, hits, empty, failed, total } = result;
+      const count = total - empty.length - failed.length;
+      const summary = t('본문 패턴 감지 ', 'Possible matches on ') + hits.length + t('쪽', ' pages')
+        + (count < total ? t(' · 미확인 ', ' · unchecked ') + (total - count) + t('쪽', ' pages') : '');
+      status.textContent = summary;
+      onSummary?.(summary);
+      const rows = [];
+      const add = (title, numbers) => {
+        if (numbers.length) rows.push(line(title, pageRanges(numbers) + t('쪽', ''), true));
+      };
+      for (const { id, label } of reviewPatterns()) add(uiText(label), pages[id]);
+      add(t('읽힌 글자 없음', 'No text extracted'), empty);
+      add(t('읽기 실패', 'Could not read'), failed);
+      fill(report, rows.length ? h('dl', { class: 'review-details' }, rows) : null,
+        hint(t('쪽 번호만 표시해요. 이름과 이미지 속 글자, 인식 오류는 직접 확인하세요.',
+          'Only page numbers are shown. Check names, images and recognition errors manually.')));
+    } catch {
+      status.textContent = t('본문을 확인하지 못했어요.', 'Could not check page text.');
+    } finally {
+      if (!active()) status.textContent = t('검사를 중지했어요.', 'Check stopped.');
+      if (!report.childElementCount) control.textContent = start;
+      else control.textContent = t('다시 검사', 'Recheck text');
+      control.disabled = running = false;
+      doc?.destroy();
+    }
+  });
+  return h('div', { class: 'text-review' },
+    h('div', { class: 'review-controls' }, control, status),
+    hint(t('선택 가능한 글자에서 전화번호·주민등록번호·이메일 형식을 찾아요.',
+      'Checks selectable text for Korean phone numbers, resident IDs and email patterns.')), report);
+}
+
 // Both entry points use the same checks. Result rows check editable names separately.
-export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy }) {
+export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary }) {
   const info = await inspect(file);
   const { rows, clean, actions, pages } = info;
   const pdf = clean === 'pdf';
@@ -131,9 +195,10 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
     : t('새 이름으로 다시 저장합니다. 화질이 바뀔 수 있고 움직이는 사진은 한 장만 남아요.',
       'Re-encodes with a neutral name. Quality may change and animations become a single frame.');
   fill(host, h('dl', { class: 'review-details' }, inline ? null : nameRow(file), rows),
+    pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · '))) : null,
     controls.length ? h('div', { class: 'review-copy' }, clean ? hint(note) : null, controls) : null,
     inline ? hint(pages
-      ? t('본문과 첨부, 주석은 직접 확인하세요.', 'Check page content, attachments and annotations manually.')
+      ? t('첨부와 주석은 직접 확인하세요.', 'Check attachments and annotations manually.')
       : t('얼굴과 사진 속 글자는 직접 확인하세요.', 'Check faces and visible text manually.')) : null,
     !inline && actions.length ? h('div', { class: 'review-controls' },
       actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file])))) : null);
@@ -144,8 +209,8 @@ export default {
   help: [
     t('파일명에서 한국 전화번호, 주민등록번호와 비슷한 숫자, 이메일 패턴을 찾습니다.',
       'Checks names for likely Korean phone and resident ID numbers and email addresses.'),
-    t('PDF는 문서 정보만 확인합니다. 본문, 첨부 파일, 사진 속 얼굴과 글자는 직접 살펴보세요.',
-      'PDF inspection covers document metadata only. Review page content, attachments, faces and visible text yourself.'),
+    t('PDF 본문 검사를 누르면 번호나 이메일 형식이 있는 쪽을 찾습니다. 사진과 첨부는 직접 확인하세요.',
+      'Run a page check to locate number and email patterns in PDF text. Check photos and attachments manually.'),
   ],
   mount(root, ctx) {
     const entries = new Map();
@@ -158,8 +223,8 @@ export default {
       btn(t('목록 비우기', 'Clear list'), () => { entries.clear(); fill(list); update(); }));
     const intro = panel(dropzone({ multiple: true, onFiles: add, title: t('공유할 파일 선택', 'Choose files to review'),
       hint: t('사진·PDF는 메타데이터까지, 다른 파일은 이름과 용량을 확인해요.', 'Check photo and PDF metadata, plus file names and sizes for any format.') }),
-      bar, hint(t('이름과 메타데이터는 일부만 인식합니다. 얼굴, 화면 속 글자, PDF 본문·첨부는 직접 확인하세요.',
-        'Detection is partial. Review faces, visible text, PDF contents and attachments manually.')));
+      bar, hint(t('PDF 본문은 따로 검사할 수 있어요. 사진 속 얼굴과 글자, 첨부 파일은 직접 확인하세요.',
+        'Page text checks are optional. Review faces, images and attachments manually.')));
     intro.classList.add('review-intro');
     const view = h('div', { class: 'form' }, intro, list);
     root.append(view);
