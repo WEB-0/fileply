@@ -16,7 +16,7 @@ const toolUrl = tool => tool.href || '#/' + tool.id;
 
 export function resetHome() { queries.clear(); }
 
-export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, resume, onCleanup, recent, store }) {
+export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, resume, onCleanup, recentTools, saveRecent, store }) {
   const landing = mode === 'home';
   if (landing && resume) queries.delete(mode);
   const favorites = mode === 'favorites';
@@ -86,8 +86,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   const label = h(landing ? 'h2' : 'h1');
   const count = h('small', { role: 'status' });
   const clear = history ? h('button', { class: 'text-button', type: 'button', onclick() {
-    recent = [];
-    store.set('recent', recent);
+    saveRecent([]);
     paint();
   } }, uiText('목록 지우기')) : null;
   const hint = h('kbd', { 'aria-hidden': 'true' }, '/');
@@ -224,7 +223,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     const homeSection = landing && !query ? section : null;
     const pinned = favorites || homeSection === 'favorites';
     const past = history || homeSection === 'recent';
-    const options = past ? (Array.isArray(recent) ? recent : []).map(getTool).filter(Boolean)
+    const options = past ? recentTools()
       : homeSection === 'quick' ? SHORTCUTS.map(getTool).filter(Boolean) : TOOLS;
     if (switcher) {
       switcher.hidden = !homeSection;
