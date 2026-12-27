@@ -267,7 +267,7 @@ export default {
         list.append(cell);
       });
 
-      const work = h('div', { class: 'work' });
+      const work = h('div', { class: 'work hw-export' });
       function resume() {
         fill(root, work);
         release = previews(hw, list, pageCanvas);
@@ -297,10 +297,18 @@ export default {
         } finally { if (task === control) task = null; }
       };
       const miss = missingFonts(hw.fonts);
+      const title = h('h2', {class:'panel-h', tabIndex:-1},
+        icon('sliders'), english ? 'PDF settings' : 'PDF 저장 설정');
+      const jump = h('button', {class:'btn hw-jump', type:'button', onclick() {
+        title.focus({preventScroll:true});
+        title.scrollIntoView({block:'start'});
+      }}, icon('sliders'), english ? 'Settings' : '설정');
       const side = h('aside', { class: 'work-side' }, h('div', { class: 'panel' },
-        h('div', { class: 'panel-h' }, uiText('저장')),
-        form.el,
-        h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', ...await toPdf(hw, idx, form.values.dpi, p, form.values.searchable) }), true) }, icon('download'), uiText('PDF로 저장')),
+        h('div', {class:'hw-fields'}, title, form.el),
+        h('div', {class:'hw-command'}, jump,
+          h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => act(uiText('PDF를 만드는 중'), async (idx, p) => ({ name: base + '.pdf', ...await toPdf(hw, idx, form.values.dpi, p, form.values.searchable) }), true) }, icon('download'), uiText('PDF로 저장'))),
+        h('details', {class:'hw-other'},
+          h('summary', null, english ? 'Word, PNG and print' : 'Word·PNG로 저장 또는 인쇄'),
         h('button', { class:'btn btn-block', onclick: () => act('Word', async idx => {
           const { structuredWord } = await import('./_hwp-word.js');
           if (idx.length !== hw.count) throw new UserError(english ? 'Use page images for a partial export.' : '일부 쪽만 저장할 때는 쪽 그림을 선택하세요.');
@@ -319,10 +327,10 @@ export default {
               return null;
             }),
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
-          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p), true) }, icon('image'), uiText('이미지(PNG)로 저장'))),
+          h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p), true) }, icon('image'), uiText('이미지(PNG)로 저장')))),
         h('p', { class: 'note' }, english ? 'Pages are saved as images. The optional text layer uses the document layout. OCR may misread scans or special characters.' : '쪽은 그림으로 저장합니다. 검색용 글자는 문서에서 위치를 읽어 추가합니다. 스캔본은 OCR로 이어서 처리할 수 있으며 인식 오류가 있을 수 있어요.'),
         miss.length ? h('p', { class: 'note warn' }, uiText`이 컴퓨터에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
-        h('p', { class: 'hint' }, uiText('복잡한 표·그림·수식이 있는 문서는 한글 프로그램에서 볼 때와 다르게 보일 수 있습니다. 저장하기 전에 왼쪽 미리 보기를 꼭 확인해 주세요.'))));
+        h('p', { class: 'hint' }, english ? 'Check tables, images and equations in the preview before saving.' : '저장 전에 미리 보기에서 표·그림·수식의 배치를 확인하세요.')));
       const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' },
         h('div', { class: 'cv-filebar' }, icon('hwp'), h('span', { class: 'cv-filebar-name', title: file.name }, file.name), h('span', { class: 'muted small' }, uiText`${hw.count}쪽`),
           h('span', { class: 'grow' }), h('button', { class: 'btn btn-sm', onclick: showDrop }, uiText('다른 파일'))),

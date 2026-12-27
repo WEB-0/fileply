@@ -65,7 +65,8 @@ export default {
       },
     }, [150, 200, 300].map(n => h('option', { value: n }, n + ' dpi')));
     const clear = h('button', { class: 'text-button', type: 'button', onclick: restart }, uiText('모두 비우기'));
-    const settings = h('div', { class: 'bc-settings' }, all, density, clear);
+    const settings = h('div', { class: 'bc-settings' }, all,
+      h('label', {class:'bc-quality'}, uiText('문서 해상도'), density));
     function budget(label, name) {
       return h('input',{type:'number',class:'inp '+name,min:0.001,max:10000,step:0.001,
         'aria-label':label,placeholder:english ? 'No limit' : '제한 없음'});
@@ -144,7 +145,8 @@ export default {
     const presets = presetBar('batch-convert', snapshot, applySettings, english ? 'Saves size limits, DPI and output formats in order for each file type. The pattern repeats. No files, names or ranges are stored.'
       : '용량 상한과 종류별 출력 형식 순서, 해상도를 저장합니다. 파일이 많으면 순서를 반복합니다. 파일·파일명·쪽 범위는 저장하지 않습니다.');
     const panel = h('section', { class: 'panel bc-panel' },
-      h('div', { class: 'bc-top' }, h('div', null, count, size), settings), presets, limits,
+      h('div', { class: 'bc-top' }, h('div', null, count, size), clear),
+      h('div', { class:'bc-tools' }, settings, presets, limits),
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
       list, more, note,
@@ -238,7 +240,9 @@ export default {
       const row = h('li', { class: 'bc-row' },
         h('div', { class: 'bc-file' }, icon(badge || 'warn'),
           h('div', null, h('b', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)))),
-        select, h('div', { class: 'bc-pages' }, pages, placeholder), label, remove, error, replace, replacement);
+        h('label', {class:'bc-target'}, h('span', null, uiText('바꿀 형식')), select),
+        h('div', { class: 'bc-pages' }, h('label', null, h('span', null, uiText('쪽 범위')), pages), placeholder),
+        label, remove, error, replace, replacement);
       rows.set(job, { row, pages, select, placeholder, label, error, remove, replace });
       status(job);
       return row;
@@ -267,7 +271,8 @@ export default {
       const supported = jobs.filter(job => job.target);
       const common = (supported[0]?.formats || []).filter(id => supported.every(job => job.formats.includes(id)));
       fill(all, h('option', { value: '' }, uiText('한꺼번에 설정')), common.map(id => h('option', { value: id }, formatLabel(id))));
-      all.hidden = supported.length < 2;
+      panel.setAttribute('aria-busy', String(busy));
+      all.hidden = supported.length < 2 || !common.length;
       density.hidden = !supported.some(job => usesDpi(job.file, job.target));
       count.textContent = english && jobs.length === 1 ? '1 file' : uiText`파일 ${jobs.length}개`;
       size.textContent = fmtBytes(jobs.reduce((n, job) => n + job.file.size, 0));
@@ -284,7 +289,7 @@ export default {
       if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
         warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));
       }
-      if (supported.some(job => kindOf(job.file) === 'image' && !original(job.file, job.target))) {
+      if (supported.some(job => ['gif','webp','psd'].includes(extOf(job.file.name)) && !original(job.file, job.target))) {
         warnings.push(english ? 'Only GIF and WebP preserve animation between them. Use PSD layers to export individual layers.' : 'GIF와 WebP 사이에는 움직임을 유지합니다. 레이어별 변환에는 PSD 레이어 추출을 이용하세요.');
       }
       note.hidden = !warnings.length;
@@ -301,7 +306,9 @@ export default {
       const ready = supported.length - pending.length;
       const failed = pending.filter(job => job.error).length;
       const excluded = jobs.length - supported.length;
-      const lines = [uiText`완료 ${ready} / ${jobs.length}`];
+      const lines = !busy && !ready && !failed && supported.length
+        ? [english ? 'Ready to convert (' + supported.length + ')' : '변환할 파일 ' + supported.length + '개']
+        : [uiText`완료 ${ready} / ${jobs.length}`];
       if (failed) lines.push(uiText`실패 ${failed}`);
       if (excluded) lines.push(uiText`지원 안 됨 ${excluded}`);
       summary.textContent = lines.join(' · ');

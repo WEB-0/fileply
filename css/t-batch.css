@@ -67,11 +67,11 @@
   .bc-row{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 34px;gap:9px;padding:15px 0}
   .bc-file{grid-area:1/1/2/3}
   .bc-row .icon-btn{grid-area:1/3}
-  .bc-format{grid-area:2/1}
+  .bc-target{grid-area:2/1}
   .bc-pages{grid-area:2/2/3/4}
   .bc-state{grid-column:1/-1}
   .bc-pages:has(.bc-range[hidden]){display:none}
-  .bc-row:has(.bc-range[hidden]) .bc-format{grid-column:1/-1}
+  .bc-row:has(.bc-range[hidden]) .bc-target{grid-column:1/-1}
   .bc-range::placeholder{color:var(--muted)}
   .bc-settings,.bc-buttons{gap:8px}
   .bc-buttons{width:100%}
@@ -80,8 +80,48 @@
 }
 
 @container (max-width:290px){
-  .bc-row .bc-format{grid-column:1/-1}
+  .bc-row .bc-target{grid-column:1/-1}
   .bc-row .bc-pages{grid-area:3/1/4/-1}
   .bc-row .bc-state{grid-row:4}
   .bc-row .bc-file{gap:8px}
+}
+
+.bc-panel .bc-top{border:0;padding:0 0 12px}
+.bc-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding-bottom:14px}
+.bc-tools .presets,.bc-tools .bc-budgets{margin:0}
+.bc-tools .presets{max-width:100%;margin-left:auto}
+.bc-tools .bc-budgets[open]{width:100%}
+.bc-quality{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.bc-quality:has(select[hidden]),.bc-pages label:has(input[hidden]),.bc-target>span,.bc-pages label>span{display:none}
+.bc-target,.bc-pages label{min-width:0}
+.bc-format,.bc-range{width:100%}
+.bc-head{background:#f1f1f4;border-radius:10px;color:#47474d;font-size:13px}
+.bc-row{scroll-margin-block:calc(var(--bar) + 12px) 130px}
+.bc-state{color:#525257}
+.bc-file b{white-space:normal;overflow-wrap:anywhere}
+.bc-panel .bc-footer{
+ position:sticky;bottom:8px;z-index:2;border:1px solid var(--line);border-radius:16px;
+ background:rgba(255,255,255,.97);padding:9px 10px 9px 16px;box-shadow:var(--glass-shadow)
+}
+.bc-summary{color:#46464c;font-weight:570}
+@container (max-width:740px){
+ .bc-tools{gap:10px;background:linear-gradient(140deg,#fafafb,#f1f1f3);border-radius:13px;padding:10px;margin-bottom:4px}
+ .bc-settings{width:100%}
+ .bc-settings:has(.bc-all[hidden]):has(.bc-dpi[hidden]){display:none}
+ .bc-tools .presets{margin-left:0;flex:auto}
+ .bc-tools .bc-budgets summary{padding-block:10px}
+ .bc-settings select,.bc-tools .preset-save,.bc-top .text-button{min-height:40px}
+ .bc-settings select{flex:auto;max-width:100%}
+ .bc-row{align-items:start;gap:9px 10px;padding:15px 1px}
+ .bc-row .bc-file{align-self:center;gap:10px}
+ .bc-row .icon-btn{min-height:40px}
+ .bc-target>span,.bc-pages label>span{display:block;font-size:12px;font-weight:550;color:#54545b;margin-bottom:4px}
+ .bc-panel .bc-footer{padding:8px;gap:6px;bottom:max(8px,env(safe-area-inset-bottom))}
+ .bc-summary{font-size:12px;padding-inline:4px}
+}
+@media(max-width:660px){
+ .bc-panel{padding:12px}
+ .bc-panel .bc-top{padding-bottom:6px}
+ .bc-settings select,.bc-quality select{min-width:0}
+ .bc-row .bc-state{font-size:12.5px}
 }
