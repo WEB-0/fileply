@@ -14,17 +14,28 @@ export function mountTray(go) {
   const count = h('span', { class: 'tray-count' });
   const dialog = h('dialog', { class: 'file-tray', 'aria-labelledby': 'tray-title' });
   const trigger = h('button', { type: 'button', id: 'work-files', 'aria-haspopup': 'dialog',
-    onclick() { paint(); dialog.showModal(); } }, icon('files'), h('span', { class: 'tray-label' }, label), count);
+    onclick() { paint(); dialog.showModal(); revealSelection(); } }, icon('files'), h('span', { class: 'tray-label' }, label), count);
   const list = h('ul', { class: 'tray-list' });
   const tools = h('div', { class: 'tray-tools' });
   const summary = h('span', { role: 'status' });
   const add = h('input', { type: 'file', multiple: true, hidden: true, onchange() {
     shelf.remember(add.files); add.value = '';
   } });
-  const all = h('input', { type: 'checkbox', onchange() {
-    shelf.select(all.checked ? shelf.rows.map(row => row.file) : []);
-    for (const input of list.querySelectorAll('input')) input.checked = all.checked;
-  } });
+  let anchor = null;
+  function revealSelection() {
+    const row = list.querySelector('input:checked')?.closest('li');
+    list.scrollTop = row ? row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 1 : 0;
+  }
+  function selectGroup(match) {
+    anchor = null;
+    shelf.select(shelf.rows.filter(match).map(row => row.file));
+    revealSelection();
+  }
+  const all = h('input', { type: 'checkbox', onchange() { selectGroup(() => all.checked); } });
+  const groups = h('div', { class:'tray-groups' }, [false,true].map(result => h('button', {
+    type:'button', class:'btn btn-sm', onclick() { selectGroup(row => row.result === result); },
+  }, result ? t('결과만', 'Results only') : t('원본만', 'Originals only'))));
+  const hint = h('small', { class:'tray-range' }, t('Shift + 클릭으로 범위 선택', 'Shift + click to select a range'));
   const clear = h('button', { type: 'button', class: 'text-button', onclick() {
     if (confirm(t('이 탭의 작업 목록을 비울까요? 저장하지 않은 결과는 먼저 내려받으세요.',
       'Clear the work list in this tab? Download any unsaved results first.'))) shelf.clear();
@@ -66,10 +77,16 @@ export function mountTray(go) {
   }
   function paint() {
     clear.disabled = all.disabled = !shelf.size;
-    const items = shelf.rows.map((row, i) => {
+    const rows = shelf.rows;
+    anchor = null;
+    hint.hidden = rows.length < 3;
+    groups.hidden = !rows.some(r=>r.result) || !rows.some(r=>!r.result);
+    const items = rows.map((row, i) => {
       const { file, result, selected } = row;
-      const checkbox = h('input', { type: 'checkbox', checked: selected, onchange() {
-        shelf.select(shelf.rows.filter(r => r === row ? checkbox.checked : r.selected).map(r => r.file));
+      const checkbox = h('input', { type: 'checkbox', checked: selected, onclick(event) {
+        if (!anchor || !event.shiftKey) anchor = { index:i, checked:checkbox.checked };
+        const start = Math.min(anchor.index, i), end = Math.max(anchor.index, i);
+        shelf.select(rows.filter((r, j) => j >= start && j <= end ? anchor.checked : r.selected).map(r => r.file));
       } });
       return h('li', null, h('label', null, checkbox,
         h('span', null, h('strong', { title: file.name }, file.name),
@@ -85,8 +102,11 @@ export function mountTray(go) {
     count.textContent = shelf.size;
     trigger.setAttribute('aria-label', label + ' (' + shelf.size + ')');
     if (!dialog.open) return;
-    if (selectionOnly) actions();
-    else paint();
+    if (selectionOnly) {
+      const rows = shelf.rows;
+      list.querySelectorAll('input').forEach((el, i) => { el.checked = rows[i].selected; });
+      actions();
+    } else paint();
   }
   const close = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('닫기', 'Close'),
     onclick() { dialog.close(); } }, icon('close'));
@@ -95,9 +115,9 @@ export function mountTray(go) {
     h('p', { class: 'tray-help' }, t('도구를 옮겨도 원본과 결과가 남아요. 새로고침하거나 탭을 닫으면 목록이 사라져요.',
       'Originals and results stay here when you switch tools. Reloading or closing the tab clears this list.')),
     add, h('div', { class: 'tray-line' },
-      h('label', null, all, t('전체 선택', 'Select all')), clear,
+      h('div', {class:'tray-selection'}, h('label', null, all, t('전체 선택', 'Select all')), groups), clear,
       h('button', { class: 'btn btn-sm', type: 'button', onclick: () => add.click() }, icon('plus'), t('파일 추가', 'Add files'))),
-    list, h('div', { class: 'tray-line' }, summary, save),
+    list, h('div', { class: 'tray-line' }, summary, hint, save),
     h('h3', null, t('선택한 파일로 작업', 'Use selection in')), tools));
   dialog.ondragover = e => e.preventDefault();
   dialog.ondrop = e => { e.preventDefault(); e.stopPropagation(); shelf.remember(e.dataTransfer.files); };

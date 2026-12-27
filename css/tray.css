@@ -42,3 +42,17 @@ body:has(.file-tray:modal){overflow:hidden}
 }
 /* A second list of links here would open the same tools without the files. */
 .tool-body:has(.result .next, .review-intro.has-review) ~ .related{display:none}
+
+.tray-selection,.tray-groups{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tray-selection{gap:12px;margin-right:auto}
+.tray-range{display:none;color:var(--muted);font-size:12px}
+.tray-list li:has(input:checked){background:#ededf0}
+.tray-list strong{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:761px){
+ .file-tray{width:min(710px,94vw)}
+ .tray-range{display:block}
+ .tray-list{max-height:clamp(144px,calc(90dvh - 352px),430px)}
+ .tray-list li{padding:8px 12px}
+ .tray-list li:hover{box-shadow:inset 0 0 0 1px #d3d3d6}
+ .tray-list label{user-select:none}
+}
