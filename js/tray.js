@@ -47,7 +47,9 @@ export function mountTray(go) {
     save.disabled = busy || !n;
     save.textContent = n > 1 ? t('선택한 파일 ZIP 저장', 'Download ZIP') : t('내려받기', 'Download');
     summary.textContent = (english ? n + ' selected' : n + '개 선택') + ' · ' + fmtBytes(files.reduce((s,f) => s + f.size, 0));
-    const choices = actionsFor(files).map(getTool).filter(Boolean);
+    const ids = actionsFor(files);
+    if (files.length && !ids.includes('share-check')) ids.push('share-check');
+    const choices = ids.map(getTool).filter(Boolean);
     const compare = comparable(files) ? h('button', {
       type: 'button', class: 'chip tray-compare', onclick: () => compareFiles(files),
     }, t('두 파일 비교', 'Compare pair')) : null;
