@@ -109,7 +109,7 @@ export const TOOLS = [
   { id: 'slides-export', also: ['formats'], cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
   { id: 'workflow', also: ['organize', 'to-pdf'], cat: 'formats', icon: 'layers', title: uiText('여러 작업 이어서 실행'), desc: uiText('합치기부터 모아 찍기·쪽 번호·압축까지'), kw: ' 슬라이드 일괄 자동 변환 묶기 workflow pipeline' },
   { id: 'ebook-create', cat: 'formats', icon: 'book', title: uiText('EPUB 전자책 만들기'), desc: uiText('파일마다 한 장씩 목차가 있는 책으로'), kw: ' 한글 pdf docx txt book epub' },
-  { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('EPUB 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
+  { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('전자책 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
   { id: 'archive-create', cat: 'formats', icon: 'files', title: uiText('압축 파일 만들기'), desc: uiText('여러 파일을 ZIP·7Z·TAR로 묶기'), kw: ' 파일 압축하기 archive pack zip tar 7z' },
   { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
   { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
@@ -120,6 +120,8 @@ export const TOOLS = [
   { id: 'video-edit', cat: 'media', icon: 'badge:▶', title: uiText('동영상 편집·압축'), desc: uiText('자르기·분할·자막·가리기·프레임 속도'), kw: ' WhatsApp status cutter resize video FPS 30초 동영상 로고 크기 용량' },
 
   { id: 'psd-layers', cat: 'image', icon: 'layers', title: uiText('PSD 레이어 추출'), desc: uiText('그룹을 유지한 OpenRaster 또는 개별 PNG'), kw: ' Photoshop psd ora' },
+
+  { id: 'comic-book', cat: 'formats', icon: 'book', title: uiText('만화책·전자책 그림'), desc: uiText('CBZ·EPUB 그림을 PDF·CBZ·사진으로'), kw: 'cbz comic book epub' },
 
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },

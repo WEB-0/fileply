@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "CBZ·EPUB 그림을 PDF·CBZ·사진으로": "Save CBZ and EPUB images to PDF, CBZ or pictures",
+  "만화책·전자책 그림": "Comic books & pictures",
   "그룹을 유지한 OpenRaster 또는 개별 PNG": "Convert layers to OpenRaster or separate PNGs",
   "PSD 레이어 추출": "PSD layers",
   "자르기·분할·자막·가리기·프레임 속도": "Trim, split, caption, mask and change FPS",
@@ -11,7 +13,7 @@ export default {
   "ZIP·7Z·RAR·TAR을 열고 다시 묶기": "Open ZIP, 7Z, RAR or TAR archives",
   "압축 풀기·다시 압축": "Extract or repack",
   "전자책을 Word·TXT·HTML·Markdown으로": "Read chapters in order as Word, TXT, HTML or Markdown",
-  "EPUB 본문 변환": "Extract EPUB text",
+  "전자책 본문 변환": "Convert ebook text",
   "파일마다 한 장씩 목차가 있는 책으로": "Build chapters and a table of contents from documents",
   "EPUB 전자책 만들기": "Create an EPUB",
   "TTF·OTF와 웹 글꼴 WOFF·WOFF2": "Package or unpack WOFF and WOFF2 fonts",
