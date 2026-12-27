@@ -1,8 +1,10 @@
 import { english, uiText } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
-import { SITE, CATEGORIES, TOOLS, getTool, moduleOf } from './registry.js';
+import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
 import { h, fill, icon, toast } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
+import { directory, groupFor } from './groups.js';
+import { modeNav } from './modes.js';
 import { mountRail } from './rail.js';
 import { renderHome, resetHome } from './home.js';
 import { mountSimpleTool } from './core/ui.js';
@@ -101,7 +103,8 @@ async function renderTool(tool) {
     helpBox.hidden = !helpBox.hidden;
     helpBtn.setAttribute('aria-expanded', String(!helpBox.hidden));
   } }, icon('help'), uiText('사용법'));
-  const related = TOOLS.filter(t => (t.cat === tool.cat || t.also?.includes(tool.cat)) && t.id !== tool.id).slice(0, 8);
+  const family = groupFor(tool.id);
+  const related = directory(tool.cat).filter(t => t.id !== tool.id && (!family || groupFor(t.id) !== family)).slice(0, 8);
 
   fill(app,
     h('div', { class: 'tool-page hue-' + c.hue },
@@ -130,6 +133,8 @@ async function renderTool(tool) {
     done() {},
   };
   pendingFiles = null;
+  const modes = modeNav(tool, ctx);
+  if (modes) root.before(modes);
 
   let def;
   try {

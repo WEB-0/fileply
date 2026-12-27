@@ -1,0 +1,12 @@
+.tool-modes{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px;background:#f1f1f3;padding:4px;width:fit-content;max-width:100%;margin:0 0 18px;border:1px solid var(--line-2);border-radius:13px}
+.tool-modes a{display:flex;justify-content:center;align-items:center;flex:auto;padding:9px 17px;font-size:13px;line-height:1.4;font-weight:570;color:var(--ink-2);text-align:center;border-radius:9px;overflow-wrap:anywhere;text-decoration:none}
+.tool-modes a:hover{background:#ffffff91}
+.tool-modes a[aria-current]{background:white;color:var(--ink);font-weight:660;box-shadow:0 1px 3px #1313181a,inset 0 0 0 1px #16161a0a}
+.tool-modes a:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.tool-page:not(:has(.tool-body .dropzone:not(.compact))) .tool-modes:not(.live),
+.tool-page:has(.tool-body :is(.result,.progress,.tool-loading,.cover)) .tool-modes{display:none}
+@media(max-width:660px){
+ .tool-modes{width:100%;margin-bottom:14px}
+ .tool-modes a{min-height:40px;font-size:13px;padding:8px}
+}
+@media print{.tool-modes{display:none}}

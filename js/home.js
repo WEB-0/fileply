@@ -4,6 +4,7 @@ import { english, uiText } from './lang.js';
 import { CATEGORIES, TOOLS, SHORTCUTS, getTool } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
+import { directory, groupFor } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { actionsFor } from './core/file-actions.js';
@@ -15,6 +16,11 @@ const toolUrl = tool => tool.href || '#/' + tool.id;
 const keywords = new Map(TOOLS.map(tool => [
   tool.id, normalize([tool.id.replaceAll('-', ' '), tool.title, tool.desc, tool.kw, categoryOf(tool.cat).title].join(' ')),
 ]));
+
+function matchesGroup(tool, matches) {
+  const family = groupFor(tool.id);
+  return family?.id === tool.id && matches(normalize(family.title));
+}
 
 export function resetHome() { queries.clear(); }
 
@@ -39,7 +45,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       },
     }, text))) : null;
   const browse = landing ? h('a', { class: 'browse-all', href: '#/tools' },
-    uiText('전체 도구'), ' ', String(TOOLS.length), icon('arrowR')) : null;
+    uiText('전체 도구'), ' ', String(directory().length), icon('arrowR')) : null;
   const start = landing ? startPanel(go, onCleanup) : null;
   const list = h('div', { class: 'tool-grid' });
   const label = h(landing ? 'h2' : 'h1');
@@ -106,9 +112,11 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         button.setAttribute('aria-pressed', String(homeSection === button.dataset.section));
       }
     }
-    const hit = options.filter(tool => (!pinned || isFav(tool.id))
+    // Search returns direct links to specific operations. Browsing groups them once.
+    const browsing = !query && !pinned && !past && homeSection !== 'quick';
+    const hit = browsing ? directory(category?.id) : options.filter(tool => (!pinned || isFav(tool.id))
       && (!category || tool.cat === category.id || tool.also?.includes(category.id))
-      && matches(keywords.get(tool.id)));
+      && (matches(keywords.get(tool.id)) || matchesGroup(tool, matches)));
     if (browse) browse.hidden = !homeSection || !hit.length;
     label.textContent = query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
     count.textContent = hit.length;

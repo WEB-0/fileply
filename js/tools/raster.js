@@ -90,11 +90,11 @@ const def = {
     }
     return { name: baseName(file.name) + LABEL[mode].suffix + '.pdf', bytes };
   },
-  // 도구(이미지 PDF·흑백·반전)에 따라 단추 글자만 바꿔서 기본 화면을 씁니다.
+  // Use a neutral action label because the user can switch colors after opening a file.
   mount(root, ctx) {
     const l = LABEL[ctx.preset.mode] || LABEL.color;
     const { mount, ...rest } = def;
-    return mountSimpleTool(root, { ...rest, action: l.action, dropTitle: l.drop }, ctx);
+    return mountSimpleTool(root, { ...rest, dropTitle: l.drop }, ctx);
   },
 };
 export default def;
