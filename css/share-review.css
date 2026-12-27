@@ -19,6 +19,9 @@
 .review-intro.has-review .dropzone .dz-title{font-size:14px;margin:0}
 .review-intro.has-review .dropzone .dz-icon{width:19px;height:19px;margin:0}
 .review-controls:not(:first-child){margin-top:12px}
+.source-problem{display:flex;align-items:center;flex-wrap:wrap;gap:12px;overflow-wrap:anywhere}
+.source-problem>div{flex:1 1 195px}
+.source-problem .btn{min-height:40px}
 .source-report{font-size:13px;overflow-wrap:anywhere}
 .source-report ol{list-style:none;padding:0;margin:0 0 12px;max-height:240px;overflow:auto}
 .source-report li,.source-controls{display:flex;gap:10px;align-items:center}

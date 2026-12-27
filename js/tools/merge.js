@@ -5,14 +5,25 @@ import { ACCEPT, baseName, isPdfFile, UserError, describeError } from '../core/f
 import { loadPdf, newPdf, savePdf, setOutline, PAPER, embedCanvas } from '../core/pdf.js';
 import { fileToCanvas, hasAlpha } from '../core/image.js';
 
+function fileIssue(file, index, error) {
+  if (error?.name === 'AbortError') return error;
+  const issue = new UserError(file.name + ' — ' + describeError(error));
+  issue.inputIndex = index;
+  return issue;
+}
+
 // 단면 스캐너로 앞면 묶음과 뒷면 묶음을 따로 읽은 경우입니다.
 async function interleave(files, reverse, progress, rotate) {
   if (files.length !== 2 || !files.every(isPdfFile)) {
     throw new UserError(uiText('앞면 PDF와 뒷면 PDF를 순서대로 두 개만 넣어 주세요.'));
   }
   progress(0, uiText('앞면과 뒷면 쪽 수 확인 중'));
-  const front = await loadPdf(files[0]);
-  const back = await loadPdf(files[1]);
+  const read = async i => {
+    try { return await loadPdf(files[i]); }
+    catch (e) { throw fileIssue(files[i], i, e); }
+  };
+  const front = await read(0);
+  const back = await read(1);
   const a = front.getPageCount(), b = back.getPageCount();
   if (!b || a < b || a > b + 1) {
     throw new UserError(uiText`앞면 ${a}쪽, 뒷면 ${b}쪽입니다. 두 파일의 쪽 수가 같거나 앞면이 한 쪽 더 많아야 합니다. 파일 순서와 빠진 쪽을 확인해 주세요.`);
@@ -35,6 +46,8 @@ async function interleave(files, reverse, progress, rotate) {
 }
 
 export default {
+  canStop:true,
+  replaceInput:true,
   accept: ACCEPT.pdf + ',' + ACCEPT.image + ',.hwp,.hwpx',
   multiple: true,
   min: 2,
@@ -57,7 +70,11 @@ export default {
     { id: 'outline', type: 'check', label: uiText('파일 이름으로 책갈피 만들기'), hint: uiText('PDF 뷰어의 목차에서 문서별로 바로 이동할 수 있어요.'), default: false, showIf: o => o.order !== 'interleave' },
     { id: 'duplex', type: 'check', label: uiText('양면 인쇄용으로 맞추기'), hint: uiText('쪽 수가 홀수인 파일 뒤에 빈 쪽을 넣어, 다음 문서가 새 종이에서 시작하게 합니다.'), default: false, showIf: o => o.order !== 'interleave' },
   ],
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress:report, signal }) {
+    const progress = (...args) => {
+      if (signal?.aborted) throw new DOMException('Stopped','AbortError');
+      report(...args);
+    };
     if (opts.order === 'interleave') return interleave(files, opts.reverseBack, progress, opts.rotateBack);
     const out = await newPdf();
     const marks = [], imagePages = [], spans = [];
@@ -79,16 +96,19 @@ export default {
         } else {
           // 이미지는 A4 한 쪽에 맞춰 넣습니다(가로 사진은 가로 용지).
           const c = await fileToCanvas(f, { maxSide: 3000 });
-          const img = await embedCanvas(out, c, hasAlpha(c) ? { format: 'png' } : { format: 'jpeg', quality: 0.9 });
-          const [pw, ph] = c.width > c.height ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
-          const k = Math.min(pw / c.width, ph / c.height);
-          out.addPage([pw, ph]).drawImage(img, { x: (pw - c.width * k) / 2, y: (ph - c.height * k) / 2, width: c.width * k, height: c.height * k });
+          try {
+            const img = await embedCanvas(out, c, hasAlpha(c) ? { format: 'png' } : { format: 'jpeg', quality: 0.9 });
+            const [pw, ph] = c.width > c.height ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
+            const k = Math.min(pw / c.width, ph / c.height);
+            out.addPage([pw, ph]).drawImage(img, { x: (pw - c.width * k) / 2, y: (ph - c.height * k) / 2, width: c.width * k, height: c.height * k });
+            await img.embed();
+          } finally { c.width = c.height = 0; }
         }
       } catch (error) {
-        throw new UserError(f.name + ' — ' + describeError(error));
+        throw fileIssue(f,i,error);
       }
       const added = out.getPageCount() - start;
-      if (!added) throw new UserError(uiText`“${f.name}” 에는 쪽이 없습니다.`);
+      if (!added) throw fileIssue(f,i,new UserError(english ? 'No pages.' : '쪽이 없습니다.'));
       spans.push({ first:start+1, last:start+added });
       marks.push({ title: baseName(f.name), page: start });
       if (opts.duplex && added % 2 === 1 && i < files.length - 1) {

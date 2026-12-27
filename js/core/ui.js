@@ -723,6 +723,36 @@ export function mountSimpleTool(root, def, ctx) {
     }
   }
 
+  // A failed source is tied to its position, not its possibly duplicated name.
+  // Rebuild the whole combined document only when the user runs it again.
+  function offerReplacement(index, reason) {
+    const source = st.files[index];
+    const pick = h('input',{ type:'file', hidden:true, accept, onchange() {
+      const replacement = filterAccept([...pick.files],accept)[0];
+      pick.value = '';
+      if (!pick.isConnected || st.running || st.files[index] !== source) return;
+      if (!replacement) return toast(t('지원하는 형식의 파일을 선택하세요.', 'Select a supported file.'), 'warn');
+      st.files[index] = replacement;
+      shelf.remember([replacement]);
+      renderList();
+      updatePreview();
+      const row = listEl.querySelector('.fileitem[data-i="' + index + '"]');
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest'});
+      toast(t('파일을 교체했어요. 다시 실행하세요.', 'File replaced. Run the task again.'));
+    } });
+    const button = h('button',{type:'button',class:'btn btn-sm replace-source',
+      onclick:()=>pick.click(), 'aria-label':t('파일 교체 ','Replace file ') + (index+1) + ' · ' + source.name},
+      t('파일 교체','Replace file'));
+    const box = h('div',{class:'source-problem note warn'},
+      h('div',{role:'alert'}, h('strong',null,(index+1) + ' · ' + source.name),h('p',null,reason)),
+      pick,button);
+    listEl.querySelector('.source-problem')?.remove();
+    listEl.prepend(box);
+    button.focus({preventScroll:true});
+    box.scrollIntoView({block:'nearest'});
+  }
+
   // Only independent tools may keep an earlier file's output after a failure.
   // A merge, for example, must always receive the full list.
   const independent = ['compress','image-compress','image-convert','image-resize','hwp-batch'].includes(ctx.id);
@@ -771,6 +801,7 @@ export function mountSimpleTool(root, def, ctx) {
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
     const separate = independent && st.files.length > 1;
     const bad = !separate && !def.rawFiles && st.files.find(f => fileMeta(f).error);
+    if (bad && def.replaceInput) return offerReplacement(st.files.indexOf(bad),fileMeta(bad).error);
     if (bad) return toast(uiText`“${bad.name}” 파일을 열 수 없습니다. 목록에서 빼고 다시 해 주세요.`, 'warn');
     previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
     st.running = true;
@@ -824,8 +855,10 @@ export function mountSimpleTool(root, def, ctx) {
         if (st.controller?.signal.aborted) toast(t('작업을 중지했어요. 설정은 그대로입니다.', 'Stopped. Your options are unchanged.'));
         return;
       }
-      console.error(e);
       showWork();
+      if (def.replaceInput && Number.isInteger(e?.inputIndex) && st.files[e.inputIndex])
+        return offerReplacement(e.inputIndex,describeError(e));
+      console.error(e);
       toast(describeError(e), 'error', 6000);
     } finally { st.controller = null; st.running = false; }
   }

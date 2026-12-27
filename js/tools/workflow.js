@@ -57,6 +57,8 @@ export function plan(files, opts) {
 }
 
 export default {
+  canStop:true,
+  replaceInput:true,
   help: english ? [
     "Add photos, Hangul documents, PDFs or presentations. Arrange the files in the order they should appear.",
     "Choose grayscale, pages per sheet, page numbers or compression. Numbering applies to the finished sheets.",
@@ -116,7 +118,12 @@ export default {
     ].map(field => ({ ...field, showIf: o => !bounded(o) })),
   ],
   resultNote: results => results[0]?.review,
-  async run({ files, opts, progress, ctx }) {
+  async run({ files, opts, progress:report, ctx, signal }) {
+    const stopped = () => signal?.aborted || ctx?.active === false;
+    const progress = (...args) => {
+      if (stopped()) throw new DOMException('Stopped','AbortError');
+      report(...args);
+    };
     const stages = plan(files, opts);
     const verify = bounded(opts);
     const steps = stages.length + (verify ? 1 : 0);
@@ -127,12 +134,7 @@ export default {
       );
     let inputs = files.slice(),
       results;
-    let stopped = false;
-    ctx?.onCleanup?.(() => {
-      stopped = true;
-    });
     for (const [i, stage] of stages.entries()) {
-      if (stopped) throw new UserError(english ? 'Stopped' : '중지했습니다.');
       const tool = getTool(stage.id);
       const label = i + 1 + ' / ' + steps + ' · ' + tool.title;
       progress(i / steps, label);
@@ -145,7 +147,7 @@ export default {
         const out = await def.run({
           files: stage.at === undefined ? inputs : [inputs[stage.at]],
           opts: { ...values, ...stage.options },
-          ctx: step,
+          ctx: step, signal,
           progress: (p) => progress((i + (p || 0)) / steps, label),
         });
         results = normOutputs(out);
@@ -158,13 +160,17 @@ export default {
         if (stage.at !== undefined) inputs[stage.at] = toFile(results[0]);
         else inputs = results.map(toFile);
       } catch (err) {
-        throw new UserError(label + ' — ' + describeError(err));
+        if (err?.name === 'AbortError') throw err;
+        const issue = new UserError(label + ' — ' + describeError(err));
+        if (stage.id === 'merge') issue.inputIndex = err.inputIndex;
+        else if (stage.at !== undefined) issue.inputIndex = stage.at;
+        throw issue;
       }
     }
     if (verify) {
       results[0].imagePages = imagePages;
       results[0].limitMB = opts.limitMB;
-      await checkPdf(results[0], before, expected, spans, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
+      await checkPdf(results[0], before, expected, spans, stopped, (p,m) => progress((stages.length + p) / steps,m));
     }
     const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');
     return results.map((out, i) => ({

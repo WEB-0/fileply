@@ -38,6 +38,10 @@ Only nearby pages keep small preview bitmaps. The export resolution is independe
 
 With skipping enabled, [PDF OCR](https://web-0.github.io/fileply/?lang=en#/ocr) checks for pages containing over 20 non-space characters before loading the engine. If every page qualifies, the engine is not loaded. On small screens and touch devices OCR handles one page at a time at up to 10 megapixels. For PDF or image OCR, **Stop task** returns to your settings after the current step. Partial results are discarded.
 
+## Stop a merge or replace a source
+
+If a source cannot be opened in Merge or Run tasks, use **Replace file** to swap it in place. Review the order and settings, then run again. **Stop task** returns to your settings at the next processing checkpoint. No partial PDF is saved.
+
 ## Work files
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.
