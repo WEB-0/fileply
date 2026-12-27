@@ -1,5 +1,7 @@
 # Fileply
 
+Search for **PDF under 5 MB**, **photo 500 KB** or **merge two files**. Fileply fills in the size for review before you run. Choose one combined PDF or a limit per file. A partial match shows the exact number of selected files it will use. Matching uses local rules and does not read file contents.
+
 Select several PDFs, photos, Hangul documents or slides and choose **One PDF · 5 MB target**, or select **One PDF** in [Run tasks](https://web-0.github.io/fileply/?lang=en#/workflow). Adjust the order and limit, then compare the combined PDF before and after compression. Hangul documents and slides become images. The report counts pages with detectable text, which does not guarantee accuracy or layout fidelity.
 
 In [Compress PDF](https://web-0.github.io/fileply/?lang=en#/compress), choose **By size** to set a per-file limit in MB. For 500 KB enter 0.5. The app tries up to three photo quality levels from the original, keeping text intact. If none fits, it shows the smallest result and the exact excess.

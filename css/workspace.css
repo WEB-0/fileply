@@ -292,6 +292,8 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .choice-tabs button:hover{background:#ffffff70}
 .choice-tabs [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #19192021,inset 0 0 0 1px #1e1e2309}
 .choice-tabs button:focus-visible,.choice-links a:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.goal-subsets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.goal-subsets .btn{height:auto;min-height:40px;max-width:100%;white-space:normal;line-height:1.4}
 .choice-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .choice-links .tool-link{background:#fff;border:1px solid var(--line);gap:10px;padding:11px 13px;font-size:14px;line-height:1.35;font-weight:590;min-height:50px;overflow-wrap:anywhere;box-shadow:0 2px 4px #17171b06}
 .choice-links .tool-link:hover{border-color:#909097}
