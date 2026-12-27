@@ -414,6 +414,63 @@ const { chromium } = require('playwright-core');
           d.close();
         }
       }
+
+      {
+        const fb = new File(
+          ['<FictionBook><body><section><p>과학 &amp; 그림</p></section></body></FictionBook>'],
+          'test.fb2',
+        );
+        const [epub] = await PS.run('ebook-export', [fb], { format: 'epub' });
+        const [back] = await PS.run('ebook-export', [file(epub)], { format: 'fb2' });
+        ok(back.text.includes('과학 &amp; 그림'), 'FB2 → EPUB → FB2');
+        const Z = await PS.lib.jszip(),
+          z = new Z();
+        z.file('10.png', await PS.sample.image(30, 40));
+        z.file('2.png', await PS.sample.image(60, 80));
+        const cbz = new File([await z.generateAsync({ type: 'blob' })], 'comic.cbz');
+        const pages = await PS.run('comic-book', [cbz], { format: 'images' });
+        ok((await createImageBitmap(pages[0].blob)).width === 60, 'CBZ numeric order');
+        const pdf = await PS.run('comic-book', [cbz], { format: 'pdf' });
+        ok((await PS.inspect(pdf))[0].pages === 2, 'CBZ to PDF');
+        const body = new TextEncoder().encode('<html><body><p>simple text</p></body></html>');
+        const out = new Uint8Array(392 + body.length),
+          v = new DataView(out.buffer);
+        out.set(new TextEncoder().encode('BOOKMOBI'), 60);
+        out.set(new TextEncoder().encode('MOBI'), 112);
+        out.set(new TextEncoder().encode('Book'), 368);
+        for (const [i, n] of [
+          [76, 2],
+          [96, 1],
+          [104, 1],
+          [106, 4096],
+        ])
+          v.setUint16(i, n);
+        for (const [i, n] of [
+          [78, 96],
+          [86, 392],
+          [100, body.length],
+          [116, 232],
+          [120, 2],
+          [124, 65001],
+          [128, 1],
+          [132, 6],
+          [180, 272],
+          [184, 4],
+          [204, 0xffffffff],
+          [208, 0xffffffff],
+          [224, 0xffffffff],
+          [228, 0xffffffff],
+          [240, 64],
+          [348, 12],
+          [244, 0xffffffff],
+          [340, 0xffffffff],
+        ])
+          v.setUint32(i, n);
+        out.set(new TextEncoder().encode('EXTH'), 344);
+        out.set(body, 392);
+        const [r] = await PS.run('ebook-export', [new File([out], 'simple.mobi')], { format: 'txt' });
+        ok(r.text.includes('simple text'), 'MOBI 6 text');
+      }
     });
   } finally {
     await browser.close();

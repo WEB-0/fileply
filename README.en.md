@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 84 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 85 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -58,3 +58,5 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 - [Video editor](https://web-0.github.io/pdf-studio/#/video-edit) Choose bitrate and frame rate, mask areas, add captions and split clips.
 - [DXF to DWG](https://web-0.github.io/pdf-studio/#/drawing-convert) Produce R2000 drawings using [GNU LibreDWG 0.15, source and license](vendor/dxf2dwg/README.md).
 - [Layers and animation](https://web-0.github.io/pdf-studio/#/psd-layers) Export PSD to ORA or PNG bundles. Image conversion preserves frames between GIF and WebP.
+- [More ebook formats](https://web-0.github.io/pdf-studio/#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
+- [Picture books](https://web-0.github.io/pdf-studio/#/comic-book) Export CBZ and EPUB pictures in file name order.

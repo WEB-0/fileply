@@ -1,13 +1,13 @@
 import { english } from '../lang.js';
 import { lib } from '../core/libs.js';
-import { UserError, baseName } from '../core/files.js';
-import { exportText } from './_text-export.js';
+import { UserError } from '../core/files.js';
+import { otherBook, writeBook } from './_ebook-read.js';
 
 const invalid = () =>
   new UserError(
     english
-      ? 'Choose a valid, unencrypted EPUB with text chapters (up to 50 MB).'
-      : '본문이 있는 50MB 이하의 암호화되지 않은 EPUB을 선택하세요.',
+      ? 'Choose a valid, unencrypted book with text chapters (up to 50 MB).'
+      : '본문이 있는 50MB 이하의 암호화되지 않은 전자책을 선택하세요.',
   );
 const elements = (doc, tag) => Array.from(doc.getElementsByTagNameNS('*', tag));
 
@@ -28,14 +28,14 @@ function chapter(doc) {
 
 export default {
   help: english ? [
-    "Add an unencrypted EPUB and choose a text format.",
+    "Add an unencrypted EPUB, FB2 or MOBI and choose a text format.",
     "Choose Word to edit or HTML to read in a browser. Images are omitted.",
   ] : [
-    "암호화되지 않은 EPUB을 넣고 원하는 본문 형식을 선택하세요.",
+    "암호화되지 않은 EPUB·FB2·MOBI를 넣고 원하는 본문 형식을 선택하세요.",
     "편집에는 Word, 브라우저에서 읽을 때는 HTML을 사용하세요. 원본 그림은 빠집니다.",
   ],
-  accept: '.epub',
-  dropHint: 'EPUB 2 · EPUB 3',
+  accept: '.epub,.fb2,.mobi',
+  dropHint: 'EPUB · FictionBook (FB2) · MOBI 6',
   options: [
     {
       id: 'format',
@@ -43,7 +43,7 @@ export default {
       label: english ? 'Output' : '저장 형식',
       choices: [
         ['docx', 'Word (DOCX)'],
-        ['txt', 'TXT'],
+        ['txt', 'TXT'], ['fb2','FictionBook (FB2)'], ['epub','EPUB'],
         ['md', 'Markdown'],
         ['html', 'HTML'],
       ],
@@ -55,6 +55,10 @@ export default {
   action: english ? 'Export text' : '본문 저장',
   async run({ files: [file], opts, progress }) {
     if (file.size > 50 * 1024 ** 2) throw invalid();
+    if (!/\.epub$/i.test(file.name)) {
+      const pages=await otherBook(file,invalid);
+      return writeBook(file,pages,opts.format,progress);
+    }
     const zip = await (await lib.jszip()).loadAsync(file);
     if (zip.file('META-INF/encryption.xml')) throw invalid();
     let remaining = 32 * 1024 ** 2;
@@ -87,6 +91,6 @@ export default {
       if (text) pages.push(text);
     }
     if (!pages.length) throw invalid();
-    return exportText(baseName(file.name), pages, opts.format);
+    return writeBook(file,pages,opts.format,progress);
   },
 };
