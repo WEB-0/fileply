@@ -170,6 +170,12 @@ export default {
     try {
       const idx = [...new Set(exportPages(opts.pages, hw.count))].sort((a, b) => a - b);
       const base = baseName(files[0].name);
+      if (opts.output === 'docx' && !opts.pages?.trim() && !opts.marks) {
+        return await (await import('./_hwp-word.js')).structuredWord(hw.doc, base);
+      }
+      if (opts.output === 'word-image') {
+        return await (await import('./_hwp-word.js')).visualWord(base, idx, i => pageCanvas(hw, i, opts.dpi || 150));
+      }
       if (['txt', 'docx', 'md', 'html'].includes(opts.output)) {
         return await toText(hw, idx, base, opts.marks, progress, opts.output);
       }

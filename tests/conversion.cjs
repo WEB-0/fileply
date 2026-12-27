@@ -276,6 +276,41 @@ const { chromium } = require('playwright-core');
         }
         await cycle(obj, 1);
       }
+
+      {
+        const { HwpDocument } = await PS.lib.rhwp();
+        const hw = HwpDocument.createEmpty();
+        hw.createBlankDocument();
+        hw.createTable(0, 0, 0, 2, 2);
+        hw.insertTextInCell(0, 0, 2, 0, 0, 0, '금요일');
+        const img = await PS.sample.image(120, 60);
+        hw.insertPicture(
+          0,
+          0,
+          0,
+          '[]',
+          new Uint8Array(await img.arrayBuffer()),
+          9000,
+          4500,
+          120,
+          60,
+          'png',
+          'sample',
+        );
+        for (const doc of [new File([hw.exportHwp()], 'grid.hwp'), new File([hw.exportHwpx()], 'grid.hwpx')]) {
+          for (const output of ['docx', 'word-image']) {
+            const [result] = await PS.run('hwp-batch', [doc], { output });
+            const zip = await (await PS.lib.jszip()).loadAsync(result.blob),
+              xml = await zip.file('word/document.xml').async('string');
+            ok(
+              xml.includes('w:drawing') &&
+                (output === 'word-image' || (xml.includes('<w:tbl>') && xml.includes('금요일'))),
+              doc.name + ' ' + output,
+            );
+          }
+        }
+        hw.free();
+      }
     });
   } finally {
     await browser.close();
