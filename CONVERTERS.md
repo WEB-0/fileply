@@ -39,6 +39,7 @@ node tests/raw-photo.cjs http://127.0.0.1:4173/ /path/to/photo.ARW
 node tests/raw-depth.cjs http://127.0.0.1:4173/ /path/to/photo.ARW
 node tests/offline.cjs
 node tests/offline-tools.cjs
+node tests/offline-ocr.cjs
 node tests/word-pictures.cjs
 node tests/scan-slides.cjs
 node tests/multiple-tables.cjs
