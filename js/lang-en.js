@@ -79,7 +79,7 @@ export default {
   "쪽마다 슬라이드": "One slide per page",
   "한글 문서": "Hangul document",
   "한글 문서, PDF, 사진을 함께 넣고 파일마다 저장 형식을 고르세요.": "Add Hangul files, PDFs and photos together. Choose an output format for each one.",
-  "같은 형식으로 맞추려면 목록 위의 ‘한꺼번에 설정’을 쓰세요. 같은 형식의 PDF와 사진은 원본을 유지합니다.": "Use “Set all to” to apply one format to the list. PDFs and photos already in that format are kept as is.",
+  "같은 형식으로 맞추려면 목록 위의 ‘한꺼번에 설정’을 쓰세요. 결과 파일당 상한을 넘는 PDF와 JPG는 같은 형식이어도 압축을 시도합니다.": "Use “Set all to” to apply one format to the list. Fileply tries to compress PDFs and JPGs over the per-file limit even when the format stays the same.",
   "쪽 범위는 1-3, 5처럼 적습니다. 비워 두면 전체를 변환합니다.": "Enter a range like 1-3, 5 or leave it blank for all pages.",
   "오류가 난 파일은 설정을 고치고 다시 시도하세요. 완료한 파일은 유지됩니다.": "Adjust failed items and retry. Completed results are kept.",
   "변환할 파일을 함께 넣으세요": "Add files to convert together",
