@@ -1,5 +1,9 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "코드·한글·Word·PDF·표·사진 차이 보기": "Compare code, documents, sheets and pictures",
+  "파일·텍스트 비교": "Compare files & text",
+  "서식·그림·녹음·파일을 브라우저에 저장": "Keep rich text, drawings and media in this browser",
+  "로컬 메모장": "Local notes",
   "다운로드·업로드·응답 시간·지터": "Download, upload, latency and jitter",
   "인터넷 속도 측정": "Network speed test",
   "APK·AAB 용량과 DEX·ABI 확인": "Inspect APK and AAB size, DEX and ABIs",

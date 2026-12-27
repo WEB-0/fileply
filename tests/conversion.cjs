@@ -677,6 +677,33 @@ const { chromium } = require('playwright-core');
         );
         ok(stats.length === 4 && stats.every(Number.isFinite), 'simulated speed test');
       }
+
+      {
+        const { compareText, diffImage } = await import('./js/tools/file-diff.js');
+        const edits = await compareText('A\n한글\n', 'A\n수정\n', false);
+        ok(edits.some((e) => e.added) && edits.some((e) => e.removed), 'text diff');
+        const a = document.createElement('canvas'),
+          b = document.createElement('canvas');
+        b.getContext('2d').fillRect(0, 0, 1, 1);
+        ok(diffImage(a, b, 0).count === 1, 'one changed pixel');
+        const tool = (await import('./js/tools/notebook.js')).default,
+          box = document.createElement('div');
+        const cleanup = [];
+        const mount = () => tool.mount(box, { onCleanup: (f) => cleanup.push(f) });
+        await mount();
+        box.querySelector('[contenteditable]').textContent = '나의 메모 <script>';
+        box.querySelector('input[type=text],input:not([type])').value = 'Manual';
+        [...box.querySelectorAll('button')].find((b) => /^(Save|저장)$/.test(b.textContent)).click();
+        await new Promise((r) => setTimeout(r, 180));
+        await mount();
+        [...box.querySelectorAll('button')].find((b) => b.textContent === 'Manual').click();
+        ok(
+          box.querySelector('[contenteditable]').textContent === '나의 메모 <script>' &&
+            !box.querySelector('script'),
+          'local note persists, markup stays literal',
+        );
+        cleanup.forEach((f) => f());
+      }
     });
   } finally {
     await browser.close();
