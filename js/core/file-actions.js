@@ -21,6 +21,14 @@ export const cadInput = {
   accept: [acceptFor('dwg-convert'), acceptFor('drawing-convert')].join(','),
   routeInput: file => extOf(file.name) === 'dwg' ? 'dwg-convert' : 'drawing-convert',
 };
+// EPUB has both text and pictures. The other formats have just one suitable reader.
+export const bookInput = {
+  accept: [acceptFor('ebook-export'), acceptFor('comic-book')].join(','),
+  routeInput(file) {
+    const ext = extOf(file.name);
+    if (ext !== 'epub') return ext === 'cbz' ? 'comic-book' : 'ebook-export';
+  },
+};
 export const pickAccept = [batchAccept, ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
 
 // Accept File objects as well as named tool outputs. Never read file contents here.

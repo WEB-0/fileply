@@ -1,4 +1,4 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // QR 코드 만들기 — 링크·글자·와이파이, 여러 개 한꺼번에
 import { h, fill, icon, toast, debounce, clamp } from '../core/dom.js';
 import { ACCEPT, describeError, download, safeName, padNum, UserError, tick } from '../core/files.js';
@@ -176,6 +176,12 @@ async function mount(root, ctx) {
     { id: 'logo', type: 'file', label: uiText('가운데 로고 (선택)'), accept: ACCEPT.image },
   ], ctx.preset || {}, () => update());
 
+  // A QR code can contain Wi-Fi credentials. Never copy the draft to another mode.
+  ctx.canChangeMode = () => {
+    const v = form.values;
+    return !(v.text || v.ssid || v.pass || v.batch || v.logo || v.caption) ||
+      confirm(english ? 'Discard your QR code and switch to the reader?' : '입력한 QR 코드 내용을 지우고 읽기로 전환할까요?');
+  };
   const qrStage = h('div', { class: 'vw-qr-stage checker' });
   const info = h('div', { class: 'muted small vw-qr-info' });
   const warn = h('p', { class: 'note warn', hidden: true, style: { marginTop: '10px' } });
