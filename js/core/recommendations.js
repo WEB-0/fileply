@@ -1,5 +1,5 @@
 import { kindOf } from './file-actions.js';
-import { extOf } from './files.js';
+import { extOf, isRaw } from './files.js';
 
 const MiB = 1024 ** 2;
 const scan = /스캔|(?:^|[^a-z])(?:scan(?:ned)?|camscanner)(?![a-z])/i;
@@ -23,7 +23,7 @@ function priorities(files) {
         'edit','organize','pdf-to-image','compress','split','share-check','ocr',
       ];
     case 'image': {
-      const hints = [];
+      const hints = files.some(isRaw) ? ['image-adjust'] : [];
       if (one && extOf(first.name) === 'psd') hints.push('psd-layers');
       if (one && extOf(first.name) === 'svg') hints.push('svg-edit');
       if (all(scan)) hints.push('image-scan','image-ocr');

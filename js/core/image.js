@@ -1,7 +1,7 @@
-import { uiText } from '../lang.js';
+import { english, uiText } from '../lang.js';
 // 이미지 공통 기능: 읽기(HEIC·SVG 포함) · 크기 바꾸기 · 저장 · 목표 용량 맞추기
 import { lib } from './libs.js';
-import { extraImages, extOf, UserError, MIME } from './files.js';
+import { isRaw, extraImages, extOf, UserError, MIME } from './files.js';
 import { canvasBlob } from './pdf.js';
 
 export { canvasBlob };
@@ -43,9 +43,24 @@ function loadImg(url) {
  * 이미지 파일을 캔버스로 읽습니다. 사진의 회전 정보(EXIF)는 자동으로 반영됩니다.
  * maxSide: 긴 변이 이보다 크면 줄여서 읽습니다.  svgScale: SVG를 몇 배로 그릴지.
  */
-export async function fileToCanvas(file, { maxSide, svgScale = 2 } = {}) {
+export async function fileToCanvas(file, { maxSide, svgScale = 2, raw } = {}) {
   let src = file, w, h, drawable;
   const kind = extOf(file.name).replace(/^tif$/, 'tiff');
+  if (isRaw(file)) {
+    if (file.size > 100 * 1024 ** 2) throw new UserError(english ? 'RAW files must be 100 MB or smaller.' : 'RAW는 파일당 100MB까지 열 수 있어요.');
+    const { workerTask } = await import('./task.js');
+    const {width,height,pixels} = await workerTask(new URL('./raw-worker.js', import.meta.url),{file,raw});
+    const canvas = newCanvas(width,height);
+    canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
+    if (maxSide && Math.max(width,height)>maxSide) {
+      drawable=canvas; w=width; h=height;
+      const preview=finish();
+      canvas.width=canvas.height=0;
+      return preview;
+    }
+    canvas._orig={width,height};
+    return canvas;
+  }
   if (extraImages.includes(kind) && !['gif', 'bmp', 'avif'].includes(kind)) {
     src = await convertRaster(file, kind, 'png');
   }

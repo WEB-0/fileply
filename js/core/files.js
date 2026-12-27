@@ -27,9 +27,11 @@ export function describeError(e) {
 export const extraImages = ['tiff', 'bmp', 'avif', 'gif', 'ico', 'psd', 'jxl', 'jp2', 'tga',
   'qoi', 'ppm', 'pbm', 'dds', 'pcx', 'exr', 'hdr'];
 export const imageFormats = ['jpg', 'png', 'webp', ...extraImages];
+export const rawFormats = ['dng','arw','nef','nrw','cr2','cr3','raf','rw2','orf','pef','srw'];
+export const isRaw = f => rawFormats.includes(extOf(f.name));
 export const ACCEPT = {
   pdf: '.pdf,application/pdf',
-  image: 'image/*,.heic,.heif,.jpeg,.svg,.tif,' + imageFormats.map(ext => '.' + ext).join(','),
+  image: 'image/*,.heic,.heif,.jpeg,.svg,.tif,' + [...imageFormats,...rawFormats].map(ext => '.' + ext).join(','),
 };
 
 export const MIME = {
@@ -65,7 +67,7 @@ export function fmtBytes(n) {
 }
 
 export const isPdfFile = f => /pdf$/i.test(f.type || '') || extOf(f.name) === 'pdf';
-export const isImageFile = f => extraImages.includes(extOf(f.name)) || /^image\//.test(f.type || '') || /^(jpe?g|png|webp|gif|bmp|svg|heic|heif|avif|tiff?)$/.test(extOf(f.name));
+export const isImageFile = f => isRaw(f) || extraImages.includes(extOf(f.name)) || /^image\//.test(f.type || '') || /^(jpe?g|png|webp|gif|bmp|svg|heic|heif|avif|tiff?)$/.test(extOf(f.name));
 
 /** accept 문자열(".pdf,image/*")에 맞는 파일만 남깁니다. */
 export function filterAccept(files, accept) {
