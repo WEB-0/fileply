@@ -1,5 +1,5 @@
 const base = 'https://cdn.jsdelivr.net/npm/@imagemagick/magick-wasm@0.0.47/dist/';
-self.onmessage = async ({ data: { file, from, to, quality } }) => {
+self.onmessage = async ({ data: { file, from, to, quality, animation, max } }) => {
   try {
     const { ImageMagick, initializeImageMagick, MagickReadSettings, ResourceLimits } = await import(
       base + 'index.js'
@@ -13,6 +13,25 @@ self.onmessage = async ({ data: { file, from, to, quality } }) => {
     settings.format = from.toUpperCase();
     settings.frameCount = 1;
     const input = new Uint8Array(await file.arrayBuffer());
+    if (animation) {
+      const result = ImageMagick.readCollection(input, from.toUpperCase(), (frames) => {
+        const count = frames.length;
+        if (!count || count * frames[0].width * frames[0].height > 45000000) throw Error();
+        frames.coalesce();
+        for (const frame of frames) {
+          const scale = max ? max / Math.max(frame.width, frame.height) : 1;
+          if (scale < 1)
+            frame.resize(
+              Math.max(1, Math.round(frame.width * scale)),
+              Math.max(1, Math.round(frame.height * scale)),
+            );
+          frame.quality = quality || 90;
+        }
+        return { count, bytes: frames.write(to.toUpperCase(), (b) => b.slice()) };
+      });
+      self.postMessage(result, [result.bytes.buffer]);
+      return;
+    }
     const bytes = ImageMagick.read(input, settings, (im) => {
       if (im.width * im.height > 60000000) throw Error();
       im.autoOrient();

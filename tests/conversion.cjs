@@ -350,6 +350,70 @@ const { chromium } = require('playwright-core');
         const text = await back.blob.text();
         ok(text.includes('LINE') && text.includes('CIRCLE'), 'DXF → DWG → DXF retains entities');
       }
+
+      {
+        const { loadScript } = await import('./js/core/libs.js');
+        await loadScript('https://cdn.jsdelivr.net/npm/ag-psd@34.4.1/dist/bundle.js');
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 16;
+        canvas.getContext('2d').fillRect(0, 0, 16, 16);
+        const data = window.agPsd.writePsd({
+          width: 32,
+          height: 32,
+          children: [
+            { name: '1', canvas },
+            { name: '둘', canvas, left: 4, top: 6, opacity: 0.6 },
+          ],
+        });
+        const [ora] = await PS.run('psd-layers', [new File([data], 'test.psd')]);
+        const z = await (await PS.lib.jszip()).loadAsync(ora.blob);
+        ok(
+          (await z.file('stack.xml').async('string')).includes('x="4" y="6"') && z.file('data/0002.png'),
+          'PSD → ORA layers',
+        );
+        const frame = (i) => [33, 249, 4, 0, 12, 0, 0, 0, 44, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68 + i * 8, 1, 0];
+        let gif = new File(
+          [
+            new Uint8Array([
+              71,
+              73,
+              70,
+              56,
+              57,
+              97,
+              1,
+              0,
+              1,
+              0,
+              128,
+              0,
+              0,
+              255,
+              0,
+              0,
+              0,
+              0,
+              255,
+              ...frame(0),
+              ...frame(1),
+              59,
+            ]),
+          ],
+          'test.gif',
+          { type: 'image/gif' },
+        );
+        for (const format of ['webp', 'gif']) {
+          const [o] = await PS.run('image-convert', [gif], { format });
+          gif = file(o);
+          const d = new ImageDecoder({ data: await gif.arrayBuffer(), type: gif.type });
+          await d.tracks.ready;
+          const { image } = await d.decode({ frameIndex: 0 });
+          ok(image.duration === 120000, format + ' 120ms');
+          image.close();
+          ok(d.tracks.selectedTrack.frameCount === 2, '2 frames → ' + format);
+          d.close();
+        }
+      }
     });
   } finally {
     await browser.close();

@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "그룹을 유지한 OpenRaster 또는 개별 PNG": "Convert layers to OpenRaster or separate PNGs",
+  "PSD 레이어 추출": "PSD layers",
   "자르기·분할·자막·가리기·프레임 속도": "Trim, split, caption, mask and change FPS",
   "동영상 편집·압축": "Video editor",
   "DWG를 DXF·SVG·PNG·PDF로": "Export DWG to DXF, SVG, PNG or PDF",
