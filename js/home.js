@@ -104,6 +104,16 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     [['grid', uiText('격자 보기')], ['list', uiText('목록 보기')]].map(([id, name]) =>
       h('button', { type: 'button', title: name, 'aria-label': name, dataset: { id },
         onclick() { store.set('layout', id); layout(id); } }, icon(id))));
+  let otherQuery = '';
+  const otherCount = h('span');
+  const others = h('button', {
+    class:'other-matches', type:'button', hidden:true, 'aria-expanded':'false',
+    onclick() { showOthers(others.getAttribute('aria-expanded') !== 'true'); },
+  }, icon('down'), english ? 'Open without this selection' : '선택한 파일 없이 열기', otherCount);
+  function showOthers(open) {
+    others.setAttribute('aria-expanded', String(open));
+    list.hidden = views.hidden = !open;
+  }
   let asList;
   function layout(id) {
     asList = id === 'list';
@@ -156,8 +166,16 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     if (matching) hit = hit.filter(tool => !matching.has(groupFor(tool.id)?.id ?? tool.id));
     catalog.hidden = !!matching && !hit.length;
     if (browse) browse.hidden = !homeSection || !hit.length;
-    label.textContent = matching ? (english ? 'Open without this selection' : '선택한 파일 없이 열기')
-      : query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
+    others.hidden = !matching;
+    if (matching) {
+      label.hidden = count.hidden = true;
+      otherCount.textContent = String(hit.length);
+      if (otherQuery !== query) showOthers(false);
+    } else {
+      list.hidden = views.hidden = false;
+    }
+    otherQuery = matching ? query : '';
+    label.textContent = query ? uiText('검색 결과') : pinned ? uiText('즐겨찾기') : title;
     count.textContent = hit.length;
     if (clear) clear.hidden = !options.length;
     if (start) start.hidden = !!query && !selected;
@@ -191,7 +209,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     }
   }
   paint();
-  fill(catalog, h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, views), list, browse);
+  fill(catalog, h('div', { class: 'catalog-heading' }, switcher, label, count, clear, fold, others, views), list, browse);
   fill(app, start, catalog);
   return refresh;
 }

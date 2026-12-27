@@ -111,7 +111,7 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
 .tool-head .card-icon .tool-art{width:27px;height:27px}
 .tile-text{display:flex;min-width:0;flex-direction:column;gap:3px}
 .tile-text strong{font-size:15px;font-weight:635;letter-spacing:-.025em;line-height:1.35}
-.tile-text small{font-size:13px;line-height:1.4;color:var(--muted)}
+.tile-text small{overflow-wrap:anywhere;font-size:13px;line-height:1.4;color:var(--muted)}
 .save-tool{display:grid;place-items:center;position:absolute;right:0;width:34px;height:34px;border:0;border-radius:7px;background:none;color:#a1a1a7}
 .save-tool .ui-icon{width:16px;height:16px}
 .save-tool:hover{background:#e9e9eb}
@@ -305,3 +305,10 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .start-scopes button[aria-pressed=true]{background:white;border-color:var(--line);box-shadow:0 1px 3px #16162114;color:var(--ink)}
 .start-scopes button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media(max-width:660px){.start-scopes button{min-height:38px}}
+
+.other-matches{display:inline-flex;align-items:center;margin-right:auto;gap:8px;background:none;color:var(--ink-2);border:0;padding:6px 0;font-size:14px;font-weight:600;min-height:40px;text-align:left}
+.other-matches span{font-weight:500;color:var(--muted)}
+.other-matches .ui-icon{flex-shrink:0;width:16px}
+.other-matches[aria-expanded=false] .ui-icon{transform:rotate(-90deg)}
+.other-matches:hover{color:var(--ink)}
+@media(max-width:660px){.other-matches{font-size:13px;gap:6px}}
