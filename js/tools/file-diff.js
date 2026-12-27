@@ -71,29 +71,67 @@ export default {
     const output = panel(),
       trim = check('앞뒤 공백 무시', 'Ignore surrounding spaces'),
       threshold = h('input', { class: 'inp', type: 'number', min: 0, max: 255, value: 10 });
-    let initial = ctx.initialFiles || [];
+    const initial = [...(ctx.initialFiles || [])];
+    let revision = 0;
+    function invalidate() {
+      revision++;
+      fill(output);
+    }
+    output.setAttribute('aria-live','polite');
+    threshold.required = true;
+    threshold.addEventListener('input',invalidate);
+    trim.input.addEventListener('change',invalidate);
     const inputs = [0, 1].map((i) => {
       const picker = h('input', { type: 'file', style: { maxWidth: '100%' } }),
         text = h('textarea', {
           class: 'inp',
           rows: 8,
           spellcheck: false,
+          'aria-label':i ? t('수정본 글','After text') : t('원본 글','Before text'),
+          oninput:invalidate,
           placeholder: t('또는 글 붙여넣기', 'Or paste text'),
         });
       const label = h('span', { class: 'diff-initial', hidden: !initial[i], style: { overflowWrap:'anywhere' } }, initial[i]?.name);
-      picker.addEventListener('change', () => { label.hidden = !!picker.files.length || !initial[i]; });
-      return { picker, label, text, view: panel(field(i ? t('수정본', 'After') : t('원본', 'Before'), picker), label, text) };
+      const current = () => picker.files[0] || initial[i];
+      const title = i ? t('수정본', 'After') : t('원본', 'Before');
+      const toggle = h('button', { class:'btn btn-sm diff-switch', type:'button', onclick() {
+        show(!text.hidden);
+        if (!text.hidden) text.focus();
+      } });
+      function show(useFile) {
+        const file = current();
+        text.hidden = !!(useFile && file);
+        toggle.hidden = !file;
+        toggle.textContent = text.hidden ? t('글 붙여넣기','Use pasted text') : t('선택한 파일 사용','Use selected file');
+        toggle.setAttribute('aria-label', title + ' · ' + toggle.textContent);
+        label.hidden = !text.hidden || !!picker.files.length;
+        invalidate();
+      }
+      picker.addEventListener('change', () => show(true));
+      show(true);
+      return {
+        text, file:() => text.hidden ? current() : null,
+        reset() {
+          initial[i] = null;
+          label.textContent = picker.value = text.value = '';
+          show(false);
+        },
+        view:panel(field(title, picker), label, toggle, text),
+      };
     });
     const compare = btn(
       t('비교하기', 'Compare'),
       async () => {
-        const files = inputs.map((v, i) => v.picker.files[0] || initial[i]);
+        const my = ++revision;
+        const files = inputs.map(v => v.file());
         fill(output, '…');
         try {
           if (files.some((f) => f && isImageFile(f))) {
             if (!files.every((f) => f && isImageFile(f)))
               throw Error(t('이미지 두 장을 선택하세요.', 'Choose two images.'));
+            if (!threshold.reportValidity()) { fill(output); return; }
             const [a, b] = await Promise.all(files.map((f) => fileToCanvas(f, { maxSide: 3600 })));
+            if (my !== revision) return;
             const { out, count } = diffImage(a, b, +threshold.value);
             out.style.maxWidth = '100%';
             fill(
@@ -109,7 +147,9 @@ export default {
             return;
           }
           const [a, b] = await Promise.all(inputs.map((v, i) => (files[i] ? textOf(files[i]) : v.text.value)));
+          if (my !== revision) return;
           const parts = await compareText(a, b, trim.input.checked);
+          if (my !== revision) return;
           let added = 0,
             removed = 0,
             patch = '';
@@ -139,19 +179,13 @@ export default {
             pre,
           );
         } catch (e) {
-          fill(output, e.message);
+          if (my === revision) fill(output, e.message);
         }
       },
       true,
     );
     const reset = btn(t('비우기', 'Clear'), () => {
-      initial = [];
-      for (const { picker, label, text } of inputs) {
-        label.hidden = true;
-        label.textContent = '';
-        picker.value = text.value = '';
-      }
-      fill(output);
+      inputs.forEach(input => input.reset());
     });
     fill(
       root,

@@ -88,7 +88,7 @@ export default {
         style: { border: 'none', minWidth: 0, padding: 0 },
       }),
       text = h('textarea', { class: 'inp', rows: 3, maxLength: 8000 }),
-      file = h('input', { type: 'file', style: { width: '100%' } }),
+      file = h('input', { type: 'file', 'aria-label':t('보낼 파일','File to send'), style: { width: '100%' } }),
       view = canvasVideo();
     const remote = check('상대 기기의 재생 제어 허용', 'Allow peer playback controls');
     view.controls = true;

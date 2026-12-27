@@ -164,7 +164,7 @@ export default {
       const personal = h('table', { class: 'ly-info' }, h('tbody', null,
         EDIT.map(([k, label]) => removeMode
           ? row(label, d.info[k], d.info[k] ? 'ly-hit' : '')
-          : h('tr', null, h('th', null, label), h('td', null, inputs[k] = h('input', { class: 'inp', type: 'text', value: d.info[k], placeholder: uiText('없음'), spellcheck: false })))),
+          : h('tr', null, h('th', null, label), h('td', null, inputs[k] = h('input', { class: 'inp', type: 'text', value: d.info[k], 'aria-label':label, placeholder: uiText('없음'), spellcheck: false })))),
         MORE.map(([k, label]) => row(label, d.info[k], removeMode && d.info[k] ? 'ly-hit' : '')),
         row(uiText('숨은 정보(XMP)'), d.xmp ? uiText('있음') : '', removeMode && d.xmp ? 'ly-hit' : '')));
 

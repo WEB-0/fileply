@@ -108,7 +108,7 @@ export default {
         Array.from({ length: 10 }, (_, i) => h('option', { value: i + 1 }, 'S' + (i + 1))),
       );
       term.value = rows.at(-1)?.term.value || '1';
-      const course = h('input', { class: 'inp', placeholder: t('과목 코드', 'Course code') }),
+      const course = h('input', { class: 'inp', 'aria-label':t('과목 코드', 'Course code'), placeholder: t('과목 코드', 'Course code') }),
         weight = h('input', {
           class: 'inp',
           type: 'number',
@@ -117,7 +117,7 @@ export default {
           value: 3,
           'aria-label': t('학점', 'Credits'),
         }),
-        grade = h('input', { class: 'inp', list: 'grade-choices', placeholder: t('등급·평점', 'Grade/GPA') });
+        grade = h('input', { class: 'inp', list: 'grade-choices', 'aria-label':t('등급·평점','Grade/GPA'), placeholder: t('등급·평점', 'Grade/GPA') });
       const item = { term, course, weight, grade };
       rows.push(item);
       const line = h(

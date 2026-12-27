@@ -79,6 +79,7 @@ export default {
       status = h('p', { class: 'hint' }),
       question = h('input', {
         class: 'inp',
+        'aria-label': t('PDF에 대한 질문','Question about this PDF'),
         placeholder: t('예산은 얼마인가요?', 'What is the budget?'),
         maxLength: 300,
       }),
