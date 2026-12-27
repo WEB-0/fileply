@@ -172,8 +172,15 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     return h('article', { class: 'tool-tile' },
       h('a', { class: 'tool-link', href: toolUrl(tool), onclick(event) {
         // Only the visible home selection is in scope. Keep ordinary links in other views.
-        if (tool.href || !start?.querySelector('.start-row') || event.button || event.metaKey ||
-            event.ctrlKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+        if (tool.href || event.button || event.metaKey || event.ctrlKey || event.altKey ||
+            event.shiftKey || event.defaultPrevented) return;
+        if (tool.settings) {
+          // Selection-specific matches are handled in the workspace above.
+          event.preventDefault();
+          go(tool.id, [], new Map([[tool.id, tool.settings]]));
+          return;
+        }
+        if (!start?.querySelector('.start-row')) return;
         const files = shelf.selection;
         if (!acceptsSelection(tool.id, files)) return;
         event.preventDefault();

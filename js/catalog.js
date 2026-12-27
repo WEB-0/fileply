@@ -1,3 +1,4 @@
+import { goalResults } from './goals.js';
 import { english } from './lang.js';
 import { CATEGORIES, TOOLS } from './registry.js';
 import { groupFor } from './groups.js';
@@ -49,8 +50,10 @@ const index = new Map(TOOLS.map(tool => {
 
 // Broad searches return one result per family. A specific operation still opens
 // directly. Saved and recent items retain every individual shortcut.
-export function searchCatalog(tools, query, individual = false) {
+export function searchCatalog(tools, query, individual = false, files = []) {
   if (!query) return tools;
+  const goals = goalResults(tools, query, files);
+  if (goals) return goals;
   const matches = catalogMatcher(query);
   const needle = normalize(query);
   const tokens = searchWords(query).filter(word => /^[a-z][a-z0-9]{2,}$/.test(word) && vocabulary.has(word));

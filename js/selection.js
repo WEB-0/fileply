@@ -1,7 +1,8 @@
 import { english } from './lang.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { actionsFor, commonActions, selectionActions } from './core/file-actions.js';
+import { goalResults } from './goals.js';
+import { actionsFor, commonActions, selectionActions, fileGroups } from './core/file-actions.js';
 import { fileChoices } from './core/file-choices.js';
 import { getTool } from './registry.js';
 import { searchCatalog } from './catalog.js';
@@ -61,7 +62,8 @@ export function selectionPanel(files, go, clearQuery) {
         onclick(event) {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
           event.preventDefault();
-          run(tool.id);
+          if (tool.settings) go(tool.id, files.slice(), new Map([[tool.id, tool.settings]]));
+          else run(tool.id);
         } }, toolArt(tool.icon), h('span', null, search ? tool.title : targets.get(tool.id) || tool.title), search ? icon('arrowR') : null)));
   }
 
@@ -95,14 +97,32 @@ export function selectionPanel(files, go, clearQuery) {
       return null;
     }
     query = value;
-    const hits = searchCatalog(tools, value);
+    const hits = searchCatalog(tools, value, false, files);
+    // Offer explicit subsets separately. Enter in the search field must never
+    // run an action on only part of the current selection.
+    const subsets = [];
+    for (const [kind, members] of fileGroups(files)) {
+      if (members.length === files.length || !['image','pdf'].includes(kind)) continue;
+      const action = kind === 'pdf' ? 'compress' : 'image-compress';
+      const match = goalResults([getTool(action)], value, members)?.[0];
+      if (!match) continue;
+      const label = kind === 'pdf' ? 'PDF' : t('사진','Image');
+      const kb = match.settings.target ?? Math.round(match.settings.limitMB * 1000);
+      const amount = kb < 1000 ? kb + ' KB' : kb / 1000 + ' MB';
+      const count = english ? label + ' only (' + members.length + ') · ' + amount + ' each'
+        : label + ' ' + members.length + (kind === 'pdf' ? '개만' : '장만') + ' · ' + (members.length > 1 ? '각 ' : '') + amount;
+      subsets.push(h('button', { class:'btn btn-sm', type:'button',
+        onclick:() => go(action, members.slice(), new Map([[action,match.settings]])) },
+        count));
+    }
     const title = english ? 'For this selection' : '선택한 파일로 할 수 있는 작업';
     fill(panel,
       h('div', { class:'choice-matches' },
         h('strong', { role:'status' }, title + ' · ' + hits.length),
         h('button', { type:'button', class:'text-button', onclick:clearQuery }, t('검색 지우기','Clear'))),
       hits.length ? directLinks(hits, true) : h('p', null, t('선택한 파일 모두에 맞는 검색 결과가 없어요.',
-        'No match works with every selected file.')));
+        'No match works with every selected file.')),
+      subsets.length ? h('div', { class:'goal-subsets' }, subsets) : null);
     return new Set(hits.map(tool => groupFor(tool.id)?.id ?? tool.id));
   }
   return { panel, find };
