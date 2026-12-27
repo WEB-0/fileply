@@ -187,6 +187,26 @@ function buildField(f, values, changed) {
   let ctrl, sync = () => {}, valEl = null;
   const v0 = values[f.id];
   switch (f.type) {
+    case 'order': {
+      const labels=new Map(f.choices);
+      ctrl=h('div',{class:'task-order'});
+      sync=value=>{
+        const order=[...value];
+        fill(ctrl,order.map((key,i)=>{
+          const move=delta=>h('button',{type:'button',class:'btn btn-sm',disabled:!order[i+delta],
+            'aria-label':labels.get(key)+(delta<0?t(' 위로',' up'):t(' 아래로',' down')),
+            onclick(){
+              const next=[...order];
+              [next[i],next[i+delta]]=[next[i+delta],next[i]];
+              sync(next.join(''));set(next.join(''));
+              const group=ctrl.children[i+delta];
+              (group.querySelectorAll('button')[delta<0?0:1].disabled?group.querySelector('button:enabled'):group.querySelectorAll('button')[delta<0?0:1]).focus();
+            }},delta<0?'↑':'↓');
+          return h('div',null,h('span',null,(i+1)+'. '+labels.get(key)),move(-1),move(1));
+        }));
+      };
+      sync(v0);break;
+    }
     case 'select': {
       const pick = s => (f.choices.find(c => String(c[0]) === s) || f.choices[0])[0];
       ctrl = h('select', { class: 'inp', onchange: () => set(pick(ctrl.value)) }, f.choices.map(([v, l]) => h('option', { value: String(v) }, l)));
