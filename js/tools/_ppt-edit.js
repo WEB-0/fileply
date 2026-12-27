@@ -1,14 +1,15 @@
+import { isolate } from './_ppt-objects.js';
 import { pageItems } from './_cv-text.js';
 import { renderPage } from '../core/pdf.js';
 
 // Keep the entire page as an image when the canvas and text layer disagree.
 // Suppression applies only to this private second render, never to other canvases.
-export async function editableLayer(doc, n, original, box) {
+export async function editableLayer(doc, n, original, box, objects = true) {
   if (original.width * original.height > 14000000) return null;
   const page = await doc.getPage(n);
   const { items, width } = await pageItems(page);
   if (
-    !items.length ||
+    (!items.length && !objects) ||
     items.length > 900 ||
     items.some((i) => i.unsupported || i.advance <= 0 || /[\uFFFD\uE000-\uF8FF]/.test(i.str))
   )
@@ -95,7 +96,11 @@ export async function editableLayer(doc, n, original, box) {
         },
       ]);
     }
-    return { text, data: bg.toDataURL('image/jpeg', 0.92) };
+    const result = objects
+      ? await isolate(page, { fnArray, argsArray }, items, text, bg, box, inch)
+      : { text };
+    if (!text.length && !result.parts?.length) return null;
+    return { ...result, data: bg.toDataURL('image/jpeg', 0.92) };
   } finally {
     bg.width = bg.height = 0;
   }

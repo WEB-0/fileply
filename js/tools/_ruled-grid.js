@@ -253,5 +253,50 @@ function parseGrid(lines, items, toValue) {
     m.s.r += top.length;
     m.e.r += top.length;
   }
-  return { grid: [...top, ...grid, ...margins(after)], merges };
+  return {
+    grid: [...top, ...grid, ...margins(after)],
+    merges,
+    xs: x.map((k) => k.pos),
+    ys: y.map((k) => k.pos),
+  };
+}
+
+// A native slide table replaces only regular grids. Merges and complex
+// backgrounds retain their original rules and individual text boxes.
+export async function slideGrids(page, items) {
+  if (!items.length) return [];
+  const lines = await rules(page);
+  if (lines.length > 2500) return [];
+  const out = [];
+  for (const set of groups(lines).slice(0, 40)) {
+    const positions = (axis) => set.filter((l) => l.axis === axis).map((l) => l.pos);
+    const x = positions(0),
+      y = positions(1);
+    const left = Math.min(...x),
+      top = Math.min(...y),
+      right = Math.max(...x),
+      bottom = Math.max(...y);
+    const members = items.filter(
+      (it) => it.x < right && it.x1 > left && it.y >= top && it.y - it.size < bottom,
+    );
+    if (
+      !members.length ||
+      members.some((it) => it.angled || it.x < left - 1 || it.x1 > right + 1 || it.y > bottom + 1)
+    )
+      continue;
+    const table = parseGrid(set, members, (s) => s);
+    if (
+      !table ||
+      table.merges.length ||
+      table.grid.length < 2 ||
+      table.grid.length > 60 ||
+      table.grid[0].length < 2 ||
+      table.grid[0].length > 24 ||
+      table.grid.flat().some((s) => s?.includes('\n'))
+    )
+      continue;
+    if (table.grid.length !== table.ys.length - 1) continue;
+    out.push({ ...table, members });
+  }
+  return out;
 }
