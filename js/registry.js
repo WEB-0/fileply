@@ -107,6 +107,8 @@ export const TOOLS = [
 
   { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
 
+  { id: 'slides-export', cat: 'to-pdf', icon: 'ppt', title: uiText('PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

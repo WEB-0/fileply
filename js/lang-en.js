@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "슬라이드를 PDF·PNG·JPG로": "Slides to PDF, PNG or JPG",
+  "PPTX 내보내기": "Export PowerPoint",
   "도면의 선을 SVG·PNG·PDF로": "Drawings as SVG, PNG or PDF",
   "DXF 도면 변환": "DXF drawings",
   "STEP·IGES와 메시를 STL·OBJ·PLY로": "Export CAD and mesh geometry as STL, OBJ or PLY",
@@ -717,7 +719,7 @@ export default {
   "Word(docx) · Excel(xlsx, xls) · CSV · 텍스트(txt) · 마크다운(md) · HTML": "Word (docx) · Excel (xlsx, xls) · CSV · Text (txt) · Markdown (md) · HTML",
   "한글 파일은 ‘한글(HWP)을 PDF로’ 도구에서 엽니다.": "Use HWP to PDF for Hancom documents.",
   "옛 Word(.doc) 파일은 열 수 없습니다. Word에서 .docx 로 다시 저장하거나 ‘PDF로 내보내기’를 써 주세요.": "Save legacy .doc files as .docx or export from Word.",
-  "PowerPoint 파일은 브라우저에서 바꿀 수 없습니다. PowerPoint의 ‘파일 → 내보내기 → PDF’를 써 주세요.": "Export from PowerPoint using File → Export → PDF.",
+  "이전 PPT는 PowerPoint에서 PPTX로 저장한 뒤 다시 열어 주세요.": "Save the legacy PPT file as PPTX in PowerPoint first.",
   "문서를 읽는 중": "Reading document",
   "문서 모양": "Layout",
   "PDF로 저장": "Save as PDF",

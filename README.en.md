@@ -4,7 +4,7 @@
 
 [![PDF Studio workspace with file selection, tool categories and favorites](assets/studio-en.png)](https://web-0.github.io/pdf-studio/about/)
 
-Prepare class handouts with 73 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
+Prepare class handouts with 74 tools for Hangul documents, PDFs and images. Drop files on the home page to see actions for the whole selection. Open Word, Excel and text files one at a time. Documents are processed in your browser. Some tools download libraries, fonts or language data when you first open them.
 
 ## Convert a mixed batch
 
@@ -40,3 +40,4 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 
 - [3D models](https://web-0.github.io/pdf-studio/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ or PLY to STL, OBJ or PLY. Only the triangulated surface is kept. Check scale before printing.
 - [DXF drawings](https://web-0.github.io/pdf-studio/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.
+- [Export PowerPoint](https://web-0.github.io/pdf-studio/#/slides-export) Choose slides from PPTX or PPSX for an image PDF, PNG or JPG. Save legacy PPT as PPTX first.
