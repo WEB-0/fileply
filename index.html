@@ -6,6 +6,8 @@
 <title>Fileply — 문서·이미지·미디어 도구</title>
 <meta name="description" content="PDF를 합치고, 한글 문서를 변환하고, 사진과 영상을 편집하세요. Fileply는 파일에 맞는 도구를 찾아 브라우저에서 바로 실행합니다.">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" href="favicon.svg?v=7" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -55,6 +57,8 @@
   <div class="foot-in">
     <span class="foot-brand"><img src="favicon.svg?v=7" width="20" height="20" alt=""> Fileply</span>
     <div class="foot-links">
+      <button id="install-app" class="text-button" type="button" hidden></button>
+      <button id="offline-state" class="text-button" type="button"></button>
       <a class="privacy-link" href="about/ko.html#privacy" target="_blank" rel="noopener">개인정보 안내</a>
       <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
       <a href="https://github.com/WEB-0/fileply" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -67,6 +71,7 @@
 <script type="importmap">
 {
   "imports": {
+    "./js/offline.js": "./js/offline.js?v=86",
     "./js/tools/image-adjust.js": "./js/tools/image-adjust.js?v=85",
     "./js/core/raw-worker.js": "./js/core/raw-worker.js?v=85",
     "./js/tools/_batch-worker.js": "./js/tools/_batch-worker.js?v=84",
@@ -147,6 +152,6 @@
   }
 }
 </script>
-<script type="module" src="js/app.js?v=81"></script>
+<script type="module" src="js/app.js?v=86"></script>
 </body>
 </html>

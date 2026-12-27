@@ -1,3 +1,4 @@
+import './offline.js';
 import { english, uiText } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
