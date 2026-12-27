@@ -1,3 +1,4 @@
+import { mergeSearchOption } from './_hwp-search.js';
 import { english, uiText } from '../lang.js';
 import { batchAccept, acceptFor, kindOf } from '../core/file-actions.js';
 import { toFile, normOutputs, baseName, UserError, describeError } from '../core/files.js';
@@ -36,7 +37,7 @@ export function plan(files, opts) {
   for (const [i, f] of files.entries()) {
     if (kindOf(f) === 'slides-export') stages.push({ id: 'slides-export', at: i });
   }
-  if (files.length > 1 || ['image', 'hangul'].includes(kindOf(files[0]))) stages.push({ id: 'merge' });
+  if (files.length > 1 || ['image', 'hangul'].includes(kindOf(files[0]))) stages.push({ id:'merge', options:{ searchable:bounded(opts) && !!opts.searchable } });
   if (bounded(opts)) {
     byteLimit(opts.limitMB);
     stages.push({ id: 'compress', options: { mode: 'target', limitMB: opts.limitMB } });
@@ -69,9 +70,10 @@ export default {
     { id: 'product', type: 'seg', label: t('작업 방식','Task'),
       choices: [['custom', t('직접 설정','Custom')], ['bounded',t('PDF 한 개로','One PDF')]] },
     limitField(bounded),
+    mergeSearchOption(bounded),
     { type: 'note', showIf: bounded, label: t(
-      '목록 순서대로 합친 뒤 용량과 쪽 수를 확인합니다. 한글과 슬라이드는 그림으로 들어갑니다.',
-      'Combine in list order and check size and pages. Hangul documents and slides become page images.') },
+      '목록 순서대로 합친 뒤 용량과 쪽 수를 확인합니다. 슬라이드는 쪽 그림으로 들어갑니다.',
+      'Combine in list order and check size and pages. Slides become page images.') },
     ...[
       {
         type: 'note',
@@ -114,7 +116,7 @@ export default {
     const stages = plan(files, opts);
     const verify = bounded(opts);
     const steps = stages.length + (verify ? 1 : 0);
-    let expected, before;
+    let expected, before, imagePages;
     if (!stages.length)
       throw new UserError(
         english ? 'Select a task or a different format.' : '작업을 선택하거나 최종 형식을 바꿔 주세요.',
@@ -144,7 +146,10 @@ export default {
         });
         results = normOutputs(out);
         if (!results.length) throw new UserError(uiText('만들어진 결과가 없습니다.'));
-        if (stage.id === 'merge') expected = results[0].pageCount;
+        if (stage.id === 'merge') {
+          expected = results[0].pageCount;
+          imagePages = results[0].imagePages;
+        }
         if (stage.at !== undefined) inputs[stage.at] = toFile(results[0]);
         else inputs = results.map(toFile);
       } catch (err) {
@@ -152,6 +157,7 @@ export default {
       }
     }
     if (verify) {
+      results[0].imagePages = imagePages;
       await checkPdf(results[0], before, expected, () => stopped, (p,m) => progress((stages.length + p) / steps,m));
     }
     const base = baseName(files[0].name) + (english ? '_combined' : '_묶음');
