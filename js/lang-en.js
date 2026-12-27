@@ -1,5 +1,7 @@
 // Only static interface strings. @1, @2, … refer to template arguments.
 export default {
+  "암호가 필요한 PDF는 미리 볼 수 없습니다.": "This preview cannot open password-protected PDFs.",
+  "원본 비교": "Compare",
   "직접 보낸 파일과 글은 연결된 기기로 전달됩니다.": "Files and text you send are shared with the paired device.",
   "측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.": "Starting a test exchanges sample data with Cloudflare.",
   "레이아웃과 색을 고르고 XML로 저장": "Preview layouts and export theme XML",

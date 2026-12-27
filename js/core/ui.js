@@ -1,3 +1,4 @@
+import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
 import { uiText } from '../lang.js';
 import { formPresets } from './presets.js';
@@ -300,7 +301,12 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
   }
   const namedOutputs = () => outputs.map((o, i) => ({ ...o, name: names[i] }));
   const items = outputs.map((o, i) => {
-    const file = toFile(o);
+    const file = results[i];
+    const single = inputs.length === 1 && outputs.length === 1;
+    const paired = inputs.length === outputs.length && (ctx?.id === 'compress' ||
+      ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
+        'image-mosaic','image-scan','image-watermark','image-remove-bg'].includes(ctx?.id));
+    const compare = (single || paired) && comparable([inputs[i], file]);
     const ext = extOf(o.name);
     const meta = (ext === 'pdf' || /^(jpe?g|png|webp|gif)$/.test(ext)) && outputs.length <= 40 ? fileMeta(file) : null;
     const nameInput = h('input', {
@@ -315,7 +321,10 @@ export function resultView({ outputs, inputs = [], ctx, onBack, onReset, saving 
         hints[i],
         h('div', { class: 'fi-meta' }, meta ? meta.info : fmtBytes(o.blob.size), o.note ? h('span', { class: 'o-note' }, ' · ' + o.note) : null),
         typeof o.text === 'string' ? textPreview(o.text) : null),
-      h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')));
+      h('div', { class: 'result-buttons' },
+        h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
+        compare ? h('button', { class: 'btn btn-sm result-compare', type: 'button',
+          onclick: () => compareFiles([inputs[i], results[i]], true) }, uiText('원본 비교')) : null));
   });
 
   const zipBtn = outputs.length > 1 ? h('button', {
