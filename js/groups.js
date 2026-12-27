@@ -36,7 +36,7 @@ export const groups = [
     ['hwp-to-pdf','한 문서 미리 보기','Preview one'], ['hwp-batch','일괄 변환','Batch convert'],
   ], true),
   group(t('문서를 PDF로', 'Documents to PDF'), t('Word, Excel, 텍스트, 마크다운과 Word 일괄 변환', 'Word, spreadsheets, text, Markdown and batch DOCX'), [
-    ['doc-to-pdf','문서 미리 보기','Print preview'], ['word-batch','Word 일괄 변환','Batch Word to PDF'],
+    ['doc-to-pdf','문서 미리 보기','Print preview'], ['word-batch','Word 일괄 변환','Batch Word conversion'],
   ], true),
   group(t('CAD 도면 변환', 'Convert CAD drawings'), t('DWG와 DXF를 열고 SVG, PNG, PDF로 저장', 'Open DWG or DXF and export SVG, PNG or PDF'), [
     ['dwg-convert','DWG 열기','Open DWG'], ['drawing-convert','DXF 열기','Open DXF'],
