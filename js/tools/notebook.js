@@ -21,11 +21,31 @@ function run(db, action) {
 function clean(node) {
   if (node.nodeType === 3) return esc(node.nodeValue);
   const tag = node.localName;
+  if (tag === 'input' && node.type === 'checkbox')
+    return '<input type="checkbox"' + (node.checked ? ' checked' : '') + '>';
   if (tag === 'br') return '<br>';
   if (tag === 'img' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(node.getAttribute('src')))
     return '<img src="' + node.getAttribute('src') + '" alt=""/>';
   const body = Array.from(node.childNodes, clean).join('');
-  return ['p', 'div', 'b', 'strong', 'i', 'em', 'ul', 'li', 'ol', 'u', 'h2', 'blockquote'].includes(tag)
+  return [
+    'p',
+    'div',
+    'b',
+    'strong',
+    'i',
+    'em',
+    'ul',
+    'li',
+    'ol',
+    'u',
+    'h2',
+    'blockquote',
+    'table',
+    'tbody',
+    'tr',
+    'td',
+    'th',
+  ].includes(tag)
     ? '<' + tag + '>' + body + '</' + tag + '>'
     : body;
 }
@@ -44,6 +64,8 @@ export default {
   async mount(root, ctx) {
     const db = await database();
     ctx.onCleanup(() => db.close());
+    let revision = 0,
+      session = 0;
     let id = null,
       dirty = false,
       media = [],
@@ -61,10 +83,11 @@ export default {
       files = h('div', { class: 'form' }),
       search = h('input', { type: 'search', class: 'inp', placeholder: t('저장한 메모 검색', 'Search notes') });
     function change() {
+      revision++;
       dirty = true;
       state.textContent = t('저장 전', 'Unsaved');
     }
-    area.oninput = title.oninput = change;
+    area.oninput = area.onchange = title.oninput = change;
     area.onpaste = (e) => {
       e.preventDefault();
       document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
@@ -112,10 +135,11 @@ export default {
         ))
       )
         return;
+      session++;
       id = note?.id || null;
       title.value = note?.title || '';
       area.innerHTML = restore(note?.html || '');
-      media = note?.media || [];
+      media = note?.media?.slice() || [];
       mediaList();
       dirty = false;
       state.textContent = '';
@@ -134,19 +158,27 @@ export default {
     const save = btn(
       t('저장', 'Save'),
       async () => {
+        const active = session,
+          seq = revision;
         const key = id || crypto.randomUUID(),
           html = clean(area);
         const next = {
           id: key,
           title: title.value.trim() || t('제목 없음', 'Untitled'),
-          html,
+          html: Array.from(area.childNodes, clean).join(''),
           text: area.textContent,
           updated: Date.now(),
           media: media.slice(),
         };
-        await run(db, (s) => s.put(next));
+        save.disabled = true;
+        try {
+          await run(db, (s) => s.put(next));
+        } finally {
+          save.disabled = false;
+        }
+        if (active !== session) return;
         id = key;
-        if (html === clean(area) && next.text === area.textContent) {
+        if (seq === revision && html === clean(area) && next.text === area.textContent) {
           dirty = false;
           state.textContent = t('이 브라우저에 저장됨', 'Saved in this browser');
         }
@@ -194,12 +226,45 @@ export default {
       area.append(h('div', null, h('img', { src, alt: '' })));
       change();
     }
+    const checkbox = btn(t('할 일', 'Checklist'), () => {
+      area.append(
+        h(
+          'div',
+          null,
+          h('input', { type: 'checkbox', 'aria-label': t('완료', 'Done') }),
+          ' ' + t('새 할 일', 'New task'),
+        ),
+      );
+      change();
+    });
+    const addTable = btn(t('표 넣기', 'Insert table'), () => {
+      const table = h(
+        'table',
+        null,
+        h(
+          'tbody',
+          null,
+          Array.from({ length: 3 }, () =>
+            h(
+              'tr',
+              null,
+              Array.from({ length: 3 }, () => h('td', null, h('br'))),
+            ),
+          ),
+        ),
+      );
+      area.append(table, h('div', null, h('br')));
+      change();
+    });
     const attach = h('input', { type: 'file', multiple: true, style: { width: '100%' } });
     attach.onchange = async () => {
       for (const f of attach.files) {
         if (/^image\/(png|jpeg|webp)$/.test(f.type)) {
           const reader = new FileReader();
-          reader.onload = () => insert(reader.result);
+          const key = session;
+          reader.onload = () => {
+            if (key === session) insert(reader.result);
+          };
           reader.readAsDataURL(f);
         } else {
           media.push(f);
@@ -213,8 +278,8 @@ export default {
       const name = safeName(title.value || 'note');
       const html = frameHtml({
         title: name,
-        css: 'body{font:17px/1.7 system-ui;max-width:44em;margin:3em auto}img{max-width:100%}',
-        body: '<h1>' + esc(name) + '</h1>' + clean(area),
+        css: 'body{font:17px/1.7 system-ui;max-width:44em;margin:3em auto}img{max-width:100%}table{border-collapse:collapse;width:100%}td{border:1px solid;padding:6px}',
+        body: '<h1>' + esc(name) + '</h1>' + Array.from(area.childNodes, clean).join(''),
       });
       if (!media.length) return download(new Blob([html], { type: 'text/html' }), name + '.html');
       const { zipOutputs } = await import('../core/files.js');
@@ -231,7 +296,7 @@ export default {
           h(
             'style',
             null,
-            '.studio-paper img{max-width:100%;background:white}.studio-paper{white-space:pre-wrap}',
+            '.studio-paper img{max-width:100%;background:white}.studio-paper{white-space:pre-wrap;background:#8881;padding:14px;border-radius:10px;box-shadow:inset 0 1px 4px #1111}.studio-paper:empty:before{content:attr(aria-label);color:#808080}.studio-paper table{width:100%;table-layout:fixed;border-collapse:collapse}.studio-paper td{border:1px solid #999;padding:6px}',
           ),
           title,
           row(
@@ -239,6 +304,8 @@ export default {
             command(t('기울임', 'Italic'), 'italic'),
             command(t('밑줄', 'Underline'), 'underline'),
             command(t('목록', 'List'), 'insertUnorderedList'),
+            checkbox,
+            addTable,
           ),
           area,
           h(

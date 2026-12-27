@@ -774,6 +774,32 @@ const { chromium } = require('playwright-core');
         const data = buffer.getChannelData(0);
         ok(Math.abs(data[0]) < 0.01 && data[5000] > 0.3 && Math.abs(data.at(-1)) < 0.01, 'both audio fades');
       }
+
+      {
+        const tool = (await import('./js/tools/notebook.js')).default,
+          box = document.createElement('div');
+        const cleanup = [];
+        const mount = () => tool.mount(box, { onCleanup: (f) => cleanup.push(f) });
+        await mount();
+        box.querySelector('[contenteditable]').textContent = '나의 메모 <script>';
+        box.querySelector('input[type=text],input:not([type])').value = 'Checklist21';
+        const click = (re) => [...box.querySelectorAll('button')].find((b) => re.test(b.textContent)).click();
+        click(/^(할 일|Checklist)$/);
+        click(/표 넣기|Insert table/);
+        box.querySelector('input[type=checkbox]').checked = true;
+        box.querySelector('td').textContent = 'Korea';
+        [...box.querySelectorAll('button')].find((b) => /^(Save|저장)$/.test(b.textContent)).click();
+        await new Promise((r) => setTimeout(r, 180));
+        await mount();
+        [...box.querySelectorAll('button')].find((b) => b.textContent === 'Checklist21').click();
+        ok(
+          box.querySelector('input[type=checkbox]').checked &&
+            box.querySelectorAll('td').length === 9 &&
+            box.querySelector('td').textContent === 'Korea',
+          'checklist and table survive reload',
+        );
+        cleanup.forEach((f) => f());
+      }
     });
   } finally {
     await browser.close();

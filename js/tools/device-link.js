@@ -67,7 +67,7 @@ export default {
     t('연결 후 선택한 파일 또는 직접 입력한 글만 보냅니다.', 'Send selected files or text only after connecting.'),
   ],
   mount(root, ctx) {
-    let pc, channel, recv, url;
+    let pc, channel, recv, url, recognition;
     const state = hint(t('연결 전', 'Disconnected')),
       code = h('textarea', { class: 'inp', rows: 3, readOnly: true }),
       input = h('textarea', { class: 'inp', rows: 3 }),
@@ -98,6 +98,7 @@ export default {
       }
     };
     function close() {
+      recognition?.abort();
       if (channel) {
         channel.onclose = null;
         channel.close();
@@ -246,6 +247,89 @@ export default {
         upload.disabled = false;
       }
     });
+    const command = (key) => send({ kind: 'player', key });
+    const pad = h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn',
+        style: { width: '100%', height: '100px', touchAction: 'none', whiteSpace: 'normal' },
+      },
+      t('방향키 또는 밀기 · 탭으로 재생', 'Arrows or swipe · tap to play'),
+    );
+    let origin;
+    pad.onpointerdown = (e) => {
+      origin = [e.clientX, e.clientY];
+      pad.setPointerCapture(e.pointerId);
+    };
+    pad.onpointerup = (e) => {
+      if (!origin || channel?.readyState !== 'open') return;
+      const x = e.clientX - origin[0],
+        y = e.clientY - origin[1];
+      origin = null;
+      command(
+        Math.max(Math.abs(x), Math.abs(y)) < 22
+          ? 'play'
+          : Math.abs(x) > Math.abs(y)
+            ? x > 0
+              ? 'right'
+              : 'left'
+            : y > 0
+              ? 'down'
+              : 'up',
+      );
+    };
+    pad.onkeydown = (e) => {
+      const key = {
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowRight: 'right',
+        ArrowLeft: 'left',
+        Enter: 'play',
+        ' ': 'play',
+        m: 'mute',
+      }[e.key];
+      if (key) {
+        e.preventDefault();
+        command(key);
+      }
+    };
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voice = btn(t('기기 내 음성 명령', 'On-device voice control'), async () => {
+      const lang = t('ko-KR', 'en-US');
+      if ((await Speech.available({ langs: [lang], processLocally: true })) !== 'available')
+        throw Error(
+          t(
+            '브라우저에 이 언어의 로컬 음성 팩이 필요합니다.',
+            'Install the local speech pack for this language in your browser.',
+          ),
+        );
+      if (channel?.readyState !== 'open') return;
+      recognition = new Speech();
+      recognition.processLocally = true;
+      recognition.lang = lang;
+      recognition.onerror = () => {
+        state.textContent = t('음성을 인식하지 못했습니다.', 'Speech unavailable.');
+      };
+      recognition.onresult = (e) => {
+        const s = e.results[0][0].transcript.toLowerCase();
+        const key = /음소거|mute/.test(s)
+          ? 'mute'
+          : /앞으로|forward/.test(s)
+            ? 'right'
+            : /뒤로|back/.test(s)
+              ? 'left'
+              : /크게|louder/.test(s)
+                ? 'up'
+                : /작게|quieter/.test(s)
+                  ? 'down'
+                  : /재생|정지|play|pause/.test(s)
+                    ? 'play'
+                    : null;
+        if (key && channel?.readyState === 'open') command(key);
+      };
+      recognition.start();
+    });
     const controls = row(
       ...[
         ['left', '−10s'],
@@ -275,6 +359,11 @@ export default {
       ),
       remote.label,
       controls,
+      pad,
+      Speech?.available && 'processLocally' in Speech.prototype ? voice : null,
+      hint(
+        t('리모컨은 이 도구에서 연 수신 영상만 제어합니다.', 'Only controls received media opened in this tool.'),
+      ),
     );
     fill(
       root,
