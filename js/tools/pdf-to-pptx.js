@@ -1,4 +1,5 @@
-import { editableLayer } from './_ppt-edit.js';
+import { scanReader,recognitionField } from './_scan-reader.js';
+import { editableLayer,scannedLayer } from './_ppt-edit.js';
 import { english, uiText } from '../lang.js';
 const t = (ko, en) => english ? en : ko;
 import { baseName, UserError, tick, MIME } from '../core/files.js';
@@ -36,12 +37,13 @@ export default {
   options: [
     { id: 'mode', type: 'seg', label: t('슬라이드 내용', 'Slide content'), default: 'editable',
       choices: [['editable', t('글자 편집', 'Editable text')], ['picture', t('원본 모양 유지', 'Page images')]] },
+    {...recognitionField,showIf:opts=>opts.mode==='editable'},
     { id: 'size', type: 'select', label: uiText('슬라이드 크기'), default: 'page', choices: [['page', uiText('PDF 쪽 비율 그대로')], ['wide', uiText('16:9 (와이드)')], ['std', uiText('4:3 (표준)')]], hint: uiText('쪽과 슬라이드의 비율이 다르면 흰 여백을 두고 가운데에 놓습니다.') },
     { id: 'dpi', type: 'seg', label: uiText('선명도'), default: 150, choices: [[150, uiText('보통')], [220, uiText('선명하게')]], hint: uiText('‘선명하게’는 파일이 두 배쯤 커집니다.') },
     { id: 'pages', type: 'pages', label: uiText('바꿀 쪽') },
     { id: 'notes', type: 'check', label: uiText('글자를 슬라이드 노트에도 넣기'), hint: uiText('쪽의 글자를 발표자 노트에 넣어 두어 검색하거나 복사할 수 있게 합니다.'), default: true },
   ],
-  note: t('가로 글자를 편집할 수 있는 글상자로 옮겨요. 글꼴과 간격은 미리 보기와 다를 수 있어요. 스캔본이나 분리가 어려운 쪽은 그림으로 넣어요.', 'Horizontal text becomes editable. Fonts and spacing may differ from the preview. Scans and complex pages stay as images.'),
+  note: t('회전된 글자도 글상자로 옮겨요. 스캔 인식을 켜면 밝은 단색 배경에서 인식한 글자도 편집할 수 있어요. 인식이 어려운 부분은 그림으로 남아요.', 'Rotated text is editable. Enable OCR for scans on plain light backgrounds. Uncertain regions remain images.'),
   // 첫 슬라이드가 어떻게 보일지
   async preview({ files, opts }) {
     const doc = await openDoc(files[0]);
@@ -60,6 +62,7 @@ export default {
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress }) {
+    const reader = opts.mode==='editable' && ['eng','kor+eng'].includes(opts.recognize) ? scanReader(opts.recognize,progress) : null;
     const file = files[0], base = baseName(file.name);
     const doc = await openDoc(file);
     try {
@@ -72,14 +75,18 @@ export default {
       pptx.defineLayout({ name: 'PDF', width: sw, height: sh });
       pptx.layout = 'PDF';
       pptx.title = base;
-      let boxes = 0, images = 0;
+      let boxes = 0, images = 0, recognized=0;
       for (let k = 0; k < idx.length; k++) {
         progress(k / idx.length * 0.9, uiText`${k + 1} / ${idx.length}쪽 슬라이드로 만드는 중`);
         const c = await renderPage(doc, idx[k] + 1, { dpi: opts.dpi });
         const slide = pptx.addSlide();
         slide.background = { color: 'FFFFFF' };
         const box = fitBox(c.width, c.height, sw, sh);
-        const layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box).catch(() => null);
+        let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box).catch(() => null);
+        if(!layer && reader){
+          layer=await scannedLayer(c,box,reader);
+          if(layer)recognized+=layer.text.length;
+        }
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
         if (layer) {
           for (const [str, style] of layer.text) slide.addText(str, style);
@@ -95,8 +102,8 @@ export default {
       progress(0.95, uiText('PPT 파일로 묶는 중'));
       const blob = await pptx.write({ outputType: 'blob' });
       return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), note: opts.mode === 'editable'
-        ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`)
+        ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`) + (reader?t(` · OCR ${recognized}개`,` · ${recognized} OCR boxes`):'')
         : uiText`슬라이드 ${idx.length}장` };
-    } finally { doc.destroy(); }
+    } finally { await reader?.close(); doc.destroy(); }
   },
 };

@@ -4,13 +4,13 @@ import { renderPage } from '../core/pdf.js';
 // Keep the entire page as an image when the canvas and text layer disagree.
 // Suppression applies only to this private second render, never to other canvases.
 export async function editableLayer(doc, n, original, box) {
-  if (original.width * original.height > 8500000) return null;
+  if (original.width * original.height > 14000000) return null;
   const page = await doc.getPage(n);
   const { items, width } = await pageItems(page);
   if (
     !items.length ||
     items.length > 900 ||
-    items.some((i) => i.angled || i.x1 <= i.x || /[\uFFFD\uE000-\uF8FF]/.test(i.str))
+    items.some((i) => i.unsupported || i.advance <= 0 || /[\uFFFD\uE000-\uF8FF]/.test(i.str))
   )
     return null;
   const { fnArray, argsArray } = await page.getOperatorList();
@@ -20,7 +20,7 @@ export async function editableLayer(doc, n, original, box) {
       (op, i) =>
         (op === OPS.setTextRenderingMode && argsArray[i][0] !== 0) ||
         op === OPS.beginGroup ||
-        op === OPS.beginMarkedContentProps,
+        (op === OPS.beginMarkedContentProps && argsArray[i]?.[0] === 'OC'),
     )
   )
     return null;
@@ -28,40 +28,62 @@ export async function editableLayer(doc, n, original, box) {
   const scale = original._pt.scale;
   const bg = await renderPage(doc, n, { scale, omitText: true });
   try {
-    const pixels = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    const a = pixels(original),
-      b = pixels(bg);
     const inch = box.w / width,
       text = [];
-    let budget = 16000000;
-    for (const { x, x1, y, size, str } of items) {
-      const left = Math.floor(x * scale),
-        right = Math.ceil(x1 * scale);
-      const top = Math.max(0, Math.floor((y - size) * scale));
-      const bottom = Math.min(bg.height, Math.ceil((y + size * 0.2) * scale));
-      budget -= (right - left) * (bottom - top);
-      if (budget < 0 || left < 0 || right > bg.width + 1 || y * scale > bg.height) return null;
+    let budget = 24000000;
+    for (const { str, origin, angle, size, advance } of items) {
+      const cos = Math.cos(angle),
+        sin = Math.sin(angle);
+      const position = (u, v) => [origin[0] + u * cos - v * sin, origin[1] + u * sin + v * cos];
+      const corners = [
+        position(0, -size),
+        position(advance, -size),
+        position(0, size * 0.2),
+        position(advance, size * 0.2),
+      ];
+      const xx = corners.map(([x]) => x * scale),
+        yy = corners.map(([, y]) => y * scale);
+      const left = Math.max(0, Math.floor(Math.min(...xx))),
+        right = Math.min(bg.width, Math.ceil(Math.max(...xx)));
+      const top = Math.max(0, Math.floor(Math.min(...yy))),
+        bottom = Math.min(bg.height, Math.ceil(Math.max(...yy)));
+      const w = right - left,
+        h = bottom - top;
+      if (
+        w <= 0 ||
+        h <= 0 ||
+        Math.min(...xx) < -size * scale * 0.25 ||
+        Math.min(...yy) < -size * scale * 0.25 ||
+        Math.max(...xx) > bg.width + size * scale * 0.25 ||
+        Math.max(...yy) > bg.height + size * scale * 0.25 ||
+        (budget -= w * h) < 0
+      )
+        return null;
+      const pixels = (c) => c.getContext('2d').getImageData(left, top, w, h).data;
+      const a = pixels(original),
+        b = pixels(bg);
       let peak = 0,
         color,
         count = 0;
-      for (let row = top; row < bottom; row++)
-        for (let col = left; col < Math.min(right, bg.width); col++) {
-          const i = (row * bg.width + col) * 4;
-          const diff = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
-          if (diff > 30) count++;
-          if (diff > peak) {
-            peak = diff;
-            color = Array.from(a.subarray(i, i + 3), (v) => v.toString(16).padStart(2, '0')).join('');
-          }
+      for (let i = 0; i < a.length; i += 4) {
+        const diff = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+        if (diff > 30) count++;
+        if (diff > peak) {
+          peak = diff;
+          color = Array.from(a.subarray(i, i + 3), (v) => v.toString(16).padStart(2, '0')).join('');
         }
-      if (count < Math.max(1, (right - left) * (bottom - top) * 0.012)) return null;
+      }
+      if (count < Math.max(1, advance * size * scale * scale * 0.014)) return null;
+      // PPT rotates about the shape centre, PDF about the first baseline point.
+      const [cx, cy] = position(advance / 2, -0.34 * size);
       text.push([
         str,
         {
-          x: box.x + x * inch,
-          y: box.y + Math.max(0, y - size * 0.96) * inch,
-          w: (x1 - x) * inch,
+          x: box.x + (cx - advance / 2) * inch,
+          y: box.y + (cy - size * 0.62) * inch,
+          w: advance * inch,
           h: size * inch * 1.24,
+          rotate: ((angle * 180) / Math.PI + 360) % 360,
           fontSize: size * inch * 72,
           fontFace: /[가-힣]/.test(str) ? 'Malgun Gothic' : 'Arial',
           color,
@@ -77,4 +99,80 @@ export async function editableLayer(doc, n, original, box) {
   } finally {
     bg.width = bg.height = 0;
   }
+}
+
+// For scans, replace only high-confidence words surrounded by flat, light
+// paper. Keep low-confidence regions, pictures and complex backgrounds intact.
+export async function scannedLayer(canvas, box, reader) {
+  const lines = await reader.read(canvas);
+  const inch = box.w / canvas.width;
+  const ctx = canvas.getContext('2d');
+  const text = [],
+    masks = [];
+  let remaining = 10000000;
+  for (const line of lines) {
+    for (const { str, x0, y0, x1, y1, confidence } of line) {
+      const w = x1 - x0,
+        h = y1 - y0;
+      if (
+        !(confidence >= 75) ||
+        h < 6 ||
+        w < 3 ||
+        x0 < 2 ||
+        y0 < 2 ||
+        x1 + 2 > canvas.width ||
+        y1 + 2 > canvas.height ||
+        text.length >= 850
+      )
+        continue;
+      remaining -= (w + 4) * (h + 4);
+      if (remaining < 0) break;
+      const { data } = ctx.getImageData(x0 - 2, y0 - 2, w + 4, h + 4);
+      let dark = 255,
+        light = 0,
+        samples = 0,
+        min = 255,
+        max = 0,
+        ink = 0;
+      for (let y = 0; y < h + 4; y++)
+        for (let x = 0; x < w + 4; x++) {
+          const i = (y * (w + 4) + x) * 4;
+          const v = (data[i] + data[i + 1] + data[i + 2]) / 3;
+          if (x === 0 || x === w + 3 || y === 0 || y === h + 3) {
+            min = Math.min(min, v);
+            max = Math.max(max, v);
+            light += v;
+            samples++;
+          } else {
+            if (v < 150) ink++;
+            dark = Math.min(dark, v);
+          }
+        }
+      if (min < 207 || max - min > 28 || dark > 145 || ink < w * h * 0.025 || ink > w * h * 0.72) continue;
+      masks.push([x0 - 1, y0 - 1, w + 2, h + 2, Math.round(light / samples)]);
+      text.push([
+        str,
+        {
+          x: box.x + x0 * inch,
+          y: box.y + (y0 - 0.17 * h) * inch,
+          w: w * inch,
+          h: h * 1.45 * inch,
+          fontSize: 72 * h * inch * (/[가-힣]/.test(str) ? 1.06 : 1.21),
+          fontFace: /[가-힣]/.test(str) ? 'Malgun Gothic' : 'Arial',
+          color: Math.round(dark).toString(16).padStart(2, '0').repeat(3),
+          align: 'left',
+          margin: 0,
+          wrap: false,
+          fit: 'shrink',
+          valign: 'top',
+        },
+      ]);
+    }
+  }
+  if (!text.length) return null;
+  for (const [x, y, w, h, v] of masks) {
+    ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+    ctx.fillRect(x, y, w, h);
+  }
+  return { text, data: canvas.toDataURL('image/jpeg', 0.93), recognized: true };
 }
