@@ -12,7 +12,7 @@
 
 [![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/fileply/)
 
-[Mac 앱 미리 보기](desktop/macos/README.md) · Apple Silicon 및 macOS 15 이상에서 웹 작업 공간과 Mac 전용 변환 메뉴를 함께 씁니다. 로컬 빌드용이며 Apple 공증을 받지 않았습니다.
+[Mac 앱 미리 보기](desktop/macos/README.md) · macOS 15 이상의 Apple Silicon·Intel Mac에서 웹 작업 공간을 열 수 있습니다. Mac 전용 메뉴에서는 오프라인으로 사진·동영상 폴더를 자동 변환합니다. 로컬 빌드용이며 Apple 공증을 받지 않았습니다.
 
 ## 파일을 바꿀 때 확인할 점
 

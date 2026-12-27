@@ -75,6 +75,15 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
       item.tag = action.rawValue
       tools.menu?.addItem(item)
     }
+    tools.menu?.addItem(.separator())
+    for action in [Action.jpeg, .png, .mp4] {
+      let item = NSMenuItem(
+        title: tr("폴더 자동 변환 · ", "Watch folder · ") + action.title + "…",
+        action: #selector(watchFolder(_:)), keyEquivalent: "")
+      item.target = self
+      item.tag = action.rawValue
+      tools.menu?.addItem(item)
+    }
     let reload = NSButton(
       title: tr("작업 공간 열기", "Open workspace"), target: self, action: #selector(openHome))
     status = NSTextField(
@@ -118,6 +127,55 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   @objc private func openHome() { web.load(URLRequest(url: home)) }
   @objc private func stop() { current?.cancel() }
+
+  @objc private func watchFolder(_ sender: NSMenuItem) {
+    guard current == nil, let action = Action(rawValue: sender.tag) else {
+      NSSound.beep()
+      return
+    }
+    func choose(_ prompt: String, _ message: String) -> URL? {
+      let picker = NSOpenPanel()
+      picker.canChooseFiles = false
+      picker.canChooseDirectories = true
+      picker.title = action.title
+      picker.prompt = prompt
+      picker.message = message
+      return picker.runModal() == .OK ? picker.url : nil
+    }
+    guard
+      let src = choose(
+        tr("입력 폴더", "Input folder"),
+        tr(
+          "이 폴더 안의 기존 파일과 새로 추가하거나 수정한 파일을 변환합니다. 하위 폴더는 제외합니다.",
+          "Convert existing, added and changed files at the top level of this folder.")),
+      let dst = choose(
+        tr("저장 폴더", "Output folder"),
+        tr(
+          "앱을 열어 둔 동안 5초마다 확인합니다. 중지는 상단에서 누르세요.",
+          "Checks every 5 seconds while this app is open. Select Stop in the toolbar to finish."))
+    else { return }
+    cancelButton.isHidden = false
+    current = Task {
+      defer {
+        current = nil
+        cancelButton.isHidden = true
+      }
+      do {
+        let watch = try FolderWatch(src, dst, action)
+        while true {
+          try Task.checkCancellation()
+          let (saved, failed) = try await watch.scan()
+          status.stringValue = tr(
+            "폴더 확인 중 · 저장 \(saved)개 · 실패 \(failed)개",
+            "Watching folder · Saved \(saved) · Failed \(failed)")
+          try await Task.sleep(for: .seconds(5))
+        }
+      } catch {
+        status.stringValue =
+          Task.isCancelled ? tr("중지했어요.", "Stopped.") : error.localizedDescription
+      }
+    }
+  }
 
   @objc private func run(_ sender: NSMenuItem) {
     guard current == nil, let action = Action(rawValue: sender.tag) else {
