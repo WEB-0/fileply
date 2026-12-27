@@ -10,6 +10,8 @@
 
 [![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://web-0.github.io/fileply/)
 
+[Mac 앱 미리 보기](desktop/macos/README.md) · Apple Silicon 및 macOS 15 이상에서 웹 작업 공간과 Mac 전용 변환 메뉴를 함께 씁니다. 로컬 빌드용이며 Apple 공증을 받지 않았습니다.
+
 ## 파일을 바꿀 때 확인할 점
 
 - [PDF → PowerPoint](https://web-0.github.io/fileply/?lang=ko#/pdf-to-pptx)에서 **글자 편집**을 고르면 회전된 글자를 포함해 분리 가능한 글자가 글상자로 바뀝니다. **그림·도형·표 따로 편집**은 흰 여백이 있는 그림, 단색 사각형과 병합이 없는 일반 표를 개체로 만듭니다. 표 색상과 정렬이 바뀔 수 있어 원본과 비교하세요. 스캔 글자 인식을 켜면 일반 추출이 어려운 쪽에서 밝은 단색 배경 위의 글자도 읽습니다. 대조가 약하거나 인식이 불확실한 부분과 도형은 그림으로 유지합니다. 글꼴을 바꾸면 줄 길이도 확인하세요.
