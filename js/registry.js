@@ -119,6 +119,10 @@ export const TOOLS = [
 
   { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('EPUB 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
 
+  { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
+
+  { id: 'archive-create', cat: 'formats', icon: 'files', title: uiText('압축 파일 만들기'), desc: uiText('여러 파일을 ZIP·7Z·TAR로 묶기'), kw: ' 파일 압축하기 archive pack zip tar 7z' },
+
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },

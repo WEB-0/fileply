@@ -438,7 +438,10 @@ export function mountSimpleTool(root, def, ctx) {
 
   function renderList() {
     fill(listEl, st.files.map((file, i) => {
-      const m = fileMeta(file);
+      const m = def.rawFiles ? {
+        thumb: h('div', { class: 'fi-thumb' }, icon('file')),
+        info: h('span', { class: 'fi-meta' }, fmtBytes(file.size)),
+      } : fileMeta(file);
       const move = d => { const j = i + d; if (j < 0 || j >= st.files.length) return; [st.files[i], st.files[j]] = [st.files[j], st.files[i]]; renderList(); updatePreview(); };
       const row = h('div', { class: 'fileitem', draggable: sortable && st.files.length > 1, dataset: { i } },
         sortable && st.files.length > 1 ? h('span', { class: 'fi-grip', title: uiText('끌어서 순서 바꾸기') }, icon('drag')) : null,
@@ -467,7 +470,7 @@ export function mountSimpleTool(root, def, ctx) {
       return row;
     }));
     if (multi) {
-      const pages = st.files.reduce((s, f) => s + (fileMeta(f).pages || 0), 0);
+      const pages = def.rawFiles ? 0 : st.files.reduce((s, f) => s + (fileMeta(f).pages || 0), 0);
       listEl.prepend(h('div', { class: 'filelist-head' }, uiText`파일 ${st.files.length}개`,
         st.files.length > 1 && sortable ? h('span', { class: 'muted' }, uiText(' · 끌어서 순서를 바꿀 수 있어요')) : null,
         st.files.length > 1 ? h('button', { class: 'link', onclick: () => { st.files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })); renderList(); updatePreview(); } }, uiText('이름순 정렬')) : null,
@@ -498,7 +501,7 @@ export function mountSimpleTool(root, def, ctx) {
     if (st.running) return;
     const min = def.min ?? 1;
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
-    const bad = st.files.find(f => fileMeta(f).error);
+    const bad = !def.rawFiles && st.files.find(f => fileMeta(f).error);
     if (bad) return toast(uiText`“${bad.name}” 파일을 열 수 없습니다. 목록에서 빼고 다시 해 주세요.`, 'warn');
     st.running = true;
     const p = progressBox();
