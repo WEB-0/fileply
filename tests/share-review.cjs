@@ -32,7 +32,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
     await p.click('.review-copy .btn-primary');
     await p.waitForSelector('.result-compare');
     assert.equal(await p.inputValue('.name-inp'),'photo-1');
-    await p.click('.next [data-tool=share-check]');
+    await p.click('.review-inline summary');
     await p.waitForSelector('.review-details');
     const clean = await p.innerText('.review-details');
     assert.doesNotMatch(clean,/GPS tags found|phone pattern/);

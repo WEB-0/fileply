@@ -1,7 +1,7 @@
 import { h, fill, t, btn, panel, hint } from './_studio.js';
 import { icon } from '../core/dom.js';
 import { dropzone, showResult } from '../core/ui.js';
-import { extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
+import { baseName, extOf, isImageFile, isPdfFile, describeError } from '../core/files.js';
 import { imageType, nameSignals } from '../core/share-review.js';
 import { fileToCanvas, encode } from '../core/image.js';
 import { openDoc } from '../core/pdf.js';
@@ -15,50 +15,129 @@ const empty = () => t('읽힌 항목 없음', 'None detected');
 const line = (key, value, warn = false) => h('div', { class: warn ? 'review-warning' : '' },
   h('dt', null, key), h('dd', null, value));
 
+function nameRow(file) {
+  const signals = nameSignals(file.name);
+  return line(t('파일명', 'File name'), signals.length
+    ? signals.map(key => labels[key]).join(' · ') + t(' 형태 확인 필요', ' pattern — check before sharing')
+    : t('검사한 번호·이메일 패턴 없음', 'No matching number or email pattern'), !!signals.length);
+}
+
 async function inspect(file) {
   const type = imageType(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
   const rows = [];
   const ext = extOf(file.name).replace(/^jpeg$/, 'jpg');
-  const signals = nameSignals(file.name);
-  rows.push(line(t('파일명', 'File name'), signals.length
-    ? signals.map(key => labels[key]).join(' · ') + t(' 형태 확인 필요', ' pattern — check before sharing')
-    : t('검사한 번호·이메일 패턴 없음', 'No matching number or email pattern'), !!signals.length));
   const mismatch = type && ext !== type;
   rows.push(line(t('파일 형식', 'Format'), mismatch
     ? type.toUpperCase() + t(' · 확장자 불일치', ' · extension mismatch')
     : type.toUpperCase() || file.type || ext.toUpperCase() || unknown(), mismatch));
-  let actions = [], clean = false;
+  let actions = [], clean = '', summary = '', pages, pdfMetadata;
   if (type || isImageFile(file)) {
     const image = await fileToCanvas(file, { maxSide: 180 });
     const { width, height } = image._orig;
     image.width = image.height = 0;
     rows.push(line(t('해상도', 'Resolution'), width + ' × ' + height + ' px'));
     const info = type && file.size <= 64 * 1024 * 1024 ? await readPhotoInfo(file) : null;
+    actions = ['image-mosaic', 'image-compress', 'photo-form'];
     if (info) {
       const found = [info.exif && 'EXIF', info.xmp && t('XMP 또는 문자 정보', 'XMP or text'),
         (info.make || info.model) && t('기기', 'device'), info.date && t('촬영 시각', 'date')].filter(Boolean);
       rows.push(line(t('위치', 'Location'), info.gps ? t('GPS 태그 있음', 'GPS tags found') : empty(), !!info.gps));
       rows.push(line(t('사진 정보', 'Photo data'), found.join(' · ') || empty(), !!found.length));
+      if (found.length || info.gps) {
+        summary = t('사진 정보 확인 필요', 'Review photo metadata');
+        if (!mismatch && width * height <= 60000000) clean = type;
+      } else summary = t('GPS·EXIF·XMP 미검출', 'No GPS, EXIF or XMP detected');
     } else {
       rows.push(line(t('GPS·사진 정보', 'GPS and metadata'),
         t('확인하지 못함 · 64MB 이하 JPG, PNG, WebP 지원', 'Not checked · JPEG, PNG and WebP up to 64 MB'), true));
+      actions.unshift('image-exif');
     }
-    clean = !!info && !mismatch && width * height <= 60000000;
-    actions = ['image-mosaic', 'image-compress', 'image-exif', 'photo-form'];
+    if (mismatch) summary = t('확장자 확인 필요', 'Check file extension');
   } else if (isPdfFile(file)) {
     const doc = await openDoc(file, { promptPassword: false });
     try {
       const { info, metadata } = await doc.getMetadata();
-      rows.push(line(t('문서 분량', 'Pages'), String(doc.numPages)));
+      pages = doc.numPages;
+      rows.push(line(t('문서 분량', 'Pages'), String(pages)));
       const tags = ['Author','Title','Subject','Keywords','Creator','Producer','CreationDate','ModDate'].filter(k => info?.[k]);
       if (metadata) tags.push('XMP');
+      pdfMetadata = tags.length > 0;
       rows.push(line(t('문서 정보', 'Document metadata'), tags.join(' · ') || empty(), !!tags.length));
-      actions = ['remove-metadata','redact','compress'];
+      summary = tags.length ? t('문서 정보 확인 필요', 'Review document metadata')
+        : t('검사한 문서 정보 미검출', 'No matching PDF metadata detected');
+      actions = ['redact','compress'];
+      if (info?.EncryptFilterName || info?.IsSignaturesPresent) {
+        rows.push(line(t('보호·서명', 'Protection'), t('보호·서명 PDF는 사본 정리를 지원하지 않습니다.',
+          'Quick cleanup is unavailable for protected or signed PDFs.'), true));
+        summary = t('보호·서명 확인 필요', 'Check protection or signatures');
+      } else if (tags.length) clean = 'pdf';
     } finally { doc.destroy(); }
   } else {
     rows.push(line(t('메타데이터', 'Metadata'), t('지원하지 않는 형식 · 이름과 용량만 확인', 'Unsupported format · name and size only'), true));
   }
-  return { rows, actions, clean, type };
+  return { rows, actions, clean, pages, pdfMetadata, summary: summary || unknown() };
+}
+
+async function cleanCopy(file, id, format, pages) {
+  if (format === 'pdf') {
+    const { stripInfo } = await import('./metadata.js');
+    // Passing raw bytes keeps the quick action out of the password/unlock workflow.
+    const { bytes } = await stripInfo(new Uint8Array(await file.arrayBuffer()), { annotAuthors: false });
+    const copy = new File([bytes], 'document-' + id + '.pdf', { type: 'application/pdf' });
+    const check = await inspect(copy);
+    if (check.pages !== pages || check.pdfMetadata !== false)
+      throw Error(t('사본의 문서 정보와 쪽 수를 확인하지 못했습니다.', 'Could not verify PDF metadata and page count.'));
+    return { name: copy.name, blob: copy,
+      note: t('문서 속성과 쪽 수를 다시 확인했어요. 본문과 주석 작성자는 그대로예요.',
+        'Properties and page count rechecked. Page content and annotation authors remain.') };
+  }
+  const image = await fileToCanvas(file);
+  let blob;
+  try { blob = await encode(image, format, 0.94); }
+  finally { image.width = image.height = 0; }
+  const meta = await readPhotoInfo(blob);
+  if (!meta || meta.gps || meta.exif || meta.xmp) throw Error(t('사본 정보를 확인하지 못했습니다.', 'Could not verify the copy.'));
+  return { name: 'photo-' + id + '.' + format, blob,
+    note: t('사본에서 EXIF·GPS·XMP가 읽히지 않았습니다. 사진 내용도 확인하세요.',
+      'No EXIF, GPS or XMP detected in the copy. Review visible content too.') };
+}
+
+// Both entry points use the same checks. Result rows check editable names separately.
+export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy }) {
+  const info = await inspect(file);
+  const { rows, clean, actions, pages } = info;
+  const pdf = clean === 'pdf';
+  const controls = [];
+  if (!inline && nameSignals(file.name).length) {
+    const name = 'file-' + id + file.name.slice(baseName(file.name).length);
+    controls.push(btn(t('이름만 바꾼 사본 만들기', 'Make a renamed copy'), () => onCopy({
+      name, blob: file, note: t('파일 내용과 메타데이터는 그대로예요.', 'Contents and metadata are unchanged.'),
+    }), !clean));
+  }
+  if (clean) {
+    const label = pdf ? t('문서 정보 뺀 사본 만들기', 'Make a copy without PDF metadata')
+      : t('사진 정보 뺀 사본 만들기', 'Make a copy without photo metadata');
+    controls.push(btn(label, async e => {
+      const control = e.currentTarget;
+      control.disabled = true;
+      try {
+        const out = await cleanCopy(file, id, clean, pages);
+        if (control.isConnected && ctx.active) onCopy(out);
+      } finally { control.disabled = false; }
+    }, true));
+  }
+  const note = pdf ? t('새 이름으로 문서 속성을 지웁니다. 본문·첨부와 주석 작성자는 남습니다. 전자서명이 무효가 될 수 있어요.',
+    'Creates a renamed copy. Content, attachments and annotation authors remain. Digital signatures may be invalidated.')
+    : t('새 이름으로 다시 저장합니다. 화질이 바뀔 수 있고 움직이는 사진은 한 장만 남아요.',
+      'Re-encodes with a neutral name. Quality may change and animations become a single frame.');
+  fill(host, h('dl', { class: 'review-details' }, inline ? null : nameRow(file), rows),
+    controls.length ? h('div', { class: 'review-copy' }, clean ? hint(note) : null, controls) : null,
+    inline ? hint(pages
+      ? t('본문과 첨부, 주석은 직접 확인하세요.', 'Check page content, attachments and annotations manually.')
+      : t('얼굴과 사진 속 글자는 직접 확인하세요.', 'Check faces and visible text manually.')) : null,
+    !inline && actions.length ? h('div', { class: 'review-controls' },
+      actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file])))) : null);
+  return info.summary;
 }
 
 export default {
@@ -119,42 +198,18 @@ export default {
         entries.set(file, item);
         queue = queue.then(async () => {
           if (entries.get(file) !== item) return;
-          const { rows, actions, clean, type } = await inspect(file);
-          if (entries.get(file) !== item) return;
-          const buttons = actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file])));
-          fill(info, h('dl', { class: 'review-details' }, rows),
-            h('div', { class: 'review-controls' }, buttons),
-            clean ? h('div', { class: 'review-copy' },
-              hint(t('새 이름으로 다시 인코딩합니다. 화질이 달라질 수 있고 움직이는 사진은 한 장으로 저장됩니다.',
-                'Re-encodes with a neutral name. Quality may change and animations become a single frame.')),
-              btn(t('사진 정보 뺀 사본 만들기', 'Make a copy without photo metadata'), async e => {
-                const control = e.currentTarget;
-                control.disabled = true;
-                try {
-                  await makeCopy(file, item, id, type);
-                } finally { control.disabled = false; }
-              }, true)) : null);
-        }).catch(error => fill(info, h('dl', { class: 'review-details' }, line(t('파일명', 'File name'),
-          nameSignals(file.name).map(key => labels[key]).join(' · ') || empty(), !!nameSignals(file.name).length)),
+          await reviewFile(info, file, { ctx, id, onCopy(outputs) {
+            if (!ctx.active || entries.get(file) !== item) return;
+            showResult(root, {
+              inputs: [file], outputs, ctx, backLabel: t('검사 목록으로', 'Back to review'),
+              onBack: () => { fill(root, view); card.scrollIntoView({ block: 'center' }); },
+            });
+            root.scrollIntoView({ block: 'start' });
+          } });
+        }).catch(error => fill(info, h('dl', { class: 'review-details' }, nameRow(file)),
           hint(t('내부 정보 확인 실패 · ', 'Could not inspect contents · ') + describeError(error))));
       }
       update();
-    }
-    async function makeCopy(file, item, id, type) {
-      const image = await fileToCanvas(file);
-      let blob;
-      try { blob = await encode(image, type, 0.94); }
-      finally { image.width = image.height = 0; }
-      if (!ctx.active || entries.get(file) !== item) return;
-      const meta = await readPhotoInfo(blob);
-      if (!meta || meta.gps || meta.exif || meta.xmp) throw Error(t('사본 정보를 확인하지 못했습니다.', 'Could not verify the copy.'));
-      if (!ctx.active || entries.get(file) !== item) return;
-      showResult(root, {
-        inputs: [file], outputs: { name: 'photo-' + id + '.' + type, blob }, ctx,
-        note: t('사본에서 EXIF·GPS·XMP가 읽히지 않았습니다. 사진 내용도 확인하세요.',
-          'No EXIF, GPS or XMP detected in the copy. Review visible content too.'),
-        onBack: () => fill(root, view),
-      });
     }
   },
 };

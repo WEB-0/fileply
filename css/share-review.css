@@ -18,3 +18,35 @@
 .review-intro.has-review .dropzone :is(.dz-hint,.dz-pick){display:none}
 .review-intro.has-review .dropzone .dz-title{font-size:14px;margin:0}
 .review-intro.has-review .dropzone .dz-icon{width:19px;height:19px;margin:0}
+.review-controls:not(:first-child){margin-top:12px}
+.review-inline{border-block:1px solid var(--line-2);padding:2px 0}
+.review-inline summary{cursor:pointer;font-size:14px;font-weight:630;padding:12px 0}
+.review-inline summary small{font-size:12px;color:var(--muted);font-weight:480;margin-inline-start:5px}
+.review-body{padding:0 0 12px;overflow-wrap:anywhere}
+.review-body>.hint{margin-top:10px}
+.name-check:not(:empty){display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:12px;color:#85490a}
+.name-check .link{font-size:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;padding-block:4px}
+.name-check:empty{display:none}
+@media(max-width:650px){
+ .result-list>.result-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px}
+ .result-buttons{grid-column:1/-1;display:flex;flex-wrap:wrap}
+ .result-buttons .btn{flex:1 0 auto;min-height:41px}
+ .result-foot .btn{flex:auto;min-height:40px;font-size:13px;padding-inline:10px}
+ .name-check .link{min-height:32px}
+ .review-details{grid-template-columns:1fr;gap:0}
+ .review-details div{display:grid;grid-template-columns:30% 1fr;gap:9px;align-items:baseline;padding:9px 10px;background:none;border-radius:0;font-size:13px}
+ .review-details div+div{border-top:1px solid var(--line-2)}
+ .review-details dd{margin:0}
+ .review-copy{margin-top:0;padding-top:10px}
+ .review-copy .btn{flex:auto;white-space:normal}
+ .review-head{gap:5px}
+ .review-bar{gap:6px}
+ .review-bar .btn,.review-bar label,.review-bar span{font-size:13px}
+ .review-bar .inp{width:96px}
+ .simple[data-tool=photo-form] .preview-stage{min-height:120px;padding:10px}
+ .simple[data-tool=photo-form] .preview-stage canvas{max-height:min(26dvh,210px)}
+ .simple[data-tool=photo-form] .work-main,.simple[data-tool=photo-form] .work{gap:10px}
+ .simple[data-tool=photo-form] :is(.work-main .panel,.preview){padding:10px}
+ .simple[data-tool=photo-form] .fileitem{border:none;padding:0 0 8px}
+ .simple[data-tool=photo-form] .fileitem .fi-thumb{display:none}
+}
