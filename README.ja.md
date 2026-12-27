@@ -1,6 +1,6 @@
 # Fileply
 
-[日本語で開く](https://web-0.github.io/fileply/?lang=ja) · [한국어](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+[日本語で開く](https://fileply.kr/?lang=ja) · [한국어](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
 [リリース](https://github.com/WEB-0/fileply/releases) · [開発への参加](CONTRIBUTING.md) · [MIT](LICENSE) · [外部ライセンス](THIRD_PARTY_NOTICES.md)
 
@@ -15,13 +15,13 @@
 
 ## 別の形式で保存する
 
-- [PDFからExcelへ](https://web-0.github.io/fileply/?lang=ja#/pdf-to-xlsx)では罫線付きの表を検出できます。金額や日付の自動変換をオフにすると、セルが文字列として保存されます。
-- [PDFからPowerPointへ](https://web-0.github.io/fileply/?lang=ja#/pdf-to-pptx)では単純な表や画像を個別に編集できる場合があります。複雑な図や背景は画像として残ります。
-- [ファイルの一括変換](https://web-0.github.io/fileply/?lang=ja#/batch-convert)ではファイルごとに保存形式を選べます。
+- [PDFからExcelへ](https://fileply.kr/?lang=ja#/pdf-to-xlsx)では罫線付きの表を検出できます。金額や日付の自動変換をオフにすると、セルが文字列として保存されます。
+- [PDFからPowerPointへ](https://fileply.kr/?lang=ja#/pdf-to-pptx)では単純な表や画像を個別に編集できる場合があります。複雑な図や背景は画像として残ります。
+- [ファイルの一括変換](https://fileply.kr/?lang=ja#/batch-convert)ではファイルごとに保存形式を選べます。
 
 ## 文字認識
 
-[画像](https://web-0.github.io/fileply/?lang=ja#/image-ocr)や[スキャンPDF](https://web-0.github.io/fileply/?lang=ja#/ocr)では、日本語と中国語（簡体字・繁体字）の認識にも対応しています。検索できるPDFを作るときは、該当言語のフォントをダウンロードします。文字認識の結果は原本と照合してください。
+[画像](https://fileply.kr/?lang=ja#/image-ocr)や[スキャンPDF](https://fileply.kr/?lang=ja#/ocr)では、日本語と中国語（簡体字・繁体字）の認識にも対応しています。検索できるPDFを作るときは、該当言語のフォントをダウンロードします。文字認識の結果は原本と照合してください。
 
 ## 保存とプライバシー
 

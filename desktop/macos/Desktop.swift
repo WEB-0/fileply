@@ -11,7 +11,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
   private var status: NSTextField!
   private var current: Task<Void, Never>?
   private var cancelButton: NSButton!
-  private let home = URL(string: "https://web-0.github.io/fileply/")!
+  private let home = URL(string: "https://fileply.kr/")!
 
   static func main() {
     let app = NSApplication.shared
@@ -243,7 +243,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     if navigationAction.shouldPerformDownload && ["blob", "data"].contains(url.scheme ?? "") {
       decisionHandler(.download)
     } else if url.scheme == "https", url.host == home.host, url.port == nil,
-      url.path == "/fileply" || url.path.hasPrefix("/fileply/")
+      url.user == nil, url.password == nil
     {
       decisionHandler(.allow)
     } else if navigationAction.targetFrame?.isMainFrame == false

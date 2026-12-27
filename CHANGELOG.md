@@ -1,6 +1,6 @@
 # Fileply 1.1.0
 
-[한국어](https://web-0.github.io/fileply/?lang=ko) · [English](https://web-0.github.io/fileply/?lang=en) · [日本語](https://web-0.github.io/fileply/?lang=ja) · [简体中文](https://web-0.github.io/fileply/?lang=zh-CN) · [繁體中文](https://web-0.github.io/fileply/?lang=zh-TW)
+[한국어](https://fileply.kr/?lang=ko) · [English](https://fileply.kr/?lang=en) · [日本語](https://fileply.kr/?lang=ja) · [简体中文](https://fileply.kr/?lang=zh-CN) · [繁體中文](https://fileply.kr/?lang=zh-TW)
 
 - **중국어 화면과 글자 인식** · 왼쪽 메뉴에서 간체·번체를 선택할 수 있습니다. 사진과 스캔 PDF, Excel·PowerPoint의 스캔 인식에 중국어 두 종류와 일본어를 추가했습니다. 검색 가능한 PDF를 만들 때는 해당 언어의 글꼴도 받습니다. 일본어와 중국어는 일부 도움말과 고급 설정에 영어가 남아 있는 베타 버전입니다.
 - **PDF → PowerPoint** · 직사각형으로 병합한 셀을 표로 옮기고 단색 배경과 글자색을 유지합니다. 겹친 그림은 함께 이동할 수 있도록 보이는 부분을 한 장으로 묶습니다. 불규칙한 표와 복잡한 배경은 그림으로 남을 수 있습니다.
