@@ -13,7 +13,7 @@
 ## 파일을 바꿀 때 확인할 점
 
 - [PDF → PowerPoint](https://web-0.github.io/fileply/?lang=ko#/pdf-to-pptx)에서 **글자 편집**을 고르면 회전된 글자를 포함해 분리 가능한 글자가 글상자로 바뀝니다. 스캔 글자 인식을 켜면 일반 추출이 어려운 쪽에서 밝은 단색 배경 위의 글자도 읽습니다. 대조가 약하거나 인식이 불확실한 부분과 도형은 그림으로 유지합니다. 글꼴을 바꾸면 줄 길이도 확인하세요.
-- [PDF → Excel](https://web-0.github.io/fileply/?lang=ko#/pdf-to-xlsx)은 선이 뚜렷한 단일 표의 가로·세로 병합을 인식합니다. 미리 보기에서 잘못 묶인 칸은 **표 테두리와 병합된 셀 인식**을 끄고 비교하세요. CSV에는 병합이 없습니다.
+- [PDF → Excel](https://web-0.github.io/fileply/?lang=ko#/pdf-to-xlsx)은 선으로 구분된 여러 표의 가로·세로 병합을 인식하고 위에서 아래로 이어 붙입니다. 이미지로만 된 쪽은 스캔 글자 인식을 선택하세요. 선이 흐리거나 기울어지면 인식이 부정확할 수 있습니다. 미리 보기에서 잘못 묶인 칸은 **표 테두리와 병합된 셀 인식**을 끄고 비교하세요. CSV에는 병합이 없습니다.
 - [한글 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/hwp-batch)에서 전체 문서를 Word로 옮기면 기본 글자·문단 서식과 표, 지원하는 그림을 옮깁니다. [Word 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/word-batch)의 HWP·HWPX 출력은 본문과 강조, 기본 표 및 본문·셀 안의 그림을 옮깁니다. 복잡한 배치는 달라질 수 있고 지원하지 않는 그림은 설명으로 대체합니다.
 - [파일별 일괄 변환](https://web-0.github.io/fileply/?lang=ko#/batch-convert)에서 화살표는 PDF나 PNG를 거치는 경로를 뜻합니다. 그림으로 바뀌면 글자를 편집할 수 없습니다. 작은 JPG·PNG·WebP는 6MB 이하일 때 두 장씩 동시에 처리할 수 있습니다.
 - [밝기·색 보정](https://web-0.github.io/fileply/?lang=ko#/image-adjust)에 RAW를 넣고 노출과 화이트 밸런스를 고른 뒤 **현상 설정 적용**을 누르세요. 결과는 8비트 JPG·PNG·WebP입니다. 파일당 100MB와 6천만 화소까지 받으며 카메라와 압축 방식에 따라 열리지 않을 수 있습니다.

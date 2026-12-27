@@ -3,7 +3,7 @@
 ## Choosing a conversion
 
 - [PDF to PowerPoint](https://web-0.github.io/fileply/?lang=en#/pdf-to-pptx) separates supported text, including rotated lines, into editable boxes. Optional scan recognition reads high-confidence words on plain light backgrounds. Shapes and uncertain regions remain in the image. Check font substitution on the destination computer.
-- [PDF to Excel](https://web-0.github.io/fileply/?lang=en#/pdf-to-xlsx) detects merges in a single clearly ruled table. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
+- [PDF to Excel](https://web-0.github.io/fileply/?lang=en#/pdf-to-xlsx) detects merges in separate ruled tables and stacks them in reading order. Enable scan recognition for image-only pages. Faint lines and skewed scans can reduce accuracy. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
 - [Hangul to Word](https://web-0.github.io/fileply/?lang=en#/hwp-batch) preserves basic text and paragraph styles, tables and supported pictures in whole-document exports. [Word to Hangul](https://web-0.github.io/fileply/?lang=en#/word-batch) retains editable text, emphasis and basic tables. Local pictures are embedded in paragraphs and table cells. Unsupported pictures become descriptions.
 - [Batch conversion](https://web-0.github.io/fileply/?lang=en#/batch-convert) shows intermediate PDF or PNG steps. Rasterized pages lose editable text. You can process small JPG, PNG and WebP conversions in pairs, up to 6 MB per input.
 - [Develop RAW](https://web-0.github.io/fileply/?lang=en#/image-adjust) with exposure and white balance controls. Export 8-bit JPG, PNG or WebP. Camera and compression support varies. Input limits are 100 MB and 60 MP.
