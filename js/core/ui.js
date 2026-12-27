@@ -487,8 +487,9 @@ export function mountSimpleTool(root, def, ctx) {
     const stageEl = previewBox.querySelector('.preview-stage');
     previewBox.classList.add('loading');
     try {
-      const out = await def.preview({ files: st.files, opts: { ...form.values }, ctx });
+      const out = await def.preview({ files: st.files, opts: { ...form.values }, ctx, setOption: form.set });
       if (my !== st.seq) return;
+      if (out && stageEl.firstChild === out) return;
       fill(stageEl, out || h('div', { class: 'muted' }, uiText('미리 볼 내용이 없습니다.')));
     } catch (e) {
       if (my !== st.seq) return;
@@ -496,7 +497,7 @@ export function mountSimpleTool(root, def, ctx) {
     } finally { if (my === st.seq) previewBox.classList.remove('loading'); }
   }, 300);
 
-  function showEmpty() { st.files = []; fill(stage, big); }
+  function showEmpty() { previewBox?.querySelectorAll('audio,video').forEach(media => media.pause()); st.files = []; fill(stage, big); }
   function showWork() { fill(stage, work); renderList(); updatePreview(); }
 
   async function run() {
@@ -505,6 +506,7 @@ export function mountSimpleTool(root, def, ctx) {
     if (st.files.length < min) return toast(uiText`파일을 ${min}개 이상 넣어 주세요.`, 'warn');
     const bad = !def.rawFiles && st.files.find(f => fileMeta(f).error);
     if (bad) return toast(uiText`“${bad.name}” 파일을 열 수 없습니다. 목록에서 빼고 다시 해 주세요.`, 'warn');
+    previewBox?.querySelectorAll('audio,video').forEach(media => media.pause());
     st.running = true;
     const p = progressBox();
     fill(stage, h('div', { class: 'panel' }, p.el));

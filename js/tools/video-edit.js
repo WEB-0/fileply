@@ -1,3 +1,4 @@
+import { clipPreview } from './_clip-preview.js';
 import { english } from '../lang.js';
 import { UserError, baseName } from '../core/files.js';
 const t = (k, e) => (english ? e : k);
@@ -11,6 +12,7 @@ const num = (id, label, min, max, value, showIf) => ({
   max,
   default: value,
   type: 'number',
+  step: ['start','end'].includes(id) ? .01 : 1,
   showIf,
 });
 const mask = (o) => o.mask;
@@ -23,7 +25,7 @@ export function repair(g, x, y, w, h) {
   y = Math.max(0, Math.floor(y));
   w = Math.min(c.width - x, Math.ceil(w));
   h = Math.min(c.height - y, Math.ceil(h));
-  if (w <= 0 || h <= 0 || (w === c.width && h === c.height)) throw Error('Mask area');
+  if (w <= 0 || h <= 0 || (w === c.width && h === c.height)) throw new UserError(t('주변 픽셀이 남도록 가릴 영역을 줄이세요.','Leave pixels around the repair area.'));
   const row = (h < w && h < c.height) || w === c.width;
   const lo = row ? y : x,
     span = row ? h : w,
@@ -193,6 +195,7 @@ export async function transcode({ files: [file], opts: o, ctx, progress }) {
 }
 export default {
   accept: videoTypes,
+  preview: args => clipPreview(args,paint(args.opts)),
   rawFiles: true,
   dropHint: 'MP4 · MOV · WebM · MKV',
   help: [
@@ -205,7 +208,7 @@ export default {
       'Split status videos into 30-second clips including the final remainder.',
     ),
     t(
-      '가리기는 지정한 영역을 영상 전체에 단색으로 덮습니다.',
+      '가릴 곳을 단색으로 덮거나 단순한 배경의 주변 색으로 채울 수 있습니다.',
       'Mask a fixed rectangle throughout your own footage.',
     ),
   ],

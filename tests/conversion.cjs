@@ -800,6 +800,53 @@ const { chromium } = require('playwright-core');
         );
         cleanup.forEach((f) => f());
       }
+
+      {
+        const c = document.createElement('canvas');
+        c.width = 200;
+        c.height = 122;
+        const stream = c.captureStream(15),
+          rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        const clips = [];
+        rec.ondataavailable = (e) => clips.push(e.data);
+        const done = new Promise((r) => (rec.onstop = r));
+        rec.start();
+        for (let i = 0; i < 10; i++) {
+          c.getContext('2d').fillStyle = i % 2 ? 'red' : 'blue';
+          c.getContext('2d').fillRect(0, 0, 200, 122);
+          await new Promise((r) => setTimeout(r, 75));
+        }
+        rec.stop();
+        await done;
+        const [clip] = await PS.run('video-edit', [new File(clips, 'test.webm')], { codec: 'avc' });
+        const tool = (await import('./js/tools/video-edit.js')).default;
+        const hooks = [],
+          opts = { start: 0, end: 0, caption: 'Hello' };
+        const ctx = { onCleanup: (f) => hooks.push(f) };
+        const args = { files: [file(clip)], ctx, opts, setOption: (key, v) => (opts[key] = v) };
+        const panel = tool.preview(args),
+          media = panel.querySelector('video');
+        document.body.append(panel);
+        try {
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(Error('preview timeout')), 5000);
+            media.addEventListener('loadeddata', () => {
+              clearTimeout(timer);
+              resolve();
+            });
+          });
+          media.currentTime = 0.22;
+          await new Promise((r) => media.addEventListener('seeked', r, { once: true }));
+          panel.querySelector('button').click();
+          ok(
+            panel.querySelector('canvas') && opts.start === 0.22 && tool.preview(args) === panel,
+            'preview, seek and set start',
+          );
+        } finally {
+          panel.remove();
+          hooks.forEach((f) => f());
+        }
+      }
     });
   } finally {
     await browser.close();
