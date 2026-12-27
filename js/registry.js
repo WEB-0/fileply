@@ -24,7 +24,7 @@ export const CATEGORIES = [
 
 export const TOOLS = [
   // ── 정리 ──
-  { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
+  { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image', 'formats'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
   { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: uiText('쪽 수·범위·책갈피 기준으로 분할'), kw: '분할 쪼개기 split 나눔' },
   { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 쪽 정리'), desc: uiText('순서 바꾸기·삭제·회전·끼워 넣기'), kw: '페이지 구성 편집 순서 정렬 삽입 빈 쪽 organize' },
@@ -71,7 +71,7 @@ export const TOOLS = [
   { id: 'image-to-pdf', also: ['image'], cat: 'to-pdf', icon: 'image-to-pdf', title: uiText('이미지를 PDF로'), desc: uiText('JPG·PNG·HEIC 사진을 PDF로 묶기'), kw: 'JPG PNG HEIC WEBP SVG 사진 이미지 PDF로 변환 jpg를 pdf로' },
   { id: 'hwp-to-pdf', also: ['to-pdf'], cat: 'hangul', icon: 'hwp', title: uiText('한글(HWP)을 PDF로'), desc: uiText('HWP·HWPX 파일을 열어 PDF로'), kw: '한글 한컴 hwp hwpx 변환 보기 뷰어 아래아한글' },
   { id: 'hwp-copies', cat: 'hangul', icon: 'hwpx', title: uiText('한글 양식 채우기'), desc: uiText('문구를 바꿔 반별 사본 만들기'), kw: '한컴 가정통신문 학급 안내장 이름표 치환 찾기 바꾸기 메일 머지 hwp hwpx template fill copies replace class mail merge' },
-  { id: 'hwp-batch', also: ['to-pdf'], cat: 'hangul', icon: 'hwp', title: uiText('한글 일괄 변환'), desc: uiText('HWP·HWPX를 PDF·Word·이미지·텍스트로'), kw: '한컴 아래아한글 여러 파일 일괄 본문 글자 추출 텍스트 이미지 변환 batch hangul text extract zip 워드 docx md markdown 마크다운 html' },
+  { id: 'hwp-batch', also: ['to-pdf', 'formats'], cat: 'hangul', icon: 'hwp', title: uiText('한글 일괄 변환'), desc: uiText('HWP·HWPX를 PDF·Word·이미지·텍스트로'), kw: '한컴 아래아한글 여러 파일 일괄 본문 글자 추출 텍스트 이미지 변환 batch hangul text extract zip 워드 docx md markdown 마크다운 html' },
   { id: 'doc-to-pdf', cat: 'to-pdf', icon: 'doc', title: uiText('문서를 PDF로'), desc: uiText('Word·Excel·텍스트·마크다운을 PDF로'), kw: 'word docx excel xlsx csv txt 텍스트 markdown html 워드 엑셀 변환' },
   { id: 'camera', cat: 'to-pdf', icon: 'camera', title: uiText('카메라로 스캔'), desc: uiText('태블릿·노트북 카메라로 찍어 PDF로'), kw: '카메라 촬영 스캔 scan 실물' },
 
@@ -88,7 +88,7 @@ export const TOOLS = [
   { id: 'svg-edit', cat: 'image', icon: 'svg-edit', title: uiText('SVG 이미지 편집'), desc: uiText('벡터 그림의 도형·색·글자를 고치기'), kw: 'svg 벡터 일러스트 아이콘 로고 도형 패스 그리기 편집' },
   { id: 'image-to-hwpx', also: ['hangul'], cat: 'image', icon: 'hwpx', title: uiText('사진을 한글(HWPX)로'), desc: uiText('한 쪽에 사진 한 장과 제목 넣기'), kw: '이미지 한글 사진첩 보고서 현장학습 한컴 hwp hwpx photo album pictures hangul report' },
   { id: 'image-compress', cat: 'image', icon: 'image-compress', title: uiText('이미지 용량 줄이기'), desc: uiText('‘500KB 이하’처럼 목표 용량에 맞추기'), kw: '이미지 압축 용량 줄이기 사진 크기 kb 업로드 제한 나이스' },
-  { id: 'image-convert', cat: 'image', icon: 'swap', title: uiText('이미지 형식 바꾸기'), desc: uiText('HEIC·WEBP·PNG·JPG 서로 변환'), kw: 'PSD TIFF ICO JXL JP2 QOI TGA DDS EXR HDR PCX PBM PPM AVIF HEIC를 JPG로 WEBP PNG JPG 변환 아이폰 사진 svg convert' },
+  { id: 'image-convert', also: ['formats'], cat: 'image', icon: 'swap', title: uiText('이미지 형식 바꾸기'), desc: uiText('HEIC·PSD·TIFF 등에서 19가지 형식으로'), kw: 'PSD TIFF ICO JXL JP2 QOI TGA DDS EXR HDR PCX PBM PPM AVIF HEIC를 JPG로 WEBP PNG JPG 변환 아이폰 사진 svg convert' },
   { id: 'image-resize', cat: 'image', icon: 'shrink', title: uiText('이미지 크기 바꾸기'), desc: uiText('픽셀·비율로 한꺼번에 줄이기'), kw: '리사이즈 크기 조절 픽셀 해상도 resize' },
   { id: 'image-crop', cat: 'image', icon: 'image-crop', title: uiText('이미지 자르기'), desc: uiText('증명사진 비율 등으로 잘라내기'), kw: '자르기 크롭 crop 증명사진 비율 3x4' },
   { id: 'image-rotate', cat: 'image', icon: 'image-rotate', title: uiText('이미지 회전·뒤집기'), desc: uiText('90° 돌리기, 좌우·상하 반전'), kw: '회전 뒤집기 반전 flip rotate' },
@@ -103,27 +103,18 @@ export const TOOLS = [
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
   { id: 'image-exif', cat: 'image', icon: 'shield', title: uiText('사진 위치정보 지우기'), desc: uiText('촬영 장소·기기 정보(EXIF) 삭제'), kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보' },
 
-  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
-
-  { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
-
-  { id: 'slides-export', also: ['formats'], cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
-
+  // ── 파일 변환 ──
   { id: 'media-convert', cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
-
+  { id: 'slides-export', also: ['formats'], cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
   { id: 'workflow', also: ['organize', 'to-pdf'], cat: 'formats', icon: 'layers', title: uiText('여러 작업 이어서 실행'), desc: uiText('합치기부터 모아 찍기·쪽 번호·압축까지'), kw: ' 슬라이드 일괄 자동 변환 묶기 workflow pipeline' },
-
-  { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
-
   { id: 'ebook-create', cat: 'formats', icon: 'book', title: uiText('EPUB 전자책 만들기'), desc: uiText('파일마다 한 장씩 목차가 있는 책으로'), kw: ' 한글 pdf docx txt book epub' },
-
   { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('EPUB 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
-
-  { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
-
   { id: 'archive-create', cat: 'formats', icon: 'files', title: uiText('압축 파일 만들기'), desc: uiText('여러 파일을 ZIP·7Z·TAR로 묶기'), kw: ' 파일 압축하기 archive pack zip tar 7z' },
-
+  { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
   { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
+  { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
+  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
+  { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
 
   // ── 만들기·보기 ──
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },

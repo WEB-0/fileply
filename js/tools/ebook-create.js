@@ -25,6 +25,13 @@ const html = (title, body, lang) =>
   '</body></html>';
 
 export default {
+  help: english ? [
+    "File names become chapter titles. Drag the list into reading order.",
+    "Choose the title and language, then save as EPUB. Run OCR on scans before adding them.",
+  ] : [
+    "파일 이름이 각 장의 제목이 됩니다. 목록을 끌어 목차 순서를 정하세요.",
+    "제목과 본문 언어를 고르고 EPUB으로 저장하세요. 스캔한 쪽은 먼저 OCR로 글자를 인식하세요.",
+  ],
   accept: bookAccept,
   multiple: true,
   dropHint: 'HWP · HWPX · DOCX · TXT (UTF-8) · PDF',

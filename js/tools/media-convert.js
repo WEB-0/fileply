@@ -18,6 +18,15 @@ const mime = {
 };
 
 export default {
+  help: english ? [
+    "Choose MP4 or WebM for a short video. GIF is silent at 12 frames per second.",
+    "To extract a soundtrack or convert an audio file, choose an audio format such as MP3.",
+    "Stay on this tool while it runs. The first conversion downloads the engine.",
+  ] : [
+    "짧은 영상을 넣고 MP4 또는 WebM을 고르세요. GIF는 초당 12장의 무음 영상입니다.",
+    "소리만 필요하면 MP3 등 오디오 형식을 고르세요. 오디오 파일도 다른 음성 형식으로 바꿀 수 있습니다.",
+    "변환하는 동안 이 도구를 열어 두세요. 처음에는 엔진을 내려받습니다.",
+  ],
   accept: acceptFor('media-convert'),
   dropHint: english ? 'Short clips and audio · up to 200 MB' : '짧은 영상과 오디오 · 최대 200MB',
   action: english ? 'Convert file' : '미디어 변환',

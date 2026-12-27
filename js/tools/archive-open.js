@@ -3,6 +3,13 @@ import { acceptFor } from '../core/file-actions.js';
 import { archiveFormats, pack } from './archive-create.js';
 
 export default {
+  help: english ? [
+    "Choose a single unencrypted archive.",
+    "Separate files are numbered when names overlap. Repack as ZIP, 7Z or TAR to keep directories.",
+  ] : [
+    "암호 없는 압축 파일 하나를 고르세요.",
+    "개별 파일로 풀면 같은 이름에 번호가 붙습니다. 폴더가 필요하면 ZIP·7Z·TAR 중 하나로 다시 묶으세요.",
+  ],
   accept: acceptFor('archive-open'),
   dropHint: 'ZIP · 7Z · RAR · TAR',
   options: [

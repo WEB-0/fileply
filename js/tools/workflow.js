@@ -21,6 +21,15 @@ export function plan(files, opts) {
 }
 
 export default {
+  help: english ? [
+    "Add photos, Hangul documents, PDFs or presentations. Arrange the files in the order they should appear.",
+    "Choose grayscale, pages per sheet, page numbers or compression. Numbering applies to the finished sheets.",
+    "Choose a final format and run. Use Save settings to reuse the combination.",
+  ] : [
+    "사진·한글·PDF·발표 파일을 넣고 순서를 맞추세요. 각 자료를 PDF로 바꿔 하나로 합칩니다.",
+    "흑백, 모아 찍기, 쪽 번호, 압축 중 필요한 작업을 고르세요. 모아 찍기를 마친 종이 한 장마다 번호가 붙습니다.",
+    "최종 형식을 고르고 실행하세요. 자주 쓰는 조합은 설정 저장으로 다시 쓸 수 있습니다.",
+  ],
   accept: batchAccept + ',' + acceptFor('slides-export'),
   multiple: true,
   dropHint: 'PDF · HWP · HWPX · PPT · PPTX · PPSX · JPG · PNG · WebP',

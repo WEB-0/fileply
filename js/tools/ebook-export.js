@@ -27,6 +27,13 @@ function chapter(doc) {
 }
 
 export default {
+  help: english ? [
+    "Add an unencrypted EPUB and choose a text format.",
+    "Choose Word to edit or HTML to read in a browser. Images are omitted.",
+  ] : [
+    "암호화되지 않은 EPUB을 넣고 원하는 본문 형식을 선택하세요.",
+    "편집에는 Word, 브라우저에서 읽을 때는 HTML을 사용하세요. 원본 그림은 빠집니다.",
+  ],
   accept: '.epub',
   dropHint: 'EPUB 2 · EPUB 3',
   options: [

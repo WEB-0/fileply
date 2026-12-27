@@ -26,6 +26,13 @@ async function loadCodec(font) {
 }
 
 export default {
+  help: english ? [
+    "Select WOFF or WOFF2 for web use.",
+    "Choose Original outlines to unpack a web font. No font is installed on your device.",
+  ] : [
+    "웹에 쓸 때는 WOFF 또는 WOFF2를 고르세요.",
+    "웹 글꼴을 풀 때는 원래 윤곽 형식을 고르세요. 글꼴은 기기에 설치되지 않습니다.",
+  ],
   accept: acceptFor('font-convert'),
   dropHint: 'TTF · OTF · WOFF · WOFF2',
   options: [
