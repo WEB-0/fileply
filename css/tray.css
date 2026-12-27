@@ -40,3 +40,5 @@ body:has(.file-tray:modal){overflow:hidden}
  .tray-tools button,.next-buttons button{min-height:38px}
  .tray-list li{padding:7px 10px}
 }
+/* A second list of links here would open the same tools without the files. */
+.tool-body:has(.result .next, .review-intro.has-review) ~ .related{display:none}
