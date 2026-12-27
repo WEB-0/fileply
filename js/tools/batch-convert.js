@@ -15,7 +15,7 @@ function guidance({ file, target }) {
   if (kindOf(file) === 'image') return target === 'pdf' ? uiText('A4 한 장') : uiText('사진 한 장');
   if (['png', 'jpg', 'webp'].includes(target)) return uiText('쪽마다 이미지');
   if (target === 'pdf') return uiText('이미지 PDF');
-  if (target === 'txt' || target === 'docx') return uiText('본문 글자');
+  if (['txt', 'docx', 'md', 'html'].includes(target)) return uiText('본문 글자');
   if (target === 'pptx') return uiText('쪽마다 슬라이드');
   if (target === 'xlsx') return uiText('쪽마다 시트');
   return uiText('한글 문서');
@@ -159,6 +159,9 @@ export default {
       }
       if (supported.some(job => ['hwp', 'hwpx', 'docx', 'xlsx', 'pptx'].includes(job.target))) {
         warnings.push(uiText('문서 변환은 서식이나 줄바꿈이 달라질 수 있습니다. 배포 전에 결과를 확인하세요.'));
+      }
+      if (supported.some(job => kindOf(job.file) === 'hangul' && ['docx', 'md', 'html'].includes(job.target))) {
+        warnings.push(english ? 'Hangul text only. Layout and images are omitted.' : '한글은 본문 글자만 옮깁니다. 그림과 표 배치는 빠집니다.');
       }
       if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
         warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));
