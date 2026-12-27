@@ -9,6 +9,7 @@ trap 'rm -rf "$work"' EXIT
 app="$work/Fileply.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/Fileply.iconset"
 cp Info.plist "$app/Contents/"
+cp "$root/LICENSE" "$app/Contents/Resources/LICENSE"
 for size in 16 32 128 256 512; do
   sips -z "$size" "$size" "$root/assets/icon-512.png" --out "$work/Fileply.iconset/icon_${size}x${size}.png" >/dev/null
   if [ "$size" -lt 512 ];then

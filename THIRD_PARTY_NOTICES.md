@@ -1,0 +1,16 @@
+# Third-party notices · 외부 구성 요소
+
+The [MIT license](LICENSE) covers Fileply's original code and documentation. The following components retain their own terms. Keep the original notices with any redistributed copies.
+
+Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니다. 아래 구성 요소를 함께 배포할 때는 각 구성 요소의 라이선스와 고지문도 확인해 주세요.
+
+| Component | Where it is used | Terms and source |
+| --- | --- | --- |
+| Fileply Pleat, a subset of Seoul Pleat | [Wordmark](assets/fileply-pleat.woff2) | [SIL OFL 1.1](assets/licenses/SeoulPleat-OFL.txt) · [Upstream](https://github.com/WEB-0/seoul-display-type/tree/c0c2f57273b2b9ee60d856f0d499ef9564d3e502) · [Subset script](scripts/subset_titles.py) |
+| Gowun Batang subset | [Font conversion fixture](assets/studio-headings.woff2) | [SIL OFL 1.1](assets/licenses/gowun-batang.txt) · [Upstream](https://github.com/yangheeryu/Gowun-Batang) |
+| pqoqubbw/icons | Selected icon paths adapted in [dom.js](js/core/dom.js) | [MIT, copyright pqoqubbw](assets/licenses/pqoqubbw-icons.txt) · [Upstream](https://github.com/pqoqubbw/icons) |
+| GNU LibreDWG 0.15, dxf2dwg | Standalone WebAssembly command in [vendor/dxf2dwg](vendor/dxf2dwg) | [GPL-3.0-or-later](vendor/dxf2dwg/COPYING) · [Corresponding source and build instructions](vendor/dxf2dwg/README.md) |
+
+## Optional downloads
+
+Tools can fetch additional libraries, codecs, fonts and model data. See [conversion components](CONVERTERS.md), [library URLs](js/core/libs.js) and the [offline tool catalog](js/offline-tools.js). These downloads remain subject to their authors' terms. Check the relevant version and license before bundling any of them with a distribution.

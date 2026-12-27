@@ -2,6 +2,8 @@
 
 [한국어](README.md) · [日本語ガイド](README.ja.md) · [Try the Japanese beta](https://web-0.github.io/fileply/?lang=ja)
 
+[Releases](https://github.com/WEB-0/fileply/releases) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
 **PDF to Excel** recognizes year-first dates, currency amounts and percentages while keeping codes such as 001 as text. Disable automatic typing to preserve text. Borders and alignment apply to tables up to 30,000 cells.
 
 In **Workflow**, use the arrows to set task order, then save a preset. In **Batch conversion**, add a sample for each file type and select the outputs. Browsers with directory access can apply those choices to a folder. Watch mode checks top-level files every 30 seconds for new names or changes in size or modification time while this screen stays open.
