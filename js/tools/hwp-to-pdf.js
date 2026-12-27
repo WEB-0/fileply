@@ -105,11 +105,14 @@ async function appendPages(pdf, hw, idx, dpi, progress, layers) {
   }
 }
 
-export async function appendHwp(pdf, file, progress) {
+export async function appendHwp(pdf, file, progress, searchable = false) {
   progress(0, LOADING);
   const hw = await openHwp(file);
   try {
-    await appendPages(pdf, hw, hw.sizes.map((_, i) => i), 200, progress);
+    const offset = pdf.getPageCount();
+    const layers = searchable ? [] : null;
+    await appendPages(pdf, hw, hw.sizes.map((_, i) => i), 200, progress, layers);
+    return layers ? await addSearch(pdf, layers, progress, offset) : [];
   } finally { hw.doc.free(); }
 }
 

@@ -71,7 +71,7 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
 // ── 옵션 양식 ──────────────────────────────────────────────────────────
 /**
  * fields 로 옵션 양식을 만듭니다. → { el, values, set(id, v), refresh() }
- * field: { id, label, type, default, hint, showIf(values) }
+ * field: { id, label, type, default, hint, showIf(values, files) }
  *  type 'select'  choices: [[값, 이름], …]
  *       'seg'     choices: [[값, 이름], …]   (나란한 단추)
  *       'number'  min max step unit
@@ -84,11 +84,11 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
  *       'pos'     3×3 위치(tl tc tr ml mc mr bl bc br)  only: 허용할 값 배열
  *       'heading' | 'note'  (설명용, id 없음)
  */
-export function optionsForm(fields, initial = {}, onChange = () => {}) {
+export function optionsForm(fields, initial = {}, onChange = () => {}, getFiles = () => []) {
   const values = {};
   const items = [];
   const el = h('div', { class: 'form' });
-  const refresh = () => { for (const it of items) it.row.hidden = !!(it.f.showIf && !it.f.showIf(values)); };
+  const refresh = () => { for (const it of items) it.row.hidden = !!(it.f.showIf && !it.f.showIf(values, getFiles())); };
   const changed = id => { refresh(); onChange(values, id); };
   for (const f of fields) {
     if (f.id) values[f.id] = initial[f.id] !== undefined ? initial[f.id] : f.default !== undefined ? f.default : fallback(f);
@@ -542,7 +542,7 @@ export function mountSimpleTool(root, def, ctx) {
   const multi = !!def.multiple;
   const sortable = def.sortable ?? multi;
   const fields = (typeof def.options === 'function' ? def.options(ctx) : def.options) || [];
-  const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { updatePreview(); });
+  const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { updatePreview(); }, () => st.files);
   let previous = ctx.modeDrafts?.get('recovered');
   ctx.currentFiles = () => st.files.slice();
   if (supportsSettings(ctx.id)) ctx.readOptions = () => safeSettings(fields, form.values);
@@ -644,6 +644,7 @@ export function mountSimpleTool(root, def, ctx) {
   }
 
   function renderList() {
+    form.refresh();
     fill(listEl, st.files.map((file, i) => {
       const m = def.rawFiles ? {
         thumb: h('div', { class: 'fi-thumb' }, icon('file')),

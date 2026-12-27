@@ -10,6 +10,14 @@ export const searchOption = {
     : '처음에 글꼴 약 3MB를 받습니다. 위치를 확인할 수 없는 쪽은 그림으로 남아요. 복사 순서를 확인하고 가림 처리한 문서에는 사용하지 마세요.',
 };
 
+export function mergeSearchOption(enabled) {
+  return {
+    ...searchOption,
+    label:english ? 'Keep searchable Hangul text' : '한글 문서에 검색·복사용 글자 넣기',
+    showIf:(opts,files) => enabled(opts) && files.some(f => /\.hwpx?$/i.test(f.name)),
+  };
+}
+
 // Only simple text and tables. Never recover hidden paragraphs from the file.
 // Unsupported drawing layers may cover text, even if it has layout coordinates.
 const supported = new Set(['Page','PageBg','Header','Body','Column','TextLine','TextRun','Footer',
@@ -90,7 +98,7 @@ function addLayer(page, runs, font, alphabet) {
   return true;
 }
 
-export async function addSearch(pdf, layers, progress) {
+export async function addSearch(pdf, layers, progress, offset = 0) {
   const chars = new Set();
   for (const runs of layers) for (const r of runs) for (const ch of r.text) chars.add(ch);
   let font, alphabet;
@@ -105,10 +113,10 @@ export async function addSearch(pdf, layers, progress) {
   for (const [i,runs] of layers.entries()) {
     let placed = false;
     if (font && runs.length) {
-      try { placed = addLayer(pdf.getPage(i),runs,font,alphabet); }
+      try { placed = addLayer(pdf.getPage(offset+i),runs,font,alphabet); }
       catch { /* Unsupported glyphs leave the whole page image-only. */ }
     }
-    if (!placed) images.push(i+1);
+    if (!placed) images.push(offset+i+1);
     if (i%8===7) await tick();
   }
   return images;

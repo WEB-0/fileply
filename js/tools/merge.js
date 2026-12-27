@@ -1,4 +1,5 @@
-import { uiText } from '../lang.js';
+import { mergeSearchOption } from './_hwp-search.js';
+import { english, uiText } from '../lang.js';
 // PDF 합치기 — PDF·한글·이미지를 넣은 순서대로 하나의 PDF로
 import { ACCEPT, baseName, isPdfFile, UserError, describeError } from '../core/files.js';
 import { loadPdf, newPdf, savePdf, setOutline, PAPER, embedCanvas } from '../core/pdf.js';
@@ -52,14 +53,15 @@ export default {
     { type: 'note', label: uiText('앞면(1·3·5쪽) PDF를 위에, 뒷면(2·4·6쪽) PDF를 아래에 놓으세요. 마지막 장은 앞면만 있어도 됩니다.'), showIf: o => o.order === 'interleave' },
     { id: 'rotateBack', type: 'check', label: uiText('뒷면만 180도 회전'), default: false, showIf: o => o.order === 'interleave' },
     { id: 'reverseBack', type: 'check', label: uiText('뒷면 순서 뒤집기'), hint: uiText('뒷면이 6·4·2쪽처럼 뒤에서부터 스캔됐을 때 켜세요.'), default: false, showIf: o => o.order === 'interleave' },
-    { type: 'note', label: uiText('한글 문서는 각 쪽을 그림으로 변환합니다. 글꼴과 줄바꿈을 확인하세요.'), showIf: o => o.order !== 'interleave' },
+    mergeSearchOption(o => o.order !== 'interleave'),
     { id: 'outline', type: 'check', label: uiText('파일 이름으로 책갈피 만들기'), hint: uiText('PDF 뷰어의 목차에서 문서별로 바로 이동할 수 있어요.'), default: false, showIf: o => o.order !== 'interleave' },
     { id: 'duplex', type: 'check', label: uiText('양면 인쇄용으로 맞추기'), hint: uiText('쪽 수가 홀수인 파일 뒤에 빈 쪽을 넣어, 다음 문서가 새 종이에서 시작하게 합니다.'), default: false, showIf: o => o.order !== 'interleave' },
   ],
   async run({ files, opts, progress }) {
     if (opts.order === 'interleave') return interleave(files, opts.reverseBack, progress, opts.rotateBack);
     const out = await newPdf();
-    const marks = [];
+    const marks = [], imagePages = [];
+    let hangulPages = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       progress(i / files.length, uiText`${i + 1} / ${files.length} 합치는 중`);
@@ -67,7 +69,10 @@ export default {
       try {
         if (/\.hwpx?$/i.test(f.name)) {
           const { appendHwp } = await import('./hwp-to-pdf.js');
-          await appendHwp(out, f, (fraction, status) => progress((i + fraction) / files.length, f.name + ' · ' + status));
+          const missed = await appendHwp(out, f, (fraction, status) =>
+            progress((i + fraction) / files.length, f.name + ' · ' + status), opts.searchable);
+          imagePages.push(...missed);
+          hangulPages += out.getPageCount() - start;
         } else if (isPdfFile(f)) {
           const src = await loadPdf(f);
           (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
@@ -97,6 +102,11 @@ export default {
     }
     if (opts.outline) setOutline(out, marks);
     progress(1, uiText('저장 중'));
-    return { name: baseName(files[0].name) + uiText('_합침.pdf'), pageCount: out.getPageCount(), bytes: await savePdf(out) };
+    const count = hangulPages - imagePages.length;
+    const note = opts.searchable && hangulPages
+      ? (english ? 'Searchable Hangul pages ' + count + ' / ' + hangulPages
+        : '한글 문서 중 검색용 글자 추가 ' + count + ' / ' + hangulPages + '쪽') : undefined;
+    return { name:baseName(files[0].name) + uiText('_합침.pdf'), pageCount:out.getPageCount(),
+      bytes:await savePdf(out), imagePages, note };
   },
 };

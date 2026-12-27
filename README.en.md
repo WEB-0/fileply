@@ -10,7 +10,7 @@ Use **Save settings** in a tool and open it again from **Favorites → My tasks*
 
 Search for **PDF under 5 MB**, **photo 500 KB** or **merge two files**. Fileply fills in the size for review before you run. Choose one combined PDF or a limit per file. A partial match shows the exact number of selected files it will use. Matching uses local rules and does not read file contents.
 
-Select several PDFs, photos, Hangul documents or slides and choose **One PDF · 5 MB target**, or select **One PDF** in [Run tasks](https://web-0.github.io/fileply/?lang=en#/workflow). Adjust the order and limit, then compare the combined PDF before and after compression. Hangul documents and slides become images. The report counts pages with detectable text, which does not guarantee accuracy or layout fidelity.
+Select several PDFs, photos, Hangul documents or slides and choose **One PDF · 5 MB target**, or select **One PDF** in [Run tasks](https://web-0.github.io/fileply/?lang=en#/workflow). Adjust the order and limit, then compare the combined PDF before and after compression. Slides become images. Enable **Keep searchable Hangul text** to include a text layer for Hangul inputs. The report counts pages with detectable text, which does not guarantee accuracy or layout fidelity.
 
 In [Compress PDF](https://web-0.github.io/fileply/?lang=en#/compress), choose **By size** to set a per-file limit in MB. For 500 KB enter 0.5. The app tries up to three photo quality levels from the original, keeping text intact. If none fits, it shows the smallest result and the exact excess.
 
@@ -28,7 +28,7 @@ Work with documents, pictures, audio, video and archives in your browser. Filepl
 
 In [Hangul preview](https://web-0.github.io/fileply/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
 
-Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to overlay source text on the page image. The first font download is about 3 MB. Pages with unsupported graphics, glyphs or unverified coordinates stay as images. Select **OCR image-only pages** to process those pages. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
+Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to overlay source text on the page image. You can also opt in when merging in file order or using One PDF with HWP or HWPX inputs. The first font download is about 3 MB. Pages with unsupported graphics, glyphs or unverified coordinates stay as images. Select **OCR image-only pages** to process those pages. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
 
 Only nearby pages keep small preview bitmaps. The export resolution is independent. In Hangul preview, **Stop task** during PDF or PNG conversion returns to your settings after the current step. The [24-page test](tests/hwp-memory.cjs) covers scrolling, stopping, retry and cleanup in Chrome at an emulated 390px width. Memory and downloads on physical phones can differ.
 
