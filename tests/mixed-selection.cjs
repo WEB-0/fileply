@@ -42,6 +42,18 @@ const site = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.deepEqual(await p.locator('.fi-name').allTextContents(),files);
       await p.click('.work-side .btn-primary');
       await p.waitForSelector('.result-item');
+      await p.click('#toggle-rail');
+      await p.click('#brand');
+      await p.waitForSelector('.hero-cta');
+      await p.locator('.studio-hero input').setInputFiles(files.map(name => ({
+        name, mimeType:'application/octet-stream', buffer:Buffer.from('demo'),
+      })));
+      await scopes.nth(1).click();
+      await p.locator('.start-row button').first().click();
+      assert.deepEqual(await names(),['B.pdf']);
+      assert.equal(await scopes.filter({hasText:'PDF 1'}).getAttribute('aria-pressed'),'true');
+      await scopes.first().click();
+      assert.deepEqual(await names(),['clip.mp4','B.pdf']);
       assert.deepEqual(errors,[]);
       console.log(lang,'mixed types, restored order, tray consistency and archive output passed');
       await p.close();

@@ -139,17 +139,22 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       if (!document.querySelector('dialog:modal')) pick.focus();
       return;
     }
-    const count = english ? (files.length === 1 ? '1 file' : files.length + ' files') : '파일 ' + files.length + '개';
-    const heading = h('h1', { tabIndex: -1 }, count, h('small', null, fmtBytes(files.reduce((n, f) => n + f.size, 0))));
+    const count = english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
+    const total = fmtBytes(files.reduce((n, f) => n + f.size, 0));
+    const heading = h('h1', { tabIndex: -1 }, english ? 'Selected files' : '선택한 파일',
+      h('small', null, files.length > 1 ? count + ' · ' + total : count));
     const rows = files.map((file, i) => {
       const kind = kindOf(file);
       const remove = h('button', { type: 'button', 'aria-label': file.name + uiText(' 빼기'),
         onclick() {
-          shelf.select(files.filter(f => f !== file));
-          workspace.querySelectorAll('.start-row button')[Math.min(i, files.length - 2)]?.focus();
+          const remaining = files.filter(f => f !== file);
+          // Keep the type filters available without reselecting the removed file under All.
+          if (subset) subset = { original:subset.original.filter(f => f !== file), selected:remaining };
+          shelf.select(remaining);
+          workspace.querySelectorAll('.start-row button')[Math.min(i, remaining.length - 1)]?.focus();
         } }, icon('close'));
       return h('li', { class: 'start-row', dataset: { kind } },
-        h('b', null, kind ? extOf(file.name).slice(0, 5).toUpperCase() || kind : '?'),
+        h('b', { 'aria-hidden': 'true' }, kind ? extOf(file.name).slice(0, 5).toUpperCase() || kind : '?'),
         h('span', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)), remove);
     });
     choices = selectionPanel(files, go, clearQuery);
@@ -157,7 +162,7 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       h('div', { class: 'start-selection' },
         h('div', { class: 'start-top' }, heading,
           h('button', { class: 'text-button', type: 'button', onclick: () => shelf.select([]) }, english ? 'Deselect all' : '선택 해제')),
-        scopes(files), h('ul', null, rows),
+        scopes(files), h('ul', { 'aria-label':english ? 'Selected files' : '선택한 파일' }, rows),
         h('button', { class: 'start-add', type: 'button', onclick: () => input.click() }, icon('plus'), uiText('파일 더 넣기'))),
       choices.panel);
     changed();
