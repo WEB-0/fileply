@@ -50,3 +50,11 @@
  .simple[data-tool=photo-form] .fileitem{border:none;padding:0 0 8px}
  .simple[data-tool=photo-form] .fileitem .fi-thumb{display:none}
 }
+/* Keep the crop in sight while adjusting the controls below it. */
+@media(max-width:650px) and (min-height:620px){
+ .simple[data-tool=photo-form] .work{display:block}
+ .simple[data-tool=photo-form] .work-main{display:contents}
+ .simple[data-tool=photo-form] .preview{position:sticky;top:var(--bar);z-index:3;margin-block:10px}
+ .simple[data-tool=photo-form] .preview-cap{display:none}
+ .simple[data-tool=photo-form] .work-side :is(input,button,select){scroll-margin-top:calc(26dvh + 50px)}
+}

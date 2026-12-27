@@ -1,5 +1,6 @@
 import { comparable, compareFiles } from './visual-compare.js';
 import { shelf } from './shelf.js';
+import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
 import { english, uiText } from '../lang.js';
 import { formPresets } from './presets.js';
@@ -321,7 +322,12 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
     return suffix ? h('span', { class: 'ext' }, suffix) : null;
   });
   let names = outputNames(outputs);
-  const results = outputs.map(toFile);
+  function resultFile(output) {
+    const file = toFile(output);
+    if (output.sheet) sheetHints.set(file, output.sheet);
+    return file;
+  }
+  const results = outputs.map(resultFile);
   const single = inputs.length === 1 && outputs.length === 1;
   const paired = inputs.length === outputs.length && (ctx?.id === 'compress' ||
     ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
@@ -356,7 +362,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
     // 이름 하나를 바꾸면 다른 행의 중복 번호도 바뀔 수 있습니다.
     hints.forEach((hint, i) => {
       if (results[i].name !== names[i]) {
-        const updated = toFile({ ...outputs[i], name: names[i] });
+        const updated = resultFile({ ...outputs[i], name: names[i] });
         shelf.rename(results[i], updated);
         results[i] = updated;
         checkName(i, items[i].querySelector('.name-inp'));
@@ -431,7 +437,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
         const ids = i < 0 ? all : available([outputs[i]]);
         fill(buttons, ids.length ? fileChoices(ids.map(id => ({ id, ...ctx.tool(id) })), id => {
           ctx.go(id, i < 0 ? results.slice() : [results[i]]);
-        }, { limit: 3 }) : h('span', { role: 'status' },
+        }, { limit: 3, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
       }
       if (outputs.length > 1) {

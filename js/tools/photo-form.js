@@ -185,6 +185,7 @@ export default {
     return {
       name: baseName(args.files[0].name) + '-form.jpg',
       blob,
+      sheet: profile?.sheet,
       note: [profile && t(profile.ko, profile.en),
         profile?.dpi && profile.dpi + ' DPI', t('상한 ', 'Limit ') + limit + ' KB'].filter(Boolean).join(' · '),
     };
