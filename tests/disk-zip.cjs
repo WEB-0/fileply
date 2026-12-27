@@ -54,6 +54,23 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const first = await z.file(names[0]).async('string');
       const copy = await z.file(names[1]).async('string');
       await root.removeEntry('out.zip');
+      const compressed = await root.getFileHandle('deflate.zip', { create: true });
+      const compressRows = [
+        ...rows.slice(0, 2),
+        { name: 'repeated', blob: body.slice(0, 4 * 1024 * 1024) },
+        { name: 'empty', blob: new Blob([]) },
+      ];
+      const packed = await streamZip(compressRows, compressed, { compress: true });
+      const z2 = await (await lib.jszip()).loadAsync(await compressed.getFile(), { checkCRC32: true });
+      const decoded = await z2.file('repeated').async('uint8array');
+      if (
+        packed > 12000 ||
+        decoded.length !== 4 * 1024 * 1024 ||
+        !decoded.every((v) => v === 42) ||
+        (await z2.file('empty').async('string')) !== ''
+      )
+        throw Error('DEFLATE round trip failed');
+      await root.removeEntry('deflate.zip');
       return [
         stopped,
         empty,

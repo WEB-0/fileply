@@ -9,7 +9,7 @@ const table = Uint32Array.from({ length: 256 }, (_, n) => {
   return n >>> 0;
 });
 
-// Little-endian STORE records. Data goes straight to a seekable file, so
+// Little-endian STORE and raw DEFLATE records. Data goes straight to a seekable file, so
 // the CRC can be patched without buffering more than one chunk per entry.
 function record(length) {
   const bytes = new Uint8Array(length);
@@ -21,8 +21,9 @@ function record(length) {
     u64: (i, n) => v.setBigUint64(i, BigInt(n), true),
   };
 }
-export function entryHeader({ name, size, offset, crc }, central) {
-  const big = size >= max32,
+export function entryHeader({ name, size, packed = size, compress = false, offset, crc }, central) {
+  // Reserve space before encoding in case a near-limit incompressible file grows.
+  const big = size >= max32 || packed >= max32 || (compress && size >= max32 - 16 * 1024 ** 2),
     far = central && offset >= max32;
   const extra = (big ? 16 : 0) + (far ? 8 : 0);
   const start = central ? 46 : 30;
@@ -33,10 +34,11 @@ export function entryHeader({ name, size, offset, crc }, central) {
   if (central) r.u16(4, version);
   r.u16(4 + d, version);
   r.u16(6 + d, 0x800);
+  r.u16(8 + d, compress ? 8 : 0);
   r.u16(12 + d, 0x21);
   r.u32(14 + d, crc);
-  r.u32(18 + d, Math.min(size, max32));
-  r.u32(22 + d, Math.min(size, max32));
+  r.u32(18 + d, big ? max32 : packed);
+  r.u32(22 + d, big ? max32 : size);
   r.u16(26 + d, name.length);
   r.u16(28 + d, extra ? extra + 4 : 0);
   if (central) r.u32(42, Math.min(offset, max32));
@@ -47,14 +49,14 @@ export function entryHeader({ name, size, offset, crc }, central) {
     r.u16(i + 2, extra);
     if (big) {
       r.u64(i + 4, size);
-      r.u64(i + 12, size);
+      r.u64(i + 12, packed);
     }
     if (far) r.u64(i + 4 + (big ? 16 : 0), offset);
   }
   return r.bytes;
 }
-export function directoryEnd(count, start, size) {
-  const big = start >= max32 || size >= max32 || count >= 65535;
+export function directoryEnd(count, start, size, force64 = false) {
+  const big = force64 || start >= max32 || size >= max32 || count >= 65535;
   const d = big ? 76 : 0,
     r = record(d + 22);
   if (big) {
@@ -78,11 +80,25 @@ export function directoryEnd(count, start, size) {
   return r.bytes;
 }
 
-export async function streamZip(outputs, handle, { signal, progress = () => {}, active = () => true } = {}) {
+export function deflateAvailable() {
+  try {
+    new CompressionStream('deflate-raw');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function streamZip(
+  outputs,
+  handle,
+  { signal, compress = false, progress = () => {}, active = () => true } = {},
+) {
   const names = outputNames(outputs);
   const entries = outputs.map(({ blob }, i) => ({
     name: utf8.encode(names[i]),
     size: blob.size,
+    compress,
     offset: 0,
     crc: 0,
   }));
@@ -117,32 +133,69 @@ export async function streamZip(outputs, handle, { signal, progress = () => {}, 
       e.offset = pos;
       await append(entryHeader(e, false));
       let crc = max32;
-      for (let at = 0; at < e.size; ) {
+      const dataStart = pos;
+      let at = 0;
+      async function read() {
         check();
         const bytes = new Uint8Array(await outputs[i].blob.slice(at, at + 1024 * 1024).arrayBuffer());
         if (!bytes.length)
           throw new UserError(t('파일 내용을 읽지 못했어요.', 'The file could not be read.'));
         for (let j = 0; j < bytes.length; j++) crc = (crc >>> 8) ^ table[(crc ^ bytes[j]) & 255];
-        await append(bytes);
         at += bytes.length;
         done += bytes.length;
         progress(done / total, names[i] + ' · ' + (i + 1) + ' / ' + entries.length);
+        return bytes;
       }
+      if (compress) {
+        const source = new ReadableStream({
+          async pull(controller) {
+            if (at === e.size) controller.close();
+            else controller.enqueue(await read());
+          },
+        });
+        const reader = source.pipeThrough(new CompressionStream('deflate-raw')).getReader();
+        try {
+          while (true) {
+            const { done: finished, value } = await reader.read();
+            if (finished) break;
+            await append(value);
+          }
+        } finally {
+          await reader.cancel().catch(() => {});
+        }
+      } else {
+        while (at < e.size) await append(await read());
+      }
+      e.packed = pos - dataStart;
       e.crc = (crc ^ max32) >>> 0;
-      const patch = record(4);
-      patch.u32(0, e.crc);
-      await writer.seek(e.offset + 14);
-      await writer.write(patch.bytes);
+      const patch = entryHeader(e, false);
+      if (patch.length !== dataStart - e.offset) throw new Error('ZIP64 header changed size');
+      await writer.seek(e.offset);
+      await writer.write(patch);
       await writer.seek(pos);
     }
     const start = pos;
     for (const e of entries) await append(entryHeader(e, true));
-    await append(directoryEnd(entries.length, start, pos - start));
+    await append(
+      directoryEnd(
+        entries.length,
+        start,
+        pos - start,
+        entries.some((e) => e.size >= max32),
+      ),
+    );
     check();
     await writer.close();
     return pos;
   } catch (error) {
     await writer.abort().catch(() => {});
+    if (error.name === 'QuotaExceededError')
+      throw new UserError(
+        t(
+          '저장 공간이 부족해요. 여유 공간이 충분한 위치를 선택하거나 파일을 나눠 저장하세요.',
+          'Not enough storage. Pick a destination with more free space or save fewer files.',
+        ),
+      );
     throw error;
   }
 }
