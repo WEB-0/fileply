@@ -103,7 +103,7 @@ export const TOOLS = [
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
   { id: 'image-exif', cat: 'image', icon: 'shield', title: uiText('사진 위치정보 지우기'), desc: uiText('촬영 장소·기기 정보(EXIF) 삭제'), kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보' },
 
-  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·OBJ·PLY로'), kw: 'step stp iges igs brep stl obj ply cad 설계 3d 프린팅' },
+  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
 
   { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('도면의 선을 SVG·PNG·PDF로'), kw: 'dxf cad 2d 선 도면' },
 

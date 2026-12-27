@@ -98,7 +98,7 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 
 ## 추가 파일 도구
 
-- [3D 모델](https://web-0.github.io/pdf-studio/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY에서 삼각형 표면을 추출해 STL·OBJ·PLY로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
+- [3D 모델](https://web-0.github.io/pdf-studio/#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY·GLB·3MF에서 삼각형 표면을 추출해 STL·OBJ·PLY·GLB·3MF로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
 - [DXF 도면](https://web-0.github.io/pdf-studio/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.
 - [PPT·PPTX 내보내기](https://web-0.github.io/pdf-studio/#/slides-export) PPT·PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 글꼴과 도형 위치가 달라질 수 있습니다.
 - [동영상·오디오](https://web-0.github.io/pdf-studio/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 200MB까지, 짧은 영상 권장. 처음에 FFmpeg 엔진 약 31MB를 받습니다.

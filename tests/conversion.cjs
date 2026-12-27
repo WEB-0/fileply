@@ -250,6 +250,30 @@ const { chromium } = require('playwright-core');
         }
         ok(refused, 'entry limit');
       }
+
+      {
+        const obj = new File(['v 0 0 0\nv 10 0 0\nv 0 10 0\nf 1 2 3\n'], 'face.obj');
+        async function cycle(model, count) {
+          for (const format of ['glb', '3mf', 'stl']) {
+            const [out] = await PS.run('model-convert', [model], { format });
+            model = file(out);
+            ok(out.note.startsWith(String(count)), model.name + ' triangles');
+          }
+          const d = new DataView(await model.arrayBuffer());
+          const coords = [];
+          for (let i = 0; i < count; i++)
+            for (let k = 0; k < 9; k++) coords.push(d.getFloat32(96 + i * 50 + k * 4, true));
+          const spans = [0, 1, 2]
+            .map((i) => coords.filter((_, j) => j % 3 === i))
+            .map((v) => Math.max(...v) - Math.min(...v));
+          console.log('bounds', spans.join(' / '));
+          ok(
+            spans.every((v, i) => Math.abs(v - (count === 1 && i === 2 ? 0 : 10)) < 0.001),
+            '10 mm round trip',
+          );
+        }
+        await cycle(obj, 1);
+      }
     });
   } finally {
     await browser.close();
