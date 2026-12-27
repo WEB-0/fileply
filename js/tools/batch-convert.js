@@ -1,5 +1,5 @@
 import { folderPanel } from './_folder-jobs.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { h, icon, fill } from '../core/dom.js';
 import { recoveryBanner } from '../core/reload.js';
 import { presetBar, choosePreset } from '../core/presets.js';
@@ -54,7 +54,7 @@ export default {
     ctx.onCleanup(() => { disposed = true; });
     const upload = { accept: batchAccept + ',.docx', multiple: true, onFiles: add, includeUnsupported: true };
     const first = dropzone({ ...upload, title: uiText('변환할 파일을 함께 넣으세요'),
-      hint: english ? 'Hangul, DOCX, PDF and photos · choose an output for each file' : '한글 · DOCX · PDF · 사진을 각각 다른 형식으로 저장해요.' });
+      hint: english ? localize('Hangul, DOCX, PDF and photos · choose an output for each file') : '한글 · DOCX · PDF · 사진을 각각 다른 형식으로 저장해요.' });
     const more = dropzone({ ...upload, compact: true, title: uiText('파일 더 넣기') });
     const count = h('strong');
     const size = h('small');
@@ -79,14 +79,14 @@ export default {
       h('label', {class:'bc-quality'}, uiText('문서 해상도'), density));
     function budget(label, name) {
       return h('input',{type:'number',class:'inp '+name,min:0.001,max:10000,step:0.001,
-        'aria-label':label,placeholder:english ? 'No limit' : '제한 없음'});
+        'aria-label':label,placeholder:english ? localize('No limit') : '제한 없음'});
     }
     const fileLabel = english ? 'Per output (MB)' : '결과 파일당 (MB)';
-    const zipLabel = english ? 'Per ZIP (MB)' : 'ZIP당 (MB)';
+    const zipLabel = english ? localize('Per ZIP (MB)') : 'ZIP당 (MB)';
     const fileBudget = budget(fileLabel, 'bc-limit');
     const zipBudget = budget(zipLabel, 'bc-zip');
     const limits = h('details',{class:'bc-budgets'},
-      h('summary',null,english ? 'Size limits' : '용량 설정'),
+      h('summary',null,english ? localize('Size limits') : '용량 설정'),
       h('div',null,h('label',null,fileLabel,fileBudget),h('label',null,zipLabel,zipBudget)),
       h('p',{class:'hint'},english
         ? 'Over the limit, PDF photos and JPGs may lose quality. Other formats are checked only. Measure and split ZIPs on the results screen.'
@@ -169,7 +169,7 @@ export default {
     const panel = h('section', { class: 'panel bc-panel' },
       h('div', { class: 'bc-top' }, h('div', null, count, size), clear),
       h('div', { class:'bc-tools' }, settings, presets, limits),
-      h('label', {class:'bc-note'}, parallel, english ? ' Process small JPG, PNG and WebP conversions in pairs (up to 6 MB each)' : ' 6MB 이하의 JPG·PNG·WebP 변환은 두 개씩 동시에 처리'),
+      h('label', {class:'bc-note'}, parallel, english ? localize(' Process small JPG, PNG and WebP conversions in pairs (up to 6 MB each)') : ' 6MB 이하의 JPG·PNG·WebP 변환은 두 개씩 동시에 처리'),
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
       list, more, note, folder,
@@ -220,7 +220,7 @@ export default {
       const placeholder = h('span', { class: 'bc-no-range', hidden: !pages.hidden }, '—');
       const select = h('select', { class: 'inp bc-format', 'aria-label': file.name + ' · ' + uiText('바꿀 형식'),
         onchange() { setTarget(job, select.value); sync(); } },
-        formats.length ? formats.map(id => h('option', { value: id }, formatLabel(id) + (original(file, id) ? (english ? ' · Input' : ' · 입력 형식') : '')))
+        formats.length ? formats.map(id => h('option', { value: id }, formatLabel(id) + (original(file, id) ? (english ? localize(' · Input') : ' · 입력 형식') : '')))
           : h('option', null, '—'));
       const label = h('span', { class: 'bc-state' });
       const error = h('div', { class: 'bc-error' });
@@ -255,8 +255,8 @@ export default {
         },
       });
       const replace = h('button', { type:'button', class:'btn btn-sm bc-replace',
-        onclick:()=>replacement.click(), 'aria-label':(english ? 'Replace file · ' : '파일 교체 · ')+file.name },
-        english ? 'Replace file' : '파일 교체');
+        onclick:()=>replacement.click(), 'aria-label':(english ? localize('Replace file · ') : '파일 교체 · ')+file.name },
+        english ? localize('Replace file') : '파일 교체');
       select.value = target || '';
       pages.value = job.pages;
       const badge = { hangul: 'hwp', pdf: 'badge:PDF', image: 'image' }[kindOf(file)];
@@ -297,7 +297,7 @@ export default {
       panel.setAttribute('aria-busy', String(busy));
       all.hidden = supported.length < 2 || !common.length;
       density.hidden = !supported.some(job => usesDpi(job.file, job.target));
-      count.textContent = english && jobs.length === 1 ? '1 file' : uiText`파일 ${jobs.length}개`;
+      count.textContent = english && jobs.length === 1 ? localize('1 file') : uiText`파일 ${jobs.length}개`;
       size.textContent = fmtBytes(jobs.reduce((n, job) => n + job.file.size, 0));
       const warnings = [];
       if (supported.some(job => kindOf(job.file) === 'hangul' && job.target === 'pdf')) {
@@ -333,7 +333,7 @@ export default {
       const failed = pending.filter(job => job.error).length;
       const excluded = jobs.length - supported.length;
       const lines = !busy && !ready && !failed && supported.length
-        ? [english ? 'Ready to convert (' + supported.length + ')' : '변환할 파일 ' + supported.length + '개']
+        ? [english ? localize('Ready to convert (') + supported.length + ')' : '변환할 파일 ' + supported.length + '개']
         : [uiText`완료 ${ready} / ${jobs.length}`];
       if (failed) lines.push(uiText`실패 ${failed}`);
       if (excluded) lines.push(uiText`지원 안 됨 ${excluded}`);

@@ -1,4 +1,4 @@
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 // 이미지 형식 바꾸기 — HEIC·WEBP·PNG·JPG·GIF·BMP·SVG·AVIF → JPG / PNG / WEBP
 import { imageFormats, ACCEPT, baseName, extOf, fmtBytes, tick } from '../core/files.js';
 import { fileToCanvas, fitCanvas, encode } from '../core/image.js';
@@ -10,7 +10,7 @@ export default {
   sortable: false,
   dropTitle: uiText('형식을 바꿀 이미지를 골라 주세요'),
   dropHint: 'HEIC · JPG · PNG · SVG · TIFF · PSD · AVIF · JXL · ICO · WebP …',
-  note: english ? 'GIF and WebP preserve animation between them. For separate layers use PSD layers. Other conversions export one still image.' :
+  note: english ? localize('GIF and WebP preserve animation between them. For separate layers use PSD layers. Other conversions export one still image.') :
     'GIF와 WebP 사이에는 움직임을 유지합니다. 레이어별 저장은 PSD 레이어 추출을 이용하세요. 나머지는 정지 이미지 한 장으로 저장합니다.',
   action: uiText('형식 바꾸기'),
   help: [

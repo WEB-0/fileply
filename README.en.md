@@ -4,6 +4,8 @@
 
 [Releases](https://github.com/WEB-0/fileply/releases) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
+[Simplified Chinese](https://web-0.github.io/fileply/?lang=zh-CN) and [Traditional Chinese](https://web-0.github.io/fileply/?lang=zh-TW) join Japanese as beta interfaces. Some advanced settings and help remain in English. Image OCR, scanned PDF recognition and scan detection for PowerPoint and Excel now support all three. A searchable Chinese or Japanese PDF needs a separate font download of around 10–18 MB. These languages are not part of the Korean and English offline OCR pack.
+
 **PDF to Excel** recognizes year-first dates, currency amounts and percentages while keeping codes such as 001 as text. Disable automatic typing to preserve text. Borders and alignment apply to tables up to 30,000 cells.
 
 In **Workflow**, use the arrows to set task order, then save a preset. In **Batch conversion**, add a sample for each file type and select the outputs. Browsers with directory access can apply those choices to a folder. Watch mode checks top-level files every 30 seconds for new names or changes in size or modification time as you switch tools in the same tab. Inactive tabs may pause. Stop from the banner or reload or close the tab.

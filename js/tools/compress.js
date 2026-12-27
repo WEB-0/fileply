@@ -1,4 +1,4 @@
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { fitPdf, limitField } from '../core/pdf-limit.js';
 // PDF 용량 줄이기 — 문서 속 사진만 다시 압축하거나(글자는 그대로), 쪽 전체를 이미지로 바꿉니다.
 import { baseName, fmtBytes, tick } from '../core/files.js';
@@ -153,8 +153,8 @@ export default {
     uiText('스캔한 문서인데 잘 줄지 않으면 ‘쪽 전체를 이미지로’ 방식을 써 보세요.'),
   ],
   options: [
-    { id: 'mode', type: 'seg', label: english ? 'Compression' : '줄이는 방법',
-      choices: [['quality', english ? 'By quality' : '화질로'], ['target', english ? 'By size' : '목표 용량으로']] },
+    { id: 'mode', type: 'seg', label: english ? localize('Compression') : '줄이는 방법',
+      choices: [['quality', english ? localize('By quality') : '화질로'], ['target', english ? localize('By size') : '목표 용량으로']] },
     limitField(o => o.mode === 'target', true),
     { id: 'level', type: 'seg', showIf: o => o.mode !== 'target', label: uiText('줄이는 정도'), default: 'mid', choices: [['low', uiText('약하게')], ['mid', uiText('보통')], ['high', uiText('강하게')]], hint: uiText('약하게는 화질 우선, 강하게는 용량 우선입니다. 먼저 ‘보통’으로 해 보세요.') },
     { id: 'method', type: 'select', showIf: o => o.mode !== 'target', label: uiText('방식'), default: 'images', choices: [['images', uiText('글자는 그대로, 사진만 줄이기 (권장)')], ['raster', uiText('스캔본 전용: 쪽 전체를 이미지로')]] },

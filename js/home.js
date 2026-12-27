@@ -180,7 +180,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   const others = h('button', {
     class:'other-matches', type:'button', hidden:true, 'aria-expanded':'false',
     onclick() { showOthers(others.getAttribute('aria-expanded') !== 'true'); },
-  }, icon('down'), english ? 'Open without this selection' : '선택한 파일 없이 열기', otherCount);
+  }, icon('down'), english ? localize('Open without this selection') : '선택한 파일 없이 열기', otherCount);
   function showOthers(open) {
     others.setAttribute('aria-expanded', String(open));
     list.hidden = views.hidden = !open;

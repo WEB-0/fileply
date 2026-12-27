@@ -1,11 +1,11 @@
 import { renameRules } from './rename-rules.js';
-import { english, uiText } from '../lang.js';
+import { english, uiText, localize } from '../lang.js';
 import { h, fill, icon, toast } from './dom.js';
 import { byteLimit } from './pdf-limit.js';
 import { nameSignals } from './share-review.js';
 import { baseName, download, describeError, outputNames, safeName, zipOutputs } from './files.js';
 
-const t = (ko,en) => english ? en : ko;
+const t = (ko,en) => english ? localize(en) : ko;
 
 // Check the actual archive, including headers and Unicode names. Split at
 // file boundaries so every part opens independently. Never cut a file in two.

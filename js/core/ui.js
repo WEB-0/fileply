@@ -658,7 +658,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   }
 
   const missed = outputs.filter(o => o.overLimit).length;
-  const limitWarning = missed ? (english ? 'Over the size limit (' + missed + ')' : '용량 한도 초과 ' + missed + '개') : '';
+  const limitWarning = missed ? (english ? localize('Over the size limit (') + missed + ')' : '용량 한도 초과 ' + missed + '개') : '';
   const view = h('div', { class: 'result' },
     h('div', { class: 'result-head', role:'status' },
       missed ? h('div', {class:'limit-mark'}, icon('warn')) : h('div', { class: 'ok-mark' }, icon('check')),

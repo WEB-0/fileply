@@ -1,3 +1,15 @@
+# Fileply 1.1.0
+
+[한국어](https://web-0.github.io/fileply/?lang=ko) · [English](https://web-0.github.io/fileply/?lang=en) · [日本語](https://web-0.github.io/fileply/?lang=ja) · [简体中文](https://web-0.github.io/fileply/?lang=zh-CN) · [繁體中文](https://web-0.github.io/fileply/?lang=zh-TW)
+
+- **중국어 화면과 글자 인식** · 왼쪽 메뉴에서 간체·번체를 선택할 수 있습니다. 사진과 스캔 PDF, Excel·PowerPoint의 스캔 인식에 중국어 두 종류와 일본어를 추가했습니다. 검색 가능한 PDF를 만들 때는 해당 언어의 글꼴도 받습니다. 일본어와 중국어는 일부 도움말과 고급 설정에 영어가 남아 있는 베타 버전입니다.
+- **PDF → PowerPoint** · 직사각형으로 병합한 셀을 표로 옮기고 단색 배경과 글자색을 유지합니다. 겹친 그림은 함께 이동할 수 있도록 보이는 부분을 한 장으로 묶습니다. 불규칙한 표와 복잡한 배경은 그림으로 남을 수 있습니다.
+- **폴더 자동 변환** · 지원 브라우저에서 다른 도구로 이동해도 반복 확인이 이어집니다. 상단에서 즉시 확인하거나 중지할 수 있습니다. 탭을 닫거나 새로고침하면 종료합니다. 비활성 탭에서는 지연될 수 있습니다.
+- **대용량 ZIP** · 지원 브라우저에서는 저장하면서 압축할 수 있습니다. 저장 위치에 충분한 여유 공간이 필요합니다. 4GiB를 넘는 파일로 ZIP64의 압축과 무압축 저장을 점검했습니다.
+- **Mac 미리보기** · macOS 15 이상에서 Apple Silicon과 Intel용 실행 파일을 함께 제공합니다. 상단 Mac 전용 메뉴에서 사진과 동영상 폴더를 선택하면 웹 도구와 독립적으로 확인합니다. 앱을 종료하면 중지합니다. 개발용 임시 서명만 있어 macOS가 다운로드한 앱을 차단할 수 있습니다.
+
+The Mac preview is a universal binary for macOS 15 or later. It has an ad hoc signature, no Developer ID signature and no Apple notarization. macOS may block downloaded copies. [Build instructions](https://github.com/WEB-0/fileply/blob/main/desktop/macos/README.md)
+
 # Fileply 1.0.0
 
 ## 웹 작업 공간

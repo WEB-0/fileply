@@ -1,5 +1,5 @@
 import { download } from './files.js';
-import { english } from '../lang.js';
+import { english, localize } from '../lang.js';
 import { h, fill, icon, toast, confirmBox, promptBox } from './dom.js';
 
 // Opt-in only. Never serialize the form, arbitrary text fields or File objects.
@@ -98,8 +98,8 @@ export function choosePreset(container, name) {
   else toast(english ? 'Preset no longer available.' : '저장한 설정을 찾을 수 없어요.', 'warn');
 }
 
-const title = english ? 'My presets' : '내 프리셋';
-const save = english ? 'Save settings' : '설정 저장';
+const title = english ? localize('My presets') : '내 프리셋';
+const save = english ? localize('Save settings') : '설정 저장';
 const remove = english ? 'Remove preset' : '프리셋 삭제';
 const storageError = english ? 'Browser storage unavailable.' : '브라우저 저장 공간을 확인하세요.';
 export function presetBar(id, snapshot, apply, hint, validate, sanitize) {
@@ -134,7 +134,7 @@ export function presetBar(id, snapshot, apply, hint, validate, sanitize) {
       'aria-label': remove,
       async onclick() {
         const name = list.value;
-        if (!name || !(await confirmBox(remove, name, english ? 'Delete' : '삭제', true))) return;
+        if (!name || !(await confirmBox(remove, name, english ? localize('Delete') : '삭제', true))) return;
         write(read().filter((p) => p.name !== name));
       },
     },
@@ -157,7 +157,7 @@ export function presetBar(id, snapshot, apply, hint, validate, sanitize) {
               (english
                 ? 'Save options in this browser. Files, page ranges and typed text are excluded.'
                 : '이 브라우저에 옵션만 저장합니다. 파일·쪽 범위·입력한 문구는 저장하지 않습니다.'),
-            okLabel: english ? 'Save' : '저장',
+            okLabel: english ? localize('Save') : '저장',
           })
         )?.trim();
         if (!name) return;
@@ -230,7 +230,7 @@ export function presetBar(id, snapshot, apply, hint, validate, sanitize) {
     },
     icon('check'),
   );
-  const tr = (ko, en) => (english ? en : ko);
+  const tr = (ko, en) => (english ? localize(en) : ko);
   const invalid = () =>
     toast(
       tr('이 도구에서 쓸 수 있는 Fileply 설정 파일을 골라 주세요.', 'Choose a Fileply preset for this tool.'),

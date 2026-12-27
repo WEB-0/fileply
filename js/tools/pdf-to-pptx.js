@@ -1,8 +1,8 @@
 import { hasModel } from './_ocr-languages.js';
 import { scanReader,recognitionField } from './_scan-reader.js';
 import { editableLayer,scannedLayer } from './_ppt-edit.js';
-import { english, uiText } from '../lang.js';
-const t = (ko, en) => english ? en : ko;
+import { english, uiText, localize } from '../lang.js';
+const t = (ko, en) => english ? localize(en) : ko;
 import { baseName, UserError, tick, MIME } from '../core/files.js';
 import { openDoc, renderPage, pageText, exportPages } from '../core/pdf.js';
 import { newCanvas } from '../core/image.js';

@@ -1,5 +1,5 @@
 import { streamZip, chooseZip, deflateAvailable } from '../core/disk-zip.js';
-import { english } from '../lang.js';
+import { english, localize } from '../lang.js';
 import { baseName, outputNames, UserError } from '../core/files.js';
 import { workerTask } from '../core/task.js';
 
@@ -37,7 +37,7 @@ export default {
   rawFiles: true,
   sortable: false,
   dropHint: english
-    ? 'Any files · 96 MB total for in-memory archives'
+    ? localize('Any files · 96 MB total for in-memory archives')
     : '모든 파일 · 일반 압축은 합계 96MB까지',
   canStop: true,
   async saveDirect({ files, opts, progress, ctx, signal }) {
@@ -59,11 +59,11 @@ export default {
     {
       id: 'format',
       type: 'seg',
-      label: english ? 'Archive type' : '압축 형식',
+      label: english ? localize('Archive type') : '압축 형식',
       choices: [
         ...archiveFormats,
         ...(typeof globalThis.showSaveFilePicker === 'function'
-          ? [['disk', english ? 'ZIP to disk' : '대용량 ZIP']]
+          ? [['disk', english ? localize('ZIP to disk') : '대용량 ZIP']]
           : []),
       ],
     },
@@ -74,9 +74,9 @@ export default {
             type: 'check',
             default: false,
             showIf: (o) => o.format === 'disk',
-            label: english ? 'Compress while writing' : '저장하면서 압축하기',
+            label: english ? localize('Compress while writing') : '저장하면서 압축하기',
             hint: english
-              ? 'Useful for documents and text. Photos and video may take longer with little reduction.'
+              ? localize('Useful for documents and text. Photos and video may take longer with little reduction.')
               : '문서·텍스트에 적합해요. 사진·영상은 시간이 더 걸리고 용량이 거의 줄지 않을 수 있어요.',
           },
         ]
@@ -85,11 +85,11 @@ export default {
   note:
     typeof globalThis.showSaveFilePicker === 'function'
       ? english
-        ? 'ZIP to disk saves up to 10,000 files with optional compression. Pick a new name. Standard ZIP, TAR and 7Z accept 96 MB total.'
+        ? localize('ZIP to disk saves up to 10,000 files with optional compression. Pick a new name. Standard ZIP, TAR and 7Z accept 96 MB total.')
         : '대용량 ZIP은 파일 1만 개까지 디스크에 바로 저장해요. 새 파일명을 선택하세요. 일반 ZIP·TAR·7Z는 총 96MB까지예요.'
       : english
         ? 'TAR groups files without compression. Duplicate names are numbered.'
         : 'TAR는 용량을 줄이지 않고 파일을 묶습니다. 같은 이름에는 번호가 붙습니다.',
-  action: english ? 'Create archive' : '파일 묶기',
+  action: english ? localize('Create archive') : '파일 묶기',
   run: (args) => pack(args),
 };

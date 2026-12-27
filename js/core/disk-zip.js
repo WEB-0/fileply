@@ -1,7 +1,7 @@
 import { outputNames, UserError } from './files.js';
-import { english } from '../lang.js';
+import { english, localize } from '../lang.js';
 
-const t = (ko, en) => (english ? en : ko);
+const t = (ko, en) => (english ? localize(en) : ko);
 const max32 = 0xffffffff;
 const utf8 = new TextEncoder();
 const table = Uint32Array.from({ length: 256 }, (_, n) => {
