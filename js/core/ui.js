@@ -566,12 +566,16 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
       oninput: () => rename(i, nameInput.value),
     });
     checkName(i, nameInput);
+    // A single compression result already has before/after sizes in its heading.
+    const detail = saving && single && meta && !o.limitMB && !o.overLimit ? (o.summaryNote ?? o.note) : o.note;
     return h('div', { class: 'result-item' },
       meta ? meta.thumb : h('div', { class: 'fi-thumb' }, icon(ext === 'zip' ? 'files' : 'doc')),
       h('div', { class: 'result-main' },
-        h('div', { class: 'name-row' }, nameInput, extLabels[i]),
+        outputs.length === 1 ? h('label', {class:'result-name'},
+          t('저장할 파일 이름','Save as'), h('span', { class: 'name-row' }, nameInput, extLabels[i]))
+          : h('div', { class: 'name-row' }, nameInput, extLabels[i]),
         hints[i], nameChecks[i],
-        h('div', { class: 'fi-meta' }, meta ? meta.info : fmtBytes(o.blob.size), o.note ? h('span', { class: 'o-note' }, ' · ' + o.note) : null),
+        h('div', { class: 'fi-meta' }, meta ? meta.info : fmtBytes(o.blob.size), detail ? h('span', { class: 'o-note' }, ' · ' + detail) : null),
         typeof o.text === 'string' ? textPreview(o.text) : null),
       h('div', { class: 'result-buttons' },
         h('button', { class: 'btn ' + (outputs.length === 1 ? 'btn-primary' : ''), onclick: () => download(o.blob, names[i]) }, icon('download'), outputs.length === 1 ? uiText('내려받기') : uiText('받기')),
@@ -636,16 +640,26 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   const missed = outputs.filter(o => o.overLimit).length;
   const limitWarning = missed ? (english ? 'Over the size limit (' + missed + ')' : '용량 한도 초과 ' + missed + '개') : '';
   const view = h('div', { class: 'result' },
-    h('div', { class: 'result-head' }, missed ? null : h('div', { class: 'ok-mark' }, icon('check')), h('div', null, h('h3', null, limitWarning || heading || uiText('완료했습니다')), h('p', null, summary))),
+    h('div', { class: 'result-head', role:'status' },
+      missed ? h('div', {class:'limit-mark'}, icon('warn')) : h('div', { class: 'ok-mark' }, icon('check')),
+      h('div', null, h('h3', null, limitWarning || heading || t('내려받을 준비가 됐어요','Ready to download')),
+        outputs.length > 1 || saving ? h('p', null, summary) : null)),
     note ? h('p', { class: 'note' }, note) : null,
     archives?.el,
     h('div', { class: 'result-list' }, items),
     outputs.length === 1 && outputs[0].pageAudit ? pageReport(outputs[0], inputs, () => results[0], ctx) : null,
     review,
     h('div', { class: 'result-foot' },
-      onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), backLabel || uiText('옵션 바꿔 다시 하기')) : null,
+      onBack ? h('button', { class: 'btn', onclick: onBack }, icon('arrowL'), backLabel || t('설정 바꾸기','Change settings')) : null,
       onReset ? h('button', { class: 'btn', onclick: onReset }, icon('plus'), uiText('새 파일로 시작')) : null),
     next);
+  // Some custom editors replace a long page while the user is near its bottom.
+  requestAnimationFrame(() => {
+    if (!view.isConnected || !view.closest('.tool-body') || document.querySelector('dialog:modal')) return;
+    const top = view.getBoundingClientRect().top;
+    if (top < (document.querySelector('.top')?.getBoundingClientRect().bottom || 0) || top >= innerHeight)
+      view.scrollIntoView({block:'start', behavior:'instant'});
+  });
   return view;
 }
 
@@ -697,7 +711,17 @@ export function mountSimpleTool(root, def, ctx) {
   const more = multi
     ? dropzone({ accept, multiple: true, title: uiText('파일 더 넣기'), onFiles: addFiles, compact: true })
     : dropzone({ accept, multiple: false, title: uiText('다른 파일로 바꾸기'), onFiles: addFiles, compact: true });
-  const previewBox = def.preview ? h('div', { class: 'preview' }, h('div', { class: 'preview-cap' }, uiText('미리 보기')), h('div', { class: 'preview-stage' })) : null;
+  const previewBox = def.preview ? h('div', { class: 'preview' },
+    h('div', { class:'preview-cap' }, uiText('미리 보기'),
+      h('button', {class:'btn btn-sm page-zoom', type:'button', onclick() {
+        const page = previewBox.querySelector('canvas.preview-sheet');
+        if (!page || previewBox.classList.contains('loading')) return;
+        const copy = smallCopy(page, 2200);
+        copy.className = 'enlarged-sheet';
+        const dialog = modal({title:t('첫 쪽 미리 보기','First page preview'), body:copy, actions:[], wide:true});
+        dialog.then(() => { copy.width = copy.height = 0; });
+      }}, icon('zoomIn'), t('크게 보기','Enlarge'))),
+    h('div', { class:'preview-stage' })) : null;
   const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run }, def.action || uiText('실행하기'));
   const options = h('div', { class: 'work-options', tabIndex: -1 },
     fields.length ? h('div', { class: 'settings-head' },
@@ -1053,8 +1077,11 @@ export const previewRun = (n = 1, def, { keepOrder = false } = {}) => async ({ f
   // 원본에서 이미 범위를 적용했으므로 복사본에는 전체 쪽을 사용합니다.
   const out = normOutputs(await def().run({ files: [small, ...files.slice(1)], opts: { ...opts, pages: '', _preview: true }, progress() {}, ctx }));
   const doc = await openDoc(out[0].blob);
-  try { return await renderPage(doc, 1, { width: 560 * Math.min(2, window.devicePixelRatio || 1) }); }
-  finally { doc.destroy(); }
+  try {
+    const sheet = await renderPage(doc, 1, { width: 560 * Math.min(2, window.devicePixelRatio || 1) });
+    sheet.classList.add('preview-sheet');
+    return sheet;
+  } finally { doc.destroy(); }
 };
 
 // ── 쪽 고르기 격자 ─────────────────────────────────────────────────────

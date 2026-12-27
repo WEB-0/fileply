@@ -137,7 +137,7 @@ async function compressOne(file, opts, progress) {
         : uiText('이미 충분히 작은 문서입니다. 스캔본이라면 ‘쪽 전체를 이미지로’ 방식을, 더 줄여야 하면 ‘강하게’를 골라 보세요.'),
     };
   }
-  return { name: uiText`${baseName(file.name)}_줄임.pdf`, bytes, noPhotos, note: `${fmtBytes(file.size)} → ${fmtBytes(bytes.length)}`, tip };
+  return { name: uiText`${baseName(file.name)}_줄임.pdf`, bytes, noPhotos, summaryNote: '', note: `${fmtBytes(file.size)} → ${fmtBytes(bytes.length)}`, tip };
 }
 
 export default {

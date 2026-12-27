@@ -1,7 +1,8 @@
 import { rankChoices } from './recommendations.js';
 import { compactChoices } from '../catalog.js';
 import { english, uiText } from '../lang.js';
-import { h } from './dom.js';
+import { h, icon } from './dom.js';
+import { toolArt } from './tool-art.js';
 import { comparable, compareFiles } from './visual-compare.js';
 import { sheetHints } from './photo-specs.js';
 import { shelf } from './shelf.js';
@@ -20,7 +21,11 @@ export function fileChoices(tools, run, { renderTask, files = [], limit = 4, she
   const buttons = choices.map(tool =>
     h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },
       title: home ? null : tool.desc, onclick: () => run(tool.id) },
-      home ? renderTask(tool) : tool.title));
+      home ? renderTask(tool) : after ? [
+        toolArt(tool.icon),
+        h('span', {class:'next-copy'}, h('strong', null, tool.title), h('small', null, tool.desc)),
+        icon('arrowR'),
+      ] : tool.title));
   // Result rows already have their own comparison button.
   const source = !after && files.length === 1 && shelf.sourceOf(files[0]);
   const pair = source ? [source, files[0]] : files;
