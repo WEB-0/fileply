@@ -9,7 +9,7 @@ const pdfTools = {
 
 export function targets(file) {
   switch (kindOf(file)) {
-    case 'hangul': return ['pdf', ...images, 'txt', extOf(file.name) === 'hwp' ? 'hwpx' : 'hwp'];
+    case 'hangul': return ['pdf', ...images, 'txt', 'docx', 'md', 'html', extOf(file.name) === 'hwp' ? 'hwpx' : 'hwp'];
     case 'pdf': return [...images, ...Object.keys(pdfTools), 'pdf'];
     case 'image': return ['pdf', ...images, 'hwpx'];
     default: return [];

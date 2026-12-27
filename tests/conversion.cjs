@@ -124,6 +124,27 @@ const { chromium } = require('playwright-core');
         const mp3 = await media(silence, 'mp3');
         ok(mp3.size > 500 && (await media(mp3, 'wav')).size > 30000, 'WAV → MP3 → WAV');
       }
+
+      {
+        const { HwpDocument } = await PS.lib.rhwp();
+        const hw = HwpDocument.createEmpty();
+        hw.createBlankDocument();
+        hw.insertText(0, 0, 0, '안내문 <b>안녕</b> & 수업');
+        const docs = [new File([hw.exportHwp()], 'test.hwp'), new File([hw.exportHwpx()], 'test.hwpx')];
+        hw.free();
+        const Z = await PS.lib.jszip();
+        const { convert, createJob } = await import('./js/tools/_batch.js');
+        for (const doc of docs) {
+          const [word] = await PS.run('hwp-batch', [doc], { output: 'docx' });
+          const xml = await (await Z.loadAsync(word.blob)).file('word/document.xml').async('string');
+          ok(xml.includes('안내문') && xml.includes('&lt;b&gt;'), doc.name + ' → DOCX');
+          for (const target of ['md', 'html']) {
+            const [o] = PS.files.normOutputs(await convert({ ...createJob(doc), target }, () => {}));
+            const markup = await o.blob.text();
+            ok(markup.includes('안녕') && !markup.includes('<b>'), doc.name + ' → ' + target);
+          }
+        }
+      }
     });
   } finally {
     await browser.close();

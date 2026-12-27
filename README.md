@@ -102,3 +102,4 @@ Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이�
 - [DXF 도면](https://web-0.github.io/pdf-studio/#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.
 - [PPTX 내보내기](https://web-0.github.io/pdf-studio/#/slides-export) PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 먼저 PPTX로 저장하세요.
 - [동영상·오디오](https://web-0.github.io/pdf-studio/#/media-convert) MP4·WebM·GIF로 변환하거나 MP3·M4A·WAV·FLAC·OGG로 소리를 저장합니다. 200MB까지, 짧은 영상 권장. 처음에 FFmpeg 엔진 약 31MB를 받습니다.
+- [한글 본문 변환](https://web-0.github.io/pdf-studio/#/hwp-batch) HWP·HWPX의 선택한 쪽을 편집 가능한 DOCX·Markdown·HTML로 옮깁니다. 본문과 쪽 구분 위주이며 그림·표 구조·글꼴은 보존하지 않습니다.
