@@ -10,7 +10,7 @@ test('suggestions accept the entire batch or none of it', () => {
   assert.deepEqual(suggest('a.PDF', 'b.png'), ['merge', 'batch-convert', 'organize', 'share-check', 'workflow']);
   assert.deepEqual(suggest('a.PDF', 'b.pdf'), ['merge', 'batch-convert', 'organize', 'compress', 'share-check', 'workflow', 'ebook-create']);
   assert.deepEqual(suggest('a.hwpx', 'b.HWP'), ['hwp-batch', 'batch-convert', 'merge', 'workflow', 'ebook-create']);
-  assert.deepEqual(suggest('a.docx', 'b.HWP'), ['ebook-create']);
+  assert.deepEqual(suggest('a.docx', 'b.HWP'), ['batch-convert', 'ebook-create']);
   assert.deepEqual(suggest('a.PPT'), ['slides-export', 'workflow']);
   assert.deepEqual(suggest('a.pptx', 'b.pdf'), ['workflow']);
   assert.deepEqual(suggest(), []);

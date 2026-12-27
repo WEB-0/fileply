@@ -8,12 +8,13 @@ test('shared formats and file-specific targets', () => {
   assert.ok(actionsFor(files).includes('batch-convert'));
   assert.ok(actionsFor(files.slice(0, 2)).includes('batch-convert'));
   assert.ok(actionsFor([{ name: 'a.png' }, { name: 'b.gif' }]).includes('batch-convert'));
-  assert.deepEqual(targets(files[0]).filter(t => files.every(file => targets(file).includes(t))), ['pdf', 'jpg', 'png', 'webp']);
+  assert.deepEqual(targets(files[0]).filter(t => files.every(file => targets(file).includes(t))), ['pdf', 'jpg', 'png', 'webp', 'pptx', 'tiff', 'bmp', 'avif']);
   assert.ok(targets(files[0]).includes('hwpx'));
   assert.ok(targets(files[1]).includes('hwp'));
   assert.ok(targets(files[2]).includes('docx'));
   assert.ok(!targets(files[3]).includes('txt'));
-  assert.deepEqual(targets({ name: 'a.docx' }), []);
+  assert.deepEqual(targets({ name: 'a.docx' }), ['pdf','hwpx','hwp','jpg','png','webp','txt','pptx']);
+  assert.deepEqual(targets({name:'a.doc'}), []);
 });
 
 test('page ranges and resolution apply only where the converter uses them', () => {

@@ -6,7 +6,7 @@ import { shelf } from '../core/shelf.js';
 import { extOf, fmtBytes } from '../core/files.js';
 import { batchAccept, kindOf } from '../core/file-actions.js';
 import { dropzone, showResult } from '../core/ui.js';
-import { createJob, original, runJobs, usesDpi, usesPages } from './_batch.js';
+import { createJob, routes, original, runJobs, usesDpi, usesPages } from './_batch.js';
 
 function formatLabel(target) {
   return target === 'webp' ? 'WebP' : target.toUpperCase();
@@ -14,6 +14,9 @@ function formatLabel(target) {
 
 function guidance({ file, target }) {
   if (!target) return uiText('지원 안 됨');
+  const path = routes(file).get(target);
+  if (path?.length > 1) return [extOf(file.name),...path].map(formatLabel).join(' → ');
+  if (extOf(file.name) === 'docx') return 'DOCX → ' + formatLabel(target);
   if (original(file, target)) return uiText('원본 유지');
   if (kindOf(file) === 'hangul' && target === 'docx') return english ? 'Word document' : 'Word 문서';
   if (kindOf(file) === 'image') return target === 'pdf' ? uiText('A4 한 장') : uiText('사진 한 장');
@@ -43,9 +46,9 @@ export default {
     const rows = new Map();
     const resultCache = new WeakMap();
     ctx.onCleanup(() => { disposed = true; });
-    const upload = { accept: batchAccept, multiple: true, onFiles: add, includeUnsupported: true };
+    const upload = { accept: batchAccept + ',.docx', multiple: true, onFiles: add, includeUnsupported: true };
     const first = dropzone({ ...upload, title: uiText('변환할 파일을 함께 넣으세요'),
-      hint: uiText('HWP · HWPX · PDF · 사진을 각각 다른 형식으로 저장할 수 있어요.') });
+      hint: english ? 'Hangul, DOCX, PDF and photos · choose an output for each file' : '한글 · DOCX · PDF · 사진을 각각 다른 형식으로 저장해요.' });
     const more = dropzone({ ...upload, compact: true, title: uiText('파일 더 넣기') });
     const count = h('strong');
     const size = h('small');
@@ -65,6 +68,7 @@ export default {
       },
     }, [150, 200, 300].map(n => h('option', { value: n }, n + ' dpi')));
     const clear = h('button', { class: 'text-button', type: 'button', onclick: restart }, uiText('모두 비우기'));
+    const parallel = h('input',{type:'checkbox',class:'bc-parallel'});
     const settings = h('div', { class: 'bc-settings' }, all,
       h('label', {class:'bc-quality'}, uiText('문서 해상도'), density));
     function budget(label, name) {
@@ -147,6 +151,7 @@ export default {
     const panel = h('section', { class: 'panel bc-panel' },
       h('div', { class: 'bc-top' }, h('div', null, count, size), clear),
       h('div', { class:'bc-tools' }, settings, presets, limits),
+      h('label', {class:'bc-note'}, parallel, english ? ' Process small JPG, PNG and WebP conversions in pairs (up to 6 MB each)' : ' 6MB 이하의 JPG·PNG·WebP 변환은 두 개씩 동시에 처리'),
       h('div', { class: 'bc-head', 'aria-hidden': 'true' },
         [uiText('파일 이름'), uiText('바꿀 형식'), uiText('쪽 범위'), uiText('처리 상태')].map(s => h('span', null, s))),
       list, more, note,
@@ -211,7 +216,7 @@ export default {
           sync();
           rows.get(jobs[Math.min(i, jobs.length - 1)]).remove.focus();
         } }, icon('close'));
-      const replacement = h('input', { type:'file', accept:batchAccept, hidden:true, class:'bc-replacement',
+      const replacement = h('input', { type:'file', accept:batchAccept + ',.docx', hidden:true, class:'bc-replacement',
         onchange() {
           const file = replacement.files[0];
           replacement.value = '';
@@ -292,9 +297,12 @@ export default {
       if (supported.some(job => ['gif','webp','psd'].includes(extOf(job.file.name)) && !original(job.file, job.target))) {
         warnings.push(english ? 'Only GIF and WebP preserve animation between them. Use PSD layers to export individual layers.' : 'GIF와 WebP 사이에는 움직임을 유지합니다. 레이어별 변환에는 PSD 레이어 추출을 이용하세요.');
       }
+      parallel.disabled = busy;
+      if (supported.some(job=>routes(job.file).get(job.target)?.length > 1))
+        warnings.push(english ? 'Arrows show intermediate formats. Page images may lose text editing and transparency.' : '화살표는 중간 변환 형식이에요. 그림을 거치면 글자 편집이나 투명 배경이 사라질 수 있어요.');
+      all.disabled = density.disabled = clear.disabled = busy;
       note.hidden = !warnings.length;
       note.textContent = warnings.join(' ');
-      all.disabled = density.disabled = clear.disabled = busy;
       presets.hidden = busy;
       fileBudget.disabled = zipBudget.disabled = busy;
       more.hidden = busy;
@@ -318,7 +326,7 @@ export default {
         : ready ? uiText('남은 파일 변환') : uiText('일괄 변환하기');
       cancel.hidden = !busy;
       cancel.disabled = false;
-      cancel.textContent = uiText('이 파일까지만');
+      cancel.textContent = parallel.checked ? (english ? 'Finish active files' : '처리 중인 파일까지만') : uiText('이 파일까지만');
     }
 
     function restart() {
@@ -360,7 +368,7 @@ export default {
       let finished = 0;
       try {
         await runJobs(pending, {
-          dpi, limitMB:fileBudget.value ? fileBudget.valueAsNumber : undefined,
+          dpi, parallel:parallel.checked, limitMB:fileBudget.value ? fileBudget.valueAsNumber : undefined,
           stopped: () => stop || disposed,
           update(job, state, message) {
             if (disposed) return;
