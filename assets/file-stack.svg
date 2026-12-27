@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 300" fill="none">
+  <defs>
+    <linearGradient id="dark" x1=".2" y1="0" x2=".68" y2="1">
+      <stop stop-color="#77797e"/><stop offset=".35" stop-color="#4b4d52"/>
+      <stop offset=".8" stop-color="#222326"/><stop offset="1" stop-color="#45454b"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#252629"/><stop offset=".04" stop-color="#595a5e"/>
+      <stop offset=".42" stop-color="#393a3c"/><stop offset=".48" stop-color="#6c6e73"/>
+      <stop offset=".51" stop-color="#1d1e20"/><stop offset=".56" stop-color="#111214"/>
+      <stop offset=".94" stop-color="#2f3032"/><stop offset="1" stop-color="#111214"/>
+    </linearGradient>
+    <linearGradient id="foil">
+      <stop stop-color="#a7a7ae"/><stop offset=".02" stop-color="#fafafa"/>
+      <stop offset=".32" stop-color="#b0b2b6"/><stop offset=".44" stop-color="#e5e5e9"/>
+      <stop offset=".48" stop-color="#fff"/><stop offset=".52" stop-color="#a3a4a9"/>
+      <stop offset=".56" stop-color="#777980"/><stop offset=".85" stop-color="#d9dade"/>
+      <stop offset=".98" stop-color="#fff"/><stop offset="1" stop-color="#999aa0"/>
+    </linearGradient>
+    <linearGradient id="silver" x1=".25" y1=".15" x2=".78" y2=".93">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#d8d9dc"/>
+      <stop offset=".56" stop-color="#fefeff"/><stop offset=".8" stop-color="#bfc0c6"/>
+      <stop offset=".99" stop-color="#eaebed"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1=".3" y1=".1" x2=".55" y2="1">
+      <stop stop-color="#fff"/><stop offset=".58" stop-color="#f6f6f8"/><stop offset="1" stop-color="#dddfe3"/>
+    </linearGradient>
+    <linearGradient id="glint" x2="1" y2=".22">
+      <stop stop-color="#fff"/><stop offset=".36" stop-color="#fff" stop-opacity=".3"/>
+      <stop offset=".6" stop-color="#fff"/><stop offset=".98" stop-color="#fff" stop-opacity=".1"/>
+    </linearGradient>
+    <filter id="soft" x="-.5" y="-.6" width="2" height="2.4"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="close" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="5"/></filter>
+    <path id="sheet" d="M86 87 192 34Q210 25 228 34L334 87Q352 96 334 105L228 158Q210 167 192 158L86 105Q68 96 86 87Z"/>
+    <path id="rim" d="M77 96 210 154 343 96V103Q343 108 334 112L228 165Q210 174 192 165L86 112Q77 108 77 103Z"/>
+    <g id="shade">
+      <use xlink:href="#sheet" transform="translate(21 6) scale(.9)" fill="#18191e" filter="url(#soft)" opacity=".48"/>
+      <use xlink:href="#sheet" transform="translate(27 4) scale(.87)" fill="#0b0b0e" filter="url(#close)" opacity=".38"/>
+    </g>
+    <path id="mark" d="M14 24 25 13H52L41 24ZM14 38 25 27H46L35 38ZM14 52 25 41H34L23 52Z"/>
+  </defs>
+  <g stroke="#63646c" stroke-width=".7" opacity=".32">
+    <path stroke-dasharray="4 5" d="M38 92 210 6 382 92 382 201 210 287 38 201Z M38 92 210 179 382 92 M210 179V287"/>
+    <path d="M31 92h14m-7-7v14m337 102h14m-7-7v14M203 6h14m-7-6v12M31 201h14m-7-7v14m337-116h14m-7-7v14"/>
+  </g>
+  <use xlink:href="#sheet" transform="translate(6 108)" fill="#18191e" opacity=".3" filter="url(#soft)"/>
+  <g transform="translate(0 80)">
+    <use xlink:href="#rim" fill="url(#edge)"/>
+    <use xlink:href="#sheet" fill="url(#dark)" stroke="#54555b"/>
+    <use xlink:href="#sheet" stroke="url(#glint)" opacity=".45"/>
+    <use xlink:href="#shade"/>
+  </g>
+  <g transform="translate(0 40)">
+    <use xlink:href="#rim" fill="url(#foil)" stroke="#7c7d82" stroke-width=".6"/>
+    <use xlink:href="#sheet" fill="url(#silver)" stroke="#fff" stroke-width="1.8"/>
+    <use xlink:href="#shade"/>
+  </g>
+  <use xlink:href="#rim" fill="url(#foil)" stroke="#abadb3" stroke-width=".6"/>
+  <use xlink:href="#sheet" fill="url(#ivory)" stroke="#c7c9d0" stroke-width="2.8"/>
+  <use xlink:href="#sheet" stroke="#fff" stroke-width="2"/>
+  <use xlink:href="#mark" transform="matrix(2 .39 -.6 1.2 167 51)" fill="#fff"/>
+  <use xlink:href="#mark" transform="matrix(2 .39 -.6 1.2 167 49)" fill="url(#foil)"/>
+  <use xlink:href="#mark" transform="matrix(2 .39 -.6 1.2 167 47)" fill="url(#dark)"/>
+</svg>

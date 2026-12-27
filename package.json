@@ -2,7 +2,7 @@
   "name": "pdf-studio",
   "private": true,
   "type": "module",
-  "description": "한글·PDF·이미지 작업실 (빌드 없이 그대로 배포하는 정적 사이트)",
+  "description": "Fileply — 문서·이미지·미디어 도구 (빌드 없이 그대로 배포하는 정적 사이트)",
   "scripts": {
     "test": "node --test",
     "start": "python3 -m http.server 4173",

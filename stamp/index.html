@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="../favicon.svg?v=6" type="image/svg+xml">
+<link rel="icon" href="../favicon.svg?v=7" type="image/svg+xml">
 <meta name="theme-color" content="#fff">
-<title>서명·도장 만들기 — 내 마음대로 PDF</title>
+<title>서명·도장 만들기 — Fileply</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -331,8 +331,8 @@ input[type=range]{accent-color:var(--action)}
 <!-- 도구 모음 사이트와 같은 위쪽 막대 -->
 <div class="ps-top"><div class="ps-top-in">
   <a href="../" class="ps-brand" aria-label="처음 화면으로">
-    <img src="../favicon.svg?v=6" width="28" height="28" alt="">
-    <span>PDF Studio</span>
+    <img src="../favicon.svg?v=7" width="28" height="28" alt="">
+    <span>Fileply</span>
   </a>
   <div class="ps-right">
     <a href="../#/image-remove-bg" class="ps-link">도장 사진 배경 지우기</a>
@@ -345,7 +345,7 @@ input[type=range]{accent-color:var(--action)}
   <div class="masthead-in">
     <div>
       <h1>서명 · 도장 스튜디오<span class="dot">.</span></h1>
-      <p class="lede">성함만 넣으면 서명 12종과 도장 7종이 한 번에 만들어집니다. 전부 <b>배경 없는 고해상도 PNG</b>라 나이스·한글·워드에 그대로 얹을 수 있어요.</p>
+      <p class="lede">성함만 넣으면 서명 12종과 도장 7종이 한 번에 만들어집니다. 전부 <b>배경 없는 고해상도 PNG</b>라 PDF·한글·워드에 그대로 얹을 수 있어요.</p>
     </div>
     <div class="hero-seal">
       <div class="cap">원형 결재인 미리보기</div>
@@ -373,11 +373,11 @@ input[type=range]{accent-color:var(--action)}
       <div class="two">
         <div class="field">
           <div class="lab">소속</div>
-          <input type="text" id="fOrg" class="inp" value="여의도중학교" autocomplete="off">
+          <input type="text" id="fOrg" class="inp" value="기획팀" autocomplete="off">
         </div>
         <div class="field">
           <div class="lab">직위</div>
-          <input type="text" id="fTitle" class="inp" value="교사" autocomplete="off">
+          <input type="text" id="fTitle" class="inp" value="매니저" autocomplete="off">
         </div>
       </div>
     </div>
@@ -543,7 +543,7 @@ input[type=range]{accent-color:var(--action)}
           <ul>
             <li>그림을 누르고 <b>레이아웃 옵션 → 텍스트 뒤</b>를 선택하세요.</li>
           </ul>
-          <h4>나이스·업무포털</h4>
+          <h4>전자결재 포털</h4>
           <ul>
             <li>이미지 등록란은 대개 크기 제한이 있습니다. 해상도를 2~3배로 낮춰 저장하면 용량이 줄어듭니다.</li>
           </ul>
@@ -594,13 +594,13 @@ input[type=range]{accent-color:var(--action)}
         </div>
       </div>
       <div class="doc" id="docSheet">
-        <div class="doc-org" id="docOrg">여의도중학교</div>
+        <div class="doc-org" id="docOrg">기획팀</div>
         <div class="doc-rule"></div>
         <div class="doc-rule thin"></div>
         <table class="appr">
           <tr>
             <td class="side" rowspan="2">결재</td>
-            <td class="hd">담당</td><td class="hd">부장</td><td class="hd">교감</td><td class="hd">교장</td>
+            <td class="hd">담당</td><td class="hd">부장</td><td class="hd">본부장</td><td class="hd">대표</td>
           </tr>
           <tr>
             <td class="cel"><div class="slot" id="slotA"></div></td>
@@ -609,11 +609,11 @@ input[type=range]{accent-color:var(--action)}
             <td class="cel"><div class="slot"></div></td>
           </tr>
         </table>
-        <h3 class="doc-title">2026학년도 자유학기 운영 계획 제출</h3>
-        <p class="doc-body">1. 관련: 여의도중학교 교육과정 운영 계획<br>
-        2. 위 호와 관련하여 2026학년도 자유학기 프로그램 운영 계획을 붙임과 같이 제출합니다.<br>
+        <h3 class="doc-title">행사 운영 계획 제출</h3>
+        <p class="doc-body">1. 관련: 행사 운영 계획<br>
+        2. 위 호와 관련하여 행사 운영 계획을 붙임과 같이 제출합니다.<br>
         &nbsp;&nbsp;&nbsp;붙임 1. 운영 계획서 1부.&nbsp; 끝.</p>
-        <div class="doc-foot"><span id="docDate">2026. 8. 27.</span> &nbsp; <span id="docWho">여의도중학교 교사</span> <span class="sigline" id="slotSig"></span></div>
+        <div class="doc-foot"><span id="docDate">2026. 8. 27.</span> &nbsp; <span id="docWho">기획팀 매니저</span> <span class="sigline" id="slotSig"></span></div>
       </div>
       <div class="note">
         <span class="mk">案</span>
@@ -623,7 +623,7 @@ input[type=range]{accent-color:var(--action)}
   </main>
 </div>
 
-<footer class="creator-credit">여의도중학교 · 김가현 제작 <a href="mailto:claude@snu.ac.kr">claude@snu.ac.kr</a></footer>
+<footer class="creator-credit">김가현 제작 <a href="mailto:claude@snu.ac.kr">claude@snu.ac.kr</a></footer>
 
 <div id="toast"></div>
 
@@ -631,8 +631,8 @@ input[type=range]{accent-color:var(--action)}
 "use strict";
 const stampEnglish = new URLSearchParams(location.search).get("lang")==="en";
 const stampWords = {
-  "여의도중학교": "Yeouido Middle School",
-  "교사": "Teacher",
+  "기획팀": "Planning team",
+  "매니저": "Manager",
   "결재": "Sign",
   "정갈한 펜글씨": "Fine pen",
   "펜글씨": "Pen",
@@ -683,8 +683,8 @@ const stampWords = {
   "압축 기능을 불러오지 못해 하나씩 저장합니다.": "ZIP unavailable. Saving individually.",
   "@1개를 압축하는 중…": "Packing @1 items…",
   "압축 파일을 저장했습니다.": "ZIP saved.",
-  "@1 선생님 서명·도장 모아보기": "@1 · Signatures and stamps",
-  "여의도중학교 서명·도장 스튜디오": "PDF Studio · Signature sheets",
+  "@1 서명·도장 모아보기": "@1 · Signatures and stamps",
+  "Fileply 서명·도장": "Fileply · Signature sheets",
   "@1_모아보기.png": "@1_sheet.png",
   "모아보기 시트를 저장했습니다.": "Sheet saved.",
   "모두 지웠습니다.": "Cleared.",
@@ -694,7 +694,7 @@ const stampWords = {
   "이 브라우저는 복사를 지원하지 않습니다.": "Copy unavailable.",
   "복사했습니다.": "Copied.",
   "복사에 실패했습니다.": "Copy failed.",
-  "○○학교": "School",
+  "기관명": "Organization",
   "직접 입력": "Manual",
   "자동": "Auto",
   "기본": "Default",
@@ -703,7 +703,7 @@ const stampWords = {
   "서명도장모음": "Signatures",
   "선택모음": "Selection",
   "설정을 처음 상태로 되돌렸습니다.": "Settings reset.",
-  "내 마음대로 PDF": "PDF Studio",
+  "Fileply": "Fileply",
   "도장 사진 배경 지우기": "Remove stamp background",
   "전체 도구": "All tools",
   "← 전체 도구": "← All tools",
@@ -711,7 +711,7 @@ const stampWords = {
   "서명 · 도장 스튜디오": "Signature & stamp studio",
   "성함만 넣으면 서명 12종과 도장 7종이 한 번에 만들어집니다. 전부": "Enter a name for 12 signatures and 7 seals. Download ",
   "배경 없는 고해상도 PNG": "transparent PNGs",
-  "라 나이스·한글·워드에 그대로 얹을 수 있어요.": " for your documents.",
+  "라 PDF·한글·워드에 그대로 얹을 수 있어요.": " for your documents.",
   "원형 결재인 미리보기": "Round seal preview",
   "이름과 소속": "Your details",
   "성함": "Name",
@@ -784,7 +784,7 @@ const stampWords = {
   "그림을 누르고": "Select the image and choose ",
   "레이아웃 옵션 → 텍스트 뒤": "Layout Options → Behind Text",
   "를 선택하세요.": ".",
-  "나이스·업무포털": "School portals",
+  "전자결재 포털": "Approval portals",
   "이미지 등록란은 대개 크기 제한이 있습니다. 해상도를 2~3배로 낮춰 저장하면 용량이 줄어듭니다.": "Use 2× or 3× for smaller files.",
   "안전 안내": "Privacy and use",
   "입력한 이름은": "Your name ",
@@ -808,17 +808,17 @@ const stampWords = {
   "아래 서명": "Signature below",
   "담당": "Staff",
   "부장": "Head",
-  "교감": "Deputy",
-  "교장": "Principal",
-  "2026학년도 자유학기 운영 계획 제출": "2026 semester plan",
-  "1. 관련: 여의도중학교 교육과정 운영 계획": "1. School curriculum plan",
-  "2. 위 호와 관련하여 2026학년도 자유학기 프로그램 운영 계획을 붙임과 같이 제출합니다.": "2. Please see the attached program outline.",
+  "본부장": "Director",
+  "대표": "CEO",
+  "행사 운영 계획 제출": "Event proposal",
+  "1. 관련: 행사 운영 계획": "1. Event plan",
+  "2. 위 호와 관련하여 행사 운영 계획을 붙임과 같이 제출합니다.": "2. Please see the attached program outline.",
   "붙임 1. 운영 계획서 1부.  끝.": "Attachment 1. Program plan.",
-  "여의도중학교 교사": "Teacher, Yeouido Middle School",
+  "기획팀 매니저": "Planning team manager",
   "실제 공문 결재란에 얹었을 때": "Use this sample form to ",
   "크기와 색이 어떻게 보이는지": "check the size and color",
   "확인하는 화면입니다. 도장이 칸을 넘치면 왼쪽에서 도장 크기를 줄여 보세요.": ". Reduce seal size if it overlaps the box.",
-  "여의도중학교 · 김가현 제작": "Yeouido Middle School · 김가현",
+  "김가현 제작": "Made by 김가현",
   "처음 화면으로": "Home",
   "먹색": "Ink",
   "파랑": "Blue",
@@ -839,7 +839,7 @@ function stampText(message,...args){
 // Translate only the initial static markup, before the user enters any text.
 if(stampEnglish){
   document.documentElement.lang="en";
-  document.title="Signature & stamp studio — PDF Studio";
+  document.title="Signature & stamp studio — Fileply";
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
     const node=walker.currentNode;
@@ -860,7 +860,7 @@ if(stampEnglish){
    상태
    ══════════════════════════════════════════════ */
 const S = {
-  name:"", eng:"", org:stampText("여의도중학교"), title:stampText("교사"),
+  name:"", eng:"", org:stampText("기획팀"), title:stampText("매니저"),
   ink:"#17181C", seal:"#C8102E",
   sigSize:1, slant:0, track:0,
   sealFont:"'Do Hyeon'", sealWeight:"", border:4, sealSize:1, rot:0, tex:.35,
@@ -1465,7 +1465,7 @@ async function saveSheet(){
 
   ctx.fillStyle = "#17181C"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.font = "700 26px 'Gowun Batang', serif";
-  ctx.fillText(stampText`${S.name} 선생님 서명·도장 모아보기`, padSide, 46);
+  ctx.fillText(stampText`${S.name} 서명·도장 모아보기`, padSide, 46);
   ctx.font = "13px system-ui, sans-serif"; ctx.fillStyle = "#8C9099";
   ctx.fillText(`${S.org} ${S.title}   ·   ${fmtDateLong(S.date)}`, padSide, 68);
   ctx.strokeStyle = "#E6E6E1"; ctx.lineWidth = 1;
@@ -1486,7 +1486,7 @@ async function saveSheet(){
     ctx.drawImage(img, x + (cellW - spec.w*f)/2, y + 34 + (maxH - spec.h*f)/2, spec.w*f, spec.h*f);
   });
   ctx.fillStyle = "#8C9099"; ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center";
-  ctx.fillText(stampText("여의도중학교 서명·도장 스튜디오"), W/2, H-20);
+  ctx.fillText(stampText("Fileply 서명·도장"), W/2, H-20);
 
   const blob = await new Promise(r=>c.toBlob(r,"image/png"));
   saveBlob(blob, stampText`${fileBase()}_모아보기.png`);
@@ -1627,7 +1627,7 @@ function fillDocSelects(){
   st.value = "s_circle"; sg.value = "pen";
 }
 function refreshDocPane(){
-  $("#docOrg").textContent = S.org || stampText("○○학교");
+  $("#docOrg").textContent = S.org || stampText("기관명");
   $("#docWho").textContent = `${S.org} ${S.title}`.trim();
   $("#docDate").textContent = fmtDateLong(S.date);
   const slotA = $("#slotA"), slotSig = $("#slotSig");

@@ -109,7 +109,7 @@ export async function structuredWord(doc, base) {
   const children = [];
   for (const name of sections) children.push(...(await paragraphs((await readXML(name)).documentElement, 590)));
   if (!children.length) throw invalid();
-  const result = new D.Document({ creator: 'PDF Studio', sections: [{ children }] });
+  const result = new D.Document({ creator: 'Fileply', sections: [{ children }] });
   return {
     name: base + '.docx',
     blob: await D.Packer.toBlob(result),
@@ -143,6 +143,6 @@ export async function visualWord(base, idx, render) {
   }
   return {
     name: base + '.docx',
-    blob: await D.Packer.toBlob(new D.Document({ creator: 'PDF Studio', sections })),
+    blob: await D.Packer.toBlob(new D.Document({ creator: 'Fileply', sections })),
   };
 }

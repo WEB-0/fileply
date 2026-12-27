@@ -29,7 +29,7 @@ export default {
   action: uiText('PPT로 바꾸기'),
   help: [
     uiText('PDF를 넣습니다.'),
-    uiText('슬라이드 크기와 선명도를 고릅니다. 수업 화면에 띄울 거라면 16:9 를 권합니다.'),
+    uiText('슬라이드 크기와 선명도를 고릅니다. 화면에 띄울 거라면 16:9 를 권합니다.'),
     uiText('‘PPT로 바꾸기’를 누르면 쪽마다 슬라이드 한 장이 만들어집니다.'),
   ],
   options: [

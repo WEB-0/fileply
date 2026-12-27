@@ -1,5 +1,5 @@
 import { uiText } from '../lang.js';
-// 이미지 워터마크 — 학교 이름·로고를 사진 여러 장에 한꺼번에
+// 이미지 워터마크 — 단체명·로고를 사진 여러 장에 한꺼번에
 import { ACCEPT, baseName, tick, UserError } from '../core/files.js';
 import { fileToCanvas, scaleCanvas, newCanvas, encode, cloneCanvas } from '../core/image.js';
 import { keepFormat, free, previewFrame, smallCanvas, isLight } from './_im-util.js';
@@ -120,12 +120,12 @@ export default {
   action: uiText('워터마크 넣기'),
   help: [
     uiText('사진을 넣습니다(여러 장 가능).'),
-    uiText('글자(학교 이름·출처) 또는 로고 이미지를 고르고 위치·크기·진하기를 맞춥니다.'),
+    uiText('글자(단체명·출처) 또는 로고 이미지를 고르고 위치·크기·진하기를 맞춥니다.'),
     uiText('미리 보기로 확인한 뒤 결과를 받습니다.'),
   ],
   options: [
     { id: 'kind', type: 'seg', label: uiText('종류'), default: 'text', choices: [['text', uiText('글자')], ['image', uiText('이미지(로고)')]] },
-    { id: 'text', type: 'textarea', rows: 2, label: uiText('글자'), default: uiText('○○학교'), showIf: isText, hint: uiText('줄을 바꾸면 여러 줄로 들어갑니다.') },
+    { id: 'text', type: 'textarea', rows: 2, label: uiText('글자'), default: uiText('기관명'), showIf: isText, hint: uiText('줄을 바꾸면 여러 줄로 들어갑니다.') },
     { id: 'image', type: 'file', label: uiText('로고 이미지'), accept: ACCEPT.image, showIf: o => !isText(o), hint: uiText('배경이 투명한 PNG가 가장 깔끔합니다.') },
     { id: 'layout', type: 'seg', label: uiText('배치'), default: 'pos', choices: [['pos', uiText('위치 지정')], ['tile', uiText('반복')]] },
     { id: 'pos', type: 'pos', label: uiText('위치'), default: 'br', showIf: o => o.layout === 'pos' },

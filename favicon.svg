@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#18181a">
-  <style>@media(prefers-color-scheme:dark){svg{fill:#fafafa}}</style>
-  <path d="M4 2h16c14 0 13 20 0 20h-7l7-7c3-3 2-6-2-6H4zM4 11h11L4 22zM4 25l7-7v12H4z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="face" x2=".25" y2="1">
+      <stop stop-color="#4c4d51"/><stop offset=".5" stop-color="#232426"/><stop offset="1" stop-color="#0e0e10"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#face)"/>
+  <path fill="#fff" d="M14 24 25 13H52L41 24ZM14 38 25 27H46L35 38ZM14 52 25 41H34L23 52Z"/>
 </svg>

@@ -50,7 +50,7 @@ export function generate({ style, ink, paper, accent, font }) {
     header +
     '<a expr:href="data:blog.homepageUrl"><data:blog.title/></a></h1><data:blog.description/></header><div class="frame"><main><b:section id="main" class="main" maxwidgets="1" showaddelement="no"><b:widget id="Blog1" type="Blog" locked="yes"/></b:section></main><aside><b:section id="sidebar" class="sidebar" showaddelement="yes"/></aside></div><footer><b:section id="footer" class="footer"><b:widget id="Attribution1" type="Attribution"/></b:section></footer></body></html>';
   const posts = [
-    t('교실에 남은 질문', 'Questions from the classroom'),
+    t('오늘의 발견', 'Today’s discoveries'),
     t('관찰 일지', 'Field notes'),
     t('이번 주 읽을거리', 'On the reading list'),
   ];
@@ -59,7 +59,7 @@ export function generate({ style, ink, paper, accent, font }) {
     css,
     body:
       header +
-      t('수업의 기록', 'Course notes') +
+      t('작업 일지', 'Work log') +
       '</h1></header><div class="frame"><main class="blog-posts">' +
       posts
         .map(

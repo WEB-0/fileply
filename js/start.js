@@ -14,13 +14,13 @@ export function startPanel(go) {
   });
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const pick = h('button', { class: 'hero-cta', type: 'button', onclick: () => input.click() },
-    icon('plus'), uiText('파일 선택'), h('kbd', null, mac ? '⌘ O' : 'Ctrl O'));
+    icon('plus'), uiText('파일 선택'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘ O' : 'Ctrl O'));
   const intro = h('div', { class: 'hero-intro' },
-    h('div', { class: 'sheets', 'aria-hidden': 'true' },
-      h('span', null, h('b', null, '한')), h('span', null, 'PDF'), h('span', null, icon('image'))),
+    h('img', { class: 'file-stack', src: 'assets/file-stack.svg', alt: '', draggable: false }),
     h('h1', null, uiText('파일을 여기에 놓으세요')),
-    h('p', null, uiText('한글·PDF·사진·Office·영상·압축 파일 등')),
-    pick, h('small', { class: 'local-note' }, icon('lock'), uiText('내 기기에서 파일 처리')));
+    h('p', null, english ? 'Choose files to see what you can do with them.' : '파일 형식에 맞는 도구를 바로 보여드려요.'),
+    h('div', { class: 'hero-actions' }, pick,
+      h('small', { class: 'local-note' }, icon('lock'), english ? 'Processed locally' : '내 기기에서 처리')));
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', {
     class: 'studio-hero',
