@@ -40,7 +40,7 @@ With Chrome and playwright-core available, run `node tests/start.cjs http://loca
 
 - [3D models](https://web-0.github.io/pdf-studio/#/model-convert) Convert STEP, IGES, BREP, STL, OBJ or PLY to STL, OBJ or PLY. Only the triangulated surface is kept. Check scale before printing.
 - [DXF drawings](https://web-0.github.io/pdf-studio/#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.
-- [Export PowerPoint](https://web-0.github.io/pdf-studio/#/slides-export) Choose slides from PPTX or PPSX for an image PDF, PNG or JPG. Save legacy PPT as PPTX first.
+- [Export PowerPoint](https://web-0.github.io/pdf-studio/#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
 - [Video and audio](https://web-0.github.io/pdf-studio/#/media-convert) Use FFmpeg to convert short clips to MP4, WebM or GIF and save audio as MP3, M4A, WAV, FLAC or OGG. 200 MB input limit. The engine downloads about 31 MB on first use.
 - [Hangul text export](https://web-0.github.io/pdf-studio/#/hwp-batch) Save selected HWP/HWPX pages as editable DOCX, Markdown or HTML. Images, table structure and styling are omitted.
 - [Combine tasks](https://web-0.github.io/pdf-studio/#/workflow) Combine Hangul, photos, PDFs and slides. Optionally convert to grayscale, impose sheets, number and compress before exporting PDF, PPTX or images.

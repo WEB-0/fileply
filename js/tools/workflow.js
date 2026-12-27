@@ -23,7 +23,7 @@ export function plan(files, opts) {
 export default {
   accept: batchAccept + ',' + acceptFor('slides-export'),
   multiple: true,
-  dropHint: 'PDF · HWP · HWPX · PPTX · PPSX · JPG · PNG · WebP',
+  dropHint: 'PDF · HWP · HWPX · PPT · PPTX · PPSX · JPG · PNG · WebP',
   action: english ? 'Run tasks' : '한 번에 실행',
   options: [
     {
