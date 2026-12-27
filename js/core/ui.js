@@ -1,3 +1,4 @@
+import { pdfDrafts } from './pdf-limit.js';
 import { pageReport } from './pdf-report.js';
 import { archiveControls } from './zip-controls.js';
 import { runJobs } from '../tools/_batch.js';
@@ -294,7 +295,7 @@ export function fileMeta(file) {
 
 const t = (ko, en) => english ? en : ko;
 
-function resultReview(ctx, current, onCopy) {
+function resultReview(ctx, current, limitMB, onCopy) {
   const report = h('div', { class: 'review-body' });
   const status = h('small', { role: 'status' });
   const submission = ctx.id === 'photo-form';
@@ -309,7 +310,7 @@ function resultReview(ctx, current, onCopy) {
     try {
       const { reviewFile } = await import('../tools/share-check.js');
       if (!ctx.active || !details.isConnected) { started = false; return; }
-      status.textContent = await reviewFile(report, current(), { ctx, inline: true, current, onCopy,
+      status.textContent = await reviewFile(report, current(), { ctx, inline: true, current, onCopy, getLimit: () => limitMB,
         onSummary: text => { status.textContent = text; } });
     } catch (e) {
       status.textContent = t('확인하지 못함', 'Not checked');
@@ -462,7 +463,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   // Only a single result needs an in-place review. Keep multi-file selection in the batch tool.
   const file = results[0];
   const review = results.length === 1 && ctx?.tool?.('share-check') && (isImageFile(file) || isPdfFile(file))
-    ? resultReview(ctx, () => results[0], output => {
+    ? resultReview(ctx, () => results[0], outputs[0].limitMB, output => {
       if (!view.isConnected) return;
       const copy = resultView({ ctx, inputs: [results[0]], outputs: normOutputs(output),
         backLabel: t('이전 결과로', 'Back to result'), onBack() {
@@ -485,7 +486,9 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
         const files = i < 0 ? results : [results[i]];
         const ids = i < 0 ? all : available(files);
         fill(buttons, ids.length ? fileChoices(ids.map(id => ({ id, ...ctx.tool(id) })), id => {
-          ctx.go(id, i < 0 ? results.slice() : [results[i]]);
+          const picked = i < 0 ? results.slice() : [results[i]];
+          const mb = outputs[Math.max(i, 0)].limitMB;
+          ctx.go(id, picked, picked.length === 1 && mb ? pdfDrafts(id, picked[0], mb) : undefined);
         }, { files, limit: 3, after: ctx.id, sheet: outputs.length === 1 && outputs[0].sheet }) : h('span', { role: 'status' },
           i < 0 ? uiText('이어서 작업할 파일 하나를 고르세요.') : uiText('이 형식에 맞는 다음 도구가 없습니다.')));
       }

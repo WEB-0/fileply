@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byteLimit, fitPdf, sizeReport } from '../js/core/pdf-limit.js';
+import { byteLimit, fitPdf, sizeReport, pdfDrafts, recheckPdf, sourceLimit } from '../js/core/pdf-limit.js';
 
 test('validate MB down to one decimal KB, including floating-point edges', () => {
   assert.equal(byteLimit(1.001),1001000);
@@ -31,6 +31,22 @@ test('report exact post-OCR byte counts on both sides of a target', () => {
     assert.equal(report.overLimit,size>500000);
     assert.ok(report.note.startsWith(size.toLocaleString()+' B / 0.5 MB'));
   }
+});
+
+test('a PDF copy is measured again and a different file does not inherit its budget', () => {
+  const file = { name:'same.pdf' };
+  const ctx = { modeDrafts:pdfDrafts('redact', file, 0.5) };
+  assert.equal(sourceLimit(ctx, { ...file }), undefined);
+  assert.equal(sourceLimit(ctx, file), 0.5);
+  const tooBig = recheckPdf({ blob:{size:500001}, note:'copy' }, sourceLimit(ctx, file));
+  assert.equal(tooBig.overLimit,true);
+  assert.equal(tooBig.compressTarget,0.5);
+  assert.match(tooBig.note,/copy · /);
+  const exact = recheckPdf({ bytes:new Uint8Array(500000) }, tooBig.limitMB);
+  assert.equal(exact.overLimit,false);
+  assert.equal(exact.compressTarget,undefined);
+  assert.equal(exact.limitMB,0.5);
+  assert.deepEqual(pdfDrafts('compress',file,0.5).get('compress'),{mode:'target',limitMB:0.5});
 });
 
 test('do not repeat lossless work when no photos exist',async()=>{

@@ -1,4 +1,5 @@
 import { h, fill, t, btn, panel, hint } from './_studio.js';
+import { pdfDrafts, recheckPdf } from '../core/pdf-limit.js';
 import { uiText } from '../lang.js';
 import { reviewPatterns, scanText, structureFlags } from '../core/pdf-review.js';
 import { pageRanges } from '../core/pdf-report.js';
@@ -131,12 +132,12 @@ async function cleanCopy(file, id, format, pages) {
       'No EXIF, GPS or XMP detected in the copy. Review visible content too.') };
 }
 
-function reviewActions(ctx, current, result) {
+function reviewActions(ctx, current, result, getLimit) {
   const { hits, pages, empty } = result;
   if (!ctx.go || (!hits.length && !empty.length)) return null;
   function open(tool) {
     const file = current();
-    const drafts = new Map();
+    const drafts = pdfDrafts(tool, file, getLimit());
     if (tool === 'redact') drafts.set('reviewPages', { file, hits, pages });
     else drafts.set('ocr', { pages: pageRanges(empty) });
     ctx.go(tool, [file], drafts);
@@ -146,7 +147,7 @@ function reviewActions(ctx, current, result) {
     empty.length ? btn(t('글자 없는 쪽 OCR', 'OCR pages without text'), () => open('ocr')) : null);
 }
 
-function textReview(file, ctx, onSummary, current) {
+function textReview(file, ctx, onSummary, current, getLimit) {
   const start = t('본문에서 개인정보 찾기', 'Check page text');
   const status = h('span', { role: 'status' });
   const report = h('div', { class: 'text-findings' });
@@ -191,7 +192,7 @@ function textReview(file, ctx, onSummary, current) {
       fill(report, rows.length ? h('dl', { class: 'review-details' }, rows) : null,
         hint(t('쪽 번호만 표시해요. 이름과 이미지 속 글자, 인식 오류는 직접 확인하세요.',
           'Only page numbers are shown. Check names, images and recognition errors manually.')),
-        reviewActions(ctx, current, result));
+        reviewActions(ctx, current, result, getLimit));
     } catch {
       status.textContent = t('본문을 확인하지 못했어요.', 'Could not check page text.');
     } finally {
@@ -209,15 +210,16 @@ function textReview(file, ctx, onSummary, current) {
 }
 
 // Both entry points use the same checks. Result rows check editable names separately.
-export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary, current = () => file }) {
+export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCopy, onSummary, current = () => file, getLimit = () => undefined }) {
   const info = await inspect(file);
   if (info.pages) await reviewExtras(file, info);
   const { rows, clean, actions, pages } = info;
   const pdf = clean === 'pdf';
+  const deliver = output => onCopy(pages ? recheckPdf(output, getLimit()) : output);
   const controls = [];
   if (!inline && nameSignals(file.name).length) {
     const name = 'file-' + id + file.name.slice(baseName(file.name).length);
-    controls.push(btn(t('이름만 바꾼 사본 만들기', 'Make a renamed copy'), () => onCopy({
+    controls.push(btn(t('이름만 바꾼 사본 만들기', 'Make a renamed copy'), () => deliver({
       name, blob: file, note: t('파일 내용과 메타데이터는 그대로예요.', 'Contents and metadata are unchanged.'),
     }), !clean));
   }
@@ -229,7 +231,7 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
       control.disabled = true;
       try {
         const out = await cleanCopy(file, id, clean, pages);
-        if (control.isConnected && ctx.active) onCopy(out);
+        if (control.isConnected && ctx.active) deliver(out);
       } finally { control.disabled = false; }
     }, true));
   }
@@ -238,13 +240,13 @@ export async function reviewFile(host, file, { ctx, id = 1, inline = false, onCo
     : t('새 이름으로 다시 저장합니다. 화질이 바뀔 수 있고 움직이는 사진은 한 장만 남아요.',
       'Re-encodes with a neutral name. Quality may change and animations become a single frame.');
   fill(host, h('dl', { class: 'review-details' }, inline ? null : nameRow(file), rows),
-    pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · ')), current) : null,
+    pages ? textReview(file, ctx, text => onSummary?.([info.summary, text].filter(Boolean).join(' · ')), current, getLimit) : null,
     controls.length ? h('div', { class: 'review-copy' }, clean ? hint(note) : null, controls) : null,
     inline ? hint(pages
       ? t('첨부·양식·주석·링크의 내용은 직접 확인하세요.', 'Check the contents of attachments, forms, annotations and links manually.')
       : t('얼굴과 사진 속 글자는 직접 확인하세요.', 'Check faces and visible text manually.')) : null,
     !inline && actions.length ? h('div', { class: 'review-controls' },
-      actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file])))) : null);
+      actions.map(key => btn(ctx.tool(key).title, () => ctx.go(key, [file], pages ? pdfDrafts(key, file, getLimit()) : undefined)))) : null);
   return info.summary;
 }
 
@@ -275,10 +277,15 @@ export default {
     ctx.onCleanup(() => entries.clear());
     add(ctx.initialFiles || []);
 
+    function getLimit() {
+      const kb = limit.valueAsNumber;
+      return Number.isInteger(kb) && kb >= 1 && kb <= 10000000 ? kb / 1000 : undefined;
+    }
+
     function update() {
       intro.classList.toggle('has-review', entries.size > 0);
       const kb = limit.valueAsNumber;
-      const valid = Number.isInteger(kb) && kb >= 1 && kb <= 10000000;
+      const valid = getLimit() != null;
       let over = 0;
       for (const [file, item] of entries) {
         const exceeds = valid && file.size > kbBytes(kb);
@@ -306,7 +313,7 @@ export default {
         entries.set(file, item);
         queue = queue.then(async () => {
           if (entries.get(file) !== item) return;
-          await reviewFile(info, file, { ctx, id, onCopy(outputs) {
+          await reviewFile(info, file, { ctx, id, getLimit, onCopy(outputs) {
             if (!ctx.active || entries.get(file) !== item) return;
             showResult(root, {
               inputs: [file], outputs, ctx, backLabel: t('검사 목록으로', 'Back to review'),

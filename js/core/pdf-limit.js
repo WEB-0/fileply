@@ -31,6 +31,27 @@ export function sizeReport(size, mb) {
     : exact };
 }
 
+// Carry the selected budget on the result, never on the file name or a global preference.
+export function recheckPdf(output, limitMB) {
+  if (limitMB == null) return output;
+  const { overLimit, note } = sizeReport(output.blob?.size ?? output.bytes.byteLength, limitMB);
+  return { ...output, limitMB, overLimit, compressTarget:overLimit ? limitMB : undefined,
+    note:[output.note, note].filter(Boolean).join(' · ') };
+}
+
+export function pdfDrafts(tool, file, mb, drafts = new Map()) {
+  if (mb != null) {
+    if (tool === 'ocr' || tool === 'redact') drafts.set('sourceLimit', { file, mb });
+    if (tool === 'compress') drafts.set('compress', { mode:'target', limitMB:mb });
+  }
+  return drafts;
+}
+
+export function sourceLimit(ctx, file) {
+  const target = ctx?.modeDrafts?.get('sourceLimit');
+  return target?.file === file ? target?.mb : undefined;
+}
+
 // Always start from the source. Stop at the first quality level that fits.
 // If none fits, keep the smallest real output including the original.
 export async function fitPdf(file, mb, attempt) {
@@ -53,5 +74,5 @@ export async function fitPdf(file, mb, attempt) {
     ? t('글자와 사진의 최소 화질을 유지하면서 목표에 맞출 수 없어요. 가장 작은 결과를 받거나 한도를 높이세요.',
       'The limit could not be met while keeping text and minimum photo quality. Download the smallest result or raise the limit.')
     : best.tip;
-  return { ...best, note, tip, overLimit };
+  return { ...best, note, tip, overLimit, limitMB:mb };
 }
