@@ -1,6 +1,6 @@
 import { english, uiText } from '../lang.js';
 // 밝기·색 보정 — 밝기·대비·채도·색온도·선명하게, 흑백·세피아·반전, 자동 보정
-import { h, icon, toast, debounce, clamp } from '../core/dom.js';
+import { confirmBox,h, icon, toast, debounce, clamp } from '../core/dom.js';
 import { isRaw, baseName, describeError, tick } from '../core/files.js';
 import { fileToCanvas, newCanvas, cloneCanvas, fitCanvas, encode, hasAlpha } from '../core/image.js';
 import { optionsForm } from '../core/ui.js';
@@ -68,10 +68,26 @@ export function adjustCanvas(src, s) {
 
 async function open(files, api) {
   const items = [];
-  let raw = {ev:0,wb:'camera'};
+  let raw = {ev:0,wb:'camera',half:false};
   const load = async (f, options = raw) => {
-    const prev = isRaw(f) && await fileToCanvas(f,{maxSide:1200,raw:options});
-    const it = prev ? {file:f,prev,W:prev._orig.width,H:prev._orig.height} : await loadItem(f); it.small = fitCanvas(it.prev, 1000); return it; };
+    let it;
+    if(isRaw(f)) {
+      try{
+        const prev=await fileToCanvas(f,{maxSide:1200,raw:{...options,preview:true}});
+        it={file:f,prev,W:prev._orig.width,H:prev._orig.height,large:prev._large || f.size>100*1024**2};
+      }catch(e){
+        if(options!==raw || !f.size)throw e;
+        const {embeddedPreview}=await import('./_camera-preview.js');
+        const copy=await embeddedPreview(f);
+        if(!copy || !await confirmBox(english?'Open embedded JPEG?':'내장 JPEG로 열까요?',
+          f.name+(english?' · RAW decoding failed. Only the camera preview will be editable. Its size and quality can differ.':' · RAW 현상에 실패했어요. 카메라 미리보기만 보정할 수 있고 해상도와 화질이 달라질 수 있어요.'),
+          english?'Open JPEG':'JPEG로 열기'))throw e;
+        it=await loadItem(copy);it.cameraPreview=true;
+      }
+    }else it=await loadItem(f);
+    it.small=fitCanvas(it.prev,1000);
+    return it;
+  };
   for (const f of files) items.push(await load(f));
   let cur = 0, holding = false;
 
@@ -101,14 +117,31 @@ async function open(files, api) {
   };
   const render = debounce(draw, 60);
 
+  const depth=h('button',{class:'btn btn-block raw-tiff',type:'button',async onclick(){
+    const item=items[cur];
+    if(!isRaw(item.file)||!develop.disabled)return;
+    const estimate=Math.ceil(item.W*item.H*6/1000000);
+    if(!await confirmBox(english?'Export 16-bit TIFF?':'16비트 TIFF로 저장할까요?',
+      item.file.name+' · '+estimate+' MB · '+(english?'Uses RAW exposure, white balance and size only. The later color filters are excluded.':'RAW 노출·화이트 밸런스·크기만 반영해요. 아래의 일반 색상 보정은 제외돼요.'),english?'Export':'저장'))return;
+    try{
+      const output=await api.busy(async()=>{
+        const {workerTask}=await import('../core/task.js');
+        const {blob,width,height}=await workerTask(new URL('../core/raw-worker.js',import.meta.url),{file:item.file,raw,highDepth:true},api.ctx);
+        return {name:baseName(item.file.name)+'-16bit.tiff',blob,note:width+'×'+height+' · 16-bit RGB'};
+      },english?'Developing 16-bit TIFF…':'16비트 TIFF로 현상 중…');
+      api.result([output],{inputs:[item.file]});
+    }catch(e){toast(describeError(e),'error',6000);}
+  }},english?'Current RAW → 16-bit TIFF':'현재 RAW → 16비트 TIFF');
   const rawForm = optionsForm([
     {type:'heading',label:english?'Develop RAW':'RAW 현상'},
     {type:'seg',id:'wb',default:'camera',label:english?'White balance':'화이트 밸런스',
       choices:[['camera',english?'As shot':'카메라 설정'],['auto',english?'Auto':'자동']]},
     {type:'range',id:'ev',label:english?'Exposure':'노출',min:-3,max:3,step:.25,default:0,unit:' EV'},
-  ],{},()=>{ develop.disabled = false; runBtn.disabled = true; });
+    {type:'check',id:'half',default:false,label:english?'Half width and height':'가로·세로 절반 크기',hint:english?'Required for very large files (up to 200 MB / 160 MP input).':'큰 파일은 이 설정이 필요해요. 최대 200MB · 1억 6천만 화소까지 시도할 수 있어요.'},
+  ],{},()=>{ develop.disabled = false; runBtn.disabled = depth.disabled = true; });
   const develop = h('button',{class:'btn btn-block',type:'button',disabled:true,async onclick(){
     const next={...rawForm.values};
+    if(!next.half && items.some(it=>it.large))return toast(english?'Enable half size for large RAW images.':'큰 RAW 파일은 절반 크기를 선택해 주세요.','warn');
     try {
       const updated=await api.busy(async progress=>{
         const list=[];
@@ -124,7 +157,7 @@ async function open(files, api) {
       show();
     } catch(e){toast(describeError(e),'error',6000);}
   }},english?'Apply RAW settings':'현상 설정 적용');
-  const rawPanel=h('div',{class:'panel'},rawForm.el,develop,h('p',{class:'note'},english
+  const rawPanel=h('div',{class:'panel'},rawForm.el,develop,depth,h('p',{class:'note'},english
     ? 'Applies to RAW files only. Original format saves an 8-bit JPG. Camera and compression support varies.'
     : 'RAW에만 적용해요. 원래 형식을 선택하면 8비트 JPG로 저장해요. 카메라 기종과 압축 방식에 따라 열리지 않을 수 있어요.'));
   const autoBtn = h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { auto = !auto; autoBtn.classList.toggle('on', auto); draw(); } }, icon('spark'), uiText('자동 보정'));
@@ -135,7 +168,9 @@ async function open(files, api) {
       for (const k of Object.keys(DEFAULTS)) if (k !== 'auto') form.set(k, DEFAULTS[k]);
       if (!rawPanel.hidden) {
         rawForm.set('ev',0); rawForm.set('wb','camera');
-        develop.disabled = !raw.ev && raw.wb === 'camera';
+        rawForm.set('half',items.some(it=>it.large));
+        develop.disabled = !raw.ev && raw.wb === 'camera' && raw.half===rawForm.values.half;
+        depth.disabled=!develop.disabled;
         runBtn.disabled = !develop.disabled;
         if (!develop.disabled) develop.click();
       }
@@ -153,6 +188,11 @@ async function open(files, api) {
   function show() {
     draw(); strip.render();
     rawPanel.hidden = !items.some(it=>isRaw(it.file));
+    if(!raw.half && items.some(it=>it.large) && develop.disabled) {
+      rawForm.set('half',true); develop.disabled=false;
+    }
+    depth.hidden=!isRaw(items[cur].file);
+    depth.disabled=!develop.disabled;
     runBtn.disabled = !rawPanel.hidden && !develop.disabled;
     multiNote.hidden = items.length < 2;
     runBtn.lastChild.textContent = items.length > 1 ? uiText`모두 저장 (${items.length}장)` : uiText('저장');
@@ -175,7 +215,7 @@ async function open(files, api) {
           const full = await fileToCanvas(it.file,{raw});
           const out = adjustCanvas(full, s);
           const fmt = pickFmt(s.format, it.file, s.format === 'orig' && hasAlpha(out));
-          outs.push({ name: uiText`${baseName(it.file.name)}_보정.${fmt}`, blob: await encode(out, fmt, s.quality / 100), note: `${out.width}×${out.height}px` });
+          outs.push({ name: uiText`${baseName(it.file.name)}_보정.${fmt}`, blob: await encode(out, fmt, s.quality / 100), note: `${out.width}×${out.height}px`+(it.cameraPreview?(english?' · Embedded JPEG':' · 내장 JPEG'):'') });
           full.width = full.height = out.width = out.height = 0;
         }
         return outs;
