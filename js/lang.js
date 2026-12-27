@@ -3,14 +3,24 @@ const override = new URLSearchParams(globalThis.location?.search).get('lang');
 function preference() {
   try { return localStorage.getItem('ps:language'); } catch { return null; }
 }
-const languages = ['ko', 'en', 'ja'];
-const requested = languages.includes(override) ? override : preference();
-export const locale = languages.includes(requested) ? requested : 'ko';
-// Japanese uses the English catalog for strings that have not been translated yet.
+function canonical(value) {
+  switch (value?.toLowerCase()) {
+    case 'zh': case 'zh-hans': case 'zh-cn': case 'zh-sg': return 'zh-CN';
+    case 'zh-hant': case 'zh-tw': case 'zh-hk': case 'zh-mo': return 'zh-TW';
+    case 'ja': case 'en': case 'ko': return value.toLowerCase();
+  }
+}
+export const locale = canonical(override) || canonical(preference()) || 'ko';
+// Use the English catalog for settings without a translation.
 export const english = locale !== 'ko';
-const japanese = locale === 'ja' ? (await import('./lang-ja.js')).default : null;
+const catalogs = {
+  ja: () => import('./lang-ja.js'),
+  'zh-CN': () => import('./lang-zh-cn.js'),
+  'zh-TW': () => import('./lang-zh-tw.js'),
+};
+const messages = catalogs[locale] ? (await catalogs[locale]()).default : null;
 export function localize(en) {
-  return japanese && Object.hasOwn(japanese, en) ? japanese[en] : en;
+  return messages && Object.hasOwn(messages, en) ? messages[en] : en;
 }
 const translations = english ? (await import('./lang-en.js')).default : null;
 
