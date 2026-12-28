@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Fileply">
 <meta property="og:url" content="https://fileply.kr/">
 <meta property="og:title" content="Fileply — PDF 편집, 한글 문서 변환, 사진 용량 줄이기">
-<meta property="og:description" content="PDF 합치기부터 한글 문서 변환, 사진 압축, 영상 자르기까지 내 기기에서 바로 작업하세요.">
+<meta property="og:description" content="PDF 합치기부터 한글 문서 변환, 사진 압축, 영상 자르기까지 사용자의 기기에서 처리합니다.">
 <meta property="og:image" content="https://fileply.kr/assets/studio-preview.png">
 <meta property="og:image:alt" content="Fileply 작업 공간과 파일 선택 화면">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
 }
 </script>
 <meta name="theme-color" content="#ffffff">
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" href="favicon.svg?v=7" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="css/t-image.css?v=4">
 <link rel="stylesheet" href="css/t-image2.css?v=2">
 <link rel="stylesheet" href="css/t-view.css?v=2">
-<link rel="stylesheet" href="css/workspace.css?v=106">
+<link rel="stylesheet" href="css/workspace.css?v=109">
 <link rel="stylesheet" href="css/glass.css?v=78">
 <link rel="stylesheet" href="css/t-batch.css?v=103">
 <link rel="stylesheet" href="css/tray.css?v=33">
@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="css/visual-compare.css?v=63">
 <link rel="stylesheet" href="css/mobile.css?v=65">
 <link rel="stylesheet" href="css/task.css?v=77">
+<link rel="stylesheet" href="css/install.css?v=108">
 </head>
 <body>
 <a class="skip-link" href="#app">본문으로 이동</a>
@@ -72,6 +73,7 @@
   <a class="compact-brand" href="#/"><img src="favicon.svg?v=7" width="23" height="23" alt="">Fileply</a>
   <span id="view-name"></span>
   <div id="finder"></div>
+  <button type="button" id="desktop-install" hidden></button>
 </header>
 
 <main id="app" class="wrap" tabindex="-1">
@@ -104,12 +106,14 @@
 <script type="importmap">
 {
   "imports": {
+    "./js/tools/image-mosaic.js": "./js/tools/image-mosaic.js?v=109",
+    "./js/tools/password.js": "./js/tools/password.js?v=109",
     "./js/tools/image-convert.js": "./js/tools/image-convert.js?v=107",
-    "./js/lang-zh-tw.js": "./js/lang-zh-tw.js?v=107",
-    "./js/lang-zh-cn.js": "./js/lang-zh-cn.js?v=107",
+    "./js/lang-zh-tw.js": "./js/lang-zh-tw.js?v=109",
+    "./js/lang-zh-cn.js": "./js/lang-zh-cn.js?v=109",
     "./js/tools/_ocr-languages.js": "./js/tools/_ocr-languages.js?v=105",
     "./js/lang.js": "./js/lang.js?v=106",
-    "./js/lang-ja.js": "./js/lang-ja.js?v=107",
+    "./js/lang-ja.js": "./js/lang-ja.js?v=109",
     "./js/tools/_excel-values.js": "./js/tools/_excel-values.js?v=100",
     "./js/tools/_folder-jobs.js": "./js/tools/_folder-jobs.js?v=107",
     "./js/tools/archive-create.js": "./js/tools/archive-create.js?v=107",
@@ -122,7 +126,9 @@
     "./js/tools/image-exif.js": "./js/tools/image-exif.js?v=89",
     "./js/tools/_capture-time.js": "./js/tools/_capture-time.js?v=89",
     "./js/core/rename-rules.js": "./js/core/rename-rules.js?v=88",
-    "./js/offline.js": "./js/offline.js?v=106",
+    "./js/launch-files.js": "./js/launch-files.js?v=108",
+    "./js/install.js": "./js/install.js?v=108",
+    "./js/offline.js": "./js/offline.js?v=108",
     "./js/tools/image-adjust.js": "./js/tools/image-adjust.js?v=94",
     "./js/core/raw-worker.js": "./js/core/raw-worker.js?v=94",
     "./js/tools/_batch-worker.js": "./js/tools/_batch-worker.js?v=84",
@@ -148,7 +154,7 @@
     "./js/core/pdf-limit.js": "./js/core/pdf-limit.js?v=62",
     "./js/core/visual-compare.js": "./js/core/visual-compare.js?v=63",
     "./js/core/pdf-report.js": "./js/core/pdf-report.js?v=57",
-    "./js/tools/image-ocr.js": "./js/tools/image-ocr.js?v=105",
+    "./js/tools/image-ocr.js": "./js/tools/image-ocr.js?v=109",
     "./js/tools/ocr.js": "./js/tools/ocr.js?v=107",
     "./js/tools/_hwp-preview.js": "./js/tools/_hwp-preview.js?v=52",
     "./js/tools/_hwp-search.js": "./js/tools/_hwp-search.js?v=54",
@@ -165,7 +171,7 @@
     "./js/tools/media-convert.js": "./js/tools/media-convert.js?v=39",
     "./js/tools/video-edit.js": "./js/tools/video-edit.js?v=39",
     "./js/core/files.js": "./js/core/files.js?v=85",
-    "./js/core/dom.js": "./js/core/dom.js?v=64",
+    "./js/core/dom.js": "./js/core/dom.js?v=109",
     "./js/tools/file-diff.js": "./js/tools/file-diff.js?v=68",
     "./js/selection.js": "./js/selection.js?v=101",
     "./js/core/recommendations.js": "./js/core/recommendations.js?v=85",
@@ -174,7 +180,7 @@
     "./js/tools/comic-book.js": "./js/tools/comic-book.js?v=19",
     "./js/tools/qr.js": "./js/tools/qr.js?v=65",
     "./js/tools/doc-to-pdf.js": "./js/tools/doc-to-pdf.js?v=18",
-    "./js/tools/hwp-to-pdf.js": "./js/tools/hwp-to-pdf.js?v=76",
+    "./js/tools/hwp-to-pdf.js": "./js/tools/hwp-to-pdf.js?v=109",
     "./js/tools/drawing-convert.js": "./js/tools/drawing-convert.js?v=18",
     "./js/tools/dwg-convert.js": "./js/tools/dwg-convert.js?v=18",
     "./js/groups.js": "./js/groups.js?v=101",
@@ -183,11 +189,11 @@
     "./js/tools/raster.js": "./js/tools/raster.js?v=17",
     "./js/tools/qpdf-ops.js": "./js/tools/qpdf-ops.js?v=17",
     "./js/home.js": "./js/home.js?v=107",
-    "./js/start.js": "./js/start.js?v=106",
-    "./js/core/ui.js": "./js/core/ui.js?v=107",
+    "./js/start.js": "./js/start.js?v=109",
+    "./js/core/ui.js": "./js/core/ui.js?v=109",
     "./js/core/pdf.js": "./js/core/pdf.js?v=82",
     "./js/tray.js": "./js/tray.js?v=101",
-    "./js/core/shelf.js": "./js/core/shelf.js?v=14",
+    "./js/core/shelf.js": "./js/core/shelf.js?v=108",
     "./js/tools/_ix-common.js": "./js/tools/_ix-common.js?v=12",
     "./js/core/file-actions.js": "./js/core/file-actions.js?v=84",
     "./js/rail.js": "./js/rail.js?v=101",
@@ -197,12 +203,12 @@
     "./js/core/photo-specs.js": "./js/core/photo-specs.js?v=15",
     "./js/core/file-choices.js": "./js/core/file-choices.js?v=101",
     "./js/tools/photo-form.js": "./js/tools/photo-form.js?v=39",
-    "./js/lang-en.js": "./js/lang-en.js?v=105",
-    "./js/tools/pdf-ask.js": "./js/tools/pdf-ask.js?v=68",
-    "./js/tools/subtitles.js": "./js/tools/subtitles.js?v=7"
+    "./js/lang-en.js": "./js/lang-en.js?v=109",
+    "./js/tools/pdf-ask.js": "./js/tools/pdf-ask.js?v=109",
+    "./js/tools/subtitles.js": "./js/tools/subtitles.js?v=109"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=106"></script>
+<script type="module" src="js/app.js?v=108"></script>
 </body>
 </html>

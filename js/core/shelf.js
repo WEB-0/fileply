@@ -16,11 +16,11 @@ export function makeShelf() {
       notify(true);
     },
     sourceOf(file) { return entries.get(file)?.source?.file; },
-    remember(files, result = false, sources = []) {
+    remember(files, result = false, sources = [], { selected = true } = {}) {
       const fresh = [];
       for (const [i, file] of Array.from(files).entries()) {
         if (!(file instanceof File) || entries.has(file)) continue;
-        const row = { file, result, selected: true };
+        const row = { file, result, selected };
         const source = entries.get(sources[i]);
         if (result && source) row.source = source;
         order.add(row);

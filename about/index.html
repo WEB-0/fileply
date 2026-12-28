@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fileply — Edit documents, photos and video in your browser</title>
-<meta name="description" content="Combine PDFs and Hangul documents, compress photos or trim a video. Open your files in the browser without installing an app.">
+<title>About Fileply — File editing and privacy</title>
+<meta name="description" content="Merge PDFs, convert documents and edit photos or video on your device. Learn how Fileply handles files, browser storage and sharing.">
 <link rel="canonical" href="https://fileply.kr/about/">
 <link rel="alternate" hreflang="ko" href="https://fileply.kr/about/ko.html">
 <link rel="alternate" hreflang="en" href="https://fileply.kr/about/">
@@ -12,10 +12,10 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fileply">
 <meta property="og:url" content="https://fileply.kr/about/">
-<meta property="og:title" content="Fileply — Edit documents, photos and video in your browser">
-<meta property="og:description" content="Combine PDFs and Hangul documents, compress photos or trim a video. Open your files in the browser without installing an app.">
+<meta property="og:title" content="About Fileply — File editing and privacy">
+<meta property="og:description" content="Merge PDFs, convert documents and edit photos or video on your device. Learn how Fileply handles files, browser storage and sharing.">
 <meta property="og:image" content="https://fileply.kr/assets/studio-en.png">
-<link rel="stylesheet" href="about.css?v=11">
+<link rel="stylesheet" href="about.css?v=12">
 <script type="module" src="about.js?v=1"></script>
 </head>
 <body id="top">
@@ -33,12 +33,12 @@
     <div class="wrap">
       <div>
         <h1>Edit documents,<br><span>photos and video.</span></h1>
-        <p>Combine files into a single PDF, shrink photos to fit an email or trim a video. It all runs in your browser.</p>
+        <p>Merge PDFs, convert documents, shrink photos or trim a video. Fileply processes your files on your device without uploading the originals to a server.</p>
         <div class="actions">
           <a class="primary" href="../?lang=en">Open Fileply <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
           <a class="secondary" href="../?lang=en&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> Try a PDF merge</a>
         </div>
-        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> On your device. No installation or sign-up.</div>
+        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> <a href="#privacy">How we handle files</a><span aria-hidden="true"></span><a href="../?lang=en&amp;install=1">Install guide</a></div>
       </div>
       <div class="showcase">
         <div class="art">
@@ -141,14 +141,42 @@
     <div>
       <div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></div>
       <h2>Files and privacy</h2>
-      <p>Conversion and editing run locally. Your source files stay on your device. Download your work before you close the tab.</p>
+      <p>Fileply converts and edits files <strong>on your device</strong>. It does not store your originals or results on a Fileply server.</p>
+      <p>Before sharing, check photos for location data and PDFs for names and contact details. Automated checks cover only some formats and patterns.</p>
+      <div class="safety-links">
+        <a href="../?lang=en#/share-check">Review before sharing</a>
+        <a href="../?lang=en#/redact">Redact a PDF</a>
+      </div>
     </div>
     <div>
-    <details open><summary>Where do my files go?</summary><p>Conversion and editing run on your device. Save the result as a new file. Device sharing sends the files or text you choose to a paired browser. Running the speed test exchanges test data with Cloudflare.</p></details>
-    <details><summary>What stays in this browser?</summary><p>Reloading or closing this tab clears Work files. Some settings can be recovered on reload in the same tab for up to 30 minutes. Favorites, recent tools, saved settings and local notes may remain in this browser. On a shared device, save any work you need before clearing site data. Issue reports are public. Leave out personal details and original files.</p></details>
-    <details><summary>When do I download AI data?</summary><p>Basic PDF search needs no AI model. Your first AI search downloads about 135 MB of language data. Your first transcription downloads about 44 MB of speech data. The browser reuses the data while cached. PDFs, questions and recordings stay on this device.</p></details>
-    <details><summary>Do I need an internet connection?</summary><p>Pages and tools may fetch fonts, conversion libraries and recognition data. AI tools fetch model data from Hugging Face and runtime code from jsDelivr. Total network traffic varies by browser.</p></details>
-    <details><summary>Can I use scanned PDFs or Korean documents?</summary><p>Run text recognition (OCR) on a scan first. You can include searchable text when converting or merging HWP and HWPX files. Pages with unverified text positions remain images. Check the layout and fonts before sharing.</p></details>
+      <details open>
+        <summary>What happens when I open a file?</summary>
+        <p>Your browser reads the files you select on your device. The installed Fileply app works the same way. Save the result as a new file before closing the window.</p>
+        <p>PDF search and transcription also run on your device. Downloading an AI model does not send your PDF, questions or recording to the model provider.</p>
+      </details>
+      <details>
+        <summary>When do files leave my device?</summary>
+        <p>With <strong>Device sharing</strong>, pressing Send delivers files and their names or the text you enter to the paired device. Exchange pairing codes only with people you trust. <strong>Share</strong> passes the result or preset to the app you choose.</p>
+        <p>GitHub issues are public. Leave out original documents and screenshots containing personal information.</p>
+      </details>
+      <details>
+        <summary>What stays in my browser?</summary>
+        <p>Closing or reloading a tab clears the Work files list. Some tools can restore settings when you reload the same tab within 30 minutes.</p>
+        <p><strong>Saved notes and attachments</strong> remain after the tab closes. Your browser can also keep favorites, recent tools, language, presets and offline resources. Large videos may use temporary storage. An interruption can leave some of that data behind.</p>
+        <p>On a shared computer, export the results and notes you need, then clear site data and permissions for fileply.kr in the browser. Delete downloaded files separately.</p>
+      </details>
+      <details>
+        <summary>When does Fileply connect to the internet?</summary>
+        <p>Our host, <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a>, logs visitors’ IP addresses for security. Providers such as jsDelivr, SheetJS and Google Fonts can receive your IP address when your browser downloads code, fonts or recognition data.</p>
+        <p>The first AI search downloads about 135 MB of model data from Hugging Face. Transcription downloads about 44 MB on first use. Your browser reuses cached models.</p>
+        <p>Starting a speed test exposes your IP address to Cloudflare and exchanges about 7 MB of test data. It uses no personal files.</p>
+      </details>
+      <details>
+        <summary>Which permissions do I need?</summary>
+        <p>Ordinary conversions need no camera or microphone access. When you use camera, recording, screen capture or folder tools, check what the browser asks you to share.</p>
+        <p>Folder monitoring can continue when you switch tools in the same tab. Stop monitoring or close the tab when you finish.</p>
+        <p>The optional Windows helper checks for a selection while Explorer or the desktop has focus. When you press <kbd>/</kbd>, it reads the selected file paths and passes them to the installed Fileply app. Pause or quit from the tray icon.</p>
+      </details>
     </div>
   </section>
 </main>

@@ -216,7 +216,7 @@ export default {
     imageShell(root, ctx, {
       multiple: true, open,
       title: uiText('가릴 사진을 골라 주세요'),
-      hint: uiText('여러 장을 한꺼번에 넣을 수 있어요. 사진은 이 컴퓨터 밖으로 나가지 않습니다.'),
+      hint: uiText('여러 장을 한꺼번에 넣을 수 있어요. 사진은 사용자의 기기에서 처리합니다.'),
     });
   },
 };

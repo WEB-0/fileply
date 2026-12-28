@@ -12,6 +12,10 @@ In **Workflow**, use the arrows to set task order, then save a preset. In **Batc
 
 In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB at a time and stores up to 10,000 entries. Choose **Compress while writing** on supported browsers to use streaming DEFLATE. For multi-file results leave the ZIP limit blank and choose **Save to disk**. Use a new destination name.
 
+[Install Fileply](https://fileply.kr/?lang=en&install=1) in Chrome on Mac or in Chrome or Edge on Windows. Right-click a supported file and choose **Open with → Fileply**. You can also drop files into the app. Windows users can optionally run [Fileply.exe](desktop/windows/README.md) after installation to press `/` on a selection in Explorer. Windows may warn about this unsigned preview.
+
+[Files and privacy](https://fileply.kr/about/#privacy) explains local processing, stored notes and settings, downloads and sharing. [Review before sharing](https://fileply.kr/?lang=en#/share-check) helps check filenames, location data and PDF metadata.
+
 [Mac preview](desktop/macos/README.md) · Universal binary for Apple Silicon and Intel, macOS 15 or newer. Includes offline folder conversion and the web workspace. Local test build, without Apple notarization.
 
 ## Choosing a conversion

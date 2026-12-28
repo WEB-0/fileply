@@ -14,12 +14,18 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.evaluate(()=>document.fonts.ready);
       assert.equal(await p.locator('html').getAttribute('lang'),lang);
       assert.equal(await p.locator('#privacy details').count(),5);
+      assert.equal(await p.locator('.facts a[href="#privacy"]').count(),1);
+      assert.match(await p.locator('.intro p').innerText(),lang==='ko'?/사용자의 기기/:/on your device/);
+      assert.match(await p.locator('#privacy').textContent(),/GitHub Pages/);
+      assert.match(await p.locator('#privacy').textContent(),/Cloudflare/);
+      assert.equal(await p.locator('.safety-links a').count(),2);
+      await p.locator('#privacy details').evaluateAll(list => list.forEach(d => { d.open=true; }));
       assert.equal(await p.locator('.art img').evaluate(e=>e.naturalWidth),660);
       assert.equal(await p.locator('.primary').evaluate(e=>e.href),base+'?lang='+lang);
       assert.equal(await p.locator('a.tool').count(),12);
       assert.deepEqual(await p.evaluate(async()=>{
         const {getTool}=await import('../js/registry.js');
-        return [...document.querySelectorAll('.tool')].map(el=>el.hash.slice(2)).filter(id=>!getTool(id));
+        return [...document.querySelectorAll('.tool,.safety-links a')].map(el=>el.hash.slice(2)).filter(id=>!getTool(id));
       }),[]);
       for(const width of [320,390,768,850,1366]){
         await p.setViewportSize({width,height:830});

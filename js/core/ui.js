@@ -323,7 +323,7 @@ export function progressBox(message = uiText('처리하고 있어요…')) {
   const pct = h('div', { class: 'progress-pct' });
   const el = h('div', { class: 'progress', role: 'status' },
     h('div', { class: 'spinner' }), msg, h('div', { class: 'bar' }, bar), pct,
-    h('div', { class: 'progress-sub' }, uiText('파일은 이 컴퓨터 안에서만 처리됩니다.')));
+    h('div', { class: 'progress-sub' }, uiText('사용자의 기기에서 파일을 처리하고 있습니다.')));
   return {
     el,
     set(frac, text) {

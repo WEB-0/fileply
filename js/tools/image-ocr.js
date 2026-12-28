@@ -34,7 +34,7 @@ export default {
     uiText('언어를 고르고 ‘글자 인식하기’를 누릅니다. 처음에는 언어 자료를 내려받느라 조금 걸립니다.'),
     uiText('결과 글을 복사하거나 TXT 파일로 받습니다.'),
   ],
-  note: uiText('글자가 또렷하고 반듯하게 찍힌 이미지일수록 잘 읽힙니다. 처음 쓸 때는 언어 자료(약 15MB)를 내려받습니다. 이미지는 어디에도 전송되지 않습니다.'),
+  note: uiText('글자가 또렷하고 반듯하게 찍힌 이미지일수록 잘 읽힙니다. 처음 쓸 때는 언어 자료(약 15MB)를 내려받습니다. 이미지는 사용자의 기기에서 처리합니다.'),
   resultNote: uiText('인식 결과에는 틀린 글자가 있을 수 있습니다. 이름·숫자·날짜는 원본과 꼭 견주어 보세요.'),
   options: [
     { id: 'lang', type: 'select', label: uiText('언어'), default:defaultModel, choices:modelChoices },

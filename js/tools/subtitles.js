@@ -47,7 +47,7 @@ export default {
   help: [
     t('녹음이나 동영상을 선택하고 말하는 언어를 지정하세요.', 'Choose a recording and its spoken language.'),
     t(
-      'Whisper Tiny가 기기에서 음성을 인식합니다. 시간과 내용은 확인하세요.',
+      'Whisper Tiny가 사용자의 기기에서 음성을 인식합니다. 시간과 내용은 확인하세요.',
       'Whisper Tiny runs on device. Review timestamps and wording.',
     ),
   ],
@@ -78,7 +78,7 @@ export default {
     },
   ],
   note: t(
-    '처음 자막을 만들 때 브라우저가 음성 인식 파일을 약 44MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. 녹음과 영상은 이 기기에서만 처리합니다.',
+    '처음 자막을 만들 때 브라우저가 음성 인식 파일을 약 44MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. 녹음과 영상은 사용자의 기기에서만 처리합니다.',
     'The first transcription downloads about 44 MB of speech data. The browser reuses cached files. Audio and video stay on this device.',
   ),
   async run({ files: [file], opts, progress, ctx }) {

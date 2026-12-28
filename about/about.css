@@ -51,6 +51,9 @@ h1 span{color:#62636a}
 .secondary:hover,.swap:hover{background:white;border-color:#bdbdc5}
 .facts,.hint{gap:7px;color:var(--muted);font-size:13.5px;font-weight:500}
 .facts{margin-top:21px}
+.facts span{height:13px;width:1px;background:#c8c9ce;margin-inline:5px}
+.facts a{padding-block:5px}
+.facts a:hover,.privacy p a{text-decoration:underline;text-underline-offset:3px}
 .showcase{position:relative;isolation:isolate}
 .showcase::before{content:"";position:absolute;inset:-30%;z-index:-1;background:radial-gradient(ellipse,#fff 15%,#ffffff7a 40%,transparent 68%);pointer-events:none}
 .art{width:100%;margin-inline:auto;position:relative;isolation:isolate;aspect-ratio:660/540}
@@ -186,6 +189,13 @@ h3{font-weight:650;font-size:18px;line-height:1.4;letter-spacing:-.035em}
 /* Privacy and navigation */
 .privacy{border-top:1px solid var(--line);padding:80px 0 94px;display:grid;grid-template-columns:36% 56%;gap:8%;align-items:start}
 .privacy h2{margin:17px 0}
+.privacy strong,.privacy p a{color:var(--ink);font-weight:610}
+.privacy p+p{margin-top:13px}
+.privacy kbd{font:inherit;font-weight:650;color:var(--ink)}
+.safety-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.safety-links a{border:1px solid #d9dade;box-shadow:var(--shadow);border-radius:12px;padding:9px 13px;font-size:14px;font-weight:580}
+.safety-links a:hover{background:#f5f5f7;border-color:#bdbdc5}
+.privacy details[open] p{padding-right:4%;text-wrap:pretty}
 .privacy .symbol{border-radius:14px;background:linear-gradient(145deg,#53545a,#1b1c20);box-shadow:inset 0 1px 2px #ffffff45,var(--shadow);color:white;border:0}
 details{border-top:1px solid var(--line);padding:18px 0}
 details:first-child{border:0}

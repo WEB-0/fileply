@@ -102,7 +102,7 @@ export default {
         { id: 'cap', type: 'check', label: uiText('첫 글자를 대문자로'), default: false },
         { type: 'note', label: uiText('쉬운 영어 단어를 무작위로 이은 암호입니다. 말로 불러 주거나 칠판에 적어 줄 때 편합니다. 중요한 계정에는 위의 무작위 암호를 쓰세요.') },
       ])),
-    h('p', { class: 'note op-pw-foot' }, uiText('암호는 이 브라우저 안에서만 만들어지며 어디에도 저장되거나 전송되지 않습니다. 창을 닫으면 사라지니 필요한 곳에 바로 옮겨 적으세요. '),
+    h('p', { class: 'note op-pw-foot' }, uiText('암호는 사용자의 기기에서 만듭니다. Fileply는 생성한 암호를 저장하거나 서버로 보내지 않습니다. 창을 닫으면 사라지니 필요한 곳에 바로 옮겨 적으세요. '),
       next ? h('button', { class: 'link', onclick: () => ctx.go('protect') }, uiText('PDF에 암호 걸러 가기')) : null));
   },
 };

@@ -263,7 +263,7 @@ export const askPassword = (fileName, retry = false) => promptBox({
   label: (fileName ? `“${fileName}” ` : '') + (retry ? uiText('암호가 맞지 않습니다. 다시 입력해 주세요.') : uiText('파일을 열려면 암호를 입력해 주세요.')),
   type: 'password',
   okLabel: uiText('열기'),
-  hint: uiText('암호는 이 컴퓨터 밖으로 전송되지 않습니다.'),
+  hint: uiText('암호는 사용자의 기기에서만 처리합니다.'),
 });
 
 /** 연속 호출을 모아 마지막 한 번만 실행합니다. */

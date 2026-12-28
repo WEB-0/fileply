@@ -39,7 +39,7 @@ export async function openHwp(file) {
   return { doc, count, sizes, fonts };
 }
 
-/** 이 컴퓨터에 설치되지 않은 글꼴 이름들(글자 너비가 기본 글꼴과 똑같으면 없는 것으로 봅니다). */
+/** 사용자의 기기에 설치되지 않은 글꼴 이름들(글자 너비가 기본 글꼴과 똑같으면 없는 것으로 봅니다). */
 function missingFonts(names) {
   const g = document.createElement('canvas').getContext('2d');
   const probe = '가나다라한글ABCabc123';
@@ -329,7 +329,7 @@ export default {
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
           h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p), true) }, icon('image'), uiText('이미지(PNG)로 저장')))),
         h('p', { class: 'note' }, english ? 'Pages are saved as images. The optional text layer uses the document layout. OCR may misread scans or special characters.' : '쪽은 그림으로 저장합니다. 검색용 글자는 문서에서 위치를 읽어 추가합니다. 스캔본은 OCR로 이어서 처리할 수 있으며 인식 오류가 있을 수 있어요.'),
-        miss.length ? h('p', { class: 'note warn' }, uiText`이 컴퓨터에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
+        miss.length ? h('p', { class: 'note warn' }, uiText`사용자의 기기에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
         h('p', { class: 'hint' }, english ? 'Check tables, images and equations in the preview before saving.' : '저장 전에 미리 보기에서 표·그림·수식의 배치를 확인하세요.')));
       const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' },
         h('div', { class: 'cv-filebar' }, icon('hwp'), h('span', { class: 'cv-filebar-name', title: file.name }, file.name), h('span', { class: 'muted small' }, uiText`${hw.count}쪽`),

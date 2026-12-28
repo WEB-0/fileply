@@ -89,7 +89,9 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       english ? localize('We’ll suggest tools for the files you choose.') : '선택한 파일에 맞는 작업을 추천해요.'),
     h('div', { class: 'hero-actions' }, pick, sample, resume),
     h('div', { class: 'hero-notes' },
-      h('small', { class: 'local-note' }, icon('lock'), english ? localize('Processed locally') : '내 기기에서 처리'),
+      h('a', { class: 'local-note', href: english ? 'about/#privacy' : 'about/ko.html#privacy',
+        target:'_blank', rel:'noopener', title: english ? localize('Privacy') : '개인정보 안내' },
+        icon('lock'), english ? localize('Processed on your device') : '사용자의 기기에서 처리'),
       h('span', { class: 'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요'))));
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', { class:'studio-hero' }, input, intro, workspace);

@@ -2,7 +2,6 @@ import { english, localize } from './lang.js';
 import { offlinePanel } from './offline-tools.js';
 
 const t = (ko, en) => (english ? localize(en) : ko);
-const install = document.getElementById('install-app');
 const status = document.getElementById('offline-state');
 let ready = false;
 function refresh() {
@@ -14,18 +13,6 @@ function refresh() {
   status.title = t('오프라인 도구 관리', 'Manage offline tools');
 }
 status.onclick = offlinePanel;
-install.textContent = t('앱 설치', 'Install app');
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  install.hidden = false;
-  install.onclick = async () => {
-    install.hidden = true;
-    await event.prompt();
-  };
-});
-window.addEventListener('appinstalled', () => {
-  install.hidden = true;
-});
 refresh();
 window.addEventListener('offline', refresh);
 async function prepare() {

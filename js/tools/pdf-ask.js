@@ -88,7 +88,7 @@ export default {
     function describeMode() {
       hint.textContent = ai.checked
         ? t(
-            '처음 찾을 때 브라우저가 문장 비교용 파일을 약 135MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. PDF와 질문은 이 기기에서만 처리합니다.',
+            '처음 찾을 때 브라우저가 문장 비교용 파일을 약 135MB 받습니다. 캐시가 남아 있으면 다시 사용합니다. PDF와 질문은 사용자의 기기에서만 처리합니다.',
             'Your first AI search downloads about 135 MB of language data. The browser reuses cached files. Your PDF and question stay on this device.',
           )
         : t(

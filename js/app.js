@@ -1,4 +1,5 @@
 import './offline.js';
+import { markInstalled } from './install.js';
 import { english, uiText, localize, locale } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
@@ -17,6 +18,7 @@ import { holdWork, takeWork } from './core/language-transfer.js';
 import { readReload, saveReload } from './core/reload.js';
 import { mountTray } from './tray.js';
 import { shelf } from './core/shelf.js';
+import { listenForLaunchFiles } from './launch-files.js';
 
 const app = document.getElementById('app');
 const catOf = id => CATEGORIES.find(c => c.id === id);
@@ -165,7 +167,7 @@ async function renderTool(tool) {
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
       helpBox,
       root,
-      h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, tool.id==='device-link' ? uiText('직접 보낸 파일과 글은 연결된 기기로 전달됩니다.') : tool.id==='network-check' ? uiText('측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.') : uiText('파일은 서버로 전송되지 않습니다. 이 브라우저 안에서만 처리됩니다.'))),
+      h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, tool.id==='device-link' ? uiText('직접 보낸 파일과 글은 연결된 기기로 전달됩니다.') : tool.id==='network-check' ? uiText('측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.') : uiText('변환과 편집은 사용자의 기기에서 처리하며 원본을 서버에 올리지 않습니다.'))),
       related.length ? h('section', { class: 'related' }, h('h2', null, uiText`‘${c.title}’의 다른 도구`),
         h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, t.title)))) : null));
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -341,8 +343,18 @@ installMotion();
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 route();
-if (reopened?.home && view === 'home') document.querySelector('.resume-files:not([hidden])')?.click();
+const resumeFiles = () => document.querySelector('.resume-files:not([hidden])')?.click();
+if (reopened?.home && view === 'home') resumeFiles();
 reopened = null;
+listenForLaunchFiles(window.launchQueue, {
+  shelf, locale, notify: toast, onLaunch: markInstalled,
+  canOpen: () => view === 'home' && !document.querySelector('dialog:modal,.modal-back')
+    && !document.querySelector('.search-inp')?.value,
+  openSelection() {
+    resumeFiles();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  },
+});
 
 // 개발·점검용 도우미 (주소 끝에 ?dev 를 붙이거나 내 컴퓨터에서 열었을 때만)
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]dev\b/.test(location.search)) {
