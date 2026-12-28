@@ -94,14 +94,14 @@ async function storeChoices(browser) {
     };
     async function download(name) {
       const link = page.locator('.setup-download');
-      const build = name === 'Fileply.exe' ? 221 : 220;
+      const build = name === 'Fileply.exe' ? 222 : 220;
       assert.equal(await link.getAttribute('download'), name);
       assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v='+build);
       assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v='+build);
       assert.match(await page.innerText('.setup-updates summary'), /자동 업데이트/);
       const copy = await page.textContent('.install-sheet');
       assert.doesNotMatch(copy, /2\.[01]|기존 사용자|이전 버전|업그레이드|교체하세요/);
-      assert.doesNotMatch(copy, name.endsWith('.dmg') ? /Windows|탐색기|파일 탐색기|WebView2|Fileply\.exe/ : /Mac|Finder|손쉬운 사용|Fileply\.dmg/);
+      assert.doesNotMatch(copy, name.endsWith('.dmg') ? /Windows|탐색기|파일 탐색기|WebView2|Fileply\.exe|HOX|ODT/ : /Mac|Finder|손쉬운 사용|Fileply\.dmg/);
       await page.click('.setup-updates summary');
       assert.match(await page.innerText('.setup-updates'), /서명과 무결성.*새 창.*완전히 종료/);
       assert.match(await page.innerText('.setup-updates'), /선택한 파일이나 파일 정보는 보내지 않습니다/);
@@ -227,6 +227,8 @@ async function storeChoices(browser) {
     assert.equal(await page.locator('.setup-mac').count(),0);
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
+    assert.match(await page.innerText('.setup-steps'), /탐색기 단축키.*HOX.*ODT.*이름/);
+    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.2\.2/);
     await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});
@@ -265,6 +267,7 @@ async function storeChoices(browser) {
       await page.click('.setup-close');
       await page.click('#desktop-install');
       assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.exe');
+      assert.match(await page.textContent('.setup-windows .setup-steps'), /HOX.*ODT/);
       if (requireStore || hasStore) await checkStore(page,publishedId);
       assert.doesNotMatch(await page.textContent('.install-sheet'),/2\.[01]|Mac|Finder|Fileply\.dmg/);
     }

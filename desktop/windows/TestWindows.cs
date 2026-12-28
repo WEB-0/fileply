@@ -56,10 +56,15 @@ namespace Fileply
                 // directory. Use disposable documents outside the app profile.
                 var root = Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath();
                 var parent = Directory.CreateDirectory(Path.Combine(root, "Fileply-" + Guid.NewGuid().ToString("N")));
-                var paths = new[] { Path.Combine(parent.FullName, "파일 둘.txt"), Path.Combine(parent.FullName, "파일 하나.txt") };
+                var paths = new[] {
+                    Path.Combine(parent.FullName, "교육지원청_안내 (여의도중-123 (정보)).HOX"),
+                    Path.Combine(parent.FullName, "신청서(서식) [여의도중-124 (첨부)].odt"),
+                    Path.Combine(parent.FullName, "교육지원청_수업 자료 (여의도중-125 (본문)).txt")
+                };
                 try
                 {
                     foreach (var file in paths) File.WriteAllText(file, "Fileply test");
+                    Browser.Validate(paths);
                     return CheckWorkspace(bundle, paths);
                 }
                 finally

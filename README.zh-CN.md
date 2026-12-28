@@ -23,6 +23,7 @@
 桌面应用运行时，在文件资源管理器或访达中选中文件，再按 `/` 就能打开工作区。在浏览器或网页应用的工作区内按 `/` 可以搜索工具。
 
 - 在 [Windows 版安装页](https://fileply.kr/?lang=zh-CN&install=windows)直接下载的 Fileply.exe 没有发布者签名，Windows 可能会阻止运行。
+- 使用 Fileply.exe 2.2.2 或更高版本时，在文件资源管理器中选中 HOX 或 ODT 文件并按 `/`，即可批量重命名。
 - [Mac 版](https://fileply.kr/?lang=zh-CN&install=mac)需要 macOS 15 或更高版本，尚未通过 Apple 公证。使用快捷键需要授予辅助功能权限。如果系统提示允许控制访达，请先确认用途。[首次打开时的安全提示](https://fileply.kr/?lang=zh-CN&install=mac&help=open)
 
 ## 保存和隐私

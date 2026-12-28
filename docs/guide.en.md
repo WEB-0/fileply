@@ -22,7 +22,9 @@ Switching languages keeps the selected files but can interrupt a task. Save your
 
 ## Rename files
 
-For HOX or ODT files on Windows, select or drop the files inside Fileply. The `/` shortcut in File Explorer does not accept these two formats.
+Starting with **Fileply 2.2.2 for Windows**, select HOX or ODT files in File Explorer and press `/` to rename them in Fileply. While you wait for the update, use **Choose files** or drag the files into the workspace.
+
+The direct EXE downloads updates automatically when **앱 자동 업데이트** is on. Right-click the Fileply icon in the notification area. When you see **종료할 때 앱 업데이트 적용** (update on exit), save your work, choose **종료** (Exit) and reopen Fileply. If you installed Fileply through Microsoft Store, use the Store to update once the new version is published.
 
 [Clean up official document names](https://fileply.kr/?lang=en#/official-rename) removes the sender and document number from Korean filenames while keeping parentheses in the title.
 
@@ -152,5 +154,4 @@ Choose **Check page text** to find pages with possible phone numbers, other numb
 - [Speed test](https://fileply.kr/?lang=en#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
 - [Local notes](https://fileply.kr/?lang=en#/notebook) Saved notes and attachments stay in this browser. Export before clearing site data.
 - [Compare](https://fileply.kr/?lang=en#/file-diff) View text, document and sheet differences by line and image differences by pixel.
-- [Credit-weighted GPA](https://fileply.kr/?lang=en#/grade-average) Anna University grade scales with links to the undergraduate regulations.
 - [Blogger](https://fileply.kr/?lang=en#/blog-theme) Export XML and a sample page with five original layouts and four palettes.

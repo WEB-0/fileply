@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { makeShelf } from '../js/core/shelf.js';
-import { kindOf } from '../js/core/file-actions.js';
+import { acceptsSelection, kindOf } from '../js/core/file-actions.js';
 import { listenForLaunchFiles } from '../js/launch-files.js';
 
 test('Open with Fileply registers supported formats together and starts a new window for each batch', async () => {
@@ -14,12 +14,17 @@ test('Open with Fileply registers supported formats together and starts a new wi
   assert.equal(handler.action, manifest.start_url);
   assert.equal(handler.launch_type, 'single-client');
   const extensions = Object.values(handler.accept).flat();
-  for (const ext of ['.pdf','.hwp','.hwpx','.docx','.xlsx','.pptx','.jpg','.png','.mp4','.zip']) {
+  for (const ext of ['.pdf','.hwp','.hwpx','.hox','.odt','.docx','.xlsx','.pptx','.jpg','.png','.mp4','.zip']) {
     assert.ok(extensions.includes(ext), ext);
   }
   for (const ext of extensions) {
     assert.match(ext, /^\.[a-z0-9]+$/);
-    assert.ok(kindOf({ name: 'Document' + ext }), ext);
+    const file = { name: 'Document' + ext };
+    if (['.hox', '.odt'].includes(ext)) {
+      assert.ok(acceptsSelection('official-rename', [file]));
+      assert.ok(acceptsSelection('batch-rename', [file]));
+      assert.equal(kindOf(file), '');
+    } else assert.ok(kindOf(file), ext);
   }
 });
 

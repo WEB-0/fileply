@@ -12,7 +12,7 @@ namespace Fileply
         internal const string Host = "fileply.invalid";
         internal const string Home = "https://" + Host + "/index.html";
         internal const string Download = "https://developer.microsoft.com/microsoft-edge/webview2/#download";
-        internal const string Extensions = ".pdf .hwp .hwpx .docx .xlsx .pptx .xls .ppt .csv .txt .md .jpg .jpeg .png .webp .gif .svg .tif .tiff .heic .heif .avif .mp4 .mov .webm .mp3 .wav .m4a .zip";
+        internal const string Extensions = ".pdf .hwp .hwpx .hox .odt .docx .xlsx .pptx .xls .ppt .csv .txt .md .jpg .jpeg .png .webp .gif .svg .tif .tiff .heic .heif .avif .mp4 .mov .webm .mp3 .wav .m4a .zip";
         static readonly HashSet<string> Types = new HashSet<string>(Extensions.Split(' '), StringComparer.OrdinalIgnoreCase);
 
         internal static bool Supported(string file)

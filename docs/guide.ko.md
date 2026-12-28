@@ -22,7 +22,9 @@
 
 ## 파일 이름 정리하기
 
-Windows에서 HOX나 ODT 파일을 정리할 때는 앱 안에서 **파일 선택**을 누르거나 파일을 끌어 놓으세요. 탐색기의 `/` 단축키는 이 두 형식을 지원하지 않습니다.
+Windows용 Fileply **2.2.2부터** 파일 탐색기에서 HOX·ODT 파일을 선택하고 `/`를 눌러 이름을 정리할 수 있습니다. 앱을 업데이트하기 전에도 **파일 선택**을 누르거나 작업창에 파일을 끌어 놓으면 됩니다.
+
+직접 받은 EXE는 **앱 자동 업데이트**가 켜져 있으면 새 버전을 자동으로 받습니다. 알림 영역의 Fileply 아이콘을 우클릭해 **종료할 때 앱 업데이트 적용**이 보이면 작업을 저장하고 **종료**를 선택한 뒤 앱을 다시 실행하세요. Microsoft Store에서 설치한 경우에는 새 버전이 게시된 뒤 Store에서 업데이트하세요. [Windows 업데이트 안내](../desktop/windows/README.md#직접-받은-exe-업데이트)
 
 [공문 파일명 정리](https://fileply.kr/?lang=ko#/official-rename)로 발신부서와 문서번호를 지워도 제목 안의 괄호는 그대로 남습니다.
 
@@ -191,5 +193,4 @@ PDF에서 **본문에서 개인정보 찾기**를 누르면 번호나 이메일 
 - [속도 측정](https://fileply.kr/?lang=ko#/network-check) 시작 버튼을 누를 때만 Cloudflare에 시험용 데이터를 보내고 받습니다.
 - [메모장](https://fileply.kr/?lang=ko#/notebook) 직접 저장한 메모와 첨부는 이 브라우저에 남습니다. 사이트 데이터 삭제 전 사본을 받으세요.
 - [비교](https://fileply.kr/?lang=ko#/file-diff) 글·문서·시트는 행 단위로, 사진은 픽셀 단위로 비교합니다.
-- [가중 평점](https://fileply.kr/?lang=ko#/grade-average) Anna University 학부 규정별 등급을 학점으로 가중 계산합니다. 원문 링크는 도구에 있습니다.
 - [Blogger](https://fileply.kr/?lang=ko#/blog-theme) 직접 구성한 5개 레이아웃과 4개 색 조합으로 XML 테마와 예시를 내보냅니다.

@@ -1,0 +1,38 @@
+.net-output{container-type:inline-size;font-variant-numeric:tabular-nums}
+.net-output:empty{display:none}
+.net-results{display:grid;gap:14px;word-break:keep-all}
+.net-results dl,.net-results dd{margin:0}
+.net-summary{
+  padding:16px 19px;border:1px solid #d4e6f7;border-radius:15px;
+  background:linear-gradient(115deg,#eaf4ff,#f6f9fd);color:#144d84
+}
+.net-summary.net-caution{background:linear-gradient(115deg,#fff4e1,#fdf9f3);border-color:#f2dfc0;color:#865013}
+.net-summary h2{font-size:clamp(17px,2.6cqi,22px);letter-spacing:-.03em;line-height:1.35}
+.net-summary p{font-size:14px;line-height:1.55;color:var(--ink-2);margin-top:5px}
+.net-metrics,.net-uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.net-metrics>div{padding:14px;border-radius:14px;border:1px solid var(--line);background:#fafbfd}
+.net-metrics dt,.net-uses dt{font-size:13px;color:var(--ink-2);font-weight:590}
+.net-metrics dd{font-size:13px;color:var(--muted)}
+.net-metrics strong{font-weight:660;letter-spacing:-.035em;font-size:clamp(21px,3.2cqi,32px);color:var(--ink)}
+.net-metrics .net-warn strong{color:#945304}
+.net-metrics .net-caption{margin-top:4px;line-height:1.45}
+.net-uses{grid-template-columns:repeat(2,minmax(0,1fr));padding:2px 0}
+.net-uses>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px}
+.net-uses dd{font-size:14px;font-weight:650}
+.net-results .hint,.net-results details{color:var(--muted);font-size:13px;line-height:1.55}
+.net-results details{border-top:1px solid var(--line)}
+.net-results summary{cursor:pointer;width:fit-content;padding:11px 0 6px;color:var(--ink-2);font-weight:620}
+.net-results details p+p{margin-top:7px}
+.net-results details a{color:var(--silver-accent);text-underline-offset:3px;text-decoration:underline}
+@container (max-width:710px){
+  .net-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .net-metrics strong{font-size:clamp(20px,5cqi,26px)}
+}
+@container (max-width:460px){
+  .net-uses{grid-template-columns:1fr}
+  .net-uses dt{min-width:4.5em}
+  .net-summary{padding:13px}
+  .net-metrics{gap:7px}
+  .net-metrics>div{padding:10px}
+  .net-metrics .net-caption{font-size:12px}
+}

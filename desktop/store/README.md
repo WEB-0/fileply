@@ -4,6 +4,7 @@
 
 - GitHub Pages 배포 검사는 Windows에서 **시험용 식별자**로 MSIX를 만들고 다시 풀어 파일과 아이콘을 비교합니다. 압축을 푼 앱에서 단축키 등록, 탐색기 연동과 WebView2 파일 열기를 검사합니다. 이 시험용 파일은 제출하거나 배포하지 않습니다.
 - 홈페이지 변경은 서명된 작업 화면에 반영됩니다. 앱 본체를 바꾸려면 버전을 올려 Store에 다시 제출해야 합니다. 심사와 게시가 끝나면 사용자의 Store 업데이트 설정에 따라 적용됩니다. 스토어판에는 EXE 교체 기능이 없습니다.
+- **2.2.2.0** 패키지에는 탐색기에서 HOX·ODT 파일을 선택해 `/`로 작업창에 여는 기능이 포함됩니다. 게시 후 알림 영역의 Fileply 메뉴에서 **Microsoft Store에서 앱 업데이트 확인**으로 업데이트를 확인할 수 있습니다. 게시 전에도 작업창에서 **파일 선택**이나 끌어 놓기로 파일 이름을 정리할 수 있습니다.
 
 ## 첫 제출과 이후 업데이트
 
@@ -11,9 +12,9 @@
 2. Windows에서 저장소 루트로 이동해 PowerShell 7, Visual Studio Build Tools의 C# 컴파일러, Windows SDK, Python 3을 준비합니다. 아래 변수에 실제 등록 정보를 사용하고 출력은 새 파일로 지정합니다. 마지막 버전 자리는 0으로 둡니다.
 
 ```powershell
-pwsh ./desktop/store/package.ps1 -IdentityName $identityName -Publisher $publisher -PublisherDisplayName $publisherDisplayName -DisplayName Fileply -Version 2.2.1.0 -WindowsTest -Output "$env:TEMP\Fileply-2.2.1.0.msix"
+pwsh ./desktop/store/package.ps1 -IdentityName $identityName -Publisher $publisher -PublisherDisplayName $publisherDisplayName -DisplayName Fileply -Version 2.2.2.0 -WindowsTest -Output "$env:TEMP\Fileply-2.2.2.0.msix"
 ```
 
 3. 체크섬과 검사 결과를 확인합니다. [등록 문안](listing.md), 실제 앱 화면, 개인정보 안내와 권한 사유를 준비하고 등급과 배포 지역을 확인합니다. 스토어 서명은 [Microsoft에서 처리](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)합니다. 저장소에 계정 정보, 인증서나 키를 추가하지 마세요.
-4. 스토어 테스트 배포에서 설치, 시작 메뉴 실행, 탐색기 파일 선택과 단축키, 텍스트 입력, 종료, 제거를 확인합니다. 업데이트는 이전 패키지에서 새 패키지로 재설치 없이 전환되는지 확인합니다.
+4. 스토어 테스트 배포에서 설치, 시작 메뉴 실행, 탐색기 파일 선택과 단축키, 텍스트 입력, 종료, 제거를 확인합니다. 이전 패키지에서 재설치 없이 업데이트한 뒤 탐색기에서 HOX와 ODT 예시 파일을 함께 선택하고 `/`를 눌러 두 파일이 작업창에 열리는지 확인합니다.
 5. 공개 제품 페이지에서 게시자와 실제 설치를 확인한 후에만 `js/install.js`의 `storeProductId`를 실제 Store ID로 지정합니다. `index.html`의 해당 모듈 버전과 두 README의 출시 안내를 갱신하고 `tests/install.cjs`로 두 설치 경로를 확인합니다.

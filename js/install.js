@@ -111,7 +111,13 @@ function windowsChoices(button, step, checksum) {
     'Fileply.exe は未署名のため Windows が起動をブロックする場合があります。入手元が不明な場合は開かないでください。',
     'Fileply.exe 未经发布者签名，Windows 可能会阻止运行。请勿打开来源不明的文件。',
     'Fileply.exe 沒有發行者簽章，Windows 可能會阻止執行。請勿開啟來源不明的檔案。'));
-  const portable=[h('p',{class:'setup-steps'},step),h('small',{class:'setup-note'},'Fileply.exe · ',checksum)];
+  const portable=[h('p',{class:'setup-steps'},step,' ',t(
+    '탐색기 단축키로 HOX·ODT 파일도 불러와 이름을 바꿀 수 있습니다.',
+    'Use the Explorer shortcut to bring HOX and ODT files into Fileply for renaming.',
+    'エクスプローラーのショートカットで HOX・ODT ファイルを読み込み、名前を変更できます。',
+    '可用文件资源管理器快捷键导入 HOX 和 ODT 文件并重命名。',
+    '可用檔案總管快速鍵匯入 HOX 和 ODT 檔案並重新命名。')),
+    h('small',{class:'setup-note'},'Fileply.exe 2.2.2 · ',checksum)];
   return h('div',{class:'setup-windows'},
     !storeUrl && h('div',{class:'setup-notice'},
       h('strong',null,t('Microsoft Store 배포를 준비하고 있습니다.',
@@ -129,7 +135,7 @@ function windowsChoices(button, step, checksum) {
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
-  const build = mac ? 220 : 221;
+  const build = mac ? 220 : 222;
   const button = h('a',{class:'btn setup-download',
     href:'./downloads/'+file+'?v='+build,download:file},
     icon('download'),mac ? t('Mac 앱 다운로드','Download Mac app','Mac 版をダウンロード','下载 Mac 版','下載 Mac 版')

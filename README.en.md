@@ -34,7 +34,7 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 >
 > `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-[All tools](https://fileply.kr/?lang=en#/tools) groups 105 operations into 69 menus. Search for `PDF under 5 MB` or `photo 500 KB` to start with a size target. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
+[All tools](https://fileply.kr/?lang=en#/tools) groups 104 operations into 68 menus. Search for `PDF under 5 MB` or `photo 500 KB` to start with a size target. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
 
 [Detailed guide and conversion limits](docs/guide.en.md) · [Supported formats and libraries](CONVERTERS.md)
 
@@ -53,6 +53,8 @@ On macOS 15 or later, open the DMG, drag Fileply to **Applications** and launch 
 ### [Windows installation options](https://fileply.kr/?lang=en&install=windows)
 
 The Microsoft Store release is in preparation. The web app works without the Explorer shortcut. For the shortcut, save Fileply.exe in a writable local folder such as Documents and double-click it.
+
+With Fileply.exe 2.2.2 or later, select HOX or ODT files in Explorer and press `/` to use **Batch rename files** or **Clean up official document names**.
 
 The direct EXE download has no publisher code signature. If Windows blocks it or you’re unsure of its source, [use the web app](https://fileply.kr/?lang=en). [WebView2 and shortcut settings (Korean)](desktop/windows/README.md)
 
