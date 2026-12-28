@@ -67,6 +67,7 @@ const followUp = new Map([
 // Unranked options retain the order provided by the compatibility list.
 export function rankChoices(tools, files, { sheet = false, after } = {}) {
   const order = [...(followUp.get(after) || []), ...priorities(files)];
+  if (['official-rename', 'batch-rename'].includes(tools[0]?.id)) order.unshift(tools[0].id);
   if (sheet) order.unshift('id-photo');
   const rank = id => {
     const i = order.indexOf(id);

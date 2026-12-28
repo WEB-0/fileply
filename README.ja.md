@@ -16,6 +16,7 @@ Fileply は、PDF の結合、韓国語文書（HWP・HWPX）の変換、写真�
 
 ## 変換と文字認識
 
+- [ファイル名を一括変更](https://fileply.kr/?lang=ja#/batch-rename)では、複数のファイル名に共通する文字列をまとめて置き換えられます。[公文書のファイル名を整理](https://fileply.kr/?lang=ja#/official-rename)では、韓国の公文書のファイル名から送信元と文書番号を削除できます。元のファイルはそのまま残ります。
 - [複数の操作をまとめて実行](https://fileply.kr/?lang=ja#/workflow)では、集約印刷やページ番号の追加、写真の圧縮などの順番を指定できます。[ファイルの一括変換](https://fileply.kr/?lang=ja#/batch-convert)ではファイルごとに保存形式を選べます。
 - [PDFをExcelに変換](https://fileply.kr/?lang=ja#/pdf-to-xlsx)では罫線付きの表を検出できます。金額や日付の自動変換をオフにすると、セルの値を文字列として保存できます。
 - [PDFをPowerPointに変換](https://fileply.kr/?lang=ja#/pdf-to-pptx)では単純な表や画像を個別に編集できる場合があります。複雑な図や背景は画像として残ります。

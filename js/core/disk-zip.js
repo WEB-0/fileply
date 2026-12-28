@@ -80,6 +80,51 @@ export function directoryEnd(count, start, size, force64 = false) {
   return r.bytes;
 }
 
+function updateCRC(crc, bytes) {
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 255];
+  return crc;
+}
+
+// Renamed copies can reuse the original Blob slices. Read only one chunk
+// at a time for the checksum, then let the browser assemble a STORE archive.
+export async function zipCopies(outputs, { signal, progress = () => {} } = {}) {
+  signal?.throwIfAborted();
+  if (!outputs.length || outputs.length > 10000)
+    throw new UserError(t('파일을 1개에서 10,000개까지 선택하세요.', 'Select up to 10,000 files.'));
+  const parts = [], directory = [];
+  const names = outputNames(outputs).map(name => utf8.encode(name));
+  if (names.some(name => name.length > 255))
+    throw new UserError(t('파일 이름을 각각 255바이트 이하로 줄이세요.', 'Each file name must fit within 255 bytes.'));
+  const total = outputs.reduce((n, item) => n + item.blob.size, 0);
+  const readError = () => new UserError(t('파일 내용을 읽지 못했어요.', 'The file could not be read.'));
+  if (!Number.isSafeInteger(total) || outputs.some(({ blob }) => !Number.isSafeInteger(blob.size) || blob.size < 0))
+    throw readError();
+  let offset = 0, done = 0, big = false;
+  for (const [i, { blob }] of outputs.entries()) {
+    signal?.throwIfAborted();
+    let crc = max32;
+    const block = 1024 ** 2;
+    for (let at = 0; at < blob.size; at += block) {
+      const end = Math.min(at + block, blob.size);
+      const chunk = new Uint8Array(await blob.slice(at, end).arrayBuffer());
+      signal?.throwIfAborted();
+      if (chunk.length !== end - at) throw readError();
+      crc = updateCRC(crc, chunk);
+      done += chunk.length;
+      progress(done / total);
+      signal?.throwIfAborted();
+    }
+    const entry = { name: names[i], size: blob.size, offset, crc: (crc ^ max32) >>> 0 };
+    const header = entryHeader(entry, false);
+    parts.push(header, blob);
+    directory.push(entryHeader(entry, true));
+    offset += header.length + blob.size;
+    big ||= blob.size >= max32;
+  }
+  const end = directoryEnd(outputs.length, offset, directory.reduce((n, h) => n + h.length, 0), big);
+  return new Blob([...parts, ...directory, end], { type: 'application/zip' });
+}
+
 export function deflateAvailable() {
   try {
     new CompressionStream('deflate-raw');
@@ -140,7 +185,7 @@ export async function streamZip(
         const bytes = new Uint8Array(await outputs[i].blob.slice(at, at + 1024 * 1024).arrayBuffer());
         if (!bytes.length)
           throw new UserError(t('파일 내용을 읽지 못했어요.', 'The file could not be read.'));
-        for (let j = 0; j < bytes.length; j++) crc = (crc >>> 8) ^ table[(crc ^ bytes[j]) & 255];
+        crc = updateCRC(crc, bytes);
         at += bytes.length;
         done += bytes.length;
         progress(done / total, names[i] + ' · ' + (i + 1) + ' / ' + entries.length);

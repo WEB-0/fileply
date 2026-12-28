@@ -26,9 +26,15 @@
 | 한 장당 500KB를 목표로 사진 여러 장 압축하기 | [이미지 용량 줄이기](https://fileply.kr/?lang=ko#/image-compress) |
 | 동영상에서 필요한 구간만 잘라 저장하기 | [동영상 편집·압축](https://fileply.kr/?lang=ko#/video-edit) |
 | 한글은 PDF로, PDF는 PNG로, 사진은 JPG로 한 번에 바꾸기 | [파일별 일괄 변환](https://fileply.kr/?lang=ko#/batch-convert) |
+| 공문 제목은 남기고 발신부서와 문서번호 지우기 | [공문 파일명 정리](https://fileply.kr/?lang=ko#/official-rename) |
+| 파일 여러 개의 이름에서 같은 부분을 지우거나 바꾸기 | [파일 이름 일괄 변경](https://fileply.kr/?lang=ko#/batch-rename) |
 | 공유하기 전에 파일명, 사진 위치 정보, PDF 본문 확인하기 | [공유 전 검사](https://fileply.kr/?lang=ko#/share-check) |
 
-[전체 도구](https://fileply.kr/?lang=ko#/tools)에는 103가지 기능이 67개 메뉴로 묶여 있습니다. 도구 이름이 생각나지 않으면 **도구 검색**에 `5MB 이하`나 `사진 500KB`를 입력해 보세요.
+> [공문 파일명 정리 예시](docs/guide.ko.md#파일-이름-정리하기)
+>
+> `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
+
+[전체 도구](https://fileply.kr/?lang=ko#/tools)에는 105가지 기능이 69개 메뉴로 묶여 있습니다. 도구 이름이 생각나지 않으면 **도구 검색**에 `5MB 이하`나 `사진 500KB`를 입력해 보세요.
 
 자주 쓰는 도구는 별표로 즐겨찾기에 추가하세요. **설정 저장**을 지원하는 도구는 **즐겨찾기 → 내 작업**에서 같은 설정으로 다시 열 수 있습니다.
 

@@ -1,4 +1,6 @@
 import { ACCEPT, extOf, filterAccept } from './files.js';
+import { nameParts, officialParts } from './name-cleanup.js';
+import { parseOfficial } from './official-names.js';
 
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
 export const bookAccept = '.txt,.docx,.hwp,.hwpx,.pdf';
@@ -29,7 +31,8 @@ export const bookInput = {
     if (ext !== 'epub') return ext === 'cbz' ? 'comic-book' : 'ebook-export';
   },
 };
-export const pickAccept = [batchAccept, ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
+// HOX and ODT can be renamed without a document reader.
+export const pickAccept = [batchAccept, '.hox', '.odt', ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
 
 // Accept File objects as well as named tool outputs. Never read file contents here.
 export function kindOf(file) {
@@ -75,6 +78,18 @@ export function actionsFor(files) {
     choices.push('workflow');
   }
   if (files.length && files.every(f => filterAccept([f], bookAccept).length)) choices.push('ebook-create');
+  if (files.every(f => officialParts(nameParts(f.name).stem))) {
+    if (!choices.length) choices.push(...commonActions(files));
+    choices.unshift('batch-rename');
+  }
+  // Only promote cleanup when every name matches. Keep it accessible for
+  // mixed folders, including files with no registered reader (e.g. HOX).
+  const stamped = files.filter(f => parseOfficial(nameParts(f.name).stem)).length;
+  if (stamped) {
+    if (!choices.length) choices.push(...commonActions(files), 'batch-rename');
+    if (stamped === files.length) choices.unshift('official-rename');
+    else choices.push('official-rename');
+  }
   return choices;
 }
 
@@ -107,7 +122,7 @@ export function selectionActions(files, defaults = actionsFor(files)) {
   const add = (...more) => more.forEach(id => ids.add(id));
   const kinds = new Set(files.map(kindOf));
   const only = kind => kinds.size === 1 && kinds.has(kind);
-  add(...commonActions(files));
+  add(...commonActions(files), 'batch-rename', 'official-rename');
   if (only('pdf')) {
     add('rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx');
     if (files.length === 2) add('compare');

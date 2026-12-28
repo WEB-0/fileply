@@ -76,6 +76,7 @@ export function mountTray(go) {
     const ids = actionsFor(files);
     if (!ids.length) ids.push(...commonActions(files));
     else if (!ids.includes('share-check')) ids.push('share-check');
+    if (n && !ids.includes('batch-rename')) ids.push('batch-rename');
     const receive = activeIntake(files);
     const current = document.querySelector('.tool-head h1')?.textContent;
     const open = receive ? h('button', {

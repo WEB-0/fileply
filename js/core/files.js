@@ -88,6 +88,7 @@ export const readText = (file, enc = 'utf-8') => file.arrayBuffer().then(b => ne
 
 // 대소문자나 한글 자모 표현만 다른 파일도 압축 해제할 때 겹칠 수 있습니다.
 const nameKey = name => name.normalize('NFC').toLowerCase();
+export const archiveSuffix = /\.tar\.(?:gz|bz2|xz|zst)$/i;
 
 /** 결과 화면에서 입력한 이름을 반영해 개별 저장, ZIP, 다음 도구에서 같이 씁니다. */
 export function outputNames(outputs, edits = []) {
@@ -111,7 +112,7 @@ export function outputNames(outputs, edits = []) {
       nextSuffix.set(key, 2);
       return name;
     }
-    const dot = name.lastIndexOf('.');
+    const dot = name.match(archiveSuffix)?.index ?? name.lastIndexOf('.');
     const stem = dot > 0 ? name.slice(0, dot) : name;
     const extension = name.slice(stem.length);
     let suffix = nextSuffix.get(key);

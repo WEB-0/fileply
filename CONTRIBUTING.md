@@ -26,6 +26,8 @@ node tests/slide-objects.cjs http://localhost:4173/
 node tests/japanese.cjs http://localhost:4173/
 ```
 
+For the rename checks, install `jszip` alongside `playwright-core` and run `node tests/batch-rename.cjs` and `node tests/official-rename.cjs` with the local server running. Both checks compare every downloaded ZIP entry with its original bytes. You can also pass a local server URL or the corresponding standalone HTML file URL.
+
 To verify ZIP64 across the 4 GiB boundary, run `node scripts/check-zip64.mjs` with Node.js 22+, Python 3 and at least 11 GiB of free temporary space. It creates a sparse input file and checks stored and compressed archives with an independent reader.
 
 For Swift changes see the [Mac build and checks](desktop/macos/README.md).

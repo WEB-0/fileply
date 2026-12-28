@@ -45,7 +45,18 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       return [result.blob.type, img.width, img.height];
     });
     assert.deepEqual(data, ['image/jpeg', 300, 150]);
-    console.log('Offline reload, language switch and PNG → JPG passed.');
+    for (const tool of ['official-rename', 'batch-rename']) {
+      await p.goto(base + '?lang=ko#/' + tool);
+      const input = p.locator('.rn input[type=file]');
+      await input.setInputFiles({
+        name: '교육지원청_동아리 운영 계획(수정안) (여의도중-124 (본문)).hwp',
+        mimeType: 'application/octet-stream', buffer: Buffer.from('offline copy'),
+      });
+      assert.deepEqual(await p.locator('.rn-entry bdi').allTextContents(), ['동아리 운영 계획(수정안).hwp']);
+      const [download] = await Promise.all([p.waitForEvent('download'), p.locator('.rn-save').click()]);
+      assert.equal(await download.failure(), null);
+    }
+    console.log('Offline reload, language switch, PNG → JPG and both rename tools passed.');
   } finally {
     await browser.close();
   }

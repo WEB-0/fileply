@@ -14,6 +14,7 @@
 
 ## 檔案轉換與文字辨識
 
+- 用[批次重新命名檔案](https://fileply.kr/?lang=zh-TW#/batch-rename)取代多個檔名中的相同文字，或用[整理公文檔名](https://fileply.kr/?lang=zh-TW#/official-rename)移除韓國公文檔名中的發文單位和文號。兩種工具都會儲存副本，保留原始檔案。
 - [組合任務](https://fileply.kr/?lang=zh-TW#/workflow)可以依指定順序執行多頁合一、加上頁碼和壓縮相片等操作。[批次轉換檔案](https://fileply.kr/?lang=zh-TW#/batch-convert)可以為每個檔案分別選擇輸出格式。
 - 用[辨識圖片文字](https://fileply.kr/?lang=zh-TW#/image-ocr)擷取文字並儲存為 TXT，或用[文字辨識（OCR）](https://fileply.kr/?lang=zh-TW#/ocr)在掃描的 PDF 加上可搜尋的文字層。請選擇與原文相符的語言。首次使用需要連網下載辨識資料，建立可搜尋的中文 PDF 還需要下載字型。請對照原文核對姓名、日期和金額。
 

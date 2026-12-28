@@ -2,7 +2,7 @@
 
 [Back to the README](../README.en.md) · [Open the workspace](https://fileply.kr/?lang=en) · [한국어](guide.ko.md)
 
-[Work with a selection](#work-with-a-selection) · [Settings and folders](#settings-and-folders) · [Meet an attachment limit](#meet-an-attachment-limit) · [Batch conversion and ZIP files](#batch-conversion-and-zip-files) · [Hangul and Word documents](#hangul-and-word-documents) · [Scans and tables](#scans-and-tables) · [Images and graphics](#images-and-graphics) · [Review before sharing](#review-before-sharing) · [Video and audio](#video-and-audio) · [Drawings and other files](#drawings-and-other-files)
+[Work with a selection](#work-with-a-selection) · [Rename files](#rename-files) · [Settings and folders](#settings-and-folders) · [Meet an attachment limit](#meet-an-attachment-limit) · [Batch conversion and ZIP files](#batch-conversion-and-zip-files) · [Hangul and Word documents](#hangul-and-word-documents) · [Scans and tables](#scans-and-tables) · [Images and graphics](#images-and-graphics) · [Review before sharing](#review-before-sharing) · [Video and audio](#video-and-audio) · [Drawings and other files](#drawings-and-other-files)
 
 ## Work with a selection
 
@@ -19,6 +19,20 @@ Drop two photos or PDFs on the home screen to compare them. Select a single pair
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.
 
 Switching languages keeps the selected files but can interrupt a task. Save your edits first.
+
+## Rename files
+
+For HOX or ODT files on Windows, select or drop the files inside Fileply. The `/` shortcut in File Explorer does not accept these two formats.
+
+[Clean up official document names](https://fileply.kr/?lang=en#/official-rename) removes the sender and document number from Korean filenames while keeping parentheses in the title.
+
+`여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
+
+When the document number comes at the end, Fileply also removes everything through the first underscore. Turn off **Remove prefix** if that text belongs to the title. Select **Keep document type labels** to retain attachment numbers.
+
+In [Batch rename files](https://fileply.kr/?lang=en#/batch-rename), choose **Select a range** and drag over the text to keep in a sample filename. Use **Custom rules** to replace text or add a prefix or suffix.
+
+Both tools save copies with the original contents and extensions. Review the **New name** column. Fileply numbers duplicate names and includes unchanged files in the ZIP. Remove any files you want to exclude. For a single official document, choose **Save one copy** to skip the ZIP.
 
 ## Settings and folders
 

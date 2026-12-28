@@ -26,9 +26,15 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | Aim for 500 KB per photo in a batch | [Compress images](https://fileply.kr/?lang=en#/image-compress) |
 | Save just the part of a video you need | [Video editor](https://fileply.kr/?lang=en#/video-edit) |
 | Convert HWP to PDF, PDF to PNG and photos to JPG in one batch | [Batch converter](https://fileply.kr/?lang=en#/batch-convert) |
+| Remove the sender and document number from Korean filenames | [Clean up official document names](https://fileply.kr/?lang=en#/official-rename) |
+| Remove or replace text across multiple filenames | [Batch rename files](https://fileply.kr/?lang=en#/batch-rename) |
 | Check filenames, photo locations and PDF text for personal information | [Review before sharing](https://fileply.kr/?lang=en#/share-check) |
 
-[All tools](https://fileply.kr/?lang=en#/tools) groups 103 operations into 67 menus. Search for `PDF under 5 MB` or `photo 500 KB` to start with a size target. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
+> [Example of a renamed Korean document](docs/guide.en.md#rename-files)
+>
+> `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
+
+[All tools](https://fileply.kr/?lang=en#/tools) groups 105 operations into 69 menus. Search for `PDF under 5 MB` or `photo 500 KB` to start with a size target. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
 
 [Detailed guide and conversion limits](docs/guide.en.md) · [Supported formats and libraries](CONVERTERS.md)
 

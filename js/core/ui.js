@@ -35,8 +35,8 @@ export function activeIntake(files) {
   if (zones.length !== 1) return null;
   const zone = zones[0];
   const { accept, multiple, receive } = intakes.get(zone);
-  if ((!multiple && files.length > 1) || filterAccept(files, accept).length !== files.length) return null;
-  return () => { if (zone.isConnected) receive(files); };
+  if (zone.closest('[inert]') || (!multiple && files.length > 1) || filterAccept(files, accept).length !== files.length) return null;
+  return () => { if (zone.isConnected && !zone.closest('[inert]')) receive(files); };
 }
 
 // Never silently discard part of a drop or paste. Keep existing work until

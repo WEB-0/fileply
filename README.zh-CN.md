@@ -14,6 +14,7 @@
 
 ## 文件转换和文字识别
 
+- 用[批量重命名文件](https://fileply.kr/?lang=zh-CN#/batch-rename)替换多个文件名中的相同文字，或用[整理公文文件名](https://fileply.kr/?lang=zh-CN#/official-rename)去掉韩国公文文件名中的发文部门和文号。两种工具都会保存副本，保留原件。
 - [组合任务](https://fileply.kr/?lang=zh-CN#/workflow)可以按指定顺序执行多页合一、添加页码和压缩照片等操作。[批量转换文件](https://fileply.kr/?lang=zh-CN#/batch-convert)可以为每个文件单独选择输出格式。
 - 用[识别图片文字](https://fileply.kr/?lang=zh-CN#/image-ocr)提取文字并保存为 TXT，或用[文字识别（OCR）](https://fileply.kr/?lang=zh-CN#/ocr)给扫描版 PDF 添加可搜索的文字层。请选择与原文一致的语言。首次使用需要联网下载识别数据，生成可搜索的中文 PDF 还需下载字体。请对照原文核对姓名、日期和金额。
 

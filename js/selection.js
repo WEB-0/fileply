@@ -31,7 +31,7 @@ const tasks = [
   ['edit', t('편집','Edit'), [
     'edit','sign','fill','annotate','organize','extract-pages','delete-pages','rotate-pages','split','crop',
     'page-numbers','header-footer','watermark','resize','image-crop','image-rotate','image-resize','image-adjust',
-    'image-scan','image-remove-bg','image-watermark','image-merge','image-split','collage','video-edit','audio-edit',
+    'image-scan','image-remove-bg','image-watermark','image-merge','image-split','collage','video-edit','audio-edit','batch-rename','official-rename',
   ]],
   ['privacy', t('보호','Privacy'), [
     'share-check','redact','remove-metadata','protect','unlock','flatten','image-mosaic','image-exif',
@@ -120,7 +120,7 @@ export function selectionPanel(files, go, clearQuery) {
         : files.length > 1
           ? t('파일을 하나만 남기면 개별 작업도 볼 수 있어요.', 'Select one file to see individual tasks.')
           : t('이 형식은 바로 편집할 수 없어요.', 'This format cannot be edited here.');
-      fill(area, h('p', {role:'status'}, icon('info'), hint), directLinks(commonActions(files).map(getTool), false));
+      fill(area, h('p', {role:'status'}, icon('info'), hint), directLinks([...commonActions(files), 'batch-rename'].map(getTool), false));
     }
   }
   if (defaults.length && groups.length) {

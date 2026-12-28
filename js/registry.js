@@ -25,6 +25,8 @@ export const CATEGORIES = [
 
 export const TOOLS = [
   // ── 정리 ──
+  { id: 'official-rename', cat: 'formats', also: ['hangul'], icon: 'files', title: english ? localize('Clean up official document names') : '공문 파일명 정리', desc: english ? localize('Remove leading and trailing Korean document stamps') : '제목 앞뒤의 발신부서와 문서번호를 한꺼번에 제거', kw: 'hox odt 문서정보 발신부서 공문용 공문파일 공문서 파일명 이름 변경 제목 정리 업무관리 공람 본문 첨부 붙임 시행문 저장 형식 소괄호 대괄호 official document rename' },
+  { id: 'batch-rename', cat: 'formats', also: ['organize', 'hangul'], icon: 'files', title: english ? localize('Batch rename files') : '파일 이름 일괄 변경', desc: english ? localize('Clean up Korean document names, select a range or set rules') : '공문 자동 정리, 대표 파일 범위 선택, 직접 설정', kw: '파일명 파일이름 일괄변경 이름바꾸기 공문 제목 업무관리 문서번호 붙임 앞뒤 삭제 접두사 접미사 구분자 자르기 바꾸기 rename filenames trim remove prefix suffix replace' },
   { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image', 'formats'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
   { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: uiText('쪽 수·범위·책갈피 기준으로 분할'), kw: '분할 쪼개기 split 나눔' },
