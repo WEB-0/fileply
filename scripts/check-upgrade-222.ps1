@@ -1,6 +1,6 @@
 # Release-only integration check in a disposable Windows CI directory.
 $ErrorActionPreference = 'Stop'
-if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REF -ne 'refs/heads/codex/fileply-upgrade-check-222') { throw 'CI only' }
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REF -ne 'refs/heads/codex/fileply-swap-222') { throw 'CI only' }
 $folder = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N')))).FullName
 $target = Join-Path $folder 'Fileply.exe'
 $before = '601c3efbfa73e4cfcf95d339116031584f9505a3953d8869381e04537c3ce65b'
@@ -26,7 +26,27 @@ public static class ReleaseUpgradeTest {
         var release = meta.GetMethod("Read", flags).Invoke(null, new object[] {receipt});
         var bytes = File.ReadAllBytes(next);
         meta.GetMethod("VerifyImage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(release, new object[] {bytes});
-        old.GetType("Fileply.AppInstaller", true).GetMethod("Install", flags).Invoke(null, new object[] {target, before, release, bytes});
+        var installer = old.GetType("Fileply.AppInstaller",true);
+        var fixture = Path.ChangeExtension(target,".offline");
+        File.Copy(target, fixture);
+        var candidate = Path.ChangeExtension(target,".candidate");
+        File.WriteAllBytes(candidate,bytes);
+        var swap = installer.GetMethod("Swap",flags);
+        var args = new object[] {fixture, before, candidate, release, true};
+        try { swap.Invoke(null, args); throw new Exception("Expected simulated failure"); }
+        catch (TargetInvocationException e) {
+            if (!(e.InnerException is InvalidDataException)) throw;
+        }
+        var hash = installer.GetMethod("HashFile",flags);
+        if ((string)hash.Invoke(null, new object[]{fixture}) != before) throw new Exception("Rollback failed");
+        File.WriteAllBytes(candidate,bytes);
+        args[4] = false;
+        swap.Invoke(null, args);
+        if ((string)hash.Invoke(null, new object[]{fixture}) != (string)hash.Invoke(null, new object[]{next}))
+            throw new Exception("Offline upgrade failed");
+        Console.WriteLine("221 Swap verified: simulated failure rolled back, then 221 changed to 222 in place on inert fixture");
+        Console.WriteLine("Starting separate interactive installation check with Windows Attachment Manager");
+        installer.GetMethod("Install", flags).Invoke(null, new object[] {target, before, release, bytes});
     }
 }
 '@
