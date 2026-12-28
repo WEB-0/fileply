@@ -1,0 +1,5 @@
+desktop-updates/v1/site.bin binary
+desktop-updates/v1/manifest.txt text eol=lf
+desktop/updates/public.der binary
+downloads/*.dmg binary
+downloads/*.exe binary

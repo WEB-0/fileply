@@ -8,7 +8,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 
 namespace Fileply
 {
@@ -18,6 +18,7 @@ namespace Fileply
         static int Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--self-test") return Checks();
+            if (args.Length > 0 && args[0] == "--verify-update") return WebRelease.Verify(args);
             bool test = args.Length == 1 && args[0] == "--windows-test";
             try
             {
@@ -91,6 +92,7 @@ namespace Fileply
             foreach (var path in new[] { "../x", "js/../foo", "/absolute", "x:ads", "a\\b", "js/.. /x" })
                 if (Bundle.SafeName(path)) return 10;
             Bundle.Check();
+            WebRelease.SelfTest();
             return 0;
         }
     }
@@ -143,6 +145,8 @@ namespace Fileply
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem status;
+        readonly ToolStripMenuItem updateCheck, updateInfo;
+        readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 30 * 60 * 1000 };
         readonly Hotkey shortcut;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 80 };
         bool paused, conflict, busy, notified, quitting;
@@ -161,6 +165,17 @@ namespace Fileply
             menu.Items.Add(pause);
             menu.Items.Add(Integration.Option(true));
             menu.Items.Add(Integration.Option(false));
+            if (!test)
+            {
+                updateCheck = new ToolStripMenuItem("작업 화면 업데이트 확인", null, delegate { bundle.Updates.Check(); });
+                updateInfo = new ToolStripMenuItem(bundle.Updates.Status) { Enabled = false };
+                menu.Items.Add(updateCheck);
+                menu.Items.Add(updateInfo);
+                menu.Opening += delegate { UpdateStatus(); };
+                updateTimer.Tick += delegate { bundle.Updates.Check(); };
+                updateTimer.Start();
+                bundle.Updates.Check();
+            }
             menu.Items.Add("사용 방법", null, delegate { MessageBox.Show(Ready, "Fileply"); });
             menu.Items.Add("라이선스", null, delegate { Notices(); });
             menu.Items.Add(new ToolStripSeparator());
@@ -207,12 +222,21 @@ namespace Fileply
             window.Activate();
         }
 
+        void UpdateStatus()
+        {
+            var updates = bundle.Updates;
+            if (updates == null) return;
+            if (updateInfo.Text != updates.Status) updateInfo.Text = updates.Status;
+            updateCheck.Enabled = !updates.Busy;
+        }
+
         void Refresh()
         {
             if (busy || quitting) return;
             busy = true;
             try
             {
+                if (menu.Visible) UpdateStatus();
                 if (paused) explorer.Dispose();
                 bool enabled = !paused && explorer.Ready();
                 if (!shortcut.Enable(enabled))
@@ -256,6 +280,8 @@ namespace Fileply
             {
                 timer.Stop();
                 timer.Dispose();
+                updateTimer.Stop();
+                updateTimer.Dispose();
                 shortcut.Dispose();
                 explorer.Dispose();
                 tray.Visible = false;

@@ -38,7 +38,7 @@ function external(url, label) {
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
-  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v=2',download:file},
+  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v=2.1',download:file},
     icon('download'),t(file+' 받기','Download '+file,file+' を入手','下载 '+file,'下載 '+file));
   const steps = mac ? [
     t('DMG를 열고 Fileply를 응용 프로그램 폴더로 끌어놓은 뒤 실행하세요.',
@@ -72,8 +72,27 @@ function desktop(os) {
     button,
     h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),
     help,
+    h('details',{class:'setup-help setup-updates'},
+      h('summary',null,t(
+        '2.0 사용자는 2.1로 한 번만 교체하세요',
+        'Using 2.0? Upgrade to 2.1 once',
+        '2.0 をお使いの方は一度 2.1 に更新してください',
+        '2.0 用户请先手动升级一次至 2.1',
+        '2.0 使用者請先手動升級一次至 2.1')),
+      h('p',null,t(
+        '앱을 실행할 때와 이후 30분마다 작업 화면 업데이트를 확인합니다. 서명과 무결성을 검증한 뒤 새로 여는 작업창부터 적용합니다.',
+        'Fileply checks for workspace updates at launch and every 30 minutes. New windows use the update after signature and integrity checks.',
+        '起動時と以降30分ごとに更新を確認します。署名と整合性を検証し、新しく開く作業画面に適用します。',
+        '应用在启动时及之后每 30 分钟检查更新。验证签名和完整性后，新打开的工作窗口将使用更新版本。',
+        '應用程式在啟動時及之後每 30 分鐘檢查更新。驗證簽章與完整性後，新開啟的工作視窗將使用更新版本。')),
+      h('p',null,t(
+        '선택한 파일이나 파일 정보는 보내지 않습니다. 오프라인에서는 이전에 검증한 화면이나 내장 화면을 사용합니다. 단축키 등 운영체제 연동 기능은 앱을 별도로 업데이트해야 합니다.',
+        'Update checks send no files or file details. Offline, Fileply uses a previously verified or built-in workspace. Changes to desktop shortcuts require a separate app update.',
+        '選択したファイルやその情報は送信しません。オフライン時は検証済みか内蔵の画面を使います。ショートカットなどの更新にはアプリの更新が必要です。',
+        '更新时不会发送所选文件或其信息。离线时使用已验证或内置的工作界面。系统快捷键等功能需单独更新应用。',
+        '更新時不會傳送所選檔案或其資訊。離線時使用已驗證或內建的工作畫面。系統快速鍵等功能需另外更新應用程式。'))),
     h('small',{class:'setup-note'},caution,' ',fallback,' ',
-      external('./downloads/'+file+'.sha256?v=2','SHA-256'))
+      external('./downloads/'+file+'.sha256?v=2.1','SHA-256'))
   ];
 }
 
@@ -123,7 +142,7 @@ function browserOption() {
 }
 function render() {
   const os = current;
-  const arch = os === 'mac' ? 'macOS 15+ · Apple Silicon / Intel' : 'Windows 10 / 11 · WebView2';
+  const arch = os === 'mac' ? 'v2.1 · macOS 15+ · Apple Silicon / Intel' : 'v2.1 · Windows 10 / 11 · WebView2';
   fill(body,
     h('div',{class:'setup-heading'},h('img',{src:'./assets/icon-192.png',width:46,height:46,alt:''}),
       h('div',null,h('h2',{id:'setup-title'},titles[os]),os==='other'?null:h('small',null,arch))),

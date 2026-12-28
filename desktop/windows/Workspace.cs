@@ -12,12 +12,13 @@ namespace Fileply
     {
         readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
         readonly Bundle bundle;
+        readonly string site;
         string[] pending;
         internal bool Delivered { get; private set; }
         internal bool Failed { get; private set; }
         readonly bool testing;
 
-        // One top-level page per selection. Only this bundled document consumes
+        // One top-level page per selection. Only this local document consumes
         // a batch. There is deliberately no host-callable API to request paths.
         internal const string Bootstrap = @"
 (() => {
@@ -36,7 +37,7 @@ namespace Fileply
   }});
   chrome.webview.addEventListener('message', event => {
     if (event.data?.type !== 'Fileply.selection') return;
-    event.stopImmediatePropagation();
+    event.stopImmediatePropagation?.();
     const files = Array.from(event.additionalObjects || []);
     // Trigger the normal all-or-none error UI if a handle was lost.
     waiting = { files: files.length === event.data.count ? files : [{kind:'invalid'}] };
@@ -66,6 +67,7 @@ namespace Fileply
         internal Workspace(Bundle bundle, string[] files, bool testing = false)
         {
             this.bundle = bundle;
+            site = bundle.ActiveSite; // Pin even if a check finishes while WebView2 is starting.
             this.testing = testing;
             pending = files;
             Text = files.Length == 0 ? "Fileply" : "Fileply  ·  선택한 파일 " + files.Length + "개";
@@ -88,7 +90,7 @@ namespace Fileply
                 var core = view.CoreWebView2;
                 core.Settings.AreHostObjectsAllowed = false;
                 core.Settings.IsWebMessageEnabled = true;
-                core.SetVirtualHostNameToFolderMapping(Browser.Host, bundle.Site, CoreWebView2HostResourceAccessKind.Deny);
+                core.SetVirtualHostNameToFolderMapping(Browser.Host, site, CoreWebView2HostResourceAccessKind.Deny);
                 core.NavigationStarting += (_, a) => {
                     if (Browser.WorkspaceUrl(a.Uri)) return;
                     a.Cancel = true;
@@ -100,6 +102,23 @@ namespace Fileply
                 };
                 core.LaunchingExternalUriScheme += (_, a) => a.Cancel = true;
                 core.NavigationCompleted += OnLoaded;
+                if (testing)
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(@"
+                      window.testMessageCount = -1;
+                      window.testError = false;
+                      addEventListener('error', () => window.testError = true);
+                      chrome.webview.addEventListener('message', e => {
+                        if (e.data?.type !== 'Fileply.selection') return;
+                        window.testMessageCount = e.additionalObjects?.length ?? -2;
+                        const handles = Array.from(e.additionalObjects || []);
+                        if (handles.some(h => h.kind !== 'file')) window.testRead = 31;
+                        else Promise.all(handles.map(async h => await (await h.getFile()).text()))
+                          .then(results => window.testRead = results.every(v => v === 'Fileply test') ? 1 : 32)
+                          .catch(err => window.testRead = ({
+                            NotAllowedError: 33, SecurityError: 34, NotFoundError: 35,
+                            TypeError: 36, NotReadableError: 37, AbortError: 38
+                          })[err.name] || 39);
+                      });");
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(Bootstrap);
                 if (!IsDisposed) core.Navigate(Browser.Home);
             }
@@ -147,10 +166,25 @@ namespace Fileply
             }));
         }
 
-        internal Task<string> EvaluateCheck()
+        internal async Task<int> CheckSelection()
         {
-            return view.CoreWebView2.ExecuteScriptAsync(
-                "window.fileplyDesktop === true && Array.from(document.querySelectorAll('.start-row span'), i => i.textContent).join('|') === '파일 둘.txt|파일 하나.txt'");
+            if (!testing) throw new InvalidOperationException();
+            // Only synthetic data is present. Report the failed step without
+            // logging any paths or the contents of the document.
+            var result = await view.CoreWebView2.ExecuteScriptAsync(@"(() => {
+              if (!window.fileplyDesktop) return 21;
+              if (window.testMessageCount === -1) return 22;
+              if (window.testMessageCount !== 2) return 23;
+              if (window.testError) return 24;
+              if (window.testRead >= 30) return window.testRead;
+              if (document.querySelector('.toast.warn')) return 25;
+              if (window.testRead !== 1) return 20;
+              if (!document.querySelector('.start-row')) return 26;
+              const names = Array.from(document.querySelectorAll('.start-row span'), i => i.textContent);
+              return names.join('|') === '파일 둘.txt|파일 하나.txt' ? 0 : 27;
+            })()");
+            int code;
+            return Int32.TryParse(result, out code) ? code : 28;
         }
     }
 }

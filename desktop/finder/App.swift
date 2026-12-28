@@ -14,7 +14,12 @@ import ServiceManagement
     title: "Finder에서 / 사용", action: #selector(toggle), keyEquivalent: "")
   private let login = NSMenuItem(
     title: "로그인 시 실행", action: #selector(toggleLogin), keyEquivalent: "")
-  private let verification = CommandLine.arguments.dropFirst().first == "--verify"
+  private lazy var webUpdates = WebUpdates()
+  private let webStatus = NSMenuItem(title: "작업 화면", action: nil, keyEquivalent: "")
+  private let checkItem = NSMenuItem(
+    title: "작업 화면 업데이트 확인", action: #selector(checkWeb), keyEquivalent: "")
+  private var verifiedSnapshot: WebSnapshot?
+  private let verification = ["--verify", "--verify-update"].contains(CommandLine.arguments.dropFirst().first ?? "")
   private var paused: Bool {
     get { UserDefaults.standard.bool(forKey: "slashPaused") }
     set { UserDefaults.standard.set(newValue, forKey: "slashPaused") }
@@ -43,8 +48,20 @@ import ServiceManagement
       print("Slash and editing filters passed")
       return
     }
+    let args = CommandLine.arguments
+    var fixture: WebSnapshot?
+    if args.count >= 2 && ["--verify-update", "--verify-update-rollback"].contains(args[1]) {
+      do {
+        fixture = try UpdateChecks.verify(args)
+        if args[1] == "--verify-update-rollback" || args.count == 3 { return }
+      } catch {
+        print("Snapshot verification failed:", error)
+        exit(1)
+      }
+    }
     let app = NSApplication.shared
     let delegate = Fileply()
+    delegate.verifiedSnapshot = fixture
     app.delegate = delegate
     app.setActivationPolicy(delegate.verification ? .accessory : .regular)
     withExtendedLifetime(delegate) { app.run() }
@@ -65,10 +82,16 @@ import ServiceManagement
         print("Verification timeout")
         exit(1)
       }
-      present(CommandLine.arguments.dropFirst(2).map { URL(fileURLWithPath: $0) })
+      let offset = verifiedSnapshot == nil ? 2 : 3
+      present(CommandLine.arguments.dropFirst(offset).map { URL(fileURLWithPath: $0) })
       return
     }
     menus()
+    webUpdates.changed = { [weak self] text, checking in
+      self?.webStatus.title = text
+      self?.checkItem.isEnabled = !checking
+    }
+    webUpdates.start()
     shortcut.onSelection = { [weak self] selection in
       guard let self else { return }
       switch selection {
@@ -133,7 +156,13 @@ import ServiceManagement
     let create = NSMenuItem(title: "새 작업창", action: #selector(newWorkspace), keyEquivalent: "")
     let settings = NSMenuItem(title: "단축키 설정…", action: #selector(showGuide), keyEquivalent: "")
     let quit = NSMenuItem(title: "Fileply 종료", action: #selector(quitApp), keyEquivalent: "")
-    for item in [status, .separator(), create, enabled, settings, login, .separator(), quit] {
+    tray.autoenablesItems = false
+    status.isEnabled = false
+    webStatus.isEnabled = false
+    for item in [
+      status, .separator(), create, enabled, settings, login, .separator(),
+      webStatus, checkItem, .separator(), quit,
+    ] {
       item.target = self
       tray.addItem(item)
     }
@@ -142,6 +171,7 @@ import ServiceManagement
     indicator.button?.font = NSFont.monospacedSystemFont(ofSize: 17, weight: .bold)
   }
 
+  @objc private func checkWeb() { webUpdates.check() }
   @objc private func quitApp() { NSApp.terminate(nil) }
   func applicationWillTerminate(_ notification: Notification) { shortcut.stop() }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -252,7 +282,9 @@ import ServiceManagement
       return
     }
     let id = UUID()
-    let workspace = Workspace(urls, testing: verification) { [weak self] in self?.windows[id] = nil
+    let snapshot = verification ? verifiedSnapshot : webUpdates.current
+    let workspace = Workspace(urls, snapshot: snapshot, testing: verification) { [weak self] in
+      self?.windows[id] = nil
     }
     windows[id] = workspace
     workspace.present()

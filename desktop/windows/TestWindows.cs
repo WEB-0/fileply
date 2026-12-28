@@ -52,26 +52,20 @@ namespace Fileply
                 stage = 17;
                 using (var tray = new Tray(bundle, true)) Application.DoEvents();
                 stage = 18;
-                var parent = Path.GetDirectoryName(bundle.Site);
-                var paths = new[] { Path.Combine(parent, "파일 둘.txt"), Path.Combine(parent, "파일 하나.txt") };
-                foreach (var file in paths) File.WriteAllText(file, "Fileply test");
-                using (var form = new Workspace(bundle, paths, true))
+                // WebView2 may restrict files inside the app's private LocalAppData
+                // directory. Use disposable documents outside the app profile.
+                var root = Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath();
+                var parent = Directory.CreateDirectory(Path.Combine(root, "Fileply-" + Guid.NewGuid().ToString("N")));
+                var paths = new[] { Path.Combine(parent.FullName, "파일 둘.txt"), Path.Combine(parent.FullName, "파일 하나.txt") };
+                try
                 {
-                    var success = false;
-                    form.Shown += async delegate {
-                        try
-                        {
-                            for (var i = 0; i < 200 && !form.Failed; i++)
-                            {
-                                await Task.Delay(150);
-                                if (form.Delivered && await form.EvaluateCheck() == "true") { success = true; break; }
-                            }
-                        }
-                        catch (Exception) { }
-                        finally { if (!form.IsDisposed) form.Close(); }
-                    };
-                    Application.Run(form);
-                    return success ? 0 : stage;
+                    foreach (var file in paths) File.WriteAllText(file, "Fileply test");
+                    return CheckWorkspace(bundle, paths);
+                }
+                finally
+                {
+                    foreach (var path in paths) File.Delete(path);
+                    parent.Delete();
                 }
             }
             catch (Exception e)
@@ -79,6 +73,30 @@ namespace Fileply
                 Console.Error.WriteLine("Fileply smoke check {0}: {1} (0x{2:X8})",
                     stage, e.GetType().Name, e.HResult);
                 return stage;
+            }
+        }
+
+        static int CheckWorkspace(Bundle bundle, string[] paths)
+        {
+            int stage = 18;
+            using (var form = new Workspace(bundle, paths, true))
+            {
+                form.Shown += async delegate {
+                    try
+                    {
+                        for (var i = 0; i < 200 && !form.Failed; i++)
+                        {
+                            await Task.Delay(150);
+                            if (!form.Delivered) continue;
+                            stage = await form.CheckSelection();
+                            if (stage == 0 || stage >= 30) break;
+                        }
+                    }
+                    catch (Exception) { stage = 29; }
+                    finally { if (!form.IsDisposed) form.Close(); }
+                };
+                Application.Run(form);
+                return form.Failed ? 19 : stage;
             }
         }
     }
