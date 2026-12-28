@@ -1,0 +1,59 @@
+name: Fileply Store package
+on:
+  workflow_dispatch:
+    inputs:
+      identity:
+        description: 'Partner Center Package/Identity/Name'
+        required: true
+        type: string
+      publisher:
+        description: 'Partner Center Package/Identity/Publisher'
+        required: true
+        type: string
+      display:
+        description: 'Partner Center publisher display name'
+        required: true
+        type: string
+      version:
+        description: 'MSIX version (Major.Minor.Build.0)'
+        required: true
+        type: string
+      recipient:
+        description: 'Base64 of the DER public certificate for the build recipient'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'WEB-0/fileply' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and verify the Store submission
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fields = (Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw -Encoding utf8 | ConvertFrom-Json).inputs
+          $dest = Join-Path $env:RUNNER_TEMP 'Fileply.msix'
+          $der = Join-Path $env:RUNNER_TEMP 'recipient.cer'
+          $pem = Join-Path $env:RUNNER_TEMP 'recipient.pem'
+          [IO.File]::WriteAllBytes($der, [Convert]::FromBase64String($fields.recipient))
+          openssl x509 -inform DER -in $der -out $pem
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid recipient certificate' }
+          ./desktop/store/package.ps1 -IdentityName $fields.identity -Publisher $fields.publisher -PublisherDisplayName $fields.display -DisplayName Fileply -Version $fields.version -WindowsTest -Output $dest
+          openssl cms -encrypt -aes-256-cbc -binary -in $dest -out "$dest.cms" -outform DER $pem
+          if ($LASTEXITCODE -ne 0) { throw 'Could not protect submission' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fileply-store
+          path: |
+            ${{ runner.temp }}/Fileply.msix.cms
+            ${{ runner.temp }}/Fileply.msix.sha256
+          if-no-files-found: error
+          retention-days: 1
