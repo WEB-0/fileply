@@ -12,12 +12,13 @@ namespace Fileply
     {
         readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
         readonly Bundle bundle;
+        readonly string site;
         string[] pending;
         internal bool Delivered { get; private set; }
         internal bool Failed { get; private set; }
         readonly bool testing;
 
-        // One top-level page per selection. Only this bundled document consumes
+        // One top-level page per selection. Only this local document consumes
         // a batch. There is deliberately no host-callable API to request paths.
         internal const string Bootstrap = @"
 (() => {
@@ -66,6 +67,7 @@ namespace Fileply
         internal Workspace(Bundle bundle, string[] files, bool testing = false)
         {
             this.bundle = bundle;
+            site = bundle.ActiveSite; // Pin even if a check finishes while WebView2 is starting.
             this.testing = testing;
             pending = files;
             Text = files.Length == 0 ? "Fileply" : "Fileply  ·  선택한 파일 " + files.Length + "개";
@@ -88,7 +90,7 @@ namespace Fileply
                 var core = view.CoreWebView2;
                 core.Settings.AreHostObjectsAllowed = false;
                 core.Settings.IsWebMessageEnabled = true;
-                core.SetVirtualHostNameToFolderMapping(Browser.Host, bundle.Site, CoreWebView2HostResourceAccessKind.Deny);
+                core.SetVirtualHostNameToFolderMapping(Browser.Host, site, CoreWebView2HostResourceAccessKind.Deny);
                 core.NavigationStarting += (_, a) => {
                     if (Browser.WorkspaceUrl(a.Uri)) return;
                     a.Cancel = true;

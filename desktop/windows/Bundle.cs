@@ -16,6 +16,8 @@ namespace Fileply
         const string Core = "Microsoft.Web.WebView2.Core";
         const string Forms = "Microsoft.Web.WebView2.WinForms";
         internal readonly string Site, Loader, Profile;
+        internal readonly WebUpdates Updates;
+        internal string ActiveSite { get { return Updates == null ? Site : Updates.Site; } }
         readonly string scratch;
         static readonly Dictionary<string,Assembly> sdk = new Dictionary<string,Assembly>();
 
@@ -143,12 +145,18 @@ namespace Fileply
             scratch = Path.Combine(root, "Sessions", Guid.NewGuid().ToString("N"));
             Site = Path.Combine(scratch, "site");
             Profile = Path.Combine(test ? scratch : root, "WebView2");
-            try { Directory.CreateDirectory(Site); SiteFiles(Site); }
+            try
+            {
+                Directory.CreateDirectory(Site);
+                SiteFiles(Site);
+                if (!test) Updates = new WebUpdates(root, scratch, Site);
+            }
             catch { Dispose(); throw; }
         }
 
         public void Dispose()
         {
+            if (Updates != null) Updates.Dispose();
             // This GUID directory belongs solely to this process. The regular
             // browser profile and any saved settings or notebooks are separate.
             try { Directory.Delete(scratch, true); }

@@ -6,7 +6,24 @@ import WebKit
 // name a Finder selection, a parent directory, or a separate local resource.
 @MainActor final class Site: NSObject, WKURLSchemeHandler {
   static let start = URL(string: "fileply://workspace/index.html")!
-  let root = Bundle.main.resourceURL!.appendingPathComponent("site").resolvingSymlinksInPath()
+  private let root = Bundle.main.resourceURL!.appendingPathComponent("site").resolvingSymlinksInPath()
+  private let snapshot: WebSnapshot?
+
+  init(_ snapshot: WebSnapshot?) {
+    self.snapshot = snapshot
+    super.init()
+  }
+
+  private func read(_ path: String) -> Data? {
+    // Never mix revisions, even when one asset is missing or a check completes.
+    if let snapshot {
+      guard path.hasPrefix("/") else { return nil }
+      return snapshot.files[String(path.dropFirst())]
+    }
+    let file = root.appendingPathComponent(path).standardizedFileURL.resolvingSymlinksInPath()
+    guard file.path.hasPrefix(root.path + "/") else { return nil }
+    return try? Data(contentsOf: file)
+  }
 
   func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
     guard let url = task.request.url, url.host == Site.start.host else {
@@ -14,21 +31,22 @@ import WebKit
       return
     }
     let path = url.path.hasSuffix("/") || url.hasDirectoryPath ? url.path + "/index.html" : url.path
-    let file = root.appendingPathComponent(path).standardizedFileURL.resolvingSymlinksInPath()
-    guard file.path.hasPrefix(root.path + "/"), let data = try? Data(contentsOf: file) else {
+    let suffix = (path as NSString).pathExtension
+    guard let data = read(path) else {
       task.didFailWithError(URLError(.fileDoesNotExist))
       return
     }
     let mime =
       [
-        "js": "text/javascript", "css": "text/css", "svg": "image/svg+xml",
+        "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "svg": "image/svg+xml",
         "html": "text/html", "woff2": "font/woff2", "wasm": "application/wasm",
-      ][file.pathExtension]
-      ?? UTType(filenameExtension: file.pathExtension)?.preferredMIMEType
+      ][suffix]
+      ?? UTType(filenameExtension: suffix)?.preferredMIMEType
       ?? "application/octet-stream"
     let response = HTTPURLResponse(
       url: url, statusCode: 200, httpVersion: "HTTP/1.1",
-      headerFields: ["Content-Type": mime, "Access-Control-Allow-Origin": "*"])!
+      headerFields: ["Content-Type": mime, "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store"])!
     task.didReceive(response)
     task.didReceive(data)
     task.didFinish()
@@ -51,13 +69,13 @@ final class Workspace: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
   private let testing: Bool
   private var downloads = Set<WKDownload>()
 
-  init(_ urls: [URL], testing: Bool = false, finished: @escaping () -> Void) {
+  init(_ urls: [URL], snapshot: WebSnapshot?, testing: Bool = false, finished: @escaping () -> Void) {
     self.finished = finished
     self.testing = testing
     count = urls.count
     pending = urls
     let config = WKWebViewConfiguration()
-    config.setURLSchemeHandler(Site(), forURLScheme: "fileply")
+    config.setURLSchemeHandler(Site(snapshot), forURLScheme: "fileply")
     config.userContentController.addUserScript(
       WKUserScript(
         source: """
@@ -156,7 +174,7 @@ final class Workspace: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
   // CLI checks use the actual File objects rather than UI labels. Read a short
   // sample of each file to catch missing WebKit read access as well as reordering.
   private func verifyFiles() {
-    let inputs = CommandLine.arguments.dropFirst(2).map { URL(fileURLWithPath: $0) }
+    let inputs = CommandLine.arguments.suffix(count).map { URL(fileURLWithPath: $0) }
     let expected = inputs.map { file -> [String: Any] in
       let handle = try! FileHandle(forReadingFrom: file)
       defer { try? handle.close() }

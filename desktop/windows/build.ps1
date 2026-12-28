@@ -25,7 +25,8 @@ try {
     $flags = @('/nologo','/target:winexe','/platform:anycpu','/optimize+','/langversion:7.2',
         '/deterministic+','/codepage:65001',"/out:$exe","/win32icon:$PSScriptRoot\Fileply.ico",
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
-        '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
+        '/r:System.Net.Http.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
+        "/resource:$root\desktop\updates\public.xml,Fileply.Public.xml",
         "/resource:$site,Fileply.Site.zip", "/resource:$sdk\LICENSE.txt,WebView2.LICENSE.txt",
         "/resource:$sdk\NOTICE.txt,WebView2.NOTICE.txt")
     foreach ($part in @('Core','WinForms')) {

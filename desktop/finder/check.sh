@@ -14,6 +14,7 @@ codesign --verify --deep --strict "$app"
 archs=$(lipo -archs "$bin")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
 test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = kr.fileply.desktop
+cmp "$root/desktop/updates/public.der" "$app/Contents/Resources/public.der"
 test -f "$app/Contents/Resources/site/index.html"
 test -z "$(find "$app/Contents/Resources/site" \( -name '.*' -o -type l \) -print)"
 "$bin" --self-test
@@ -23,6 +24,13 @@ cp "$root/assets/icon-512.png" "$tmp/two/그림 (1) & 2.png"
 cp "$root/assets/icon-192.png" "$tmp/유니코드 '한글' #.png"
 "$bin" --verify "$tmp/유니코드 '한글' #.png"
 "$bin" --verify "$tmp/two/그림 (1) & 2.png" "$tmp/one/그림 (1) & 2.png"
+update=${FILEPLY_TEST_UPDATE:-"$root/desktop-updates/v1"}
+if [[ -n ${FILEPLY_TEST_UPDATE:-} || -f "$update/manifest.txt" || -n ${FILEPLY_TEST_PREVIOUS:-} ]]; then
+  "$bin" --verify-update "$update" "$tmp/two/그림 (1) & 2.png" "$tmp/one/그림 (1) & 2.png"
+  if [[ -n ${FILEPLY_TEST_PREVIOUS:-} ]]; then
+    "$bin" --verify-update-rollback "$update" "$FILEPLY_TEST_PREVIOUS"
+  fi
+fi
 if "$bin" --verify "$tmp/one" "$tmp/유니코드 '한글' #.png"; then
   echo "Expected directory rejection" >&2
   exit 1

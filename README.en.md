@@ -17,6 +17,8 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 - [Mac](desktop/finder/README.md) · Open the DMG, drag Fileply to Applications and launch it on macOS 15 or later. To use the shortcut, enable Accessibility for Fileply and allow Finder access if prompted. Manual opening works without those permissions.
 - [Windows](desktop/windows/README.md) · Quit the old shortcut helper first and run Fileply.exe. If WebView2 is missing, follow the runtime setup instructions.
 
+**Desktop 2.1** checks for signed workspace updates at launch and every 30 minutes. Quit version 2.0 and replace it once. Updates take effect in new windows. Offline, the app uses a verified copy or the built-in workspace. Changes to OS shortcuts and permissions still require a new app.
+
 The Mac preview is not Apple-notarized and the Windows preview is unsigned. If blocked, use the web version. Browser storage is separate from desktop app storage.
 
 [Files and privacy](https://fileply.kr/about/#privacy) explains local processing, stored notes and settings, downloads and sharing. [Review before sharing](https://fileply.kr/?lang=en#/share-check) helps check filenames, location data and PDF metadata.

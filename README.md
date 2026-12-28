@@ -17,6 +17,8 @@
 - [Mac](https://fileply.kr/?install=mac) · macOS 15 이상에서 Fileply.dmg를 열어 Fileply를 응용 프로그램 폴더로 옮기고 실행하세요. **손쉬운 사용 열기**를 눌러 Fileply를 켜세요. Finder 제어를 요청하는 경우 용도를 확인한 뒤 허용하세요. 단축키를 쓰지 않으면 권한을 건너뛸 수 있습니다. [Mac 사용법과 소스](desktop/finder/README.md)
 - [Windows](https://fileply.kr/?install=windows) · 기존 단축키 도우미가 있다면 알림 영역에서 종료하고 Fileply.exe를 실행하세요. Microsoft WebView2가 없으면 설치 안내가 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
 
+**PC 앱 2.1부터** 작업 화면이 자동으로 업데이트됩니다. 2.0을 쓰고 있다면 기존 앱을 종료하고 최신 버전으로 한 번 교체하세요. 실행 시와 이후 약 30분마다 서명된 업데이트를 확인합니다. 열어 둔 작업은 유지되고 새 작업창부터 바뀝니다. 단축키와 권한 등 운영체제 연동을 변경하려면 새 앱이 필요합니다. [업데이트 검증과 배포](desktop/updates/README.md)
+
 Mac 앱은 Apple 공증을 받지 않았으며 Windows 앱은 서명되지 않은 시험판입니다. 실행이 차단되면 웹에서 이용하세요. 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
 
 [개인정보 안내](https://fileply.kr/about/ko.html#privacy)에서 작업 파일, 브라우저에 남는 메모와 설정, 외부 연결을 확인하세요. [공유 전 검사](https://fileply.kr/#/share-check)로 파일명, 사진 위치, PDF 문서 정보를 살펴볼 수 있습니다.
@@ -175,7 +177,7 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 python3 -m http.server 4173
 ```
 
-브라우저에서 `http://localhost:4173`을 엽니다. GitHub Pages는 `main` 브랜치의 루트 폴더를 배포합니다.
+브라우저에서 `http://localhost:4173`을 엽니다. `main`에 반영하면 [Fileply Pages](.github/workflows/fileply-pages.yml)가 홈페이지와 서명된 PC 작업 화면을 함께 검증하고 배포합니다.
 
 Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이름과 쪽 범위 처리를 확인할 수 있습니다. `http://localhost:4173/tests/browser.html`에서 **검사 시작**을 누르면 예제 PDF와 SVG로 한글 입력, 실행 취소, 단축키 저장, 나눈 PDF의 쪽 순서와 ZIP 저장을 검사합니다.
 
