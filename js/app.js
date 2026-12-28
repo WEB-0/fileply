@@ -260,6 +260,10 @@ if (english) {
   document.querySelector('.skip-link').textContent = localize('Skip to content');
   document.querySelector('#brand').setAttribute('aria-label', localize('Fileply home'));
   document.querySelector('.top-nav').setAttribute('aria-label', localize('Main navigation'));
+  document.querySelector('.policy-link strong').textContent = {
+    en: 'Privacy Policy (Korean)', ja: 'プライバシーポリシー（韓国語）',
+    'zh-CN': '隐私政策（韩语）', 'zh-TW': '隱私權政策（韓文）',
+  }[locale];
   document.querySelector('.privacy-link').href = 'about/#privacy';
   document.querySelector('.privacy-link').textContent = localize('Privacy');
   document.querySelector('.issue-link').textContent = localize('Report an issue');
