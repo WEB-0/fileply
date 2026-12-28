@@ -1,0 +1,98 @@
+name: Fileply Store watch
+on:
+  schedule:
+    - cron: '27 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: fileply-store-watch
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.repository == 'WEB-0/fileply' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      state: ${{ steps.store.outputs.state }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm ci --prefix scripts/store-watch --ignore-scripts --no-audit --no-fund
+      - run: node --test tests/store-watch.test.cjs
+      - id: store
+        run: node scripts/store-watch/listing.cjs
+      - name: Test the release in a temporary copy
+        if: steps.store.outputs.state == 'publish' || github.event_name == 'workflow_dispatch'
+        run: bash scripts/store-watch/test-install.sh preview
+
+  activate:
+    needs: inspect
+    if: needs.inspect.outputs.state == 'publish' || needs.inspect.outputs.state == 'resume'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.head.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Enable only the verified product
+        if: needs.inspect.outputs.state == 'publish'
+        run: |
+          python3 scripts/store-activate.py
+          git diff --check
+          git add -- js/install.js index.html README.md README.en.md desktop/windows/README.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Offer Fileply on Microsoft Store for Windows'
+          git push origin HEAD:refs/heads/main
+      - id: head
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  pages:
+    needs: activate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      run_id: ${{ steps.pages.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.activate.outputs.revision }}
+          persist-credentials: false
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.activate.outputs.revision }}
+        run: bash scripts/store-watch/dispatch.sh
+
+  verify:
+    needs: [activate, pages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.activate.outputs.revision }}
+          persist-credentials: false
+      - run: npm ci --prefix scripts/store-watch --ignore-scripts --no-audit --no-fund
+      - run: bash scripts/store-watch/test-install.sh live
+        env:
+          FILEPLY_EXPECTED_RUN_ID: ${{ needs.pages.outputs.run_id }}
+
+  finish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Stop polling after verified deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/WEB-0/fileply/actions/workflows/fileply-store-watch.yml/disable
