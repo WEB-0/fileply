@@ -15,11 +15,11 @@
 **파일을 선택하고 `/` 한 번으로 열기** · [PC 앱 다운로드](https://fileply.kr/?install=1)에서 운영체제에 맞는 파일 하나를 받으세요. 웹앱 설치는 필요 없습니다. 앱이 실행 중이면 Finder 또는 탐색기에서 파일을 선택한 뒤 `/` 키로 작업창을 열 수 있습니다.
 
 - [Mac 설치 방법 선택](https://fileply.kr/?lang=ko&install=mac) · Finder에서 `/`를 쓰려면 **Mac 앱**을, 단축키가 필요 없다면 **웹앱**을 설치하세요. Mac 앱은 아직 Apple 공증을 받지 않았습니다. macOS 15 이상에서 Fileply.dmg를 열어 Fileply를 응용 프로그램 폴더로 옮기고 실행하세요. 단축키를 쓰려면 **손쉬운 사용 열기**를 눌러 Fileply를 켜세요. Finder 제어를 요청하면 용도를 확인한 뒤 허용하세요. [Mac 사용법과 소스](desktop/finder/README.md)
-- [Windows](https://fileply.kr/?install=windows) · Fileply.exe를 내 문서처럼 저장할 수 있는 폴더에 두고 두 번 클릭하세요. Microsoft WebView2가 필요하면 설치 방법이 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
+- [Windows 설치 방법 선택](https://fileply.kr/?lang=ko&install=windows) · Microsoft Store 배포를 준비하고 있습니다. 웹앱은 탐색기 단축키 없이 사용할 수 있습니다. 단축키를 쓰려면 Fileply.exe를 내 문서처럼 저장할 수 있는 폴더에 두고 두 번 클릭하세요. Microsoft WebView2가 필요하면 설치 방법이 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
 
-**자동 업데이트** · 새 작업 화면은 다음에 여는 창부터 적용됩니다. 앱 업데이트가 준비되면 작업을 저장하고 Fileply 메뉴에서 **종료**를 선택하세요. 다시 열면 새 앱으로 시작합니다. Mac에서 쓰던 권한이 사라진 경우에만 다시 허용하는 방법을 안내합니다. [업데이트 검증과 배포](desktop/updates/README.md)
+**자동 업데이트** · 새 작업 화면은 다음에 여는 창부터 적용됩니다. Store에서 설치하는 앱의 자동 업데이트는 Microsoft Store 설정을 따릅니다. 직접 받은 EXE와 Mac 앱은 업데이트가 준비되면 작업을 저장하고 Fileply 메뉴에서 **종료**를 선택하세요. 다시 열면 새 앱으로 시작합니다. Mac에서 쓰던 권한이 사라진 경우에만 다시 허용하는 방법을 안내합니다. [업데이트 검증과 배포](desktop/updates/README.md)
 
-앱은 업데이트를 설치하기 전에 Fileply의 전자서명을 검증합니다. [Mac에서 처음 열 때 경고가 표시되면](https://fileply.kr/?lang=ko&install=mac&help=open) 안내를 확인하세요. Windows 앱에는 게시자 코드 서명이 없습니다. Windows에서 실행이 차단되거나 앱의 출처와 무결성을 확신할 수 없다면 [웹에서 이용하세요](https://fileply.kr/). 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
+앱은 업데이트를 설치하기 전에 Fileply의 전자서명을 검증합니다. [Mac에서 처음 열 때 경고가 표시되면](https://fileply.kr/?lang=ko&install=mac&help=open) 안내를 확인하세요. 직접 받는 Fileply.exe에는 게시자 코드 서명이 없습니다. Windows에서 실행이 차단되거나 앱의 출처와 무결성을 확신할 수 없다면 [웹에서 이용하세요](https://fileply.kr/). 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
 
 [개인정보 안내](https://fileply.kr/about/ko.html#privacy)에서 작업 파일, 브라우저에 남는 메모와 설정, 외부 연결을 확인하세요. [공유 전 검사](https://fileply.kr/#/share-check)로 파일명, 사진 위치, PDF 문서 정보를 살펴볼 수 있습니다.
 

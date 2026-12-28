@@ -6,6 +6,59 @@ const path = require('node:path');
 const base = process.argv[2] || 'http://127.0.0.1:4173/';
 const channel = process.argv[3] || 'chrome';
 
+// Test both release states without navigating to a product or invoking a native installer.
+async function storeChoices(browser) {
+  // The installed PWA's service worker must not serve a cached real module
+  // in place of a fixture, or cache a test ID for any subsequent page.
+  const ctx = await browser.newContext({serviceWorkers:'block'});
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(10000);
+  try {
+    await p.addInitScript(()=>Object.defineProperty(navigator,'userAgentData',{value:{platform:'Windows'}}));
+    let product = '';
+    const js = fs.readFileSync(path.join(__dirname,'../js/install.js'),'utf8');
+    const setting = /const storeProductId = '[^']*';/;
+    assert.match(js,setting);
+    await p.route(/\/js\/install\.js(?:\?v=\d+)?$/,route=>route.fulfill({
+      contentType:'text/javascript',body:js.replace(setting,'const storeProductId = '+JSON.stringify(product)+';')
+    }));
+    const store = p.locator('.setup-store');
+    const direct = p.locator('.setup-download');
+    const testId='9TEST0000001';
+    for (const value of ['',testId+'/other',testId]) {
+      product=value;
+      await p.goto(base+'?lang=ko&install=windows&storeProductId=9INVALIDXXXX');
+      await p.waitForSelector('.setup-windows');
+      assert.equal(await direct.getAttribute('download'),'Fileply.exe');
+      assert.match(await p.textContent('.setup-exe-warning'),/게시자 서명/);
+      if (value!==testId) {
+        assert.equal(await store.count(),0);
+        assert.equal(await p.locator('a[href^="https://apps.microsoft.com/"]').count(),0);
+        assert.match(await p.innerText('.setup-notice'),/Microsoft Store 배포를 준비/);
+        assert.ok(await direct.isVisible());
+        continue;
+      }
+      assert.equal(await store.getAttribute('href'),'https://apps.microsoft.com/detail/'+testId);
+      assert.equal(await store.getAttribute('target'),'_blank');
+      assert.match(await store.getAttribute('rel'),/noopener/);
+      assert.equal(await p.locator('.setup-choices .btn-primary').count(),1);
+      assert.ok(await p.isVisible('.setup-choices > :first-child .setup-store.btn-primary'));
+      assert.ok(await p.isVisible('.setup-choices .setup-browser button'));
+      assert.ok(await direct.isHidden());
+      if(process.env.INSTALL_SHOTS) await p.screenshot({path:path.join(process.env.INSTALL_SHOTS,channel+'-win-store-test.png')});
+      await p.click('.setup-portable summary');
+      assert.ok(await direct.isVisible());
+      assert.ok(await p.isVisible('.setup-exe-warning'));
+      await p.click('.setup-updates summary');
+      assert.match(await p.innerText('.setup-updates'),/Microsoft Store.*웹앱.*Fileply\.exe/s);
+      for(const width of [320,414,1060]) {
+        await p.setViewportSize({width,height:780});
+        assert.ok(await p.locator('.install-sheet').evaluate(el=>el.scrollWidth<=el.clientWidth));
+      }
+    }
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   const ctx = await chromium.launchPersistentContext('', { channel, acceptDownloads:true });
   const errors = [];
@@ -134,8 +187,16 @@ const channel = process.argv[3] || 'chrome';
       Object.defineProperty(navigator, 'userAgentData', {value:{platform:'Windows'}});
     });
     await page.goto(base + '?lang=ko&install=1&testWin');
-    await page.locator('.setup-download').waitFor();
+    await page.locator('.setup-windows').waitFor();
     await shot('win');
+    await offerWeb('dismissed');
+    await page.click('.setup-browser .setup-cta');
+    await page.click('.setup-web-guide');
+    assert.match(await page.innerText('#web-install-help'),channel==='msedge'?/Edge/:/Chrome/);
+    await page.click('.setup-web-guide');
+    assert.deepEqual(files,['Fileply.dmg']);
+    if(await page.locator('.setup-store').count()) await page.click('.setup-portable summary');
+    assert.ok(await page.isVisible('.setup-exe-warning'));
     assert.equal(await first.count(),0);
     assert.equal(await page.locator('.setup-mac').count(),0);
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
@@ -160,7 +221,7 @@ const channel = process.argv[3] || 'chrome';
     await page.locator('.install-sheet').waitFor({state:'hidden'});
     assert.equal(await page.locator('#desktop-install').getAttribute('aria-label'), '앱 다운로드');
     await page.click('#desktop-install');
-    await page.locator('.setup-download').waitFor();
+    await page.locator('.setup-windows').waitFor();
     assert.equal(await page.evaluate(()=>window.requests),1);
     await page.click('.setup-platform');
     assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.dmg');
@@ -186,6 +247,7 @@ const channel = process.argv[3] || 'chrome';
     await shortcut.goto(base+'?lang=ko&install=windows');
     await shortcut.locator('.setup-shortcut kbd').filter({hasText:'Shift + /'}).waitFor({timeout:8000});
     await shortcut.close();
+    await storeChoices(ctx.browser());
 
     const tablet = await ctx.newPage();
     await tablet.addInitScript(() => {
@@ -199,6 +261,6 @@ const channel = process.argv[3] || 'chrome';
     assert.doesNotMatch(await tablet.textContent('.install-sheet'),/Fileply\.(exe|dmg)|Windows|Finder/);
     await tablet.close();
     assert.deepEqual(errors, []);
-    console.log(channel,'Standalone downloads, checksums, permissions, PWA file handlers and layout passed');
+    console.log(channel,'Store gating, standalone downloads, checksums, permissions, PWA file handlers and layout passed');
   } finally { await ctx.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
