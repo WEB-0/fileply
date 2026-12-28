@@ -14,17 +14,24 @@ $p = Start-Process $target -ArgumentList '--verify-app-update app-updates/v1/win
 if ($p.ExitCode -ne 0) { throw 'Old release refused signed update' }
 Write-Host '221 accepted signed update 222'
 # Run the original installer on the fixture without starting a long-running tray process.
-$old = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($target))
-$releaseClass = $old.GetType('Fileply.AppRelease', $true)
-$release = $releaseClass.GetMethod('Read', [System.Reflection.BindingFlags]'Static,NonPublic').Invoke($null, @($receipt))
-$bytes = [IO.File]::ReadAllBytes($next)
-$releaseClass.GetMethod('VerifyImage', [System.Reflection.BindingFlags]'Instance,NonPublic').Invoke($release, (, $bytes))
-$installArgs = New-Object 'System.Object[]' 4
-$installArgs[0] = $target
-$installArgs[1] = $before
-$installArgs[2] = $release
-$installArgs[3] = $bytes
-$old.GetType('Fileply.AppInstaller',$true).GetMethod('Install', [System.Reflection.BindingFlags]'Static,NonPublic').Invoke($null,$installArgs)
+Add-Type -TypeDefinition @'
+using System;
+using System.Reflection;
+using System.IO;
+public static class ReleaseUpgradeTest {
+    public static void Run(string target, string before, string receipt, string next) {
+        var old = Assembly.Load(File.ReadAllBytes(target));
+        var meta = old.GetType("Fileply.AppRelease", true);
+        var flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var release = meta.GetMethod("Read", flags).Invoke(null, new object[] {receipt});
+        var bytes = File.ReadAllBytes(next);
+        meta.GetMethod("VerifyImage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(release, new object[] {bytes});
+        old.GetType("Fileply.AppInstaller", true).GetMethod("Install", flags).Invoke(null, new object[] {target, before, release, bytes});
+    }
+}
+'@
+try { [ReleaseUpgradeTest]::Run($target, $before, $receipt, $next) }
+catch { Write-Host $_.Exception.GetBaseException().ToString(); throw }
 if ((Get-FileHash $target).Hash -ne $after) { throw 'In-place installation mismatch' }
 Write-Host '221 installer applied 222 at the same file path'
 $p = Start-Process $target -ArgumentList '--windows-test' -Wait -PassThru -NoNewWindow
