@@ -156,7 +156,13 @@ namespace Fileply
         {
             var user = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (String.IsNullOrEmpty(user)) throw new IOException("Local app directory unavailable.");
+#if FILEPLY_STORE
+            // The package and a portable copy may coexist. Keep the profiles,
+            // loader leases and verified update caches independent.
+            var root = Path.Combine(user, "Fileply.Store");
+#else
             var root = Path.Combine(user, "Fileply");
+#endif
             Loader = LoaderDirectory(root, out loaderLease);
             scratch = Path.Combine(root, "Sessions", Guid.NewGuid().ToString("N"));
             Site = Path.Combine(scratch, "site");

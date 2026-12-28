@@ -1,13 +1,17 @@
 [CmdletBinding()]
 param(
     [string] $Output = (Join-Path $PSScriptRoot '..\build\windows\Fileply.exe'),
-    [string] $Compiler = 'csc.exe'
+    [string] $Compiler = 'csc.exe',
+    [switch] $Store
 )
 $ErrorActionPreference = 'Stop'
 $version = '1.0.2903.40'
 $hash = 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("Fileply-" + [guid]::NewGuid().ToString('N'))
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if ($Store -and !$PSBoundParameters.ContainsKey('Output')) {
+    $Output = Join-Path $PSScriptRoot '..\build\store\Fileply.exe'
+}
 $Output = [IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -27,9 +31,16 @@ try {
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
         '/r:System.Net.Http.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
         "/resource:$root\desktop\updates\public.xml,Fileply.Public.xml",
-        "/resource:$root\desktop\updates\native.xml,Fileply.Native.xml",
         "/resource:$site,Fileply.Site.zip", "/resource:$sdk\LICENSE.txt,WebView2.LICENSE.txt",
         "/resource:$sdk\NOTICE.txt,WebView2.NOTICE.txt")
+    # Never ship the portable installer, publisher key, or registry-based
+    # startup and Explorer registrations in an MSIX. Both flavors autoupdate
+    # the isolated WebView workspace using its separate public key.
+    if ($Store) {
+        $flags += '/define:FILEPLY_STORE'
+    } else {
+        $flags += "/resource:$root\desktop\updates\native.xml,Fileply.Native.xml"
+    }
     foreach ($part in @('Core','WinForms')) {
         $dll = "Microsoft.Web.WebView2.$part.dll"
         $flags += "/r:$sdk\lib\net462\$dll"
@@ -38,10 +49,14 @@ try {
     foreach ($arch in @('x64','x86','arm64')) {
         $flags += "/resource:$sdk\runtimes\win-$arch\native\WebView2Loader.dll,Fileply.Loader.$arch.dll"
     }
-    $sources = @(Get-ChildItem -Path "$PSScriptRoot\*.cs" -File | Sort-Object Name | ForEach-Object { $_.FullName })
+    $portableOnly = @('AppInstaller.cs', 'AppUpdate.cs', 'Integration.cs')
+    $sources = @(Get-ChildItem -Path "$PSScriptRoot\*.cs" -File |
+        Where-Object { !$Store -or $_.Name -notin $portableOnly } |
+        Sort-Object Name | ForEach-Object { $_.FullName })
     & $Compiler @flags @sources
     if ($LASTEXITCODE -ne 0) { throw 'Compiler failed' }
-    $test = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru -Wait
+    $check = if ($Store) { '--store-test' } else { '--self-test' }
+    $test = Start-Process -FilePath $exe -ArgumentList $check -PassThru -Wait
     if ($test.ExitCode -ne 0) { throw "Fileply self-test failed ($($test.ExitCode))" }
     New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($Output)) | Out-Null
     Copy-Item -LiteralPath $exe -Destination $Output

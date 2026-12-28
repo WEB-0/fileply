@@ -20,6 +20,16 @@ namespace Fileply
         static int Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--self-test") return Checks();
+            if (args.Length > 0 && args[0] == "--verify-update") return WebRelease.Verify(args);
+            bool test = args.Length == 1 && args[0] == "--windows-test";
+#if FILEPLY_STORE
+            if (args.Length == 1 && args[0] == "--store-test") return Checks();
+            // The Store build cannot be used as the portable update helper.
+            if (!test && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal)) return 1;
+            const bool startup = false;
+#else
+            if (args.Length == 1 && args[0] == "--store-test") return 1;
+            bool startup = args.Length == 1 && args[0] == "--tray";
             if (args.Length > 0 && args[0] == "--verify-app-update") return AppRelease.Verify(args);
             if (args.Length == 2 && args[0] == "--finish-app-update") return AppInstaller.Finish(args[1]);
             if (args.Length == 2 && args[0] == "--test-app-update") return AppInstaller.Test(args[1]);
@@ -35,14 +45,12 @@ namespace Fileply
                 }
                 catch (Exception) { return 2; }
             }
-            if (args.Length > 0 && args[0] == "--verify-update") return WebRelease.Verify(args);
-            bool test = args.Length == 1 && args[0] == "--windows-test";
+#endif
             try
             {
                 Bundle.LoadSdk();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                bool startup = args.Length == 1 && args[0] == "--tray";
                 if (startup || test) args = new string[0];
                 Browser.Validate(args);
                 using (var bundle = new Bundle(test))
@@ -61,8 +69,10 @@ namespace Fileply
             }
         }
 
+#if !FILEPLY_STORE
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static int Health(Bundle bundle) { return Workspace.Configure(bundle, true) ? 0 : 3; }
+#endif
 
         // Defer loading classes which reference WebView2 until Bundle.LoadSdk.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -81,12 +91,18 @@ namespace Fileply
                         using (var form = new Workspace(bundle, files)) Application.Run(form);
                     return 0;
                 }
+#if FILEPLY_STORE
+                using (var tray = new Tray(bundle, false))
+#else
                 using (var updates = new AppUpdates())
                 using (var tray = new Tray(bundle, false, updates))
+#endif
                 {
                     if (!startup) tray.Open(files);
                     Application.Run(tray);
+#if !FILEPLY_STORE
                     tray.InstallOnQuit();
+#endif
                 }
             }
             return 0;
@@ -115,7 +131,14 @@ namespace Fileply
                 if (Bundle.SafeName(path)) return 10;
             Bundle.Check();
             WebRelease.SelfTest();
+#if FILEPLY_STORE
+            var assembly = typeof(Program).Assembly;
+            if (assembly.GetManifestResourceInfo("Fileply.Native.xml") != null) return 12;
+            foreach (var type in new[] { "AppRelease", "AppUpdates", "AppInstaller", "Integration" })
+                if (assembly.GetType("Fileply." + type) != null) return 13;
+#else
             AppRelease.SelfTest();
+#endif
             if (!WebRelease.ShiftSetting("{\"shortcut\":\"shift-slash\"}") ||
                 WebRelease.ShiftSetting("{\"shortcut\":\"slash\"}") ||
                 WebRelease.ShiftSetting("{\"shortcut\":\"shift-slash\",\"extra\":1}") ||
@@ -174,9 +197,12 @@ namespace Fileply
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem status;
-        readonly ToolStripMenuItem updateCheck, updateInfo, appCheck, appInfo;
+        readonly ToolStripMenuItem updateCheck, updateInfo;
+#if !FILEPLY_STORE
+        readonly ToolStripMenuItem appCheck, appInfo;
         readonly AppUpdates appUpdates;
         readonly System.Windows.Forms.Timer appTimer = new System.Windows.Forms.Timer { Interval = 6 * 60 * 60 * 1000 };
+#endif
         readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 30 * 60 * 1000 };
         readonly Hotkey shortcut;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 80 };
@@ -191,7 +217,11 @@ namespace Fileply
             }
         }
 
+#if FILEPLY_STORE
+        internal Tray(Bundle bundle, bool test)
+#else
         internal Tray(Bundle bundle, bool test, AppUpdates updater = null)
+#endif
         {
             this.bundle = bundle;
             bool shift = bundle.ShiftShortcut;
@@ -200,7 +230,11 @@ namespace Fileply
             status = new ToolStripMenuItem("Fileply") { Enabled = false };
             menu.Items.Add(status);
             menu.Items.Add("새 작업창", null, delegate { Open(new string[0]); });
+#if FILEPLY_STORE
+            const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Store";
+#else
             const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Desktop";
+#endif
             if (!test)
             {
                 try { paused = Object.Equals(Registry.GetValue(preference, "PauseShortcut", 0), 1); }
@@ -219,6 +253,21 @@ namespace Fileply
                 catch (Exception) { MessageBox.Show("단축키 설정을 저장하지 못했어요.", "Fileply"); }
             };
             menu.Items.Add(pause);
+#if FILEPLY_STORE
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Microsoft Store에서 앱 업데이트 확인", null, delegate {
+                // Fixed Store destination, never supplied by a web page or file.
+                try
+                {
+                    using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        "ms-windows-store://downloadsandupdates") { UseShellExecute = true })) { }
+                }
+                catch (Exception)
+                {
+                    MessageBox.Show("Microsoft Store를 열고 다운로드에서 업데이트를 확인하세요.", "Fileply");
+                }
+            });
+#else
             menu.Items.Add(Integration.Option(true));
             menu.Items.Add(Integration.Option(false));
             if (!test)
@@ -239,6 +288,10 @@ namespace Fileply
                 appTimer.Tick += delegate { appUpdates.Check(false); };
                 appTimer.Start();
                 appUpdates.Check(false);
+            }
+#endif
+            if (!test)
+            {
                 updateCheck = new ToolStripMenuItem("작업 화면 업데이트 확인", null, delegate { bundle.Updates.Check(); });
                 updateInfo = new ToolStripMenuItem(bundle.Updates.Status) { Enabled = false };
                 menu.Items.Add(updateCheck);
@@ -274,10 +327,12 @@ namespace Fileply
             if (!paused) timer.Start();
         }
 
+#if !FILEPLY_STORE
         internal void InstallOnQuit()
         {
             if (quitting && appUpdates != null) appUpdates.OnQuit();
         }
+#endif
 
         static void Notices()
         {
@@ -308,8 +363,10 @@ namespace Fileply
             if (updates == null) return;
             if (updateInfo.Text != updates.Status) updateInfo.Text = updates.Status;
             updateCheck.Enabled = !updates.Busy;
+#if !FILEPLY_STORE
             appCheck.Enabled = appUpdates.Supported && !appUpdates.Busy;
             if (appInfo.Text != appUpdates.Status) appInfo.Text = appUpdates.Status;
+#endif
         }
 
         void Refresh()
@@ -365,8 +422,10 @@ namespace Fileply
                 timer.Dispose();
                 updateTimer.Stop();
                 updateTimer.Dispose();
+#if !FILEPLY_STORE
                 appTimer.Stop();
                 appTimer.Dispose();
+#endif
                 shortcut.Dispose();
                 explorer.Dispose();
                 tray.Visible = false;

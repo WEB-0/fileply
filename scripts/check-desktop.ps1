@@ -36,3 +36,12 @@ if ($env:GITHUB_REF -eq 'refs/heads/main' -or (Test-Path 'desktop-updates/v1/man
     Test-Fileply ('--verify-update "' + $fixture + '"') 3
 }
 Test-Fileply '--windows-test'
+
+# Exercise the separate Store build on the same isolated runner as the
+# portable executable. Never install, publish or upload this test identity.
+$testMsix = Join-Path $env:RUNNER_TEMP ("Fileply-Test-" + [guid]::NewGuid().ToString('N') + '.msix')
+& ./desktop/store/package.ps1 -Test -Output $testMsix -WindowsTest
+if (!(Test-Path -LiteralPath "$testMsix.sha256")) { throw 'Missing MSIX checksum' }
+if ((Get-FileHash -LiteralPath $testMsix).Hash -ne ((Get-Content -LiteralPath "$testMsix.sha256") -split ' ')[0]) {
+    throw 'MSIX checksum mismatch'
+}
