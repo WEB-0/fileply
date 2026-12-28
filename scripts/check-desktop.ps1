@@ -45,3 +45,6 @@ if (!(Test-Path -LiteralPath "$testMsix.sha256")) { throw 'Missing MSIX checksum
 if ((Get-FileHash -LiteralPath $testMsix).Hash -ne ((Get-Content -LiteralPath "$testMsix.sha256") -split ' ')[0]) {
     throw 'MSIX checksum mismatch'
 }
+
+& powershell.exe -NoProfile -NonInteractive -File ./scripts/check-upgrade-222.ps1
+if ($LASTEXITCODE -ne 0) { throw '221 to 222 integration test failed' }
