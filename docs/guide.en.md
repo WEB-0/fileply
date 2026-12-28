@@ -76,6 +76,16 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 
 ## Hangul and Word documents
 
+[Manage HWP & HWPX](https://fileply.kr/?lang=en#/hwp-manage) compresses embedded photos, replaces phrases across documents, extracts images or collects tables into one Excel workbook. Merge documents in the order shown or save pages as editable HWPX copies. Check pagination after HWP conversion. Keep pages with spanning objects together. Complex structures may prevent a safe export.
+
+For a per-file limit, choose **By size**. Enter 0.5 MB for 500 KB. Fileply keeps files already within the target and shows the excess if a document is still too large after compression.
+
+[HWP mail merge](https://fileply.kr/?lang=en#/hwp-mailmerge) accepts a Hangul template and an XLSX, XLS or CSV roster. Choose **Try an example** to load a practice certificate with two sample records. Put `{{Name}}` in a paragraph or table and **Name** in the first row of the sheet. Review each record and set the file name pattern, such as `{{ID}}_{{Name}}`. Hidden rows and columns are skipped. Export individual HWPX or PDF copies or a combined PDF. Only share individual copies with their recipients.
+
+### PDF cleanup, splitting and text edits
+
+Review blank and duplicate candidates in [Organize PDF](https://fileply.kr/?lang=en#/organize). [Split PDF](https://fileply.kr/?lang=en#/split) can start a file at an ID, a name, a title or a custom label. Confirm page boundaries and filenames, particularly where no text matches. Scans may require OCR. [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) can replace or delete selected text on supported pages. Replacement fonts, reading order, forms and signatures may differ. Scans and complex layouts may be read-only.
+
 In [Hangul preview](https://fileply.kr/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
 
 Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to overlay source text on the page image. You can also opt in when merging in file order or using One PDF with HWP or HWPX inputs. The first font download is about 3 MB. Pages with unsupported graphics, glyphs or unverified coordinates stay as images. Select **OCR image-only pages** to process those pages. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
@@ -105,6 +115,10 @@ With skipping enabled, [PDF OCR](https://fileply.kr/?lang=en#/ocr) checks for pa
 If a source cannot be opened in Merge or Combine tasks, use **Replace file** to swap it in place. Review the order and settings, then run again. **Stop task** returns to your settings at the next processing checkpoint. No partial PDF is saved.
 
 ## Images and graphics
+
+[Photo report](https://fileply.kr/?lang=en#/photo-report) places 1, 2, 4, 6 or 8 photos per page. Sort by capture time, add captions and export editable HWPX and PDF.
+
+[AI photo tools](https://fileply.kr/?lang=en#/ai-cutout) isolate a subject on a transparent background or enlarge small images 3×. Check details against the original before saving a PNG. The output limit is 16 MP and 8,192 pixels per side. On first use the browser downloads the model and runtime. Photos stay on the device.
 
 [Develop RAW](https://fileply.kr/?lang=en#/image-adjust) with exposure and white balance controls. Export 8-bit JPG, PNG or WebP, or save the current development as a 16-bit RGB TIFF before applying color filters. Full size is limited to 100 MB and 60 MP. Half size accepts up to 200 MB and 160 MP on supported hardware. If RAW decoding fails, you can opt into an embedded JPEG when available.
 

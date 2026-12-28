@@ -21,6 +21,8 @@ The Hangul document reader and Word writer use the same rhwp and docx versions a
 
 ## Optional models and network features
 
+AI background removal and 3× enlargement use the [bundled ONNX models and runtime](THIRD_PARTY_NOTICES.md#on-device-image-models). The web app loads them from the Fileply origin on demand. The desktop workspace includes the files in its payload. WebAssembly SIMD support is required. Single-subject masks and reconstructed detail need visual review.
+
 - [Multilingual E5](https://huggingface.co/Xenova/multilingual-e5-small) ranks up to 96 candidate passages. Citations are original text, with the page number. Scans require OCR first.
 - [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) transcribes on device. The model files download when requested. Check spelling and timestamps.
 - Peer transfers require exchanging both QR codes or pasting both codes. No relay is configured. Networks that block direct peer connections may fail. A remote controls only the receiving player after opt-in. On-device voice control requires local browser support.

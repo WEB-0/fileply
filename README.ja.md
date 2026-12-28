@@ -14,6 +14,15 @@ Fileply は、PDF の結合、韓国語文書（HWP・HWPX）の変換、写真�
 2. 矢印で順番を調整し、「結合する」を押します。
 3. 「ダウンロード」で保存します。ページ番号を付けるには「この結果で続ける」から「ページ番号」を選びます。
 
+## 文書の整理と写真の活用
+
+[すべてのツール](https://fileply.kr/?lang=ja#/tools)では、114の機能を73のメニューから選べます。
+
+- [HWP・HWPX の整理](https://fileply.kr/?lang=ja#/hwp-manage)で、目標サイズを指定した圧縮、文字列の一括置換、画像と表の抽出、文書の結合・分割ができます。HWP を編集すると HWPX に変換されるため、改ページや表の配置を確認してください。
+- [HWP 差し込み印刷](https://fileply.kr/?lang=ja#/hwp-mailmerge)で Excel 名簿の内容をひな形に差し込み、1人ずつ HWPX や PDF に保存できます。全員分をまとめた PDF を個別に送らないよう、共有前に内容を確認してください。
+- [PDFのページ整理](https://fileply.kr/?lang=ja#/organize)で白紙や重複の候補を確認して削除し、[PDFを分割](https://fileply.kr/?lang=ja#/split)で氏名や学籍番号ごとに保存できます。[PDF 本文を編集](https://fileply.kr/?lang=ja#/pdf-text-edit)ではスキャン画像内の文字は変更できません。置換後はフォントが変わる場合があります。
+- [写真台帳](https://fileply.kr/?lang=ja#/photo-report)で写真と説明を並べて HWPX や PDF に保存できます。[AI 背景削除](https://fileply.kr/?lang=ja#/ai-cutout)と[AI 画質改善](https://fileply.kr/?lang=ja#/ai-enhance)で、背景の透明化や縦横3倍の拡大ができます。Web 版では初回にモデルをダウンロードし、端末内で写真を処理します。
+
 ## 変換と文字認識
 
 - [ファイル名を一括変更](https://fileply.kr/?lang=ja#/batch-rename)では、複数のファイル名に共通する文字列をまとめて置き換えられます。[公文書のファイル名を整理](https://fileply.kr/?lang=ja#/official-rename)では、韓国の公文書のファイル名から送信元と文書番号を削除できます。元のファイルはそのまま残ります。

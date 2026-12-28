@@ -11,6 +11,14 @@ Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니
 | pqoqubbw/icons | Selected icon paths adapted in [dom.js](js/core/dom.js) | [MIT, copyright pqoqubbw](assets/licenses/pqoqubbw-icons.txt) · [Upstream](https://github.com/pqoqubbw/icons) |
 | GNU LibreDWG 0.15, dxf2dwg | Standalone WebAssembly command in [vendor/dxf2dwg](vendor/dxf2dwg) | [GPL-3.0-or-later](vendor/dxf2dwg/COPYING) · [Corresponding source and build instructions](vendor/dxf2dwg/README.md) |
 
+## On-device image models
+
+The web workspace includes these components in [vendor/photo-ai](vendor/photo-ai). The ONNX files are stored as Base64 in JSON so existing desktop clients can read them. The original model bytes are unchanged. Fileply decodes images, prepares model input and composes the final pixels locally.
+
+- [ONNX Runtime Web 1.22.0](https://www.npmjs.com/package/onnxruntime-web/v/1.22.0) · [MIT license](vendor/photo-ai/onnxruntime-license.txt) · [third-party notices](vendor/photo-ai/ort-ThirdPartyNotices.txt). Includes the Wasm-only ES module, its loader and its SIMD Wasm binary.
+- [U²-NetP](https://github.com/xuebinqin/U-2-Net) · [Apache License 2.0](vendor/photo-ai/apache-2.0.txt). [ONNX weights](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) distributed by [rembg](https://github.com/danielgatis/rembg) · [MIT license](vendor/photo-ai/rembg-license.txt).
+- [Super Resolution, sub-pixel CNN, opset 10](https://github.com/onnx/models/tree/main/validated/vision/super_resolution/sub_pixel_cnn_2016) · [Apache License 2.0](vendor/photo-ai/apache-2.0.txt). [Source model](https://media.githubusercontent.com/media/onnx/models/main/validated/vision/super_resolution/sub_pixel_cnn_2016/model/super-resolution-10.onnx).
+
 ## Windows desktop app
 
 The Windows app redistributes the [Microsoft WebView2 SDK 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) loader and managed libraries. The executable includes the [license](desktop/windows/webview2/LICENSE.txt) and [third-party notices](desktop/windows/webview2/NOTICE.txt). The WebView2 Runtime is provided separately by Microsoft.

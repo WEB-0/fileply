@@ -26,10 +26,11 @@ const tasks = [
   ['convert', t('변환','Convert'), [
     'pdf-to-docx','pdf-to-hwpx','pdf-to-image','pdf-to-xlsx','pdf-to-pptx','pdf-to-text','extract-images',
     'image-to-pdf','image-to-hwpx','image-convert','image-ocr','ocr','batch-convert','word-batch','media-convert',
-    'hwp-to-pdf','hwp-batch',
+    'hwp-to-pdf','hwp-batch','hwp-extract','hwp-mailmerge','photo-report',
   ]],
   ['edit', t('편집','Edit'), [
-    'edit','sign','fill','annotate','organize','extract-pages','delete-pages','rotate-pages','split','crop',
+    'edit','pdf-text-edit','sign','fill','annotate','organize','extract-pages','delete-pages','rotate-pages','split','crop',
+    'hwp-manage','hwp-replace','hwp-merge','hwp-split','hwp-mailmerge','photo-report','ai-cutout','ai-enhance',
     'page-numbers','header-footer','watermark','resize','image-crop','image-rotate','image-resize','image-adjust',
     'image-scan','image-remove-bg','image-watermark','image-merge','image-split','collage','video-edit','audio-edit','batch-rename','official-rename',
   ]],
@@ -148,15 +149,15 @@ export function selectionPanel(files, go, clearQuery) {
     // run an action on only part of the current selection.
     const subsets = [];
     for (const [kind, members] of types) {
-      if (members.length === files.length || !['image','pdf'].includes(kind)) continue;
-      const action = kind === 'pdf' ? 'compress' : 'image-compress';
+      if (members.length === files.length || !['image','pdf','hangul'].includes(kind)) continue;
+      const action = {pdf:'compress',image:'image-compress',hangul:'hwp-manage'}[kind];
       const match = goalResults([getTool(action)], value, members)?.[0];
       if (!match) continue;
-      const label = kind === 'pdf' ? 'PDF' : t('사진','Image');
+      const label = kind === 'pdf' ? 'PDF' : kind === 'hangul' ? t('한글','HWP') : t('사진','Image');
       const kb = match.settings.target ?? Math.round(match.settings.limitMB * 1000);
       const amount = kb < 1000 ? kb + ' KB' : kb / 1000 + ' MB';
       const count = english ? label + ' only (' + members.length + ') · ' + amount + ' each'
-        : label + ' ' + members.length + (kind === 'pdf' ? '개만' : '장만') + ' · ' + (members.length > 1 ? '각 ' : '') + amount;
+        : label + ' ' + members.length + (kind === 'image' ? '장만' : '개만') + ' · ' + (members.length > 1 ? '각 ' : '') + amount;
       subsets.push(h('button', { class:'btn btn-sm', type:'button',
         onclick:() => go(action, members.slice(), new Map([[action,match.settings]])) },
         count));

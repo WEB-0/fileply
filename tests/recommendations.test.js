@@ -61,3 +61,21 @@ test('follow-ups adapt to the actual output and keep the print-sheet shortcut fi
   assert.equal(after('photo-form','page.jpg',true), 'id-photo');
   assert.equal(after('audio-edit','sound.wav'), 'media-player');
 });
+
+test('match a Hangul template with exactly one roster, in either order', () => {
+  for (const template of ['a.hwpx','b.HWP']) for (const name of ['members.XLSX','b.xls','list.csv']) {
+    assert.equal(suggest(template, name)[0], 'hwp-mailmerge');
+    assert.equal(suggest(name, template)[0], 'hwp-mailmerge');
+    assert.ok(!suggest(template, name, 'extra.csv').includes('hwp-mailmerge'));
+    assert.ok(!suggest(template, 'other.hwp').includes('hwp-mailmerge'));
+    assert.ok(!suggest('a.xlsx',name).includes('hwp-mailmerge'));
+  }
+  const batch = ['1.hwp','2.hwpx'].map(name=>({name}));
+  const raw = actionsFor(batch);
+  for (const id of ['hwp-merge','hwp-split','hwp-replace','hwp-extract']) assert.ok(raw.includes(id));
+  assert.equal(suggest('a.jpg','b.png').includes('photo-report'),true);
+  assert.equal(suggest('a.jpg','b.png').includes('ai-cutout'),false);
+  assert.ok(suggest('scan.png').includes('ai-cutout'));
+  assert.ok(suggest('x.pdf').includes('pdf-text-edit'));
+  assert.ok(!suggest('x.pdf','y.pdf').includes('pdf-text-edit'));
+});

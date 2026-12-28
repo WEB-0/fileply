@@ -1,8 +1,11 @@
-import { uiText } from '../lang.js';
+import { contentPreview, reviewedGroups } from './_po-analysis.js';
+import { english, uiText, localize } from '../lang.js';
 // PDF 나누기 — 한 쪽씩 · N쪽마다 · 범위 · 홀짝 · 책갈피 기준 · 반으로
 import { baseName, padNum, safeName, outputNames, UserError, tick } from '../core/files.js';
 import { loadPdf, newPdf, savePdf, normalizePageRange, parsePages, openDoc, readOutline } from '../core/pdf.js';
 import { h } from '../core/dom.js';
+
+const t = (ko, en) => english ? localize(en) : ko;
 
 // 쪽 수와 최상위 책갈피는 파일마다 한 번만 읽습니다.
 const infoCache = new WeakMap();
@@ -117,17 +120,28 @@ async function namedGroups(file, opts) {
 }
 
 const def = {
+  canStop: true,
   action: uiText('PDF 나누기'),
   help: [
     uiText('PDF를 넣고 나누는 방법을 고릅니다.'),
+    t('‘내용 기준 자동 분할’은 학번·이름·제목 등을 읽습니다. 미리 보기에서 시작 쪽과 파일 이름을 수정하세요.', 'Split by content reads IDs, names or titles. Review and adjust start pages and names in the preview.'),
     uiText('‘범위 지정’에서는 쉼표나 줄바꿈으로 파일을 나눕니다. 떨어진 쪽을 한 파일에 넣을 때는 띄어 쓰세요.'),
     uiText('아래 ‘이렇게 나뉩니다’를 확인하고 ‘PDF 나누기’를 누릅니다. 여러 파일은 ZIP으로 한꺼번에 받을 수 있어요.'),
   ],
   options: [
     {
       id: 'mode', type: 'select', label: uiText('나누는 방법'), default: 'each',
-      choices: [['each', uiText('한 쪽씩 모두 나누기')], ['every', uiText('몇 쪽씩 묶어서 나누기')], ['parts', uiText('파일 개수로 균등 분할')], ['starts', uiText('시작 쪽으로 나누기')], ['ranges', uiText('범위 지정')], ['oddeven', uiText('홀수 쪽 · 짝수 쪽으로')], ['outline', uiText('책갈피(목차) 기준으로')], ['half', uiText('앞 · 뒤 두 파일로')]],
+      choices: [['each', uiText('한 쪽씩 모두 나누기')], ['content', t('내용 기준 자동 분할', 'Split by content')], ['every', uiText('몇 쪽씩 묶어서 나누기')], ['parts', uiText('파일 개수로 균등 분할')], ['starts', uiText('시작 쪽으로 나누기')], ['ranges', uiText('범위 지정')], ['oddeven', uiText('홀수 쪽 · 짝수 쪽으로')], ['outline', uiText('책갈피(목차) 기준으로')], ['half', uiText('앞 · 뒤 두 파일로')]],
     },
+    { id: 'contentBy', type: 'select', label: t('찾을 내용', 'Identify by'), default: 'student', showIf: o => o.mode === 'content',
+      choices: [['student', t('학번과 이름', 'Student ID and name')], ['id', t('학번', 'Student ID')], ['name', t('성명 또는 이름', 'Name')],
+        ['title', t('제목 또는 문서명', 'Title or subject')], ['line', t('첫 줄', 'First line')], ['label', t('직접 입력한 문구', 'Custom label')]] },
+    { id: 'contentLabel', type: 'text', label: t('찾을 문구', 'Label'), default: '', placeholder: t('예: 접수번호', 'e.g. Reference'),
+      showIf: o => o.mode === 'content' && o.contentBy === 'label',
+      hint: t('같은 줄에서 문구 뒤에 오는 내용을 파일 이름으로 씁니다.', 'Text after this label on the same line becomes the file name.') },
+    { id: 'contentRepeat', type: 'select', label: t('새 파일 시작', 'Start a new file'), default: 'change', showIf: o => o.mode === 'content',
+      choices: [['change', t('찾은 값이 바뀔 때', 'When the value changes')], ['each', t('내용이 있는 쪽마다', 'At every match')]],
+      hint: t('텍스트를 읽을 수 있는 PDF를 사용하세요. 문구를 못 찾은 쪽도 빠짐없이 포함합니다.', 'Use a text PDF. Pages without a match are always included.') },
     { id: 'parts', type: 'number', label: uiText('만들 파일 수'), default: 2, min: 2, max: 9999, hint: uiText('남는 쪽은 앞 파일부터 한 쪽씩 더 담습니다.'), showIf: o => o.mode === 'parts' },
     { id: 'n', type: 'number', label: uiText('한 파일에 담을 쪽 수'), default: 2, min: 1, max: 9999, unit: uiText('쪽'), showIf: o => o.mode === 'every' },
     { id: 'ranges', type: 'textarea', rows: 3, label: uiText('범위'), default: '', placeholder: '1-3 7\n4-6', showIf: o => o.mode === 'ranges',
@@ -139,7 +153,8 @@ const def = {
     { type: 'note', label: uiText('가장 위 단계 책갈피가 시작하는 쪽마다 파일을 나눕니다. 파일 이름은 책갈피 제목이 됩니다.'), showIf: o => o.mode === 'outline' },
   ],
   // 미리 보기: 어떤 파일들이 나오는지 목록으로
-  async preview({ files, opts }) {
+  async preview({ files, opts, ctx }) {
+    if (opts.mode === 'content') return contentPreview(ctx, files[0], opts);
     const groups = await namedGroups(files[0], opts);
     const MAX = 60;
     return h('div', { class: 'og-plan' },
@@ -150,12 +165,13 @@ const def = {
           h('span', { class: 'og-plan-n' }, uiText`${g.pages.length}쪽`))),
         groups.length > MAX ? h('div', { class: 'og-plan-item muted' }, uiText`… 외 ${groups.length - MAX}개`) : null));
   },
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, ctx, signal }) {
     const file = files[0];
-    const groups = await namedGroups(file, opts);
+    const groups = opts.mode === 'content' ? reviewedGroups(ctx, file, opts) : await namedGroups(file, opts);
     const src = await loadPdf(file);
     const outputs = [];
     for (let k = 0; k < groups.length; k++) {
+      if (ctx?.active === false || signal?.aborted) throw new DOMException('Stopped', 'AbortError');
       progress(k / groups.length, uiText`${k + 1} / ${groups.length} 파일 만드는 중`);
       const out = await newPdf();
       (await out.copyPages(src, groups[k].pages)).forEach(p => out.addPage(p));

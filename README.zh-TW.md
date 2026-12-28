@@ -12,6 +12,15 @@
 2. 用箭頭調整順序，再按「合併檔案」。
 3. 按「下載」儲存結果。若要在合併後的 PDF 加上頁碼，請在「繼續處理此結果」下選擇「頁碼」。
 
+## 整理文件與處理相片
+
+[所有工具](https://fileply.kr/?lang=zh-TW#/tools)將 114 項功能歸入 73 個選單。
+
+- 在[管理 HWP 和 HWPX](https://fileply.kr/?lang=zh-TW#/hwp-manage)中，可以依目標大小壓縮文件、批次取代文字、擷取圖片與表格、合併或分割文件。編輯 HWP 時會轉為 HWPX，請檢查分頁與表格版面。
+- 用 [HWP 合併列印](https://fileply.kr/?lang=zh-TW#/hwp-mailmerge)將 Excel 名單套入範本，為每個人分別建立 HWPX 或 PDF。傳送前請核對檔案，避免誤傳含有所有人資料的合併版 PDF。
+- 用[整理 PDF 頁面](https://fileply.kr/?lang=zh-TW#/organize)檢查並刪除空白頁和重複頁，再用[拆分 PDF](https://fileply.kr/?lang=zh-TW#/split)依姓名或學號分別儲存。[編輯 PDF 原文](https://fileply.kr/?lang=zh-TW#/pdf-text-edit)無法直接修改掃描影像中的文字，取代後的字型可能會改變。
+- 用[相片報告](https://fileply.kr/?lang=zh-TW#/photo-report)將相片與說明排版後儲存為 HWPX 或 PDF。用 [AI 去背](https://fileply.kr/?lang=zh-TW#/ai-cutout)產生透明背景圖片，或用 [AI 畫質提升](https://fileply.kr/?lang=zh-TW#/ai-enhance)將圖片的長寬各放大為原來的 3 倍。網頁版首次使用時會下載模型，相片在本機處理。
+
 ## 檔案轉換與文字辨識
 
 - 用[批次重新命名檔案](https://fileply.kr/?lang=zh-TW#/batch-rename)取代多個檔名中的相同文字，或用[整理公文檔名](https://fileply.kr/?lang=zh-TW#/official-rename)移除韓國公文檔名中的發文單位和文號。兩種工具都會儲存副本，保留原始檔案。

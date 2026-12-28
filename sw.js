@@ -6,6 +6,8 @@ const name = prefix + '1';
 const home = new URL('index.html', root).href;
 function asset(href) {
   if (!href.startsWith(root)) return false;
+  // Cache each local inference asset only after the user has run that tool.
+  if (/^vendor\/photo-ai\/(?:ort\.wasm\.min\.mjs|ort-wasm-simd-threaded\.(?:mjs|wasm)|(?:u2netp|sr)\.json)$/.test(href.slice(root.length))) return true;
   return /^(?:(?:js|css)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/(?:about|shortcut)\.(?:js|css)|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(
     href.slice(root.length),
   );

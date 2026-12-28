@@ -2,13 +2,17 @@
 
 **한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-한글 문서와 사진을 한 PDF로 묶고, 스캔한 문서에서 글자를 찾고, 영상을 잘라 용량을 줄이세요. Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 보입니다. 회원가입이나 설치 없이 브라우저에서 시작할 수 있습니다.
+Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 보입니다. Excel 명단으로 한글 수료증을 만들고, PDF를 사람별로 나누고, 사진의 배경을 지워 보세요. 회원가입이나 설치 없이 브라우저에서 시작할 수 있습니다. 변환과 편집은 사용자의 기기에서 처리합니다.
 
 **[Fileply 열기](https://fileply.kr/?lang=ko)** · [예시 PDF 합치기](https://fileply.kr/?lang=ko&demo=orbit#/merge) · [PC 앱 다운로드](https://fileply.kr/?lang=ko&install=1) · [Fileply 소개](https://fileply.kr/about/ko.html)
 
 [![Fileply 작업 공간. 왼쪽에는 파일 종류별 도구가 있고 가운데에는 파일 선택과 예시 파일 열기 버튼이 있습니다.](assets/studio-preview.png)](https://fileply.kr/?lang=ko)
 
 ## 예시 파일로 시작하기
+
+**명단으로 수료증 만들기** · [한글 메일머지](https://fileply.kr/?lang=ko#/hwp-mailmerge)에서 **예시로 해보기**를 누르면 여의도중 교육활동 수료증 양식과 가상 명단 두 줄이 준비됩니다. 파일 이름 규칙에 `{{번호}}_{{이름}}`을 넣고 **첫 쪽 확인**을 누르세요. **명단으로 문서 만들기**를 선택하면 `001_김하늘.hwpx`와 `002_박다온.hwpx`를 받을 수 있습니다.
+
+**PDF 두 개 합치기**
 
 1. 첫 화면에서 **예시 파일 열기**를 누르면 `Orbits.pdf`와 `Notes.pdf`가 준비됩니다.
 2. **PDF 하나로 합치기**를 선택하고 두 파일의 순서를 정한 뒤 **하나로 합치기**를 누르세요.
@@ -21,6 +25,12 @@
 | 하고 싶은 일 | 바로 열기 |
 | --- | --- |
 | 한글 문서의 표와 쪽 배치를 살펴보고 PDF로 저장하기 | [한글(HWP·HWPX)을 PDF로](https://fileply.kr/?lang=ko#/hwp-to-pdf) |
+| 한글 용량 줄이기, 문구 교체, 그림·표 추출, 합치기와 나누기 | [한글 문서 관리](https://fileply.kr/?lang=ko#/hwp-manage) |
+| Excel 명단으로 개인별 안내장 만들기 | [한글 메일머지](https://fileply.kr/?lang=ko#/hwp-mailmerge) |
+| 활동 사진과 설명을 한글 문서나 PDF에 배치하기 | [사진대지 만들기](https://fileply.kr/?lang=ko#/photo-report) |
+| 빈 쪽과 중복 쪽을 검토하고 학번·이름별로 나누기 | [PDF 쪽 정리](https://fileply.kr/?lang=ko#/organize) · [PDF 나누기](https://fileply.kr/?lang=ko#/split) |
+| 기존 PDF 글자 선택 후 수정 또는 삭제하기 | [PDF 원문 수정](https://fileply.kr/?lang=ko#/pdf-text-edit) |
+| 사진 배경을 지우거나 작은 이미지를 3배 확대하기 | [배경 제거](https://fileply.kr/?lang=ko#/ai-cutout) · [화질 개선](https://fileply.kr/?lang=ko#/ai-enhance) |
 | 한글·사진·PDF를 제출 순서대로 묶고 용량 맞추기 | [여러 작업 이어서 실행](https://fileply.kr/?lang=ko#/workflow) |
 | 스캔한 PDF에서 글자를 검색하고 복사하기 | [글자 인식(OCR)](https://fileply.kr/?lang=ko#/ocr) |
 | 한 장당 500KB를 목표로 사진 여러 장 압축하기 | [이미지 용량 줄이기](https://fileply.kr/?lang=ko#/image-compress) |
@@ -34,7 +44,9 @@
 >
 > `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-[전체 도구](https://fileply.kr/?lang=ko#/tools)에는 104가지 기능이 68개 메뉴로 묶여 있습니다. 도구 이름이 생각나지 않으면 **도구 검색**에 `5MB 이하`나 `사진 500KB`를 입력해 보세요.
+[전체 도구](https://fileply.kr/?lang=ko#/tools)에는 114가지 기능이 73개 메뉴로 묶여 있습니다. **도구 검색**에 `한글 5MB 이하`나 `사진 500KB`를 입력하면 목표 용량을 미리 설정할 수 있습니다. 목표를 넘긴 파일에는 초과량이 표시됩니다.
+
+한글 문서 관리에서 HWP를 편집하면 HWPX 사본으로 저장합니다. 여러 쪽에 걸친 표는 함께 나누고 저장한 문서의 쪽 배치를 확인하세요. PDF 원문 수정은 위치를 확인할 수 있는 글자만 지원합니다. 스캔 이미지의 글자는 직접 수정할 수 없고, 교체한 글자는 글꼴이 달라질 수 있습니다.
 
 자주 쓰는 도구는 별표로 즐겨찾기에 추가하세요. **설정 저장**을 지원하는 도구는 **즐겨찾기 → 내 작업**에서 같은 설정으로 다시 열 수 있습니다.
 

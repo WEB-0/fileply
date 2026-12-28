@@ -1,4 +1,5 @@
-import { english, uiText } from '../lang.js';
+import { reviewPages } from './_po-analysis.js';
+import { english, localize, uiText } from '../lang.js';
 // PDF 쪽 정리 — 순서 바꾸기·회전·삭제·복제·끼워 넣기
 // ‘쪽 추출’·‘쪽 삭제’·‘쪽 회전’ 도구도 이 화면을 씁니다(preset.mode 로 구분).
 import { ACCEPT, baseName, padNum, isPdfFile, filterAccept, describeError, UserError, tick } from '../core/files.js';
@@ -7,6 +8,7 @@ import { openDoc, renderPage, loadPdf, newPdf, savePdf, canvasBlob, embedCanvas,
 import { fileToCanvas, hasAlpha, newCanvas } from '../core/image.js';
 import { queue, dropzone, progressBox, withProgress, showResult } from '../core/ui.js';
 
+const t = (ko, en) => english ? localize(en) : ko;
 const MODES = {
   organize: { suffix: uiText('정리'), drop: uiText('정리할 PDF를 골라 주세요'), hint: uiText('쪽을 끌어서 순서를 바꾸고, 돌리고, 지우고, 다른 파일을 끼워 넣을 수 있습니다.') },
   extract: { suffix: uiText('추출'), drop: uiText('쪽을 뽑아낼 PDF를 골라 주세요'), hint: uiText('남길 쪽을 눌러서 고르세요. 고른 쪽만 새 PDF로 저장합니다.') },
@@ -36,6 +38,7 @@ export default {
   help: [
     uiText('PDF를 넣으면 모든 쪽이 작은 그림으로 펼쳐집니다. 여러 파일이나 이미지도 함께 넣을 수 있어요.'),
     uiText('쪽을 눌러 고르고(Shift+누르기: 범위), 끌어서 순서를 바꾸거나 위쪽 단추로 돌리고 지웁니다. 잘못했으면 ‘되돌리기’.'),
+    t('쪽 정리에서는 ‘빈 쪽·중복 쪽 찾기’를 눌러 정리할 쪽을 확인하고 골라 지울 수 있습니다.', 'In Organize, find blank and duplicate pages, review the suggestions and remove only the pages you choose.'),
     uiText('아래 저장 단추를 눌러 새 PDF로 내려받습니다. 원본 파일은 바뀌지 않습니다.'),
   ],
 
@@ -134,7 +137,10 @@ export default {
       h('span', {class:'og-desktop-hint'}, M.hint),
       h('span', {class:'og-mobile-hint'}, english ? 'Tap pages, then use the arrows to move them.' : '쪽을 선택한 뒤 화살표로 순서를 바꿀 수 있어요.'),
     ] : M.hint;
-    const work = h('div', { class: 'og-work' }, h('p', { class: 'og-hint' }, icon('info'), hint), toolbar, legend, wrap, foot);
+    const findButton = mode === 'organize' || mode === 'delete' ?
+      tb(t('빈 쪽·중복 쪽 찾기', 'Find blank and duplicate pages'), 'search', scanPages, null, 'btn btn-sm po-scan') : null;
+    const work = h('div', { class: 'og-work' },
+      h('div', { class: 'po-head' }, h('p', { class: 'og-hint' }, icon('info'), hint), findButton), toolbar, legend, wrap, foot);
     const stage = h('div', { class: 'og-root' }, big);
     root.append(stage);
 
@@ -526,8 +532,32 @@ export default {
       urls.forEach(u => URL.revokeObjectURL(u));
     });
 
+    async function scanPages() {
+      if (st.busy || !st.items.length || rangeDialog) return;
+      st.busy = true;
+      try {
+        const ids = await reviewPages(st.items.slice(), {
+          onDialog: d => { rangeDialog = d; }, active: () => !st.dead && !!rangeDialog?.element.open,
+          source: srcOf, size: sizeOf, canvas: it => bigCanvas(it, 1_600_000),
+          thumb: async it => it.blank ? blankUrl(it.blank) : (await thumb(it.src, it.page)).url,
+          zoom,
+        });
+        if (!st.dead && ids?.size && ids.size < st.items.length) {
+          setSel([]);
+          remove(ids);
+          toast(t('지운 쪽 ', 'Pages removed ') + ids.size + ' · ' + t('되돌리기로 복원할 수 있어요.', 'Use Undo to restore them.'), 'ok');
+        }
+      } catch (err) {
+        rangeDialog?.close(null);
+        if (!st.dead) toast(describeError(err), 'error');
+      } finally {
+        st.busy = false;
+        rangeDialog = null;
+      }
+    }
+
     // ── 크게 보기 ──────────────────────────────────────────────────────
-    async function bigCanvas(it) {
+    async function bigCanvas(it, maxPixels) {
       if (it.blank) {
         const k = 900 / Math.max(it.blank.w, it.blank.h);
         const c = newCanvas(Math.round(it.blank.w * k), Math.round(it.blank.h * k));
@@ -537,7 +567,7 @@ export default {
       const s = srcOf(it);
       if (s.image) return turned(await imagePage(s, 1400), it.rot);
       const p = await s.doc.getPage(it.page + 1);
-      return renderPage(s.doc, it.page + 1, { scale: 1.6, rotation: norm(p.rotate + it.rot) });
+      return renderPage(s.doc, it.page + 1, { scale: 1.6, maxPixels, rotation: norm(p.rotate + it.rot) });
     }
     function zoom(id) {
       let i = indexOf(id), seq = 0;

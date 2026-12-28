@@ -3,3 +3,6 @@ desktop/updates/native.der binary
 app-updates/v1/*.txt text eol=lf
 downloads/*.dmg binary
 downloads/*.exe binary
+vendor/photo-ai/*.mjs binary
+vendor/photo-ai/*.wasm binary
+vendor/photo-ai/*.json binary

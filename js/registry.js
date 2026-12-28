@@ -4,6 +4,7 @@ import { uiText, english, localize } from './lang.js';
 //  cat    분류                   preset 같은 모듈을 다른 초기값으로 열 때
 //  kw     검색어(공백으로 구분)  href   바깥 페이지로 바로 가는 도구
 
+const t = (ko, en) => english ? localize(en) : ko;
 export const SITE = {
   name: 'Fileply',
   tagline: english ? localize('Document, image and media tools') : 'PDF 편집, 한글 문서 변환, 사진 용량 줄이기',
@@ -29,8 +30,8 @@ export const TOOLS = [
   { id: 'batch-rename', cat: 'formats', also: ['organize', 'hangul'], icon: 'files', title: english ? localize('Batch rename files') : '파일 이름 일괄 변경', desc: english ? localize('Clean up Korean document names, select a range or set rules') : '공문 자동 정리, 대표 파일 범위 선택, 직접 설정', kw: '파일명 파일이름 일괄변경 이름바꾸기 공문 제목 업무관리 문서번호 붙임 앞뒤 삭제 접두사 접미사 구분자 자르기 바꾸기 rename filenames trim remove prefix suffix replace' },
   { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image', 'formats'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
-  { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: uiText('쪽 수·범위·책갈피 기준으로 분할'), kw: '분할 쪼개기 split 나눔' },
-  { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 쪽 정리'), desc: uiText('순서 바꾸기·삭제·회전·끼워 넣기'), kw: '페이지 구성 편집 순서 정렬 삽입 빈 쪽 organize' },
+  { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: t('내용·쪽 수·범위·책갈피로 분할', 'Split by content, count, range or bookmark'), kw: '분할 쪼개기 학번 성명 이름 제목 내용 기준 자동 분할 split by content text names' },
+  { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 쪽 정리'), desc: t('빈 쪽·중복 쪽 찾기, 순서 변경과 회전', 'Find blank or duplicate pages, reorder and rotate'), kw: '페이지 구성 편집 순서 정렬 삽입 빈 쪽 중복 페이지 자동 정리 제거 스캔 organize duplicates blank' },
   { id: 'extract-pages', mod: 'organize', preset: { mode: 'extract' }, cat: 'organize', icon: 'extract', title: uiText('쪽 추출'), desc: uiText('고른 쪽만 새 PDF로 저장'), kw: '페이지 추출 뽑기 extract' },
   { id: 'delete-pages', mod: 'organize', preset: { mode: 'delete' }, cat: 'organize', icon: 'trash', title: uiText('쪽 삭제'), desc: uiText('필요 없는 쪽 지우기'), kw: '페이지 삭제 제거 지우기 delete' },
   { id: 'rotate-pages', mod: 'organize', preset: { mode: 'rotate' }, cat: 'organize', icon: 'rotate', title: uiText('쪽 회전'), desc: uiText('누운 쪽을 바로 세우기'), kw: '페이지 회전 돌리기 rotate 가로 세로' },
@@ -42,6 +43,7 @@ export const TOOLS = [
 
   // ── 편집 ──
   { id: 'edit', mod: 'editor', cat: 'edit', icon: 'edit', title: uiText('PDF 편집'), desc: uiText('글자·도형·이미지·필기를 얹기'), kw: '편집 글쓰기 텍스트 도형 그리기 주석 edit' },
+  { id: 'pdf-text-edit', cat: 'edit', icon: 'edit', title: t('PDF 원문 수정', 'Edit PDF text'), desc: t('기존 글자를 선택해 바꾸거나 삭제', 'Select existing text to replace or remove'), kw: '편집 원본 내용 글자 바꾸기 문구 텍스트 수정 원문 편집 text replace' },
   { id: 'fill', mod: 'editor', preset: { tool: 'text' }, cat: 'edit', icon: 'form', title: uiText('양식에 글자 채우기'), desc: uiText('신청서·서식 PDF에 바로 입력'), kw: 'PDF 작성 서식 채우기 신청서 입력 fill form' },
   { id: 'annotate', mod: 'editor', preset: { tool: 'highlight' }, cat: 'edit', icon: 'highlight', title: uiText('형광펜·필기'), desc: uiText('밑줄 긋고 손글씨로 메모'), kw: '주석 달기 형광펜 밑줄 필기 펜 annotate' },
   { id: 'sign', mod: 'editor', preset: { tool: 'sign' }, cat: 'edit', icon: 'sign', title: uiText('서명·도장 넣기'), desc: uiText('서명을 그리거나 도장 이미지를 얹기'), kw: '서명 사인 도장 직인 sign 결재' },
@@ -74,6 +76,12 @@ export const TOOLS = [
   { id: 'image-to-pdf', also: ['image'], cat: 'to-pdf', icon: 'image-to-pdf', title: uiText('이미지를 PDF로'), desc: uiText('JPG·PNG·HEIC 사진을 PDF로 묶기'), kw: 'JPG PNG HEIC WEBP SVG 사진 이미지 PDF로 변환 jpg를 pdf로' },
   { id: 'hwp-to-pdf', also: ['to-pdf'], cat: 'hangul', icon: 'hwp', title: uiText('한글(HWP)을 PDF로'), desc: uiText('HWP·HWPX 파일을 열어 PDF로'), kw: '한글 한컴 hwp hwpx 변환 보기 뷰어 아래아한글' },
   { id: 'hwp-copies', cat: 'hangul', icon: 'hwpx', title: uiText('한글 양식 채우기'), desc: uiText('문구를 바꿔 여러 사본 만들기'), kw: '한컴 이름 안내장 이름표 치환 찾기 바꾸기 메일 머지 hwp hwpx template fill copies replace mail merge' },
+  { id: 'hwp-mailmerge', cat: 'hangul', icon: 'form', title: t('한글 메일머지', 'HWP mail merge'), desc: t('Excel·CSV 명단을 한글 양식에 채우기', 'Fill a Hangul template from Excel or CSV'), kw: '한컴 엑셀 양식 수료증 상장 이름표 개인별 일괄 생성 메일 머지 Excel xlsx xls csv hwp hwpx mail merge' },
+  { id: 'hwp-manage', cat: 'hangul', icon: 'hwp', preset: { mode: 'compress' }, title: t('한글 용량 줄이기', 'Compress HWP & HWPX'), desc: t('문서에 넣은 사진을 압축해 사본 저장', 'Compress embedded photos in a copy'), kw: '한컴 사진 최적화 압축 줄이기 hwp hwpx reduce size' },
+  { id: 'hwp-replace', mod: 'hwp-manage', preset: { mode: 'replace' }, cat: 'hangul', icon: 'swap', title: t('한글 일괄 찾기·바꾸기', 'Batch replace in Hangul'), desc: t('여러 문서에서 같은 문구를 한 번에 변경', 'Replace text across several documents'), kw: '문자 치환 연도 기관명 담당자 일괄 변경 찾아 바꾸기 hwp hwpx find replace text' },
+  { id: 'hwp-extract', mod: 'hwp-manage', preset: { mode: 'extract' }, cat: 'hangul', icon: 'extract', title: t('한글 이미지·표 추출', 'Extract HWP images & tables'), desc: t('삽입 그림과 표를 모아 저장', 'Collect embedded images and tables'), kw: '한글 표 추출 한글 이미지 추출 사진 그림 엑셀 취합 hwp hwpx extract pictures excel xlsx' },
+  { id: 'hwp-merge', mod: 'hwp-manage', preset: { mode: 'merge' }, cat: 'hangul', icon: 'merge', title: t('한글 문서 합치기', 'Merge Hangul documents'), desc: t('여러 문서를 편집 가능한 HWPX로 합치기', 'Combine documents into one editable HWPX'), kw: '한글 합치기 병합 결합 이어 붙이기 hwp hwpx merge join' },
+  { id: 'hwp-split', mod: 'hwp-manage', preset: { mode: 'split' }, cat: 'hangul', icon: 'split', title: t('한글 문서 나누기', 'Split Hangul documents'), desc: t('문서의 일부를 HWPX로 저장', 'Save part of a document as HWPX'), kw: '한글 나누기 쪽 분할 구역 나누기 분리 추출 hwp hwpx split' },
   { id: 'hwp-batch', also: ['to-pdf', 'formats'], cat: 'hangul', icon: 'hwp', title: uiText('한글 일괄 변환'), desc: uiText('HWP·HWPX를 PDF·Word·이미지·텍스트로'), kw: '한컴 아래아한글 여러 파일 일괄 본문 글자 추출 텍스트 이미지 변환 batch hangul text extract zip 워드 docx md markdown 마크다운 html' },
   { id: 'doc-to-pdf', cat: 'to-pdf', icon: 'doc', title: uiText('문서를 PDF로'), desc: uiText('Word·Excel·텍스트·마크다운을 PDF로'), kw: 'word docx excel xlsx csv txt 텍스트 markdown html 워드 엑셀 변환' },
   { id: 'camera', cat: 'to-pdf', icon: 'camera', title: uiText('카메라로 스캔'), desc: uiText('태블릿·노트북 카메라로 찍어 PDF로'), kw: '카메라 촬영 스캔 scan 실물' },
@@ -90,6 +98,7 @@ export const TOOLS = [
   // ── 이미지 ──
   { id: 'svg-edit', cat: 'image', icon: 'svg-edit', title: uiText('SVG 이미지 편집'), desc: uiText('벡터 그림의 도형·색·글자를 고치기'), kw: 'svg 벡터 일러스트 아이콘 로고 도형 패스 그리기 편집' },
   { id: 'image-to-hwpx', also: ['hangul'], cat: 'image', icon: 'hwpx', title: uiText('사진을 한글(HWPX)로'), desc: uiText('한 쪽에 사진 한 장과 제목 넣기'), kw: '이미지 한글 사진첩 보고서 여행 한컴 hwp hwpx photo album pictures hangul report' },
+  { id: 'photo-report', cat: 'image', also: ['hangul','to-pdf'], icon: 'grid', title: t('사진대지 만들기', 'Photo report'), desc: t('사진과 설명을 배치해 한글·PDF로 저장', 'Arrange photos and captions in HWPX or PDF'), kw: '사진 대지 교육활동 사진첩 결과 보고서 자동 배치 촬영 날짜 이미지 한글 photo report album hwpx pdf' },
   { id: 'image-compress', cat: 'image', icon: 'image-compress', title: uiText('이미지 용량 줄이기'), desc: uiText('‘500KB 이하’처럼 목표 용량에 맞추기'), kw: '이미지 압축 용량 줄이기 사진 크기 kb 업로드 제한' },
   { id: 'image-convert', also: ['formats'], cat: 'image', icon: 'swap', title: uiText('이미지 형식 바꾸기'), desc: uiText('HEIC·PSD·TIFF 등에서 19가지 형식으로'), kw: 'PSD TIFF ICO JXL JP2 QOI TGA DDS EXR HDR PCX PBM PPM AVIF HEIC를 JPG로 WEBP PNG JPG 변환 아이폰 사진 svg convert' },
   { id: 'image-resize', cat: 'image', icon: 'shrink', title: uiText('이미지 크기 바꾸기'), desc: uiText('픽셀·비율로 한꺼번에 줄이기'), kw: '리사이즈 크기 조절 픽셀 해상도 resize' },
@@ -97,6 +106,8 @@ export const TOOLS = [
   { id: 'image-rotate', cat: 'image', icon: 'image-rotate', title: uiText('이미지 회전·뒤집기'), desc: uiText('90° 돌리기, 좌우·상하 반전'), kw: '회전 뒤집기 반전 flip rotate' },
   { id: 'image-mosaic', cat: 'image', icon: 'mosaic', title: uiText('모자이크·가리기'), desc: uiText('얼굴·이름표·번호판을 가리기'), kw: '모자이크 블러 가리기 얼굴 초상권 개인정보 blur' },
   { id: 'image-remove-bg', cat: 'image', icon: 'remove-bg', title: uiText('배경 투명하게'), desc: uiText('도장·서명 스캔의 흰 배경 지우기'), kw: '배경 제거 투명 도장 서명 직인 누끼 png' },
+  { id: 'ai-cutout', mod: 'image-ai', cat: 'image', icon: 'remove-bg', title: t('AI 배경 제거', 'AI background removal'), desc: t('피사체를 찾아 투명 PNG로 저장', 'Isolate the subject as a transparent PNG'), kw: '이미지 사진 인물 사물 제품 자동 배경 지우기 누끼 따기 투명 cutout remove background' },
+  { id: 'ai-enhance', mod: 'image-ai', cat: 'image', icon: 'sliders', title: t('AI 화질 개선', 'AI image enhancement'), desc: t('작은 사진을 더 선명하게 3배 확대', 'Upscale a small image 3× with sharper detail'), kw: '이미지 사진 업스케일 고화질 저해상도 선명도 노이즈 보정 복원 upscale super resolution' },
   { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? localize('RAW, brightness, contrast and color') : 'RAW 현상·밝기·대비·색상', kw: '밝기 대비 채도 흑백 보정 필터 adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
   { id: 'image-scan', cat: 'image', icon: 'scan', title: uiText('문서 사진 보정'), desc: uiText('휴대폰으로 찍은 문서를 스캔본처럼'), kw: '스캔 보정 기울기 문서 사진 흑백 선명 그림자 제거 deskew' },
   { id: 'image-watermark', cat: 'image', icon: 'image-watermark', title: uiText('이미지 워터마크'), desc: uiText('기관명·로고를 사진에 한꺼번에'), kw: '워터마크 로고 글자 넣기 watermark 출처' },

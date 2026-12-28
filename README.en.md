@@ -2,13 +2,17 @@
 
 [한국어](README.md) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-Drop files into Fileply to see **tools that work with your selection**. Combine Korean Hangul documents and photos into a PDF, make scanned pages searchable, or trim a video to fit an attachment limit. Start in your browser without an account or installation.
+Drop files into Fileply to see **tools that work with your selection**. Create personalized Hangul certificates from a spreadsheet, split a PDF by name, or remove a photo background. Start in your browser without an account or installation. Editing and conversion run on your device.
 
 **[Open Fileply](https://fileply.kr/?lang=en)** · [Merge two sample PDFs](https://fileply.kr/?lang=en&demo=orbit#/merge) · [Download the desktop app](https://fileply.kr/?lang=en&install=1) · [Take a tour](https://fileply.kr/about/)
 
 [![Fileply workspace showing a sidebar of tools by file type, the Choose files and Try a sample buttons, and quick tools](assets/studio-en.png)](https://fileply.kr/?lang=en)
 
-## Try it with two sample files
+## Try the sample files
+
+**Make personalized certificates** · Open [HWP mail merge](https://fileply.kr/?lang=en#/hwp-mailmerge) and choose **Try an example**. Fileply prepares a course certificate and a two-person roster. Enter `{{ID}}_{{Name}}` as the file name pattern, preview the first page, and generate individual HWPX copies. You can also download the template and roster to adapt them.
+
+**Merge two PDFs**
 
 1. Select **Try a sample** on the home screen. Fileply creates `Orbits.pdf` and `Notes.pdf` in your browser.
 2. Choose **Merge into one PDF**, arrange the files, then select **Merge files**.
@@ -21,6 +25,12 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | What you want to do | Open the tool |
 | --- | --- |
 | Check tables and page layout before saving an HWP or HWPX document | [HWP to PDF](https://fileply.kr/?lang=en#/hwp-to-pdf) |
+| Compress, replace, extract images and tables, merge or split Hangul documents | [Manage HWP & HWPX](https://fileply.kr/?lang=en#/hwp-manage) |
+| Fill templates from a spreadsheet | [HWP mail merge](https://fileply.kr/?lang=en#/hwp-mailmerge) |
+| Arrange photos and captions in HWPX or PDF | [Photo report](https://fileply.kr/?lang=en#/photo-report) |
+| Check blank or duplicate pages and split by name or ID | [Organize PDF](https://fileply.kr/?lang=en#/organize) · [Split PDF](https://fileply.kr/?lang=en#/split) |
+| Select existing text and change or remove it | [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) |
+| Remove a background or enlarge a small image 3× | [Remove background](https://fileply.kr/?lang=en#/ai-cutout) · [Enhance](https://fileply.kr/?lang=en#/ai-enhance) |
 | Combine documents and photos into one PDF with a size target | [Combine tasks](https://fileply.kr/?lang=en#/workflow) |
 | Search and copy text from a scanned PDF | [PDF OCR](https://fileply.kr/?lang=en#/ocr) |
 | Aim for 500 KB per photo in a batch | [Compress images](https://fileply.kr/?lang=en#/image-compress) |
@@ -34,7 +44,9 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 >
 > `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-[All tools](https://fileply.kr/?lang=en#/tools) groups 104 operations into 68 menus. Search for `PDF under 5 MB` or `photo 500 KB` to start with a size target. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
+[All tools](https://fileply.kr/?lang=en#/tools) groups 114 operations into 73 menus. Search for `HWPX under 5 MB` or `photo 500 KB` to set a per-file target. Fileply flags files that still exceed it. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
+
+Editing an HWP document in Manage HWP & HWPX produces an HWPX copy. Keep pages that share a table together when splitting, and check the layout after saving. PDF text editing requires reliably positioned text. Scanned images cannot be edited directly, and replacement fonts may differ from the originals.
 
 [Detailed guide and conversion limits](docs/guide.en.md) · [Supported formats and libraries](CONVERTERS.md)
 

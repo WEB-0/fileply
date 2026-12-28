@@ -10,7 +10,14 @@ function group(title, desc, modes, shared = false) {
 }
 
 export const groups = [
-  group(t('PDF 쪽 정리', 'Organize PDF pages'), t('재배열, 추출, 삭제, 회전', 'Reorder, extract, delete or rotate pages'), [
+  group(t('한글 문서 관리', 'Manage HWP & HWPX'), t('용량 줄이기, 일괄 바꾸기, 추출, 합치기와 나누기', 'Compress, replace, extract, merge or split'), [
+    ['hwp-manage','용량 줄이기','Compress'], ['hwp-replace','찾기·바꾸기','Find & replace'],
+    ['hwp-extract','그림·표 추출','Images & tables'], ['hwp-merge','합치기','Merge'], ['hwp-split','나누기','Split'],
+  ], true),
+  group(t('AI 사진 보정', 'AI photo tools'), t('배경 제거와 화질 개선', 'Remove backgrounds or enhance detail'), [
+    ['ai-cutout','배경 제거','Remove background'], ['ai-enhance','화질 개선','Enhance'],
+  ], true),
+  group(t('PDF 쪽 정리', 'Organize PDF pages'), t('빈 쪽·중복 쪽 찾기, 추출, 삭제, 회전', 'Find blank pages and duplicates, extract, delete or rotate'), [
     ['organize','전체 편집','Organize'], ['extract-pages','추출','Extract'], ['delete-pages','삭제','Delete'], ['rotate-pages','회전','Rotate'],
   ]),
   group(t('PDF 편집·서명', 'Edit & sign PDF'), t('글자 입력, 필기, 형광펜, 서명·도장', 'Fill forms, annotate, sign or stamp'), [

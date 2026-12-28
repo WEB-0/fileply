@@ -13,14 +13,14 @@ function priorities(files) {
   const kinds = new Set(files.map(kindOf));
   const one = files.length === 1;
   const all = expression => files.every(f => expression.test(f.name.normalize('NFC')));
-  if (kinds.size > 1) return ['word-batch','merge','batch-convert','collage','organize','share-check'];
+  if (kinds.size > 1) return ['hwp-mailmerge','word-batch','merge','batch-convert','collage','organize','share-check'];
   switch (kindOf(first)) {
     case 'pdf':
       if (!one) return ['merge','organize','compress','batch-convert','share-check'];
       return [
         ...(all(scan) ? ['ocr'] : []),
         ...(first.size >= 10 * MiB ? ['compress'] : []),
-        'edit','organize','pdf-to-image','compress','split','share-check','ocr',
+        'edit','organize','pdf-to-image','compress','split','pdf-text-edit','share-check','ocr',
       ];
     case 'image': {
       const hints = files.some(isRaw) ? ['image-adjust'] : [];
@@ -31,11 +31,11 @@ function priorities(files) {
       if (one && /증명사진|여권사진|passport[ _-]?photo|id[ _-]?photo/i.test(first.name.normalize('NFC')))
         hints.push('photo-form','id-photo');
       return one
-        ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','image-ocr','share-check']
-        : [...hints,'image-to-pdf','image-merge','image-compress','batch-convert','share-check','image-crop'];
+        ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','ai-cutout','image-ocr','share-check']
+        : [...hints,'image-to-pdf','image-merge','photo-report','image-compress','batch-convert','share-check','image-crop'];
     }
     case 'hangul':
-      return one ? ['hwp-to-pdf','hwp-copies','merge'] : ['hwp-batch','merge','batch-convert'];
+      return one ? ['hwp-to-pdf','hwp-manage','hwp-copies','merge'] : ['hwp-batch','hwp-manage','merge','batch-convert'];
     case 'document':
       return ['doc-to-pdf','word-batch'];
     case 'media-convert':
@@ -67,7 +67,8 @@ const followUp = new Map([
 // Unranked options retain the order provided by the compatibility list.
 export function rankChoices(tools, files, { sheet = false, after } = {}) {
   const order = [...(followUp.get(after) || []), ...priorities(files)];
-  if (['official-rename', 'batch-rename'].includes(tools[0]?.id)) order.unshift(tools[0].id);
+  if (tools.some(tool => tool.id === 'hwp-mailmerge')) order.unshift('hwp-mailmerge');
+  else if (['official-rename', 'batch-rename'].includes(tools[0]?.id)) order.unshift(tools[0].id);
   if (sheet) order.unshift('id-photo');
   const rank = id => {
     const i = order.indexOf(id);

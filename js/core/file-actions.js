@@ -57,15 +57,22 @@ export function actionsFor(files) {
   const only = accept => files.every(f => filterAccept([f], accept).length);
   if (only([ACCEPT.pdf, ACCEPT.image].join(','))) choices.push('share-check');
   if (only('.pdf,.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('word-batch');
-  if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi');
+  if (one && only('.pdf')) choices.push('pdf-ask', 'pdf-dpi', 'pdf-text-edit');
+  if (kinds.size === 1 && kinds.has('hangul')) {
+    choices.push('hwp-manage', 'hwp-replace', 'hwp-extract', 'hwp-split');
+    if (!one) choices.push('hwp-merge');
+  }
+  if (files.length === 2 && kinds.has('hangul') && files.some(f => /\.(xlsx?|csv)$/i.test(f.name))) {
+    choices.unshift('hwp-mailmerge');
+  }
   if (only(batchAccept + ',.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('batch-convert');
   if (one && kinds.has('pdf')) choices.push('pdf-to-docx','ocr','redact','crop','nup','qr-read');
   if (one && only('.epub')) choices.push('comic-book');
   if (one && only('.psd')) choices.unshift('psd-layers');
   if (kinds.size === 1 && kinds.has('image')) {
-    if (one) choices.push('photo-form','id-photo','social-grid','image-remove-bg');
+    if (one) choices.push('photo-form','id-photo','social-grid','image-remove-bg','ai-cutout','ai-enhance');
     else choices.push('image-merge');
-    choices.push('image-ocr','image-adjust','image-scan','image-watermark','image-split','image-exif','qr-read');
+    choices.push('photo-report','image-ocr','image-adjust','image-scan','image-watermark','image-split','image-exif','qr-read');
   }
   if (only(acceptFor('media-convert'))) {
     choices.push('media-player');
@@ -87,7 +94,7 @@ export function actionsFor(files) {
   const stamped = files.filter(f => parseOfficial(nameParts(f.name).stem)).length;
   if (stamped) {
     if (!choices.length) choices.push(...commonActions(files), 'batch-rename');
-    if (stamped === files.length) choices.unshift('official-rename');
+    if (stamped === files.length && !choices.includes('hwp-mailmerge')) choices.unshift('official-rename');
     else choices.push('official-rename');
   }
   return choices;

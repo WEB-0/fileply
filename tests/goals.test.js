@@ -29,6 +29,19 @@ test('combine and per-file choices use only compatible tools', () => {
   assert.equal(searchCatalog(TOOLS,'PDF under 1.001 MB')[0].settings.limitMB,1.001);
   assert.ok(!getTool('compress').settings);
 });
+test('Hangul goals prefer editable copies unless the user requests PDF',()=>{
+  const docs = [{name:'A.hwp'},{name:'B.HWPX'}];
+  assert.equal(search('두 파일 합치기',docs)[0].id,'hwp-merge');
+  assert.equal(search('전부 PDF로 합치기',docs)[0].id,'merge');
+  for (const query of ['한글 5MB 이하','HWPX under 5 MB','5MB','각각 5메가']) {
+    const [match] = search(query,docs);
+    assert.equal(match.id,'hwp-manage');
+    assert.deepEqual(match.settings,{level:'target', limitMB:5});
+  }
+  assert.equal(search('5MB PDF',docs)[0].id,'workflow');
+  assert.equal(searchCatalog(TOOLS,'한글 500KB')[0].settings.limitMB,.5);
+  assert.deepEqual(search('한글 5MB',[pdf]),[]);
+});
 test('no size guess for invalid, unrelated or ambiguous requests',()=>{
   for (const q of ['-5MB','0 MB','0.0001MB','10MB 5MB','5-10MB','10MB subtitles','1.5KB','5MB 이상','5 GB']) {
     assert.equal(goalResults(TOOLS,q),null,q);

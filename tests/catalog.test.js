@@ -65,3 +65,12 @@ test('Latin terms match tools at word boundaries while keeping prefixes and Kore
   assert.ok(searchCatalog(TOOLS,'HWP').some(tool => tool.id === 'hwp-to-pdf'));
   assert.ok(searchCatalog(TOOLS,'ㅎㅊㄱ').some(tool => tool.id === 'merge'));
 });
+
+test('editable Hangul, PDF text and AI modes have direct search results', () => {
+  for (const [query,id] of [['한글 합치기','hwp-merge'],['한글 문서 합치기','hwp-merge'],
+    ['한글 표 추출','hwp-extract'],['한글 메일머지','hwp-mailmerge'],['AI 화질 개선','ai-enhance'],
+    ['AI 배경 제거','ai-cutout'],['PDF 원문 수정','pdf-text-edit'],['사진대지','photo-report'],
+    ['내용 기준 자동 분할','split'],['중복 페이지','organize']]) {
+    assert.equal(searchCatalog(TOOLS,query)[0]?.id,id,query);
+  }
+});
