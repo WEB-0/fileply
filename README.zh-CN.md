@@ -2,20 +2,34 @@
 
 [打开简体中文版](https://fileply.kr/?lang=zh-CN) · [繁體中文](README.zh-TW.md) · [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-Fileply 在浏览器中处理 PDF、图片、视频和韩文文档。无需注册。你可以在左侧菜单底部切换语言。中文版目前为测试版，部分高级设置和帮助仍以英语显示。
+用 Fileply 可以在浏览器中合并 PDF、转换韩文文档（HWP、HWPX）、压缩照片和编辑视频，无需安装或注册。简体中文版目前为测试版，部分高级设置和帮助仍以英文显示。
 
-## 从文件开始
+## 合并两份 PDF
 
-1. 在工作区点击「选择文件」，或者把文件拖到页面上。
-2. 选择两份 PDF 后，点击「合并为一份 PDF」。用箭头调整顺序，再点击「合并文件」。
-3. 确认结果并下载。关闭标签页或切换语言前，请先保存编辑内容。
+[打开两份示例 PDF](https://fileply.kr/?lang=zh-CN&demo=orbit#/merge)，就能从第 2 步开始试用。
 
-## 识别扫描件
+1. 在[工作区](https://fileply.kr/?lang=zh-CN)点击「试用示例」，再选「合并为一份 PDF」。要用自己的 PDF 或照片，可点击「选择文件」或直接拖入至少两个文件。
+2. 用箭头调整顺序，再点击「合并文件」。
+3. 点击「下载」保存结果。要为合并后的 PDF 添加页码，在「继续处理此结果」下选择「页码」。
 
-打开[图片文字识别](https://fileply.kr/?lang=zh-CN#/image-ocr)或 [PDF 文字识别](https://fileply.kr/?lang=zh-CN#/ocr)，选择与原文一致的语言。可以保存 TXT，也可以给扫描 PDF 添加可搜索的文字层。第一次使用需要联网下载识别数据。生成可搜索的中文 PDF 还需要下载字体。请核对姓名、日期和金额。
+## 文件转换和文字识别
 
-## 数据处理
+- [组合任务](https://fileply.kr/?lang=zh-CN#/workflow)可以按指定顺序执行多页合一、添加页码和压缩照片等操作。[批量转换文件](https://fileply.kr/?lang=zh-CN#/batch-convert)可以为每个文件单独选择输出格式。
+- 用[识别图片文字](https://fileply.kr/?lang=zh-CN#/image-ocr)提取文字并保存为 TXT，或用[文字识别（OCR）](https://fileply.kr/?lang=zh-CN#/ocr)给扫描版 PDF 添加可搜索的文字层。请选择与原文一致的语言。首次使用需要联网下载识别数据，生成可搜索的中文 PDF 还需下载字体。请对照原文核对姓名、日期和金额。
 
-文件转换在本机进行。设备间分享和网速测试需要网络连接。部分工具会按需下载组件。
+## 选中文件后按 `/` 打开
+
+桌面应用运行时，在文件资源管理器或访达中选中文件，再按 `/` 就能打开工作区。在浏览器或网页应用的工作区内按 `/` 可以搜索工具。
+
+- 在 [Windows 版安装页](https://fileply.kr/?lang=zh-CN&install=windows)直接下载的 Fileply.exe 没有发布者签名，Windows 可能会阻止运行。
+- [Mac 版](https://fileply.kr/?lang=zh-CN&install=mac)需要 macOS 15 或更高版本，尚未通过 Apple 公证。使用快捷键需要授予辅助功能权限。如果系统提示允许控制访达，请先确认用途。[首次打开时的安全提示](https://fileply.kr/?lang=zh-CN&install=mac&help=open)
+
+## 保存和隐私
+
+文件在本机转换和编辑，Fileply 服务器不保存原件或处理结果。下载工具和测速需要联网。使用设备间传送功能时，对方会收到你发送的文件及文件名或输入的文字。可用[分享前检查](https://fileply.kr/?lang=zh-CN#/share-check)查看照片位置信息和 PDF 中的个人信息。
+
+在左侧菜单底部切换语言会中断处理。请在切换语言或关闭标签页前保存结果。已保存的笔记和附件在关闭标签页后仍会保留在设备上。
+
+[隐私说明（英文）](https://fileply.kr/about/#privacy) · [隐私政策（韩文）](https://fileply.kr/about/privacy.html)
 
 [参与开发](CONTRIBUTING.md) · [MIT](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)

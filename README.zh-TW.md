@@ -2,20 +2,34 @@
 
 [開啟繁體中文版](https://fileply.kr/?lang=zh-TW) · [简体中文](README.zh-CN.md) · [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-Fileply 可在瀏覽器中處理 PDF、圖片、影片和韓文文件，不必註冊。從左側選單下方可以切換語言。繁體中文版目前為測試版，部分進階設定和說明仍以英文顯示。
+用 Fileply 可以在瀏覽器中合併 PDF、轉換韓文文件（HWP、HWPX）、壓縮相片和編輯影片，不必安裝或註冊。繁體中文版目前為測試版，部分進階設定和說明仍以英文顯示。
 
-## 從檔案開始
+## 合併兩份 PDF
 
-1. 在工作區按「選擇檔案」，或將檔案拖曳到頁面上。
-2. 選取兩份 PDF 後，按「合併為一份 PDF」。用箭頭調整順序，再按「合併檔案」。
-3. 確認結果後下載。關閉分頁或切換語言前，請先儲存編輯內容。
+[開啟兩份範例 PDF](https://fileply.kr/?lang=zh-TW&demo=orbit#/merge)，就能從第 2 步開始試用。
 
-## 辨識掃描文件
+1. 在[工作區](https://fileply.kr/?lang=zh-TW)按「試用示例」，再選「合併為一份 PDF」。若要用自己的 PDF 或相片，可按「選擇檔案」或直接拖曳至少兩個檔案到工作區。
+2. 用箭頭調整順序，再按「合併檔案」。
+3. 按「下載」儲存結果。若要在合併後的 PDF 加上頁碼，請在「繼續處理此結果」下選擇「頁碼」。
 
-開啟[圖片文字辨識](https://fileply.kr/?lang=zh-TW#/image-ocr)或 [PDF 文字辨識](https://fileply.kr/?lang=zh-TW#/ocr)，選擇與原文相符的語言。可以儲存 TXT，也可以在掃描的 PDF 加上可搜尋的文字層。第一次使用時需要連網下載辨識資料。建立可搜尋的中文 PDF 時還需要下載字型。請核對姓名、日期和金額。
+## 檔案轉換與文字辨識
 
-## 資料處理
+- [組合任務](https://fileply.kr/?lang=zh-TW#/workflow)可以依指定順序執行多頁合一、加上頁碼和壓縮相片等操作。[批次轉換檔案](https://fileply.kr/?lang=zh-TW#/batch-convert)可以為每個檔案分別選擇輸出格式。
+- 用[辨識圖片文字](https://fileply.kr/?lang=zh-TW#/image-ocr)擷取文字並儲存為 TXT，或用[文字辨識（OCR）](https://fileply.kr/?lang=zh-TW#/ocr)在掃描的 PDF 加上可搜尋的文字層。請選擇與原文相符的語言。首次使用需要連網下載辨識資料，建立可搜尋的中文 PDF 還需要下載字型。請對照原文核對姓名、日期和金額。
 
-檔案轉換在本機進行。裝置間分享與網速測試需要網路連線。部分工具會視需要下載元件。
+## 選取檔案後按 `/` 開啟
+
+桌面版應用程式執行時，在檔案總管或 Finder 中選取檔案，再按 `/` 就能開啟工作區。在瀏覽器或網頁 App 的工作區內按 `/` 可以搜尋工具。
+
+- 從 [Windows 版安裝頁面](https://fileply.kr/?lang=zh-TW&install=windows)直接下載的 Fileply.exe 沒有發行者簽章，Windows 可能會封鎖執行。
+- [Mac 版](https://fileply.kr/?lang=zh-TW&install=mac)需要 macOS 15 或更新版本，尚未通過 Apple 公證。使用快速鍵需要授予輔助使用權限。如果系統要求允許控制 Finder，請先確認用途。[首次開啟時的安全提示](https://fileply.kr/?lang=zh-TW&install=mac&help=open)
+
+## 儲存與隱私
+
+檔案在本機轉換及編輯，Fileply 伺服器不會儲存原始檔案或處理結果。下載工具和測試網速需要連網。使用裝置間傳輸功能時，對方會收到你傳送的檔案和檔名，或是你輸入的文字。可用[分享前檢查](https://fileply.kr/?lang=zh-TW#/share-check)查看相片的位置資訊和 PDF 中的個人資料。
+
+在左側選單底部切換語言會中斷處理。請在切換語言或關閉分頁前儲存結果。已儲存的筆記和附件在關閉分頁後仍會保留在裝置上。
+
+[隱私權說明（英文）](https://fileply.kr/about/#privacy) · [隱私權政策（韓文）](https://fileply.kr/about/privacy.html)
 
 [參與開發](CONTRIBUTING.md) · [MIT](LICENSE) · [第三方授權](THIRD_PARTY_NOTICES.md)
