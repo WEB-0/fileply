@@ -58,6 +58,8 @@ function desktop(os) {
     'Keep Fileply running to use the shortcut.',
     'Fileply の起動中に使えます。',
     'Fileply 运行时可使用此快捷键。','Fileply 執行時可使用此快速鍵。');
+  const demo = os === system ? external(locale === 'ko' ? './about/ko.html#shortcut' : './about/#shortcut',
+    t('7초 사용법 보기','Watch the 7s demo','7秒の使い方動画（英語）','观看 7 秒演示（英语）','觀看 7 秒示範（英語）')) : null;
   const help = mac ? macHelp() : windowsHelp();
   const caution = mac ? t('Apple 공증을 받지 않은 시험판입니다.','This preview is not notarized by Apple.',
       'Apple 未公証の試用版です。','此预览版未经 Apple 公证。','此預覽版未經 Apple 公證。')
@@ -67,7 +69,7 @@ function desktop(os) {
     '起動できない場合は Web 版をご利用ください。','若无法运行，请使用网页版。','若無法執行，請使用網頁版。');
   return [
     h('div',{class:'setup-shortcut'},h('div',null,h('strong',null,pick),
-      h('span',{'aria-hidden':'true'},'→'),h('kbd',{'data-shortcut':''},'/')),h('p',null,hint)),
+      h('span',{'aria-hidden':'true'},'→'),h('kbd',{'data-shortcut':''},'/')),h('p',null,hint,demo && [' ',demo])),
     button,
     steps.length===1 ? h('p',{class:'setup-steps'},steps[0]) :
       h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),

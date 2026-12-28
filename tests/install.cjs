@@ -37,6 +37,10 @@ const channel = process.argv[3] || 'chrome';
       const sum = await ctx.request.get(await page.locator('.setup-note a').evaluate(a=>a.href));
       assert.equal(await sum.text(), fs.readFileSync(path.join(__dirname,'../downloads',name+'.sha256'),'utf8'));
       assert.equal(await page.innerText('.setup-shortcut kbd'), '/');
+      const demo = page.locator('.setup-shortcut a');
+      assert.equal(await demo.getAttribute('href'), './about/ko.html#shortcut');
+      assert.equal(await demo.getAttribute('target'), '_blank');
+      assert.match(await demo.getAttribute('rel'), /noopener/);
     }
     await page.addInitScript(() => {
       if (!location.search.includes('testWin')) {
