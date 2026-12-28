@@ -173,6 +173,7 @@ export default {
   "Video & music player": "動画・音楽プレーヤー",
   "Playlist, volume, speed and tone controls": "再生リスト、音量、速度、音程を調整",
   "Device sharing & remote": "端末間の共有とリモコン",
+  "Share only with people you choose. Sharing content that contains nudity is prohibited.": "自分で選んだ相手とだけ共有してください。ヌードを含むコンテンツの共有は禁止です。",
   "Pair via QR to send files, text and playback controls": "QRで接続してファイルやテキストを送信",
   "Application photos & signatures": "申請用の写真・署名",
   "Korean passport, driving licence and exam photos": "韓国の旅券・免許証・試験用の写真",

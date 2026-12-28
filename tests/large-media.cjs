@@ -25,15 +25,24 @@ const site = process.argv[2] || 'http://127.0.0.1:19743/';
         throw Error('Timeout '+read);
       }
       const a=peer(), b=peer();
+      const checkNotice = area => {
+        for (const {root} of [a,b]) {
+          const text = root.querySelector(area).textContent;
+          if (!text.includes('직접 선택한 상대와만') || !text.includes('신체 노출 콘텐츠 공유는 금지'))
+            throw Error('Missing sharing notice in '+area);
+        }
+      };
       const confirm = async (ok=true) => (await until(()=>document.querySelector(
         ok ? '.modal-foot .btn-primary' : '.modal-foot button:first-child'))).click();
       try {
+        checkNotice('.work-main');
         a.click('A ·');
         b.fields[1].value = await until(()=>a.fields[0].value);
         b.click('코드 적용');
         a.fields[1].value = await until(()=>b.fields[0].value);
         a.click('코드 적용');
-        await until(()=>!a.root.querySelector('fieldset').disabled);
+        await until(()=>[a,b].every(({root})=>!root.querySelector('fieldset').disabled));
+        checkNotice('.work-side');
         const d=new DataTransfer();
         const block=new Blob([new Uint8Array(1024*1024)]);
         const f=new File(Array(129).fill(block),'size-test.mp4',{type:'video/mp4'});

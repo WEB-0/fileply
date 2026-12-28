@@ -27,6 +27,7 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.equal(await macHelp.getAttribute('href'), 'https://fileply.kr/?lang='+lang+'&install=mac&help=open');
       assert.equal(await macHelp.isVisible(), lang==='en'); // The test emulates Windows in Korean and Mac in English.
       const notice = await p.innerText('#privacy');
+      assert.match(notice, lang==='ko' ? /직접 선택한[^.]+\. 신체 노출 콘텐츠 공유는 금지/ : /people you choose and trust\. Sharing content that contains nudity is prohibited/);
       assert.doesNotMatch(notice, /2\.[01]/);
       assert.match(notice, lang==='ko' ? /앱 자동 업데이트/ : /automatic app updates/);
       assert.match(notice, lang==='ko' ? /Windows/ : /Finder/);

@@ -87,6 +87,7 @@ export default {
   "Record & picture in picture": "螢幕錄製與畫中畫",
   "Video & music player": "影音播放器",
   "Device sharing & remote": "設備間分享與遙控",
+  "Share only with people you choose. Sharing content that contains nudity is prohibited.": "請僅與您親自選擇的對象分享。禁止分享含有裸露畫面的內容。",
   "Application photos & signatures": "申請用照片和簽名",
   "Social grid & carousel": "九宮格與輪播圖",
   "Photo & video collage": "照片與影片拼貼",

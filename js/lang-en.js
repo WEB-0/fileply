@@ -28,6 +28,7 @@ export default {
   "제출용 사진·서명": "Application photos & signatures",
   "QR로 파일·클립보드 전송과 재생 제어": "Pair via QR to send files, text and playback controls",
   "기기 간 전송·리모컨": "Device sharing & remote",
+  "직접 선택한 상대와만 공유하세요. 신체 노출 콘텐츠 공유는 금지됩니다.": "Share only with people you choose. Sharing content that contains nudity is prohibited.",
   "재생 목록과 음량·배속·저음 조절": "Playlist, volume, speed and tone controls",
   "영상·음악 플레이어": "Video & music player",
   "탭·화면·카메라·마이크 녹화와 PiP": "Capture screen, camera and audio or float a tab",

@@ -4,7 +4,10 @@ import { download, safeName, fmtBytes } from '../core/files.js';
 import { scanCanvas } from './qr-read.js';
 import { fileToCanvas } from '../core/image.js';
 import { confirmBox } from '../core/dom.js';
+import { uiText } from '../lang.js';
 import { transferLimit, canTransfer } from './_video-size.js';
+
+const sharingNotice = uiText('직접 선택한 상대와만 공유하세요. 신체 노출 콘텐츠 공유는 금지됩니다.');
 
 function confirmVideo(name, size, sending) {
   return confirmBox(sending ? t('큰 영상 보내기', 'Send large video') : t('큰 영상 받기', 'Receive large video'),
@@ -74,10 +77,12 @@ export default {
       'On the same network create a code on A and enter it on B. Return the response from B to A.',
     ),
     t('연결 후 선택한 파일 또는 직접 입력한 글만 보냅니다.', 'Send selected files or text only after connecting.'),
+    sharingNotice,
   ],
   mount(root, ctx) {
     let pc, channel, recv, url, recognition, pending, offer;
     const state = hint(t('연결 전', 'Disconnected')),
+      notice = hint(sharingNotice),
       code = h('textarea', { class: 'inp', rows: 3, readOnly: true }),
       input = h('textarea', { class: 'inp', rows: 3 }),
       qrbox = h('div'),
@@ -118,6 +123,7 @@ export default {
       code.value = input.value = '';
       fill(qrbox);
       sendbox.disabled = true;
+      state.before(notice);
       remote.input.checked = false;
       state.textContent = t('연결 종료', 'Disconnected');
       create.disabled = false;
@@ -211,6 +217,7 @@ export default {
       };
       c.onopen = () => {
         state.textContent = t('두 기기가 연결됐습니다.', 'Connected.');
+        sendbox.before(notice);
         sendbox.disabled = false;
         code.value = input.value = '';
         fill(qrbox);
@@ -415,6 +422,7 @@ export default {
               'On one network, apply A’s code on B, then apply B’s reply on A. Keep codes private.',
             ),
           ),
+          notice,
           state,
           row(create, btn(t('연결 종료', 'Disconnect'), close)),
           qrbox,
