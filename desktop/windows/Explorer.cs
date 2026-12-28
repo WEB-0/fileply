@@ -169,6 +169,7 @@ namespace Fileply
 
         IShellView view;
         IntPtr owner;
+        int lastMiss;
 
         internal bool Ready()
         {
@@ -176,8 +177,15 @@ namespace Fileply
             var target = FocusedView(out desktop);
             if (owner != target) Dispose();
             if (target == IntPtr.Zero) return false;
-            if (view == null) { view = Find(target, desktop); owner = target; }
-            if (view == null) return false;
+            if (view == null)
+            {
+                // A shell view can be visible before it is exposed by ShellWindows.
+                // Avoid enumerating every tab on every tick for an unsupported view.
+                if (owner == target && unchecked((uint)(Environment.TickCount - lastMiss)) < 400u) return false;
+                view = Find(target, desktop);
+                owner = target;
+                if (view == null) { lastMiss = Environment.TickCount; return false; }
+            }
             int count;
             ((IFolderView)view).ItemCount(1, out count); // SVGIO_SELECTION
             return count > 0 && StillFocused();
@@ -197,6 +205,7 @@ namespace Fileply
             {
                 Guid iid = typeof(IShellItemArray).GUID;
                 ((IFolderView)view).Items(0x80000001u, ref iid, out items); // SELECTION | FLAG_VIEWORDER
+                if (items == null) return null;
                 uint count;
                 items.GetCount(out count);
                 if (count == 0) return null;
@@ -204,6 +213,7 @@ namespace Fileply
                 var files = new string[count];
                 for (uint i = 0; i < count; i++)
                 {
+                    if (i != 0 && i % 32 == 0 && !StillFocused()) return null;
                     IShellItem item = null;
                     try
                     {

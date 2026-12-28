@@ -201,10 +201,7 @@ namespace Fileply
         int checking;
         bool stopped;
         internal volatile string Site;
-        internal bool ShiftShortcut(bool bundled)
-        {
-            return current == null ? bundled : current.ShiftShortcut;
-        }
+        internal bool ShiftShortcut { get { return current != null && current.ShiftShortcut; } }
         internal volatile string Status;
         internal bool Busy { get { return Volatile.Read(ref checking) != 0; } }
         string Version { get { return current == null ? "내장 화면" : "화면 " + current.Sequence; } }

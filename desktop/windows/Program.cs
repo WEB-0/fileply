@@ -213,6 +213,7 @@ namespace Fileply
                     paused = !paused;
                     pause.Checked = !paused;
                     Refresh();
+                    timer.Enabled = !test && (!paused || menu.Visible);
                 }
                 catch (Exception) { MessageBox.Show("단축키 설정을 저장하지 못했어요.", "Fileply"); }
             };
@@ -243,6 +244,8 @@ namespace Fileply
                 menu.Items.Add(updateInfo);
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Opening += delegate { UpdateStatus(); };
+                menu.Opened += delegate { if (!quitting) timer.Start(); };
+                menu.Closed += delegate { if (paused) timer.Stop(); };
                 updateTimer.Tick += delegate { bundle.Updates.Check(); };
                 updateTimer.Start();
                 bundle.Updates.Check();
@@ -267,7 +270,7 @@ namespace Fileply
             timer.Tick += delegate { Refresh(); };
             if (test) return;
             Refresh();
-            timer.Start();
+            if (!paused) timer.Start();
         }
 
         internal void InstallOnQuit()
@@ -343,7 +346,8 @@ namespace Fileply
             try
             {
                 shortcut.Enable(false);
-                if (!explorer.StillFocused() || !explorer.Ready()) return;
+                // Files checks the view that armed this shortcut. Calling Ready
+                // again here could rebind the request to a newly focused tab.
                 var files = explorer.Files();
                 if (files != null && explorer.StillFocused()) Open(files);
             }
