@@ -1,0 +1,130 @@
+name: Fileply Pages
+on:
+  push:
+    branches: [main, codex/verified-web-updates]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: fileply-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm run check && npm test
+      - run: |
+          (cd downloads && sha256sum -c Fileply.exe.sha256 Fileply.dmg.sha256)
+          python3 scripts/desktop-update.py "$RUNNER_TEMP/pack" --sequence "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: workspace
+          path: ${{ runner.temp }}/pack/site.bin
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    if: github.repository == 'WEB-0/fileply' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: fileply-signing
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: workspace
+      - name: Refuse obsolete commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      # No checkout or project scripts in the signing job.
+      - name: Sign the workspace manifest
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.FILEPLY_UPDATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SIGNING_KEY"
+          test -f site.bin && test ! -L site.bin
+          size=$(stat -c %s site.bin)
+          ((size > 0 && size <= 33554432))
+          printf 'Fileply-Web-v1\n%s\n%s\n%s\n' "$GITHUB_RUN_ID" "$size" "$(sha256sum site.bin | cut -c1-64)" > manifest.txt
+          openssl dgst -sha256 -sign <(printf '%s\n' "$SIGNING_KEY") -out signature manifest.txt
+          test "$(stat -c %s signature)" = 384
+          base64 -w0 signature >> manifest.txt
+          echo >> manifest.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: receipt
+          path: manifest.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  desktop:
+    needs: [build, sign]
+    if: "!cancelled() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped')"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.sign.result == 'success'
+        with:
+          merge-multiple: true
+          path: desktop-updates/v1
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-desktop.ps1
+      - if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          volume="$RUNNER_TEMP/volume"
+          mkdir "$volume"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" downloads/Fileply.dmg
+          trap 'hdiutil detach "$volume"' EXIT
+          desktop/finder/check.sh "$volume/Fileply.app"
+
+  stage:
+    needs: [sign, desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          merge-multiple: true
+          path: ${{ runner.temp }}/signed
+      - run: bash scripts/stage-pages.sh "$RUNNER_TEMP/signed" "$RUNNER_TEMP/public" "$GITHUB_RUN_ID"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: ${{ runner.temp }}/public
+
+  deploy:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

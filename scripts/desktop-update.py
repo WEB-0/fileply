@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAGIC = b'Fileply-Web-v1\n'
 ROOT_FILES = {'index.html', 'sw.js', 'manifest.webmanifest', 'favicon.svg'}
 DIRECTORIES = {'assets', 'js', 'css', 'stamp', 'vendor', 'about'}
+WEB_ONLY = {'vendor/dxf2dwg/' + name for name in ('BUILD.sh', 'COPYING', 'README.md', 'skip-optional')}
 TYPES = {'.js','.css','.png','.webp','.svg','.woff2','.wasm','.html','.txt','.json','.mjs','.woff','.ttf'}
 REQUIRED = {'index.html', 'js/app.js', 'js/launch-files.js', 'css/app.css'}
 DEVICE = re.compile(r'CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]', re.I)
@@ -31,12 +32,16 @@ def allowed(name):
 
 def pack(root, paths):
     payload = bytearray(MAGIC)
-    seen = set()
+    seen, portable = set(), set()
     for name in sorted(paths):
+        if name in WEB_ONLY:
+            continue
         if not allowed(name):
+            if name.partition('/')[0] in DIRECTORIES:
+                raise ValueError('Unsupported desktop resource: ' + name)
             continue
         path = root / name
-        if path.resolve() != path or not path.is_file() or name.lower() in seen:
+        if path.resolve() != path or not path.is_file() or name.lower() in portable:
             raise ValueError('Ambiguous asset: ' + name)
         raw = path.read_bytes()
         if name == 'index.html':
@@ -44,7 +49,8 @@ def pack(root, paths):
                            if not (b'<link ' in line and b'cdn.jsdelivr.net' in line))
         if not 0 < len(raw) <= 16777216:
             raise ValueError('Invalid asset length: ' + name)
-        seen.add(name.lower())
+        seen.add(name)
+        portable.add(name.lower())
         payload.extend(f'{name} {len(raw)}\n'.encode('ascii'))
         payload.extend(raw)
         if len(payload) > 33554432 or len(seen) > 2048:

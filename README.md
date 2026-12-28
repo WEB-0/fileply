@@ -177,7 +177,7 @@ PDF 합치기나 여러 작업 이어서 실행에서 열리지 않는 자료는
 python3 -m http.server 4173
 ```
 
-브라우저에서 `http://localhost:4173`을 엽니다. 홈페이지를 배포할 때는 서명용 Mac의 `main`에서 변경 사항을 커밋한 뒤 `npm run deploy`를 실행하세요. [배포 스크립트](scripts/deploy.sh)가 홈페이지와 PC 작업 화면을 함께 검증하고 배포합니다.
+브라우저에서 `http://localhost:4173`을 엽니다. GitHub에서 웹 파일을 직접 편집하거나 변경 사항을 병합해 `main`에 반영하면 [Fileply Pages](https://github.com/WEB-0/fileply/actions/workflows/fileply-pages.yml)가 홈페이지와 Windows·Mac 작업 화면을 함께 검증하고 배포합니다. 로컬에서 `npm run deploy`로 푸시해도 같은 검사가 실행됩니다. [배포와 복구 방법](desktop/updates/README.md)
 
 Node.js 20 이상에서 `npm run check`로 문법을, `npm test`로 파일 이름과 쪽 범위 처리를 확인할 수 있습니다. `http://localhost:4173/tests/browser.html`에서 **검사 시작**을 누르면 예제 PDF와 SVG로 한글 입력, 실행 취소, 단축키 저장, 나눈 PDF의 쪽 순서와 ZIP 저장을 검사합니다.
 

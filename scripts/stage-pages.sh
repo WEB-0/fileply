@@ -6,6 +6,15 @@ cd "$(dirname "$0")/.."
 signed=$1
 dest=$2
 revision=$3
+test "$(cat CNAME)" = fileply.kr
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  test "$GITHUB_REPOSITORY" = WEB-0/fileply
+  test "$GITHUB_REF" = refs/heads/main
+  test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+  test "$GITHUB_RUN_ID" = "$revision"
+  test -z "$(git ls-files desktop-updates)"
+  git diff --exit-code --quiet HEAD --
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 python3 scripts/desktop-update.py "$scratch" --sequence "$revision"
@@ -29,5 +38,6 @@ git archive HEAD -- 404.html CNAME LICENSE THIRD_PARTY_NOTICES.md CONVERTERS.md 
   about assets css desktop/windows/webview2 downloads favicon.svg index.html js manifest.webmanifest \
   robots.txt sitemap.xml stamp sw.js vendor | tar -xf - -C "$dest"
 test -z "$(find "$dest" -type l -print -quit)"
+(cd "$dest/downloads" && shasum -a 256 -c Fileply.exe.sha256 Fileply.dmg.sha256)
 mkdir -p "$dest/desktop-updates/v1"
 cp "$signed/manifest.txt" "$signed/site.bin" "$dest/desktop-updates/v1/"

@@ -25,6 +25,10 @@ cp "$root/assets/icon-192.png" "$tmp/유니코드 '한글' #.png"
 "$bin" --verify "$tmp/유니코드 '한글' #.png"
 "$bin" --verify "$tmp/two/그림 (1) & 2.png" "$tmp/one/그림 (1) & 2.png"
 update=${FILEPLY_TEST_UPDATE:-"$root/desktop-updates/v1"}
+if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/main ]]; then
+  test -s "$update/site.bin"
+  test "$(sed -n '2p' "$update/manifest.txt")" = "$GITHUB_RUN_ID"
+fi
 if [[ -n ${FILEPLY_TEST_UPDATE:-} || -f "$update/manifest.txt" || -n ${FILEPLY_TEST_PREVIOUS:-} ]]; then
   "$bin" --verify-update "$update" "$tmp/two/그림 (1) & 2.png" "$tmp/one/그림 (1) & 2.png"
   if [[ -n ${FILEPLY_TEST_PREVIOUS:-} ]]; then
