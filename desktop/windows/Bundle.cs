@@ -163,10 +163,11 @@ namespace Fileply
             Profile = Path.Combine(test ? scratch : root, "WebView2");
             try
             {
-                Directory.CreateDirectory(Site);
-                bool shift = SiteFiles(Site);
+                // A verified cache already contains the complete workspace.
+                // Unpack the embedded copy only for tests or as a fallback.
                 if (!test) Updates = new WebUpdates(root, scratch, Site);
-                ShiftShortcut = test ? shift : Updates.ShiftShortcut(shift);
+                ShiftShortcut = Updates == null || Updates.Site == Site
+                    ? SiteFiles(Site) : Updates.ShiftShortcut;
             }
             catch { Dispose(); throw; }
         }

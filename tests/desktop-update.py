@@ -52,10 +52,22 @@ class WorkspaceTests(unittest.TestCase):
     def test_incomplete_or_unsafe(self):
         for name in ['js/../index.html', 'assets/helper.exe', 'js/script.ps1', 'css/CON.css',
                      'js/App.js', 'assets/.env', 'js/invalid name.js', 'assets/linked.png']:
-            with self.subTest(name=name), self.assertRaises(ValueError):
+            with self.subTest(name=name):
                 if name == 'assets/linked.png':
-                    (self.root / name).symlink_to(self.root / 'index.html')
-                pack(self.root, required | {name})
+                    try:
+                        (self.root / name).symlink_to(self.root / 'index.html')
+                    except OSError as error:
+                        if getattr(error, 'winerror', None) != 1314:
+                            raise
+                        # Standard Windows users can create a directory junction
+                        # without the privilege required for a file symlink.
+                        from _winapi import CreateJunction
+                        self.write('fixture/linked.png', b'test')
+                        CreateJunction(str(self.root / 'fixture'), str(self.root / 'assets/linked'))
+                        name = 'assets/linked/linked.png'
+                        self.assertTrue((self.root / name).is_file())
+                with self.assertRaises(ValueError):
+                    pack(self.root, required | {name})
         with self.assertRaises(ValueError):
             pack(self.root, required - {'js/launch-files.js'})
 

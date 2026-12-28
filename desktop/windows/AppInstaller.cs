@@ -168,6 +168,9 @@ namespace Fileply
                 using (var parent = Process.GetProcessById((int)WebRelease.Number(pid, Int32.MaxValue)))
                 using (var ready = EventWaitHandle.OpenExisting(Signal(id)))
                 {
+                    // GetProcessById does not retain a process handle on .NET Framework.
+                    // Pin this process before signalling it so ExitCode survives its exit.
+                    if (parent.Handle == IntPtr.Zero) return 1;
                     target = parent.MainModule.FileName;
                     RequireTarget(target);
                     if (HashFile(target) != digest || parent.HasExited) return 1;
@@ -256,6 +259,33 @@ namespace Fileply
             }
         }
 
+        // A scanner may still have the new image open during rollback too.
+        // Retry only while the verified source and destination are still in place.
+        static void Replace(string source, string digest, string target, string expected, string backup)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (HashFile(source) != digest) throw new InvalidDataException();
+                    var current = HashFile(target);
+                    // Rollback can start with a damaged image. Never replace a
+                    // different file if the destination changes during a retry.
+                    if (expected == null) expected = current;
+                    if (current != expected) throw new InvalidDataException();
+                    File.Replace(source, target, backup);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    int reason = ex.HResult & 0xffff;
+                    if (attempt >= 4 || (reason != 5 && reason != 32 && reason != 33) ||
+                        File.Exists(backup) || !File.Exists(source) || !File.Exists(target)) throw;
+                    Thread.Sleep(400);
+                }
+            }
+        }
+
         // File.Replace keeps the original as a same-volume backup. If Windows
         // failed after moving the original, restore the verified backup too.
         static void Swap(string target, string expected, string candidate, AppRelease release, bool simulateFailure)
@@ -263,20 +293,7 @@ namespace Fileply
             string backup = Sibling(target, ".bak");
             try
             {
-                for (int attempt = 0; ; attempt++)
-                {
-                    if (HashFile(candidate) != release.Digest || HashFile(target) != expected)
-                        throw new InvalidDataException();
-                    try { File.Replace(candidate, target, backup); break; }
-                    catch (IOException ex)
-                    {
-                        // Security scanners and the process that just exited can
-                        // briefly retain a handle. Never force-close another app.
-                        int reason = ex.HResult & 0xffff;
-                        if (attempt >= 4 || (reason != 32 && reason != 33) || File.Exists(backup)) throw;
-                        Thread.Sleep(400);
-                    }
-                }
+                Replace(candidate, release.Digest, target, expected, backup);
                 if (HashFile(backup) != expected || HashFile(target) != release.Digest || simulateFailure)
                     throw new InvalidDataException();
             }
@@ -285,7 +302,7 @@ namespace Fileply
                 if (File.Exists(backup) && HashFile(backup) == expected)
                 {
                     if (!File.Exists(target)) File.Move(backup, target);
-                    else if (!File.Exists(candidate)) File.Replace(backup, target, null);
+                    else if (!File.Exists(candidate)) Replace(backup, expected, target, null, null);
                 }
                 throw;
             }

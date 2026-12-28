@@ -40,11 +40,11 @@ namespace Fileply
                 stage = 13;
                 Explorer.TestShell();
                 stage = 14;
-                using (var hotkey = new Hotkey(delegate { }))
+                using (var hotkey = new Hotkey(delegate { }, bundle.ShiftShortcut))
                 {
                     if (!hotkey.Enable(true)) return 15;
                     hotkey.Enable(false);
-                    using (var second = new Hotkey(delegate { }))
+                    using (var second = new Hotkey(delegate { }, bundle.ShiftShortcut))
                     {
                         if (!second.Enable(true)) return 16;
                     }

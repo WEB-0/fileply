@@ -5,11 +5,14 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
-const exe = path.join(__dirname,'../downloads/Fileply.exe');
+const exe = process.argv[3] || path.join(__dirname,'../downloads/Fileply.exe');
 const bytes = readFileSync(exe);
 const source = readFileSync(path.join(__dirname,'../desktop/windows/Workspace.cs'),'utf8');
 const bootstrap = source.match(/const string Bootstrap = @"([\s\S]*?)";/)[1].replace(/""/g,'"');
-assert.ok(bytes.includes(Buffer.from(bootstrap,'utf16le')));
+// A C# verbatim string keeps the checkout's line endings. The published EXE
+// and a Windows checkout can use different ones, even on the same revision.
+assert.ok(['\n','\r\n'].some(eol =>
+  bytes.includes(Buffer.from(bootstrap.replace(/\r?\n/g, eol),'utf16le'))));
 const resources = JSON.parse(execFileSync(process.platform==='win32'?'python':'python3',['-c',`
 import sys, zipfile, json, base64, io
 data = open(sys.argv[1],"rb").read()
