@@ -5,12 +5,40 @@ const fs = require('node:fs');
 const path = require('node:path');
 const base = process.argv[2] || 'http://127.0.0.1:4173/';
 const channel = process.argv[3] || 'chrome';
+const requireStore = process.env.FILEPLY_EXPECT_STORE === '1';
+const publishedId = '9P96N0CDM12D';
+
+// Chromium may send a real offer after our simulated dismissal. Keep the
+// installability check, but only let this test's simulated offers reach the app.
+function isolatePrompt() {
+  window.addEventListener('beforeinstallprompt', event => {
+    if (!event.isTrusted) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, {capture:true});
+}
+
+async function checkStore(page, id) {
+  const store = page.locator('a.setup-store');
+  assert.equal(await store.count(),1,'Expected one Microsoft Store link');
+  assert.equal(await page.locator('.setup-windows a[href^="https://apps.microsoft.com/"]').count(),1);
+  assert.equal(await store.getAttribute('href'),'https://apps.microsoft.com/detail/'+id);
+  assert.equal(await store.getAttribute('target'),'_blank');
+  assert.match(await store.getAttribute('rel'),/\bnoopener\b/);
+  assert.match(await store.getAttribute('rel'),/\bnoreferrer\b/);
+  assert.equal(await page.locator('.setup-windows .setup-notice').count(),0);
+  assert.equal(await page.locator('.setup-choices .btn-primary').count(),1);
+  assert.ok(await page.isVisible('.setup-choices > :first-child .setup-store.btn-primary'));
+  assert.ok(await page.isVisible('.setup-choices .setup-browser button'));
+  assert.ok(await page.locator('.setup-download').isHidden());
+}
 
 // Test both release states without navigating to a product or invoking a native installer.
 async function storeChoices(browser) {
   // The installed PWA's service worker must not serve a cached real module
   // in place of a fixture, or cache a test ID for any subsequent page.
   const ctx = await browser.newContext({serviceWorkers:'block'});
+  await ctx.addInitScript(isolatePrompt);
   const p = await ctx.newPage();
   p.setDefaultTimeout(10000);
   try {
@@ -38,13 +66,7 @@ async function storeChoices(browser) {
         assert.ok(await direct.isVisible());
         continue;
       }
-      assert.equal(await store.getAttribute('href'),'https://apps.microsoft.com/detail/'+testId);
-      assert.equal(await store.getAttribute('target'),'_blank');
-      assert.match(await store.getAttribute('rel'),/noopener/);
-      assert.equal(await p.locator('.setup-choices .btn-primary').count(),1);
-      assert.ok(await p.isVisible('.setup-choices > :first-child .setup-store.btn-primary'));
-      assert.ok(await p.isVisible('.setup-choices .setup-browser button'));
-      assert.ok(await direct.isHidden());
+      await checkStore(p,testId);
       if(process.env.INSTALL_SHOTS) await p.screenshot({path:path.join(process.env.INSTALL_SHOTS,channel+'-win-store-test.png')});
       await p.click('.setup-portable summary');
       assert.ok(await direct.isVisible());
@@ -63,6 +85,7 @@ async function storeChoices(browser) {
   const ctx = await chromium.launchPersistentContext('', { channel, acceptDownloads:true });
   const errors = [];
   try {
+    await ctx.addInitScript(isolatePrompt);
     const page = await ctx.newPage();
     ctx.on('weberror', e => errors.push(e.error().message));
     ctx.setDefaultTimeout(15000);
@@ -188,6 +211,9 @@ async function storeChoices(browser) {
     });
     await page.goto(base + '?lang=ko&install=1&testWin');
     await page.locator('.setup-windows').waitFor();
+    // Use the served module, before any fixture intercepts a request.
+    const hasStore = await page.locator('.setup-store').count() > 0;
+    if (requireStore || hasStore) await checkStore(page,publishedId);
     await shot('win');
     await offerWeb('dismissed');
     await page.click('.setup-browser .setup-cta');
@@ -195,7 +221,7 @@ async function storeChoices(browser) {
     assert.match(await page.innerText('#web-install-help'),channel==='msedge'?/Edge/:/Chrome/);
     await page.click('.setup-web-guide');
     assert.deepEqual(files,['Fileply.dmg']);
-    if(await page.locator('.setup-store').count()) await page.click('.setup-portable summary');
+    if(hasStore) await page.click('.setup-portable summary');
     assert.ok(await page.isVisible('.setup-exe-warning'));
     assert.equal(await first.count(),0);
     assert.equal(await page.locator('.setup-mac').count(),0);
@@ -239,6 +265,7 @@ async function storeChoices(browser) {
       await page.click('.setup-close');
       await page.click('#desktop-install');
       assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.exe');
+      if (requireStore || hasStore) await checkStore(page,publishedId);
       assert.doesNotMatch(await page.textContent('.install-sheet'),/2\.[01]|Mac|Finder|Fileply\.dmg/);
     }
     const shortcut = await ctx.newPage();
