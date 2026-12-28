@@ -8,6 +8,18 @@ Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 �
 
 [![Fileply 작업 공간. 왼쪽에는 파일 종류별 도구가 있고 가운데에는 파일 선택과 예시 파일 열기 버튼이 있습니다.](assets/studio-preview.png)](https://fileply.kr/?lang=ko)
 
+## 영상으로 사용법 익히기
+
+파일을 준비하지 않아도 예시를 볼 수 있습니다. 단계 번호를 누르면 해당 장면에서 멈춥니다. 재생 막대를 움직여 원하는 부분을 다시 보세요.
+
+| 사용 영상 | 따라 해 볼 작업 |
+| --- | --- |
+| [단축키](https://fileply.kr/about/ko.html#shortcut) | Mac Finder나 Windows 파일 탐색기에서 파일을 선택하고 <kbd>/</kbd>로 열기 |
+| [개인정보 가리기](https://fileply.kr/about/ko.html#redact) | 신청서의 연락처를 검게 가리고 원본과 저장본 비교하기 |
+| [PDF 분할](https://fileply.kr/about/ko.html#pdf-split) | [쪽 추출](https://fileply.kr/?lang=ko#/extract-pages)에서 60쪽 중 12·15·28·43·57쪽만 골라 PDF 하나로 저장하기 |
+| [PDF 편집](https://fileply.kr/about/ko.html#pdf-edit) | 안내문의 출발 시간을 14시에서 15시로 바꾸기 |
+| [용량 줄이기](https://fileply.kr/about/ko.html#compress) | 사진 3장을 한 장당 500KB 이하로 줄이고 ZIP으로 받기 |
+
 ## 예시 파일로 시작하기
 
 **명단으로 수료증 만들기** · [한글 메일머지](https://fileply.kr/?lang=ko#/hwp-mailmerge)에서 **예시로 해보기**를 누르면 여의도중 교육활동 수료증 양식과 가상 명단 두 줄이 준비됩니다. 파일 이름 규칙에 `{{번호}}_{{이름}}`을 넣고 **첫 쪽 확인**을 누르세요. **명단으로 문서 만들기**를 선택하면 `001_김하늘.hwpx`와 `002_박다온.hwpx`를 받을 수 있습니다.

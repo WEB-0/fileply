@@ -6,6 +6,12 @@
 
 Fileply は、PDF の結合、韓国語文書（HWP・HWPX）の変換、写真の圧縮、動画の編集ができるブラウザツールです。インストールも会員登録も不要です。日本語版はベータ版で、一部の詳細設定やヘルプは英語で表示されます。
 
+## 操作動画を見る（英語）
+
+[ショートカット](https://fileply.kr/about/#shortcut) · [個人情報の墨消し](https://fileply.kr/about/#redact) · [PDF の分割](https://fileply.kr/about/#pdf-split) · [PDF の編集](https://fileply.kr/about/#pdf-edit) · [写真の圧縮](https://fileply.kr/about/#compress)
+
+手順の番号を押すと、その場面で一時停止します。PDF の分割では、[ページを抽出](https://fileply.kr/?lang=ja#/extract-pages)を使って全60ページのうち5ページ（12、15、28、43、57）だけを選び、1つの PDF に保存します。
+
 ## 2つの PDF を結合する
 
 [サンプルの PDF を2件開く](https://fileply.kr/?lang=ja&demo=orbit#/merge)と、手順2から試せます。

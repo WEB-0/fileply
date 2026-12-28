@@ -8,6 +8,18 @@ Drop files into Fileply to see **tools that work with your selection**. Create p
 
 [![Fileply workspace showing a sidebar of tools by file type, the Choose files and Try a sample buttons, and quick tools](assets/studio-en.png)](https://fileply.kr/?lang=en)
 
+## Watch a walkthrough
+
+No files needed. Select a numbered step to pause at that scene, or drag the progress bar to revisit any part.
+
+| Demo | What you’ll see |
+| --- | --- |
+| [Shortcut](https://fileply.kr/about/#shortcut) | Select a file in Finder or Windows File Explorer and press <kbd>/</kbd> to open it in Fileply. |
+| [Redact PDF](https://fileply.kr/about/#redact) | Black out a phone number on a form and compare the saved copy with the original. |
+| [Split PDF](https://fileply.kr/about/#pdf-split) | Use [Extract pages](https://fileply.kr/?lang=en#/extract-pages) to save pages 12, 15, 28, 43 and 57 of a 60-page document as one PDF. |
+| [Edit PDF](https://fileply.kr/about/#pdf-edit) | Change the departure time on a field trip notice from 14:00 to 15:00. |
+| [Compress](https://fileply.kr/about/#compress) | Shrink three photos to 500 KB or less each and download them together as a ZIP. |
+
 ## Try the sample files
 
 **Make personalized certificates** · Open [HWP mail merge](https://fileply.kr/?lang=en#/hwp-mailmerge) and choose **Try an example**. Fileply prepares a course certificate and a two-person roster. Enter `{{ID}}_{{Name}}` as the file name pattern, preview the first page, and generate individual HWPX copies. You can also download the template and roster to adapt them.

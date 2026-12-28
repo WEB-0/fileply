@@ -2,6 +2,13 @@ import { loadFolderLayers } from '../js/folder.js';
 import { mobile, system, labelShortcut } from '../js/platform.js';
 
 const ko = document.documentElement.lang === 'ko';
+// The Mac app's signed workspace looks up exact filenames. Its root URL
+// is not a directory alias for index.html in a downloaded snapshot.
+if (location.protocol === 'fileply:') {
+  for (const link of document.querySelectorAll('a[href^="../?"]')) {
+    link.pathname = '/index.html';
+  }
+}
 const install = document.querySelector('.facts a[href*="install="]');
 if (install) {
   if (mobile) install.textContent = ko ? '홈 화면에 추가' : 'Add to Home Screen';

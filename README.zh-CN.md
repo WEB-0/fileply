@@ -4,6 +4,12 @@
 
 用 Fileply 可以在浏览器中合并 PDF、转换韩文文档（HWP、HWPX）、压缩照片和编辑视频，无需安装或注册。简体中文版目前为测试版，部分高级设置和帮助仍以英文显示。
 
+## 观看操作演示（英文）
+
+[快捷键](https://fileply.kr/about/#shortcut) · [遮盖个人信息](https://fileply.kr/about/#redact) · [拆分 PDF](https://fileply.kr/about/#pdf-split) · [编辑 PDF](https://fileply.kr/about/#pdf-edit) · [压缩照片](https://fileply.kr/about/#compress)
+
+点击步骤编号即可跳到相应画面并暂停。在拆分 PDF 的示例中，我们用[提取页面](https://fileply.kr/?lang=zh-CN#/extract-pages)从 60 页中选出第 12、15、28、43、57 页，将这 5 页另存为一份 PDF。
+
 ## 合并两份 PDF
 
 [打开两份示例 PDF](https://fileply.kr/?lang=zh-CN&demo=orbit#/merge)，就能从第 2 步开始试用。

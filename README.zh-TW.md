@@ -4,6 +4,12 @@
 
 用 Fileply 可以在瀏覽器中合併 PDF、轉換韓文文件（HWP、HWPX）、壓縮相片和編輯影片，不必安裝或註冊。繁體中文版目前為測試版，部分進階設定和說明仍以英文顯示。
 
+## 觀看操作示範（英文）
+
+[快速鍵](https://fileply.kr/about/#shortcut) · [遮蔽個人資料](https://fileply.kr/about/#redact) · [分割 PDF](https://fileply.kr/about/#pdf-split) · [編輯 PDF](https://fileply.kr/about/#pdf-edit) · [壓縮相片](https://fileply.kr/about/#compress)
+
+按一下步驟編號就能跳到對應畫面並暫停。分割 PDF 的影片示範如何用[提取頁面](https://fileply.kr/?lang=zh-TW#/extract-pages)從 60 頁中選取第 12、15、28、43、57 頁，將這 5 頁另存為一份 PDF。
+
 ## 合併兩份 PDF
 
 [開啟兩份範例 PDF](https://fileply.kr/?lang=zh-TW&demo=orbit#/merge)，就能從第 2 步開始試用。
