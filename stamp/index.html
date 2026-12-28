@@ -299,6 +299,8 @@ details.help[open] summary::before{content:"− "}
   *{animation-duration:.001ms !important;transition-duration:.001ms !important}
 }
 .stamp-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 14px;padding:12px 16px 18px;color:#616168;font-size:12px}
+.stamp-links small{font-size:inherit;letter-spacing:normal;text-align:center}
+.stamp-links small span{display:inline-block}
 .stamp-links a{display:inline-flex;align-items:center;min-height:36px;color:inherit;text-decoration:none}
 .stamp-links a:hover{text-decoration:underline}
 </style>
@@ -633,7 +635,8 @@ input[type=range]{accent-color:var(--action)}
   </main>
 </div>
 
-<footer class="stamp-links"><strong>Fileply</strong>
+<footer class="stamp-links">
+      <small lang="en" translate="no">© 2026 fileply. All rights reserved. <span>Developed by KKH.</span></small>
       <a class="privacy-link" href="../about/ko.html#privacy" target="_blank" rel="noopener">개인정보 안내</a>
       <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
       <a href="https://github.com/WEB-0/fileply" target="_blank" rel="noopener noreferrer">GitHub</a>

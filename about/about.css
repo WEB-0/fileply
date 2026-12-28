@@ -207,6 +207,9 @@ summary::after{content:"";width:26px;height:26px;border-radius:50%;flex:none;
 details[open] summary::after{background:linear-gradient(white,white) center/12px 1.5px no-repeat #303034}
 summary:hover::after{box-shadow:0 0 0 2px var(--line)}
 footer{border-top:1px solid var(--line);padding:24px 0 34px;gap:16px;flex-wrap:wrap}
+.foot-brand{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.foot-brand small{font-size:12px;color:var(--muted);letter-spacing:normal}
+.foot-brand small span{display:inline-block}
 footer .brand{font-size:22px;gap:8px}
 footer .brand img{width:27px;height:27px}
 .footlinks{color:var(--muted)}
