@@ -37,7 +37,7 @@ namespace Fileply
   }});
   chrome.webview.addEventListener('message', event => {
     if (event.data?.type !== 'Fileply.selection') return;
-    event.stopImmediatePropagation();
+    event.stopImmediatePropagation?.();
     const files = Array.from(event.additionalObjects || []);
     // Trigger the normal all-or-none error UI if a handle was lost.
     waiting = { files: files.length === event.data.count ? files : [{kind:'invalid'}] };
@@ -102,6 +102,15 @@ namespace Fileply
                 };
                 core.LaunchingExternalUriScheme += (_, a) => a.Cancel = true;
                 core.NavigationCompleted += OnLoaded;
+                if (testing)
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(@"
+                      window.testMessageCount = -1;
+                      window.testError = false;
+                      addEventListener('error', () => window.testError = true);
+                      chrome.webview.addEventListener('message', e => {
+                        if (e.data?.type === 'Fileply.selection')
+                          window.testMessageCount = e.additionalObjects?.length ?? -2;
+                      });");
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(Bootstrap);
                 if (!IsDisposed) core.Navigate(Browser.Home);
             }
@@ -149,10 +158,23 @@ namespace Fileply
             }));
         }
 
-        internal Task<string> EvaluateCheck()
+        internal async Task<int> CheckSelection()
         {
-            return view.CoreWebView2.ExecuteScriptAsync(
-                "window.fileplyDesktop === true && Array.from(document.querySelectorAll('.start-row span'), i => i.textContent).join('|') === '파일 둘.txt|파일 하나.txt'");
+            if (!testing) throw new InvalidOperationException();
+            // Only synthetic data is present. Report the failed step without
+            // logging any paths or the contents of the document.
+            var result = await view.CoreWebView2.ExecuteScriptAsync(@"(() => {
+              if (!window.fileplyDesktop) return 21;
+              if (window.testMessageCount === -1) return 22;
+              if (window.testMessageCount !== 2) return 23;
+              if (window.testError) return 24;
+              if (document.querySelector('.toast.warn')) return 25;
+              if (!document.querySelector('.start-row')) return 26;
+              const names = Array.from(document.querySelectorAll('.start-row span'), i => i.textContent);
+              return names.join('|') === '파일 둘.txt|파일 하나.txt' ? 0 : 27;
+            })()");
+            int code;
+            return Int32.TryParse(result, out code) ? code : 28;
         }
     }
 }

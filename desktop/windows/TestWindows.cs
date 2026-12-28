@@ -57,21 +57,22 @@ namespace Fileply
                 foreach (var file in paths) File.WriteAllText(file, "Fileply test");
                 using (var form = new Workspace(bundle, paths, true))
                 {
-                    var success = false;
                     form.Shown += async delegate {
                         try
                         {
                             for (var i = 0; i < 200 && !form.Failed; i++)
                             {
                                 await Task.Delay(150);
-                                if (form.Delivered && await form.EvaluateCheck() == "true") { success = true; break; }
+                                if (!form.Delivered) continue;
+                                stage = await form.CheckSelection();
+                                if (stage == 0 || stage == 25) break;
                             }
                         }
-                        catch (Exception) { }
+                        catch (Exception) { stage = 29; }
                         finally { if (!form.IsDisposed) form.Close(); }
                     };
                     Application.Run(form);
-                    return success ? 0 : stage;
+                    return form.Failed ? 19 : stage;
                 }
             }
             catch (Exception e)
