@@ -1,10 +1,10 @@
 import Foundation
 
-// Only these two requests are made by the updater. Web content cannot choose
+// Requests are fixed in native code. Web content cannot choose
 // a destination, request an update, or read the updater's private storage.
-private final class UpdateTransport: NSObject, URLSessionTaskDelegate {
+final class UpdateTransport: NSObject, URLSessionTaskDelegate {
   private let session: URLSession
-  private static let base = "https://fileply.kr/desktop-updates/v1/"
+  private static let base = "https://fileply.kr/"
 
   override init() {
     let config = URLSessionConfiguration.ephemeral
@@ -59,10 +59,21 @@ private final class UpdateTransport: NSObject, URLSessionTaskDelegate {
     return Data(data)
   }
 
+  func native(after available: Int64, skipping failed: Int64, automatic: Bool) async throws -> NativePackage? {
+    let next = try NativeRelease(try await get("app-updates/v1/mac.txt", limit: 1024))
+    guard try NativeRelease.shouldDownload(next.revision, after: available, automatic: automatic)
+    else { return nil }
+    guard next.revision != failed else { throw NativeRelease.Failure.replacement }
+    try NativeInstaller.checkLocation()
+    try Task.checkCancellation()
+    let data = try await get("downloads/Fileply.dmg?v=\(next.revision)", limit: next.length)
+    return try NativePackage(next, data)
+  }
+
   func fetch(_ cache: WebCache, active: WebSnapshot?) async throws -> WebSnapshot? {
-    let header = try UpdateManifest(try await get("manifest.txt", limit: UpdateManifest.maxSize))
+    let header = try UpdateManifest(try await get("desktop-updates/v1/manifest.txt", limit: UpdateManifest.maxSize))
     guard try cache.shouldFetch(header, active: active) else { return nil }
-    let body = try await get("site.bin?v=\(header.revision)", limit: header.size)
+    let body = try await get("desktop-updates/v1/site.bin?v=\(header.revision)", limit: header.size)
     return try cache.install(header, payload: body)
   }
 }

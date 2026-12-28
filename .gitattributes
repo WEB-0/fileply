@@ -1,3 +1,5 @@
 desktop/updates/public.der binary
+desktop/updates/native.der binary
+app-updates/v1/*.txt text eol=lf
 downloads/*.dmg binary
 downloads/*.exe binary

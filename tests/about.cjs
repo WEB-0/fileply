@@ -8,6 +8,9 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
     p.setDefaultTimeout(18000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
+    await p.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgentData', {value:{platform:location.pathname.endsWith('ko.html')?'Windows':'macOS'}});
+    });
     for(const lang of ['ko','en']){
       const path=base+'about/'+(lang==='ko'?'ko.html':'');
       await p.goto(path);
@@ -20,6 +23,11 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.match(await p.locator('#privacy').textContent(),/Cloudflare/);
       assert.equal(await p.locator('.safety-links a').count(),2);
       await p.locator('#privacy details').evaluateAll(list => list.forEach(d => { d.open=true; }));
+      const notice = await p.innerText('#privacy');
+      assert.doesNotMatch(notice, /2\.[01]/);
+      assert.match(notice, lang==='ko' ? /앱 자동 업데이트/ : /automatic app updates/);
+      assert.match(notice, lang==='ko' ? /Windows/ : /Finder/);
+      assert.doesNotMatch(notice, lang==='ko' ? /Finder|손쉬운 사용/ : /Windows|WebView2/);
       assert.equal(await p.locator('.art img').evaluate(e=>e.naturalWidth),660);
       assert.equal(await p.locator('.primary').evaluate(e=>e.href),base+'?lang='+lang);
       assert.equal(await p.locator('a.tool').count(),12);

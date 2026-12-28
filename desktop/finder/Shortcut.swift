@@ -2,13 +2,32 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 
+// The verified workspace may suggest one of two Finder-only bindings. It
+// cannot specify a key code, modifier mask, script, command, target or URL.
+enum SlashBinding {
+  case slash, shifted
+
+  var label: String { self == .shifted ? "Shift + /" : "/" }
+
+  static func from(_ data: Data?) -> Self {
+    guard let data, data.count <= 128, let value = String(data: data, encoding: .ascii),
+      value.trimmingCharacters(in: .whitespacesAndNewlines) == #"{"shortcut":"shift-slash"}"#
+    else { return .slash }
+    return .shifted
+  }
+
+  func accepts(_ characters: String?) -> Bool {
+    characters == "/" || (self == .shifted && characters == "?")
+  }
+}
+
 enum FinderSelection {
   enum Problem: Error { case denied, unreadable }
 
-  static func matches(_ code: Int64, _ flags: CGEventFlags) -> Bool {
-    code == kVK_ANSI_Slash
+  static func matches(_ code: Int64, _ flags: CGEventFlags, binding: SlashBinding = .slash) -> Bool {
+    code == kVK_ANSI_Slash && flags.contains(.maskShift) == (binding == .shifted)
       && flags.intersection([
-        .maskControl, .maskAlternate, .maskCommand, .maskShift, .maskSecondaryFn,
+        .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn,
       ]).isEmpty
   }
 
@@ -157,8 +176,8 @@ private func handler(
   }
   shortcut.pressed = false
   let pid = shortcut.pid
-  guard FinderSelection.matches(event.getIntegerValueField(.keyboardEventKeycode), event.flags),
-    NSEvent(cgEvent: event)?.charactersIgnoringModifiers == "/",
+  guard FinderSelection.matches(event.getIntegerValueField(.keyboardEventKeycode), event.flags, binding: shortcut.binding),
+    shortcut.binding.accepts(NSEvent(cgEvent: event)?.charactersIgnoringModifiers),
     let focus = FinderSelection.focus(pid)
   else { return .passUnretained(event) }
   shortcut.pressed = true
@@ -175,6 +194,7 @@ private func handler(
 }
 
 final class Shortcut {
+  var binding = SlashBinding.slash
   fileprivate var port: CFMachPort?
   fileprivate var pressed = false
   fileprivate var busy = false

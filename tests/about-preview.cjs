@@ -35,7 +35,10 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
           assert.equal(await range.getAttribute('aria-valuetext'), id === 'photo' ? '1760 × 1100 px' : '0:00 – 0:09');
         }
       }
-      assert.ok(!assets.some(url => /\/js\/|\/vendor\/|\.wasm|\.mp4/.test(url)));
+      // The guide shares the platform and shortcut labels, never the editing tools.
+      const platform = new URL('js/platform.js', base).pathname;
+      const paths = assets.map(url => new URL(url).pathname);
+      assert.deepEqual(paths.filter(path => /\/js\/|\/vendor\/|\.wasm|\.mp4/.test(path)), [platform]);
       await p.click('.swap');
       assert.match(await p.locator('.merge').getAttribute('href'), /sampleOrder=reverse/);
       await p.click('.swap');

@@ -18,7 +18,9 @@ namespace Fileply
         internal readonly string Site, Loader, Profile;
         internal readonly WebUpdates Updates;
         internal string ActiveSite { get { return Updates == null ? Site : Updates.Site; } }
+        internal readonly bool ShiftShortcut;
         readonly string scratch;
+        readonly FileStream loaderLease;
         static readonly Dictionary<string,Assembly> sdk = new Dictionary<string,Assembly>();
 
         static Stream Resource(string name)
@@ -65,7 +67,7 @@ namespace Fileply
 
         // The native loader is locked until process exit. Cache a single copy
         // per SDK binary under the user's account, verifying its bytes on reuse.
-        static string LoaderDirectory(string root)
+        static string LoaderDirectory(string root, out FileStream loaderLease)
         {
             var native = Bytes("Fileply.Loader." + Architecture() + ".dll");
             using (var sha = SHA256.Create())
@@ -81,9 +83,18 @@ namespace Fileply
                     try { File.Move(tmp, path); }
                     catch (IOException) { if (!File.Exists(path)) throw; File.Delete(tmp); }
                 }
-                using (var input = File.OpenRead(path))
-                    if (BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "") != expected)
+                // Pin the exact verified DLL until the last view is closed.
+                // Refuse link redirection to a different writable directory.
+                for (string item = path; !String.IsNullOrEmpty(item); item = Path.GetDirectoryName(item))
+                    if ((File.GetAttributes(item) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+                loaderLease = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                try
+                {
+                    if (loaderLease.Length != native.Length ||
+                        BitConverter.ToString(sha.ComputeHash(loaderLease)).Replace("-", "") != expected)
                         throw new InvalidDataException("Unexpected WebView2 loader.");
+                }
+                catch { loaderLease.Dispose(); throw; }
                 return folder;
             }
         }
@@ -101,8 +112,9 @@ namespace Fileply
             return true;
         }
 
-        static void SiteFiles(string target)
+        static bool SiteFiles(string target)
         {
+            bool shift = false;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (var blob = Resource(SiteResource))
             using (var archive = new ZipArchive(blob, ZipArchiveMode.Read))
@@ -112,6 +124,9 @@ namespace Fileply
                     string name = entry.FullName;
                     if (name.EndsWith("/")) continue;
                     if (!SafeName(name) || !names.Add(name)) throw new InvalidDataException("Invalid app asset.");
+                    if (name == "assets/desktop-settings.json" && entry.Length <= 64)
+                        using (var reader = new StreamReader(entry.Open(), Encoding.ASCII, false))
+                            shift = WebRelease.ShiftSetting(reader.ReadToEnd());
                     if (target == null) continue;
                     var path = Path.Combine(target, name.Replace('/', Path.DirectorySeparatorChar));
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -122,6 +137,7 @@ namespace Fileply
             }
             foreach (var name in new[] { "index.html", "js/app.js", "js/launch-files.js", "css/app.css" })
                 if (!names.Contains(name)) throw new InvalidDataException("Missing app asset: " + name);
+            return shift;
         }
 
         internal static void Check()
@@ -141,15 +157,16 @@ namespace Fileply
             var user = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (String.IsNullOrEmpty(user)) throw new IOException("Local app directory unavailable.");
             var root = Path.Combine(user, "Fileply");
-            Loader = LoaderDirectory(root);
+            Loader = LoaderDirectory(root, out loaderLease);
             scratch = Path.Combine(root, "Sessions", Guid.NewGuid().ToString("N"));
             Site = Path.Combine(scratch, "site");
             Profile = Path.Combine(test ? scratch : root, "WebView2");
             try
             {
                 Directory.CreateDirectory(Site);
-                SiteFiles(Site);
+                bool shift = SiteFiles(Site);
                 if (!test) Updates = new WebUpdates(root, scratch, Site);
+                ShiftShortcut = test ? shift : Updates.ShiftShortcut(shift);
             }
             catch { Dispose(); throw; }
         }
@@ -157,6 +174,7 @@ namespace Fileply
         public void Dispose()
         {
             if (Updates != null) Updates.Dispose();
+            if (loaderLease != null) loaderLease.Dispose();
             // This GUID directory belongs solely to this process. The regular
             // browser profile and any saved settings or notebooks are separate.
             try { Directory.Delete(scratch, true); }

@@ -1,14 +1,16 @@
 using System;
 using System.Drawing;
+using Microsoft.Win32;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace Fileply
 {
@@ -18,6 +20,20 @@ namespace Fileply
         static int Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--self-test") return Checks();
+            if (args.Length > 0 && args[0] == "--verify-app-update") return AppRelease.Verify(args);
+            if (args.Length == 2 && args[0] == "--finish-app-update") return AppInstaller.Finish(args[1]);
+            if (args.Length == 2 && args[0] == "--test-app-update") return AppInstaller.Test(args[1]);
+            if (args.Length == 2 && args[0] == "--app-health")
+            {
+                try
+                {
+                    if (args[1] != AppRelease.Build.ToString(System.Globalization.CultureInfo.InvariantCulture)) return 1;
+                    int check = Checks();
+                    if (check != 0) return check;
+                    using (var bundle = new Bundle(true)) return Health(bundle);
+                }
+                catch (Exception) { return 2; }
+            }
             if (args.Length > 0 && args[0] == "--verify-update") return WebRelease.Verify(args);
             bool test = args.Length == 1 && args[0] == "--windows-test";
             try
@@ -44,6 +60,9 @@ namespace Fileply
             }
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static int Health(Bundle bundle) { return Workspace.Configure(bundle, true) ? 0 : 3; }
+
         // Defer loading classes which reference WebView2 until Bundle.LoadSdk.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static int Run(Bundle bundle, string[] files, bool startup, bool test)
@@ -61,10 +80,12 @@ namespace Fileply
                         using (var form = new Workspace(bundle, files)) Application.Run(form);
                     return 0;
                 }
-                using (var tray = new Tray(bundle))
+                using (var updates = new AppUpdates())
+                using (var tray = new Tray(bundle, false, updates))
                 {
                     if (!startup) tray.Open(files);
                     Application.Run(tray);
+                    tray.InstallOnQuit();
                 }
             }
             return 0;
@@ -93,6 +114,11 @@ namespace Fileply
                 if (Bundle.SafeName(path)) return 10;
             Bundle.Check();
             WebRelease.SelfTest();
+            AppRelease.SelfTest();
+            if (!WebRelease.ShiftSetting("{\"shortcut\":\"shift-slash\"}") ||
+                WebRelease.ShiftSetting("{\"shortcut\":\"slash\"}") ||
+                WebRelease.ShiftSetting("{\"shortcut\":\"shift-slash\",\"extra\":1}") ||
+                WebRelease.ShiftSetting("{\"shortcut\":\"a\"}")) return 11;
             return 0;
         }
     }
@@ -104,20 +130,22 @@ namespace Fileply
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr window, int id);
 
         readonly Action launch;
+        readonly bool shift;
         bool active;
         const int Id = 10;
         const int WM_HOTKEY = 0x0312;
         const uint MOD_NOREPEAT = 0x4000, VK_OEM_2 = 0xBF;
 
-        internal Hotkey(Action launch)
+        internal Hotkey(Action launch, bool shift = false)
         {
             this.launch = launch;
+            this.shift = shift;
             CreateHandle(new CreateParams { Parent = new IntPtr(-3) }); // HWND_MESSAGE
         }
         internal bool Enable(bool enabled)
         {
             if (enabled == active) return true;
-            if (enabled) return active = RegisterHotKey(Handle, Id, MOD_NOREPEAT, VK_OEM_2);
+            if (enabled) return active = RegisterHotKey(Handle, Id, MOD_NOREPEAT | (shift ? 4u : 0u), VK_OEM_2);
             UnregisterHotKey(Handle, Id);
             active = false;
             return true;
@@ -145,32 +173,75 @@ namespace Fileply
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem status;
-        readonly ToolStripMenuItem updateCheck, updateInfo;
+        readonly ToolStripMenuItem updateCheck, updateInfo, appCheck, appInfo;
+        readonly AppUpdates appUpdates;
+        readonly System.Windows.Forms.Timer appTimer = new System.Windows.Forms.Timer { Interval = 6 * 60 * 60 * 1000 };
         readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 30 * 60 * 1000 };
         readonly Hotkey shortcut;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 80 };
         bool paused, conflict, busy, notified, quitting;
-        const string Ready = "탐색기나 바탕 화면에서 파일을 선택하고 / 키를 누르세요.\n" +
-            "창을 닫아도 단축키는 작동합니다. 알림 영역의 Fileply 아이콘에서 일시 정지하거나 종료할 수 있어요.";
+        readonly string keyName;
+        string Ready
+        {
+            get
+            {
+                return "탐색기나 바탕 화면에서 파일을 선택하고 " + keyName + " 키를 누르세요.\n" +
+                    "창을 닫아도 단축키는 작동합니다. 알림 영역의 Fileply 아이콘에서 단축키를 끄거나 앱을 종료할 수 있어요.";
+            }
+        }
 
-        internal Tray(Bundle bundle, bool test = false)
+        internal Tray(Bundle bundle, bool test, AppUpdates updater = null)
         {
             this.bundle = bundle;
-            shortcut = new Hotkey(OpenSelection);
+            bool shift = bundle.ShiftShortcut;
+            keyName = shift ? "Shift + /" : "/";
+            shortcut = new Hotkey(OpenSelection, shift);
             status = new ToolStripMenuItem("Fileply") { Enabled = false };
             menu.Items.Add(status);
             menu.Items.Add("새 작업창", null, delegate { Open(new string[0]); });
-            var pause = new ToolStripMenuItem("단축키 일시 정지") { CheckOnClick = true };
-            pause.CheckedChanged += delegate { paused = pause.Checked; Refresh(); };
+            const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Desktop";
+            if (!test)
+            {
+                try { paused = Object.Equals(Registry.GetValue(preference, "PauseShortcut", 0), 1); }
+                catch (Exception) { paused = true; }
+            }
+            var pause = new ToolStripMenuItem("단축키 사용 (" + keyName + ")") { Checked = !paused };
+            pause.Click += delegate {
+                try
+                {
+                    if (!test) Registry.SetValue(preference, "PauseShortcut", paused ? 0 : 1, RegistryValueKind.DWord);
+                    paused = !paused;
+                    pause.Checked = !paused;
+                    Refresh();
+                }
+                catch (Exception) { MessageBox.Show("단축키 설정을 저장하지 못했어요.", "Fileply"); }
+            };
             menu.Items.Add(pause);
             menu.Items.Add(Integration.Option(true));
             menu.Items.Add(Integration.Option(false));
             if (!test)
             {
+                appUpdates = updater;
+                var automatic = new ToolStripMenuItem("앱 자동 업데이트") { Checked = appUpdates.Automatic,
+                    Enabled = appUpdates.Supported };
+                automatic.Click += delegate {
+                    try { appUpdates.SetAutomatic(!appUpdates.Automatic); automatic.Checked = appUpdates.Automatic; }
+                    catch (Exception) { MessageBox.Show("업데이트 설정을 저장하지 못했어요.", "Fileply"); }
+                };
+                appCheck = new ToolStripMenuItem("앱 업데이트 확인", null, delegate { appUpdates.Check(true); });
+                appInfo = new ToolStripMenuItem(appUpdates.Status) { Enabled = false };
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(automatic);
+                menu.Items.Add(appCheck);
+                menu.Items.Add(appInfo);
+                appTimer.Tick += delegate { appUpdates.Check(false); };
+                appTimer.Start();
+                appUpdates.Check(false);
                 updateCheck = new ToolStripMenuItem("작업 화면 업데이트 확인", null, delegate { bundle.Updates.Check(); });
                 updateInfo = new ToolStripMenuItem(bundle.Updates.Status) { Enabled = false };
                 menu.Items.Add(updateCheck);
                 menu.Items.Add(updateInfo);
+                menu.Items.Add(new ToolStripSeparator());
                 menu.Opening += delegate { UpdateStatus(); };
                 updateTimer.Tick += delegate { bundle.Updates.Check(); };
                 updateTimer.Start();
@@ -197,6 +268,11 @@ namespace Fileply
             if (test) return;
             Refresh();
             timer.Start();
+        }
+
+        internal void InstallOnQuit()
+        {
+            if (quitting && appUpdates != null) appUpdates.OnQuit();
         }
 
         static void Notices()
@@ -228,6 +304,8 @@ namespace Fileply
             if (updates == null) return;
             if (updateInfo.Text != updates.Status) updateInfo.Text = updates.Status;
             updateCheck.Enabled = !updates.Busy;
+            appCheck.Enabled = appUpdates.Supported && !appUpdates.Busy;
+            if (appInfo.Text != appUpdates.Status) appInfo.Text = appUpdates.Status;
         }
 
         void Refresh()
@@ -242,11 +320,11 @@ namespace Fileply
                 if (!shortcut.Enable(enabled))
                 {
                     if (!conflict) tray.ShowBalloonTip(5000, "Fileply",
-                        "다른 앱이 / 키를 사용 중이에요. 알림 영역에서 Fileply를 두 번 눌러 파일을 여세요.", ToolTipIcon.Warning);
+                        "다른 앱이 " + keyName + " 키를 사용 중이에요. 알림 영역에서 Fileply를 두 번 눌러 파일을 여세요.", ToolTipIcon.Warning);
                     conflict = true;
                 }
                 else if (enabled) conflict = false;
-                var message = paused ? "일시 정지" : conflict ? "단축키 충돌" : "파일 선택 후 /";
+                var message = paused ? "일시 정지" : conflict ? "단축키 충돌" : "파일 선택 후 " + keyName;
                 if (tray.Text != "Fileply · " + message) tray.Text = status.Text = "Fileply · " + message;
             }
             catch (Exception)
@@ -282,6 +360,8 @@ namespace Fileply
                 timer.Dispose();
                 updateTimer.Stop();
                 updateTimer.Dispose();
+                appTimer.Stop();
+                appTimer.Dispose();
                 shortcut.Dispose();
                 explorer.Dispose();
                 tray.Visible = false;

@@ -17,6 +17,7 @@ mkdir -p "$app/Contents/MacOS" "$res/site" "$work/Fileply.iconset"
 plutil -lint Info.plist Entitlements.plist
 cp Info.plist "$app/Contents/"
 cp "$root/desktop/updates/public.der" "$res/public.der"
+cp "$root/desktop/updates/native.der" "$res/native.der"
 cp "$root"/{LICENSE,THIRD_PARTY_NOTICES.md} "$res/"
 for path in js assets css stamp about vendor manifest.webmanifest favicon.svg; do
   rsync -r --exclude='.*' "$root/$path" "$res/site/"

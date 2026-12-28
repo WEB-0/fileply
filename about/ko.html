@@ -16,7 +16,7 @@
 <meta property="og:description" content="PDF 합치기, 한글 문서 변환, 사진·영상 편집을 사용자의 기기에서 처리합니다. 원본을 서버에 올리지 않고 작업하는 방법과 개인정보 보호 기능을 알아보세요.">
 <meta property="og:image" content="https://fileply.kr/assets/studio-preview.png">
 <link rel="stylesheet" href="about.css?v=12">
-<script type="module" src="about.js?v=1"></script>
+<script type="module" src="about.js?v=220"></script>
 </head>
 <body id="top">
 <header class="wrap">
@@ -168,18 +168,20 @@
       </details>
       <details>
         <summary>언제 인터넷에 연결하나요?</summary>
-        <p><strong>PC 앱 2.1부터</strong> 앱을 열 때와 이후 약 30분마다 fileply.kr에서 작업 화면 업데이트를 확인합니다. 앱 메뉴에서 <strong>작업 화면 업데이트 확인</strong>을 눌러 직접 확인할 수도 있습니다. 업데이트 요청에는 선택한 파일의 이름, 경로, 내용이 포함되지 않습니다. 서명과 무결성을 검증한 뒤 새로 여는 작업창부터 적용합니다. 오프라인이거나 검증에 실패하면 이전에 검증한 화면이나 내장 화면을 사용합니다.</p>
+        <p><strong>자동 업데이트</strong>를 위해 PC 앱이 fileply.kr에 접속합니다. 업데이트 요청에는 선택한 파일의 이름, 경로, 내용이 포함되지 않습니다. 서명과 무결성을 확인한 업데이트만 적용합니다.</p>
+        <p>앱을 열 때 업데이트를 확인합니다. 이후에는 약 30분마다 작업 화면을, 6시간마다 앱 자체를 확인합니다. 작업 화면은 새로 여는 창부터 바뀌고 앱은 완전히 종료할 때 업데이트됩니다. 앱 메뉴에서 ‘앱 자동 업데이트’를 끌 수 있습니다. 인터넷에 연결할 수 없거나 검증에 실패하면 현재 화면이나 내장 화면으로 계속 작업할 수 있습니다.</p>
         <p>페이지를 제공하는 <a href="https://docs.github.com/ko/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a>는 보안을 위해 방문자의 IP 주소를 기록합니다. 글꼴, 변환 도구, 글자 인식 자료 등을 받을 때도 jsDelivr, SheetJS, Google Fonts 등 제공처에 IP 주소가 전달될 수 있습니다.</p>
         <p>처음 AI 검색을 쓰면 약 135MB, 자막을 만들면 약 44MB의 모델을 Hugging Face에서 받습니다. 브라우저에 남아 있는 모델은 다시 사용합니다.</p>
         <p>인터넷 속도 측정을 시작하면 Cloudflare에 IP 주소가 전달되며 약 7MB의 시험 데이터를 주고받습니다. 개인 파일은 사용하지 않습니다.</p>
-        <p>Windows 앱의 화면을 표시하는 <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy" rel="noreferrer">Microsoft WebView2</a>는 필수 진단 데이터를 수집합니다. 선택적 진단 데이터는 Windows의 진단 및 피드백 설정을 따릅니다.</p>
+        <p data-platform="windows">Windows 앱의 화면을 표시하는 <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy" rel="noreferrer">Microsoft WebView2</a>는 필수 진단 데이터를 수집합니다. 선택적 진단 데이터는 Windows의 진단 및 피드백 설정을 따릅니다.</p>
       </details>
       <details>
         <summary>어떤 권한을 허용해야 하나요?</summary>
         <p>일반 파일 변환에 카메라나 마이크 권한은 필요하지 않습니다. 촬영, 녹음, 화면 공유, 폴더 작업을 선택했다면 브라우저가 요청하는 대상과 범위를 확인하세요.</p>
         <p>폴더 자동 변환은 다른 도구로 이동해도 같은 탭에서 계속됩니다. 작업을 마치면 중지하거나 탭을 닫으세요.</p>
-        <p><strong>PC 앱의 <kbd>/</kbd> 단축키</strong>는 Finder 또는 Windows 탐색기와 바탕 화면에서 선택한 파일을 엽니다. 키 입력을 기록하지 않습니다. 메뉴 막대나 알림 영역에서 단축키를 끄거나 앱을 종료할 수 있습니다.</p>
-        <p><strong>Mac</strong>에서 단축키를 쓰려면 시스템 제어가 가능한 <a href="https://support.apple.com/ko-kr/guide/mac-help/mh43185/mac" rel="noreferrer">손쉬운 사용 권한</a>이 필요합니다. 선택한 파일의 경로를 확인하기 위해 Finder 제어 권한도 요청할 수 있습니다. 원하지 않으면 허용하지 않고 파일을 앱에 직접 끌어 놓으세요.</p>
+        <p data-platform="windows"><strong>Windows</strong>에서는 탐색기나 바탕 화면에서 파일을 선택하고 <kbd data-shortcut>/</kbd>를 누르면 작업창이 열립니다. 키 입력을 기록하지 않습니다. 작업 표시줄 알림 영역의 Fileply 아이콘을 우클릭하면 단축키를 일시 정지하거나 앱을 종료할 수 있습니다.</p>
+        <p data-platform="mac"><strong>Mac</strong>에서는 Finder에서 파일을 선택하고 <kbd data-shortcut>/</kbd>를 누르면 작업창이 열립니다. 키 입력을 기록하지 않습니다. 메뉴 막대의 <kbd>/</kbd>에서 단축키를 끄거나 앱을 종료할 수 있습니다.</p>
+        <p data-platform="mac">단축키를 쓰려면 시스템 제어가 가능한 <a href="https://support.apple.com/ko-kr/guide/mac-help/mh43185/mac" rel="noreferrer">손쉬운 사용 권한</a>이 필요합니다. 선택한 파일의 경로를 확인하기 위해 Finder 제어 권한도 요청할 수 있습니다. 권한이 필요할 때만 앱의 안내에 따라 허용하세요. 권한 없이도 파일을 앱에 직접 끌어 놓을 수 있습니다.</p>
       </details>
     </div>
   </section>

@@ -15,6 +15,7 @@ source_commit=$(git rev-parse HEAD)
 npm run check
 npm test
 (cd downloads && shasum -a 256 -c Fileply.exe.sha256 Fileply.dmg.sha256)
+python3 scripts/app-release.py
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 python3 scripts/desktop-update.py "$tmp"

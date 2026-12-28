@@ -15,15 +15,13 @@
 **파일을 선택하고 `/` 한 번으로 열기** · [PC 앱 다운로드](https://fileply.kr/?install=1)에서 운영체제에 맞는 파일 하나를 받으세요. 웹앱 설치는 필요 없습니다. 앱이 실행 중이면 Finder 또는 탐색기에서 파일을 선택한 뒤 `/` 키로 작업창을 열 수 있습니다.
 
 - [Mac](https://fileply.kr/?install=mac) · macOS 15 이상에서 Fileply.dmg를 열어 Fileply를 응용 프로그램 폴더로 옮기고 실행하세요. **손쉬운 사용 열기**를 눌러 Fileply를 켜세요. Finder 제어를 요청하는 경우 용도를 확인한 뒤 허용하세요. 단축키를 쓰지 않으면 권한을 건너뛸 수 있습니다. [Mac 사용법과 소스](desktop/finder/README.md)
-- [Windows](https://fileply.kr/?install=windows) · 기존 단축키 도우미가 있다면 알림 영역에서 종료하고 Fileply.exe를 실행하세요. Microsoft WebView2가 없으면 설치 안내가 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
+- [Windows](https://fileply.kr/?install=windows) · Fileply.exe를 내 문서처럼 저장할 수 있는 폴더에 두고 두 번 클릭하세요. Microsoft WebView2가 필요하면 설치 방법이 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
 
-**PC 앱 2.1부터** 작업 화면이 자동으로 업데이트됩니다. 2.0을 쓰고 있다면 기존 앱을 종료하고 최신 버전으로 한 번 교체하세요. 실행 시와 이후 약 30분마다 서명된 업데이트를 확인합니다. 열어 둔 작업은 유지되고 새 작업창부터 바뀝니다. 단축키와 권한 등 운영체제 연동을 변경하려면 새 앱이 필요합니다. [업데이트 검증과 배포](desktop/updates/README.md)
+**자동 업데이트** · 새 작업 화면은 다음에 여는 창부터 적용됩니다. 앱 업데이트가 준비되면 작업을 저장하고 Fileply 메뉴에서 **종료**를 선택하세요. 다시 열면 새 앱으로 시작합니다. Mac에서 쓰던 권한이 사라진 경우에만 다시 허용하는 방법을 안내합니다. [업데이트 검증과 배포](desktop/updates/README.md)
 
-Mac 앱은 Apple 공증을 받지 않았으며 Windows 앱은 서명되지 않은 시험판입니다. 실행이 차단되면 웹에서 이용하세요. 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
+앱은 업데이트를 설치하기 전에 Fileply의 전자서명을 검증합니다. Mac 앱은 Apple 공증을 받지 않았고 Windows 앱에는 게시자 코드 서명이 없습니다. 실행이 차단되면 웹에서 이용하세요. 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
 
 [개인정보 안내](https://fileply.kr/about/ko.html#privacy)에서 작업 파일, 브라우저에 남는 메모와 설정, 외부 연결을 확인하세요. [공유 전 검사](https://fileply.kr/#/share-check)로 파일명, 사진 위치, PDF 문서 정보를 살펴볼 수 있습니다.
-
-[Mac 앱 미리 보기](desktop/macos/README.md) · macOS 15 이상의 Apple Silicon·Intel Mac에서 웹 작업 공간을 열 수 있습니다. Mac 전용 메뉴에서는 오프라인으로 사진·동영상 폴더를 자동 변환합니다. 로컬 빌드용이며 Apple 공증을 받지 않았습니다.
 
 ## 파일을 바꿀 때 확인할 점
 

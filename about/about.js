@@ -1,3 +1,18 @@
+import { mobile, system, labelShortcut } from '../js/platform.js';
+
+const ko = document.documentElement.lang === 'ko';
+const install = document.querySelector('.facts a[href*="install="]');
+if (install) {
+  if (mobile) install.textContent = ko ? '홈 화면에 추가' : 'Add to Home Screen';
+  else if (system === 'mac') install.textContent = ko ? 'Mac 앱 받기' : 'Get the Mac app';
+  else if (system === 'windows') install.textContent = ko ? 'Windows 앱 받기' : 'Get the Windows app';
+}
+for (const note of document.querySelectorAll('[data-platform]')) {
+  note.hidden = mobile || (system !== 'other' && note.dataset.platform !== system);
+}
+
+labelShortcut(document);
+
 // The illustration and the previews use local artwork only. The PDF engine
 // loads in the workspace when the visitor decides to try the actual merge.
 const t = (ko, en) => document.documentElement.lang === 'ko' ? ko : en;

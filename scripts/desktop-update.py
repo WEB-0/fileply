@@ -17,7 +17,7 @@ ROOT_FILES = {'index.html', 'sw.js', 'manifest.webmanifest', 'favicon.svg'}
 DIRECTORIES = {'assets', 'js', 'css', 'stamp', 'vendor', 'about'}
 WEB_ONLY = {'vendor/dxf2dwg/' + name for name in ('BUILD.sh', 'COPYING', 'README.md', 'skip-optional')}
 TYPES = {'.js','.css','.png','.webp','.svg','.woff2','.wasm','.html','.txt','.json','.mjs','.woff','.ttf'}
-REQUIRED = {'index.html', 'js/app.js', 'js/launch-files.js', 'css/app.css'}
+REQUIRED = {'index.html', 'js/app.js', 'js/launch-files.js', 'css/app.css', 'assets/desktop-settings.json'}
 DEVICE = re.compile(r'CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]', re.I)
 FLOOR = 1798427405
 
@@ -44,6 +44,9 @@ def pack(root, paths):
         if path.resolve() != path or not path.is_file() or name.lower() in portable:
             raise ValueError('Ambiguous asset: ' + name)
         raw = path.read_bytes()
+        if name == 'assets/desktop-settings.json':
+            if raw.strip() not in (b'{"shortcut":"slash"}', b'{"shortcut":"shift-slash"}'):
+                raise ValueError('Unsupported desktop shortcut preset')
         if name == 'index.html':
             raw = b''.join(line for line in raw.splitlines(keepends=True)
                            if not (b'<link ' in line and b'cdn.jsdelivr.net' in line))

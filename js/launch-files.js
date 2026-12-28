@@ -21,12 +21,18 @@ export function listenForLaunchFiles(queue, { shelf, canOpen, openSelection, not
     onLaunch?.();
     // A second launch must not overtake a slow first one in a reused window.
     pending = pending.then(async () => {
-      const files = await Promise.all(Array.from(params.files, async handle => {
-        if (handle.kind !== 'file') throw Error('Expected a file handle');
-        const file = await handle.getFile();
-        if (!(file instanceof File)) throw Error('Expected a File');
-        return file;
-      }));
+      // Keep thousands of Explorer handles from starting I/O at once.
+      const handles = Array.from(params.files);
+      if (handles.some(h => h?.kind !== 'file' || typeof h.getFile !== 'function'))
+        throw Error('Expected file handles');
+      const files = [];
+      const batchSize = 8;
+      for (let offset = 0; offset < handles.length; offset += batchSize) {
+        const batch = handles.slice(offset, offset + batchSize);
+        const read = await Promise.all(batch.map(handle => handle.getFile()));
+        if (read.some(file => !(file instanceof File))) throw Error('Expected files');
+        files.push(...read);
+      }
       // Recheck after I/O. The user may already have picked a tool or typed.
       const show = !shelf.selection.length && canOpen();
       // Notify subscribers once, without briefly mixing a new batch into the

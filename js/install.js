@@ -1,4 +1,5 @@
 import { locale } from './lang.js';
+import { appleMobile, mobile, system, labelShortcut } from './platform.js';
 import { h, fill, icon } from './core/dom.js';
 
 // The web app and the native apps are independent. Only offer a download
@@ -8,10 +9,6 @@ const site = !native && /^https?:$/.test(location.protocol);
 const top = document.getElementById('desktop-install');
 const foot = document.getElementById('install-app');
 const mode = matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)');
-const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-  (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-const platform = mobile ? '' : (navigator.userAgentData?.platform || navigator.platform);
-const system = /^win/i.test(platform) ? 'windows' : /^mac/i.test(platform) ? 'mac' : 'other';
 const requested = new URLSearchParams(location.search).get('install');
 const t = (ko, en, ja, cn, tw) => ({ko, en, ja, 'zh-CN':cn, 'zh-TW':tw}[locale] || en);
 const downloadLabel = t('앱 다운로드','Download app','アプリをダウンロード','下载应用','下載應用程式');
@@ -38,27 +35,29 @@ function external(url, label) {
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
-  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v=2.1',download:file},
+  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v=220',download:file},
     icon('download'),t(file+' 받기','Download '+file,file+' を入手','下载 '+file,'下載 '+file));
   const steps = mac ? [
-    t('DMG를 열고 Fileply를 응용 프로그램 폴더로 끌어놓은 뒤 실행하세요.',
-      'Open the DMG, drag Fileply to Applications, then launch it from there.',
-      'DMG を開き、Fileply をアプリケーションにドラッグして起動します。',
-      '打开 DMG，将 Fileply 拖到“应用程序”并启动。','打開 DMG，將 Fileply 拖到「應用程式」並啟動。'),
-    t('‘손쉬운 사용 열기’를 누르고 Fileply를 켜세요. Finder 제어 요청이 뜨면 용도를 확인하고 허용하세요.',
-      'Open Accessibility settings from the app and enable Fileply. If prompted, review and allow Finder control.',
-      'アプリからアクセシビリティ設定を開き Fileply をオンにします。必要に応じて Finder の制御を許可します。',
-      '在应用中打开辅助功能并启用 Fileply。按提示确认是否允许控制访达。','在應用程式中打開輔助使用並啟用 Fileply。依提示確認是否允許控制 Finder。')
+    t('Fileply.dmg를 열고 Fileply를 응용 프로그램 폴더로 끌어 놓으세요. 그 폴더에서 앱을 여세요.',
+      'Open Fileply.dmg, drag Fileply to Applications and open it from there.',
+      'Fileply.dmg を開き、Fileply を「アプリケーション」にドラッグし、そこから起動します。',
+      '打开 Fileply.dmg，将 Fileply 拖到“应用程序”，再从该文件夹打开。','打開 Fileply.dmg，將 Fileply 拖到「應用程式」，再從該資料夾開啟。'),
+    t('단축키 권한 안내가 뜨면 ‘손쉬운 사용 열기’를 눌러 Fileply를 켜세요. Finder 제어 요청은 용도를 확인한 뒤 허용하세요.',
+      'If the shortcut needs access, open Accessibility and enable Fileply. If prompted, review and allow Finder control.',
+      '案内が表示されたらアクセシビリティ設定で Fileply をオンにします。必要に応じて内容を確認し、Finder の制御を許可します。',
+      '如有提示，请在辅助功能中开启 Fileply。如需控制访达，请确认用途后允许。','如有提示，請在輔助使用中開啟 Fileply。若需要控制 Finder，請確認用途後允許。')
   ] : [
-    t('받은 EXE를 실행하세요. 웹앱을 따로 설치할 필요가 없습니다.',
-      'Run the downloaded EXE. No separate Fileply web app is needed.',
-      'ダウンロードした EXE を起動します。Web アプリの追加は不要です。',
-      '运行下载的 EXE，无需另外安装网页应用。','執行下載的 EXE，無需另外安裝網頁應用程式。')
+    t('Fileply.exe를 PC에 저장하고 두 번 클릭하면 바로 시작합니다.',
+      'Save Fileply.exe in a local folder you can write to, then double-click it to start.',
+      '書き込み可能なローカルフォルダーに Fileply.exe を保存し、ダブルクリックして起動します。',
+      '将 Fileply.exe 保存到可写的本机文件夹，双击即可使用。','將 Fileply.exe 儲存到可寫入的本機資料夾，按兩下即可使用。')
   ];
   const pick = mac ? t('Finder에서 파일 선택','Select files in Finder','Finder でファイルを選択','在访达中选择文件','在 Finder 中選取檔案')
     : t('탐색기에서 파일 선택','Select files in Explorer','エクスプローラーでファイルを選択','在资源管理器中选择文件','在檔案總管中選取檔案');
-  const hint = t('앱을 실행해 둔 상태에서 사용하세요.','Keep Fileply running to use the shortcut.',
-    'Fileply の起動中に使えます。','快捷键仅在应用运行时可用。','快速鍵僅在應用程式執行時可用。');
+  const hint = t('Fileply가 실행 중이면 선택한 파일이 작업창에 열립니다.',
+    'Keep Fileply running to use the shortcut.',
+    'Fileply の起動中に使えます。',
+    'Fileply 运行时可使用此快捷键。','Fileply 執行時可使用此快速鍵。');
   const help = mac ? macHelp() : windowsHelp();
   const caution = mac ? t('Apple 공증을 받지 않은 시험판입니다.','This preview is not notarized by Apple.',
       'Apple 未公証の試用版です。','此预览版未经 Apple 公证。','此預覽版未經 Apple 公證。')
@@ -68,37 +67,43 @@ function desktop(os) {
     '起動できない場合は Web 版をご利用ください。','若无法运行，请使用网页版。','若無法執行，請使用網頁版。');
   return [
     h('div',{class:'setup-shortcut'},h('div',null,h('strong',null,pick),
-      h('span',{'aria-hidden':'true'},'→'),h('kbd',null,'/')),h('p',null,hint)),
+      h('span',{'aria-hidden':'true'},'→'),h('kbd',{'data-shortcut':''},'/')),h('p',null,hint)),
     button,
-    h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),
+    steps.length===1 ? h('p',{class:'setup-steps'},steps[0]) :
+      h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),
     help,
-    h('details',{class:'setup-help setup-updates'},
-      h('summary',null,t(
-        '2.0 사용자는 2.1로 한 번만 교체하세요',
-        'Using 2.0? Upgrade to 2.1 once',
-        '2.0 をお使いの方は一度 2.1 に更新してください',
-        '2.0 用户请先手动升级一次至 2.1',
-        '2.0 使用者請先手動升級一次至 2.1')),
-      h('p',null,t(
-        '앱을 실행할 때와 이후 30분마다 작업 화면 업데이트를 확인합니다. 서명과 무결성을 검증한 뒤 새로 여는 작업창부터 적용합니다.',
-        'Fileply checks for workspace updates at launch and every 30 minutes. New windows use the update after signature and integrity checks.',
-        '起動時と以降30分ごとに更新を確認します。署名と整合性を検証し、新しく開く作業画面に適用します。',
-        '应用在启动时及之后每 30 分钟检查更新。验证签名和完整性后，新打开的工作窗口将使用更新版本。',
-        '應用程式在啟動時及之後每 30 分鐘檢查更新。驗證簽章與完整性後，新開啟的工作視窗將使用更新版本。')),
-      h('p',null,t(
-        '선택한 파일이나 파일 정보는 보내지 않습니다. 오프라인에서는 이전에 검증한 화면이나 내장 화면을 사용합니다. 단축키 등 운영체제 연동 기능은 앱을 별도로 업데이트해야 합니다.',
-        'Update checks send no files or file details. Offline, Fileply uses a previously verified or built-in workspace. Changes to desktop shortcuts require a separate app update.',
-        '選択したファイルやその情報は送信しません。オフライン時は検証済みか内蔵の画面を使います。ショートカットなどの更新にはアプリの更新が必要です。',
-        '更新时不会发送所选文件或其信息。离线时使用已验证或内置的工作界面。系统快捷键等功能需单独更新应用。',
-        '更新時不會傳送所選檔案或其資訊。離線時使用已驗證或內建的工作畫面。系統快速鍵等功能需另外更新應用程式。'))),
+    updateHelp(mac),
     h('small',{class:'setup-note'},caution,' ',fallback,' ',
-      external('./downloads/'+file+'.sha256?v=2.1','SHA-256'))
+      external('./downloads/'+file+'.sha256?v=220','SHA-256'))
   ];
+}
+
+function updateHelp(mac) {
+  return h('details',{class:'setup-help setup-updates'},
+    h('summary',null,t('자동 업데이트는 언제 적용되나요?','When do updates take effect?',
+      '自動更新はいつ適用されますか？','何时自动更新？','何時自動更新？')),
+    h('p',null,t(
+      '서명과 무결성을 확인한 뒤 작업 화면은 새 창부터, 앱은 완전히 종료할 때 업데이트합니다. 업데이트 확인 시 선택한 파일이나 파일 정보는 보내지 않습니다.',
+      'Fileply verifies each update. Workspace changes apply in new windows. The app updates when you quit. Update checks send no selected files or file details.',
+      '署名と整合性を確認後、新しいウインドウから画面の更新を適用し、アプリは終了時に更新します。選択したファイルやその情報は送信しません。',
+      '验证签名和完整性后，工作界面在新窗口中更新，应用在完全退出时更新。检查更新不会发送所选文件或文件信息。',
+      '驗證簽章和完整性後，工作介面在新視窗中更新，應用程式在完全結束時更新。檢查更新不會傳送所選檔案或檔案資訊。')),
+    h('p',null,mac ? t(
+      '메뉴 막대의 /를 눌러 ‘Fileply 종료’를 선택하세요. 같은 메뉴에서 ‘앱 자동 업데이트’를 끌 수 있습니다.',
+      'Choose / in the menu bar, then Quit Fileply. You can turn off automatic app updates in the same menu.',
+      'メニューバーの / から Fileply を終了します。同じメニューでアプリの自動更新をオフにできます。',
+      '在菜单栏点击 / 并退出 Fileply。也可在该菜单中关闭应用自动更新。',
+      '在選單列按一下 / 並結束 Fileply。也可在此選單中關閉應用程式自動更新。')
+    : t('작업 표시줄 알림 영역의 Fileply 아이콘을 우클릭하고 ‘종료’를 선택하세요. 같은 메뉴에서 ‘앱 자동 업데이트’를 끌 수 있습니다.',
+      'Right-click Fileply in the system tray and choose Quit. You can turn off automatic app updates in the same menu.',
+      '通知領域の Fileply を右クリックして終了します。同じメニューでアプリの自動更新をオフにできます。',
+      '右键点击系统托盘中的 Fileply 并选择退出。也可在该菜单中关闭应用自动更新。',
+      '在系統匣的 Fileply 圖示上按右鍵並選擇結束。也可在此選單中關閉應用程式自動更新。')));
 }
 
 function macHelp() {
   return h('details',{class:'setup-help'},
-    h('summary',null,t('권한 설정이 어려우신가요?','How to enable the shortcut','アクセス権の設定方法','如何开启权限','如何開啟權限')),
+    h('summary',null,t('단축키 권한 설정 방법','How to enable the shortcut','アクセス権の設定方法','如何开启权限','如何開啟權限')),
     h('p',null,t(
       '시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 Fileply를 켜세요. ‘기기 제어 및 데이터 접근’으로 표시될 수도 있습니다. 목록에 없으면 +를 눌러 응용 프로그램의 Fileply를 추가하세요.',
       'Go to System Settings → Privacy & Security → Accessibility and enable Fileply. If missing, click + and add Fileply from Applications.',
@@ -106,7 +111,7 @@ function macHelp() {
       '在系统设置 → 隐私与安全性 → 辅助功能中开启 Fileply。若未列出，请点 + 从“应用程序”添加。',
       '在系統設定 → 隱私權與安全性 → 輔助使用中開啟 Fileply。若未列出，請按 + 從「應用程式」加入。')),
     h('p',null,t(
-      'Finder 제어를 거절했다면 같은 화면의 자동화 → Fileply에서 Finder를 켜세요. 권한은 / 단축키에 사용됩니다. 직접 파일을 열 때는 필요 없습니다.',
+      'Finder 제어를 거절했다면 같은 화면의 자동화 → Fileply에서 Finder를 켜세요. 직접 파일을 열 때는 이 권한이 필요 없습니다.',
       'If you denied Finder access, enable Finder under Automation → Fileply. These permissions are for the shortcut. You can open files manually without them.',
       'Finder を拒否した場合は「オートメーション」→ Fileply で Finder をオンにします。手動で開く場合は不要です。',
       '如已拒绝，请在自动化 → Fileply 中启用访达。手动打开文件无需这些权限。',
@@ -116,44 +121,61 @@ function macHelp() {
 }
 function windowsHelp() {
   return h('details',{class:'setup-help'},
-    h('summary',null,t('기존 사용자 및 실행 환경 안내','Upgrading and requirements','更新と動作環境','升级与运行环境','升級與執行環境')),
+    h('summary',null,t('실행이나 단축키가 안 되나요?','Trouble opening Fileply or using the shortcut?',
+      '起動やショートカットで困ったとき','无法启动或使用快捷键？','無法啟動或使用快速鍵？')),
     h('p',null,t(
-      '이전 단축키 도우미가 실행 중이라면 알림 영역에서 먼저 종료하세요. 새 앱도 알림 영역에서 일시 정지하거나 종료할 수 있습니다.',
-      'Quit any older Fileply shortcut helper first. Use the tray icon to pause or quit the new app.',
-      '以前のヘルパーを終了してから起動します。通知領域から一時停止・終了できます。',
-      '先退出旧版快捷键助手。可通过托盘图标暂停或退出新应用。','請先結束舊版快速鍵助手。可透過系統匣圖示暫停或結束新應用程式。')),
+      'Microsoft WebView2 설치 안내가 뜨면 안내에 따라 설치하고 Fileply를 다시 여세요.',
+      'If prompted, install Microsoft WebView2 and reopen Fileply.',
+      'Microsoft WebView2 の案内が出たら、インストールして Fileply を開き直してください。',
+      '如有提示，请安装 Microsoft WebView2 并重新打开 Fileply。','如有提示，請安裝 Microsoft WebView2 並重新開啟 Fileply。')),
     h('p',null,t(
-      'Microsoft WebView2가 없는 PC에서는 실행 시 설치 안내가 표시됩니다. 실제 Windows에서 단축키와 작업창 연동은 아직 검증 중입니다.',
-      'If Microsoft WebView2 is missing, Fileply offers setup instructions. Native shortcut handling on Windows still needs verification.',
-      'Microsoft WebView2 がない場合は案内が表示されます。Windows 実機でのキー操作は検証中です。',
-      '若缺少 Microsoft WebView2，将提示安装。Windows 实机快捷键功能尚待验证。',
-      '若缺少 Microsoft WebView2，將提示安裝。Windows 實機快速鍵功能尚待驗證。')),
+      '알림 영역에서 Fileply 아이콘을 우클릭해 단축키가 일시 정지됐는지 확인하세요. 검색창이나 파일 이름을 입력할 때는 단축키가 작동하지 않습니다.',
+      'Right-click Fileply in the system tray and check that the shortcut is active. It stays off while you search or rename a file.',
+      '通知領域で Fileply を右クリックし、ショートカットが有効か確認してください。検索や名前の変更中は使えません。',
+      '右键点击系统托盘中的 Fileply，检查快捷键是否已暂停。搜索或重命名文件时快捷键不生效。',
+      '在系統匣的 Fileply 圖示上按右鍵，確認快速鍵是否已暫停。搜尋或重新命名檔案時快速鍵不會生效。')),
     external('./desktop/windows/webview2/LICENSE.txt','WebView2 License'),' · ',
     external('./desktop/windows/webview2/NOTICE.txt','Notices'));
 }
 function browserOption() {
-  if (installed) return null;
+  if (installed) return current !== 'other' ? null : h('p', null, t(
+    '브라우저에서 이미 설치한 앱입니다.', 'This web app is already installed.',
+    'この Web アプリはインストール済みです。','已安装此网页应用。','已安裝此網頁應用程式。'));
   if (pending) return h('button',{type:'button',class:'text-button setup-cta',onclick:promptInstall},
-    current === 'other' ? installLabel : t('웹앱만 설치 (/ 미지원)','Web app only (no / key)','Web 版のみ（/ 非対応）','仅安装网页应用（无 / 键）','僅安裝網頁應用程式（無 / 鍵）'));
+    current === 'other' ? installLabel : t('웹앱 설치 (단축키 제외)','Web app only (no shortcut)','Web 版のみ（ショートカットなし）','仅安装网页应用（无快捷键）','僅安裝網頁應用程式（無快速鍵）'));
   if (current !== 'other') return null;
+  if (appleMobile) return h('p',null,t(
+    'Safari에서 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택하세요.',
+    'In Safari, tap Share, then Add to Home Screen.',
+    'Safari の共有から「ホーム画面に追加」を選びます。',
+    '在 Safari 中轻点“分享”，再选“添加到主屏幕”。','在 Safari 中點選「分享」，再選「加入主畫面」。'));
   return h('p',null,t('브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.',
     'Choose Install app or Add to Home Screen in your browser menu.',
     'ブラウザのメニューからインストールしてください。','请使用浏览器菜单安装。','請使用瀏覽器選單安裝。'));
 }
 function render() {
   const os = current;
-  const arch = os === 'mac' ? 'v2.1 · macOS 15+ · Apple Silicon / Intel' : 'v2.1 · Windows 10 / 11 · WebView2';
+  const arch = os === 'mac' ? 'macOS 15+ · Apple Silicon / Intel' : 'Windows 10 / 11';
+  const alternatives = mobile ? [] : ['mac','windows'].filter(other=>other!==os);
+  const switchLabel = t('다른 운영체제용 앱','Other operating system','別の OS 用アプリ','其他系统版本','其他系統版本');
   fill(body,
     h('div',{class:'setup-heading'},h('img',{src:'./assets/icon-192.png',width:46,height:46,alt:''}),
       h('div',null,h('h2',{id:'setup-title'},titles[os]),os==='other'?null:h('small',null,arch))),
     ...(os==='other' ? [] : desktop(os)),
-    h('div',{class:'setup-bottom'},...['mac','windows'].filter(other=>other!==os).map(other=>
-      h('button',{type:'button',class:'text-button setup-platform',onclick:()=>{current=other; render(); dialog.scrollTop=0; dismiss.focus();}},titles[other])),
+    h('div',{class:'setup-bottom'},...alternatives.map(other=>
+      h('button',{type:'button',class:'text-button setup-platform',onclick:()=>{
+        current=other;
+        render();
+        dialog.scrollTop=0;
+        dismiss.focus();
+      }},os==='other' ? titles[other] : switchLabel)),
       h('div',{class:'setup-browser'},browserOption())));
+  labelShortcut(body);
 }
 function show(os=system) {
-  current=os;
+  current=mobile ? 'other' : os;
   render();
+  dialog.scrollTop=0;
   if (!dialog.open) dialog.showModal();
 }
 function display() {
@@ -163,7 +185,7 @@ function display() {
   top.setAttribute('aria-label',label);
   top.title=label;
   fill(top,icon('download'),h('span',null,label));
-  foot.hidden = mobile && !pending;
+  foot.hidden = mobile && installed;
   foot.textContent = mobile ? installLabel : guide;
   // A deferred browser event must not collapse the permission instructions.
   if (dialog.open) fill(body.querySelector('.setup-browser'), browserOption());
@@ -196,7 +218,7 @@ if (site) {
     if(event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) dialog.close();
   });
   top.onclick=()=>show();
-  foot.onclick=()=>mobile ? promptInstall() : show();
+  foot.onclick=()=>mobile && pending ? promptInstall() : show();
   window.addEventListener('beforeinstallprompt',event=>{
     event.preventDefault();
     if (installed) return;

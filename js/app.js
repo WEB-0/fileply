@@ -326,7 +326,8 @@ async function switchTo(next) {
 window.addEventListener('hashchange', route);
 // “/” 를 누르면 검색 칸으로
 window.addEventListener('keydown', e => {
-  if (document.querySelector('dialog:modal')) return;
+  if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey ||
+      document.querySelector('dialog:modal,.modal-back')) return;
   if (view === 'home' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') {
     e.preventDefault();
     const search = document.querySelector('.search-inp');
@@ -334,7 +335,8 @@ window.addEventListener('keydown', e => {
     document.querySelector('.studio-hero input')?.click();
     return;
   }
-  if (e.key !== '/' || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.shiftKey || e.target.isContentEditable ||
+      e.target.closest?.('input,textarea,select,[role="textbox"],[role="searchbox"],[role="combobox"]')) return;
   const inp = document.querySelector('.search-inp');
   if (inp) { e.preventDefault(); inp.focus({ preventScroll: true }); }
 });

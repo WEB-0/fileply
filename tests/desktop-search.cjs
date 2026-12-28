@@ -13,8 +13,18 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       const current = ()=>p.evaluate(()=>document.activeElement.hash);
       const links = p.locator('.catalog .tool-link');
       await p.goto(base+'?dev&lang='+lang);
+      await p.locator('.search-inp').waitFor();
+      await p.evaluate(() => document.activeElement.blur());
+      for (const detail of [{isComposing:true},{altKey:true},{shiftKey:true}]) {
+        await p.dispatchEvent('body','keydown',{key:'/',...detail});
+        assert.equal(await p.locator('.search-inp:focus').count(),0);
+      }
+      await key('/');
+      assert.equal(await p.locator('.search-inp:focus').count(),1);
       await p.waitForFunction(()=>window.PS);
       await key('/');
+      assert.equal(await p.inputValue('.search-inp'),'/');
+      await key('Backspace');
       await p.keyboard.type('pdf');
       const ids = await links.evaluateAll(nodes=>nodes.map(a=>a.hash));
       assert.ok(ids.length>=8);

@@ -15,6 +15,7 @@ archs=$(lipo -archs "$bin")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
 test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = kr.fileply.desktop
 cmp "$root/desktop/updates/public.der" "$app/Contents/Resources/public.der"
+cmp "$root/desktop/updates/native.der" "$app/Contents/Resources/native.der"
 test -f "$app/Contents/Resources/site/index.html"
 test -z "$(find "$app/Contents/Resources/site" \( -name '.*' -o -type l \) -print)"
 "$bin" --self-test
@@ -40,5 +41,12 @@ if "$bin" --verify "$tmp/one" "$tmp/유니코드 '한글' #.png"; then
   exit 1
 else
   test "$?" = 2
+fi
+if [[ ${GITHUB_ACTIONS:-} == true || -n ${FILEPLY_TEST_APP_MANIFEST:-} ]]; then
+  receipt=${FILEPLY_TEST_APP_MANIFEST:-"$root/app-updates/v1/mac.txt"}
+  image=${FILEPLY_TEST_DMG:-"$root/downloads/Fileply.dmg"}
+  if [[ -f "$receipt" || -n ${FILEPLY_TEST_APP_MANIFEST:-} || ${GITHUB_REF:-} == refs/heads/main ]]; then
+    "$bin" --verify-app-update "$receipt" "$image"
+  fi
 fi
 echo "Fileply for Mac checks passed."

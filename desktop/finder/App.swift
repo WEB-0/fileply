@@ -18,6 +18,13 @@ import ServiceManagement
   private let webStatus = NSMenuItem(title: "작업 화면", action: nil, keyEquivalent: "")
   private let checkItem = NSMenuItem(
     title: "작업 화면 업데이트 확인", action: #selector(checkWeb), keyEquivalent: "")
+  private lazy var appUpdates = NativeUpdates()
+  private let appStatus = NSMenuItem(title: "앱 업데이트", action: nil, keyEquivalent: "")
+  private let appCheck = NSMenuItem(
+    title: "앱 업데이트 확인", action: #selector(checkApp), keyEquivalent: "")
+  private let appAutomatic = NSMenuItem(
+    title: "앱 자동 업데이트", action: #selector(toggleUpdates), keyEquivalent: "")
+  private var applying = false
   private var verifiedSnapshot: WebSnapshot?
   private let verification = ["--verify", "--verify-update"].contains(CommandLine.arguments.dropFirst().first ?? "")
   private var paused: Bool {
@@ -45,10 +52,43 @@ import ServiceManagement
       precondition(!FinderSelection.allowed("AXOutline", nil, true))
       precondition(!FinderSelection.allowed(nil, nil, false))
       precondition(FinderSelection.allowed("AXOutline", nil, false))
-      print("Slash and editing filters passed")
+      precondition(SlashBinding.from(Data(#"{"shortcut":"shift-slash"}"#.utf8)) == .shifted)
+      precondition(SlashBinding.from(Data(#"{"shortcut":"slash"}"#.utf8)) == .slash)
+      precondition(SlashBinding.from(Data(#"{"shortcut":"shift-slash","cmd":"open"}"#.utf8)) == .slash)
+      precondition(FinderSelection.matches(44, .maskShift, binding: .shifted))
+      precondition(!FinderSelection.matches(44, [], binding: .shifted))
+      precondition(!FinderSelection.matches(44, [.maskShift, .maskCommand], binding: .shifted))
+      for trusted in [false, true] {
+        for paused in [false, true] {
+          for seen in [false, true] {
+            for reminder in [false, true] {
+              for prior in [0, 219, 220] {
+                let show = PermissionGuide.needed(trusted: trusted, paused: paused, seen: seen,
+                  lastTrustedBuild: prior, alreadyReminded: reminder, build: 220)
+                precondition(show == (!trusted && !paused && !reminder && (!seen || prior == 219)))
+              }
+            }
+          }
+        }
+      }
+      precondition((try? NativeRelease.shouldDownload(221, after: 220, automatic: true)) == true)
+      precondition((try? NativeRelease.shouldDownload(220, after: 220, automatic: true)) == false)
+      precondition((try? NativeRelease.shouldDownload(220, after: 221, automatic: true)) == nil)
+      precondition((try? NativeRelease.shouldDownload(221, after: 220, automatic: false)) == nil)
+      print("Slash, signed settings, app version checks, permission reminders and editing filters passed")
       return
     }
     let args = CommandLine.arguments
+    if args.count >= 2 && args[1] == "--verify-app-update" {
+      guard args.count == 4 else { exit(2) }
+      do {
+        try NativeInstaller.test(URL(fileURLWithPath: args[2]), URL(fileURLWithPath: args[3]))
+        return
+      } catch {
+        print("App package verification failed:", error)
+        exit(1)
+      }
+    }
     var fixture: WebSnapshot?
     if args.count >= 2 && ["--verify-update", "--verify-update-rollback"].contains(args[1]) {
       do {
@@ -86,7 +126,18 @@ import ServiceManagement
       present(CommandLine.arguments.dropFirst(offset).map { URL(fileURLWithPath: $0) })
       return
     }
+    let bindingAsset = "assets/desktop-settings.json"
+    let builtIn = Bundle.main.resourceURL?.appendingPathComponent("site/" + bindingAsset)
+    shortcut.binding = SlashBinding.from(webUpdates.current?.files[bindingAsset]
+      ?? builtIn.flatMap { try? WebCache.read($0, limit: 128) })
+    enabled.title = "Finder에서 \(shortcut.binding.label) 사용"
     menus()
+    appUpdates.changed = { [weak self] text, checking, automatic in
+      self?.appStatus.title = text
+      self?.appCheck.isEnabled = !checking
+      self?.appAutomatic.state = automatic ? .on : .off
+    }
+    appUpdates.start()
     webUpdates.changed = { [weak self] text, checking in
       self?.webStatus.title = text
       self?.checkItem.isEnabled = !checking
@@ -111,10 +162,7 @@ import ServiceManagement
     }.tolerance = 0.5
     if !opened && !loginLaunch {
       newWorkspace()
-      if !UserDefaults.standard.bool(forKey: "introSeen") {
-        showGuide()
-        UserDefaults.standard.set(true, forKey: "introSeen")
-      }
+      showGuideIfNeeded()
     }
   }
 
@@ -159,9 +207,10 @@ import ServiceManagement
     tray.autoenablesItems = false
     status.isEnabled = false
     webStatus.isEnabled = false
+    appStatus.isEnabled = false
     for item in [
       status, .separator(), create, enabled, settings, login, .separator(),
-      webStatus, checkItem, .separator(), quit,
+      webStatus, checkItem, .separator(), appStatus, appCheck, appAutomatic, .separator(), quit,
     ] {
       item.target = self
       tray.addItem(item)
@@ -171,12 +220,56 @@ import ServiceManagement
     indicator.button?.font = NSFont.monospacedSystemFont(ofSize: 17, weight: .bold)
   }
 
+  @objc private func checkApp() { appUpdates.check(manual: true) }
+  @objc private func toggleUpdates() { appUpdates.toggle() }
+
+  // Only a normal quit installs a verified release. Never force a restart or
+  // close work in response to a timer. A crash during download is a no-op.
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard !verification, let package = appUpdates.pending else { return .terminateNow }
+    guard !applying else { return .terminateLater }
+    if !windows.isEmpty {
+      let alert = NSAlert()
+      alert.messageText = "작업창을 닫고 앱을 업데이트할까요?"
+      alert.informativeText = "저장하지 않은 작업은 사라집니다. 먼저 저장하려면 ‘계속 작업’을 선택하세요."
+      alert.addButton(withTitle: "계속 작업")
+      alert.addButton(withTitle: "종료하고 업데이트")
+      guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
+    }
+    applying = true
+    appUpdates.stop()
+    shortcut.stop()
+    appStatus.title = "앱 업데이트 적용 중…"
+    indicator.menu?.items.forEach { $0.isEnabled = false }
+    // macOS waits for the reply. No login agent, shell script or elevated helper.
+    Task {
+      let result = await Task.detached(priority: .userInitiated) { () -> NativeRelease.Failure? in
+        do { try NativeInstaller.install(package); return nil }
+        catch { return error as? NativeRelease.Failure ?? .unavailable }
+      }.value
+      if let result {
+        UserDefaults.standard.set(Int(package.release.revision), forKey: "appUpdateFailedBuild")
+        if result == .recovery {
+          self.warning("Fileply를 확인해 주세요.",
+            "앱을 자동으로 복구할 수 없어요. 작업 파일은 바뀌지 않았습니다. fileply.kr에서 앱을 다시 받아 주세요.")
+        }
+      } else {
+        UserDefaults.standard.removeObject(forKey: "appUpdateFailedBuild")
+      }
+      sender.reply(toApplicationShouldTerminate: true)
+    }
+    return .terminateLater
+  }
+
   @objc private func checkWeb() { webUpdates.check() }
   @objc private func quitApp() { NSApp.terminate(nil) }
   func applicationWillTerminate(_ notification: Notification) { shortcut.stop() }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-    if !hasVisibleWindows && !verification { newWorkspace() }
+    if !hasVisibleWindows && !verification && !applying {
+      newWorkspace()
+      showGuideIfNeeded()
+    }
     return true
   }
   func application(_ application: NSApplication, open urls: [URL]) {
@@ -184,15 +277,23 @@ import ServiceManagement
   }
 
   private func update() {
+    guard !applying else { return }
     let trusted = AXIsProcessTrusted()
+    let prefs = UserDefaults.standard
+    if trusted && prefs.integer(forKey: "trustedAppBuild") != Int(NativeRelease.build) {
+      prefs.set(Int(NativeRelease.build), forKey: "trustedAppBuild")
+      prefs.set(true, forKey: "introSeen")
+    }
     let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
       .first?.processIdentifier
     shortcut.update(!paused && trusted ? pid : nil)
     let label =
       paused
       ? "일시 정지됨"
-      : !trusted ? "손쉬운 사용 허용 필요" : shortcut.active ? "Finder에서 / 사용 중" : "Finder 연결 대기 중"
-    status.title = "Fileply  ·  " + label
+      : !trusted ? "손쉬운 사용 허용 필요" : shortcut.active ? "Finder에서 \(shortcut.binding.label) 사용 중" : "Finder 연결 대기 중"
+    status.title = "Fileply  ·  " + label + (!trusted && !paused ? "…" : "")
+    status.isEnabled = !trusted && !paused
+    status.action = status.isEnabled ? #selector(showGuide) : nil
     indicator.button?.toolTip = status.title
     indicator.button?.appearsDisabled = !shortcut.active
     enabled.state = paused ? .off : .on
@@ -219,9 +320,26 @@ import ServiceManagement
     } catch { NSAlert(error: error).runModal() }
     update()
   }
+  private func showGuideIfNeeded() {
+    let prefs = UserDefaults.standard
+    let build = Int(NativeRelease.build)
+    let prior = prefs.integer(forKey: "trustedAppBuild")
+    guard PermissionGuide.needed(trusted: AXIsProcessTrusted(), paused: paused,
+      seen: prefs.bool(forKey: "introSeen"), lastTrustedBuild: prior,
+      alreadyReminded: prefs.integer(forKey: "guideShownBuild") == build, build: build) else { return }
+    prefs.set(true, forKey: "introSeen")
+    prefs.set(build, forKey: "guideShownBuild")
+    displayGuide(needsRenewal: prior > 0)
+  }
+
   @objc private func showGuide() {
-    if guide == nil {
-      guide = Guide { [weak self] in
+    displayGuide(needsRenewal: UserDefaults.standard.integer(forKey: "trustedAppBuild") > 0
+        && !AXIsProcessTrusted())
+  }
+
+  private func displayGuide(needsRenewal: Bool) {
+    if guide?.window.isVisible != true {
+      guide = Guide(key: shortcut.binding.label, needsRenewal: needsRenewal) { [weak self] in
         guard let self else { return }
         if self.paused { self.paused = false }
         self.update()
@@ -264,6 +382,7 @@ import ServiceManagement
 
   @objc private func newWorkspace() { present([]) }
   private func present(_ urls: [URL]) {
+    guard !applying else { return }
     opened = true
     guard
       urls.allSatisfy({ url in

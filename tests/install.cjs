@@ -19,12 +19,17 @@ const channel = process.argv[3] || 'chrome';
     async function download(name) {
       const link = page.locator('.setup-download');
       assert.equal(await link.getAttribute('download'), name);
-      assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v=2.1');
-      assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v=2.1');
-      assert.match(await page.innerText('.setup-updates summary'), /2\.0.*2\.1/);
+      assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v=220');
+      assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v=220');
+      assert.match(await page.innerText('.setup-updates summary'), /자동 업데이트/);
+      const copy = await page.textContent('.install-sheet');
+      assert.doesNotMatch(copy, /2\.[01]|기존 사용자|이전 버전|업그레이드|교체하세요/);
+      assert.doesNotMatch(copy, name.endsWith('.dmg') ? /Windows|탐색기|파일 탐색기|WebView2|Fileply\.exe/ : /Mac|Finder|손쉬운 사용|Fileply\.dmg/);
       await page.click('.setup-updates summary');
-      assert.match(await page.innerText('.setup-updates'), /30분마다.*서명과 무결성/);
+      assert.match(await page.innerText('.setup-updates'), /서명과 무결성.*새 창.*완전히 종료/);
       assert.match(await page.innerText('.setup-updates'), /선택한 파일이나 파일 정보는 보내지 않습니다/);
+      assert.match(await page.innerText('.setup-updates'), name.endsWith('.dmg') ? /메뉴 막대.*Fileply 종료/ : /알림 영역.*종료/);
+      assert.match(await page.innerText('.setup-updates'), /앱 자동 업데이트.*끌 수 있습니다/);
       await page.click('.setup-updates summary');
       const file = await ctx.request.get(await link.evaluate(a=>a.href));
       assert.equal(file.status(), 200);
@@ -73,7 +78,7 @@ const channel = process.argv[3] || 'chrome';
     await page.locator('.setup-download').waitFor();
     await shot('win');
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
-    assert.match(await page.innerText('.setup-steps'), /웹앱을 따로 설치할 필요가 없습니다/);
+    assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});
@@ -99,6 +104,36 @@ const channel = process.argv[3] || 'chrome';
     await page.click('.setup-platform');
     assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.dmg');
     assert.equal(await page.locator('.setup-cta').count(),0);
+    // Force a specific platform with an explicit link, then check that a fresh
+    // open re-detects the system. Do not offer desktop downloads on iPadOS.
+    for (const lang of ['en','ja','zh-CN','zh-TW']) {
+      await page.goto(base + '?lang='+lang+'&install=mac&testWin');
+      await page.locator('.setup-download').waitFor();
+      assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.dmg');
+      assert.doesNotMatch(await page.textContent('.install-sheet'),/2\.[01]|Windows|Fileply\.exe/);
+      await page.click('.setup-close');
+      await page.click('#desktop-install');
+      assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.exe');
+      assert.doesNotMatch(await page.textContent('.install-sheet'),/2\.[01]|Mac|Finder|Fileply\.dmg/);
+    }
+    const shortcut = await ctx.newPage();
+    await shortcut.route('**/assets/desktop-settings.json', route =>
+      route.fulfill({contentType:'application/json',body:'{"shortcut":"shift-slash"}'}));
+    await shortcut.goto(base+'?lang=ko&install=windows');
+    await shortcut.locator('.setup-shortcut kbd').filter({hasText:'Shift + /'}).waitFor({timeout:8000});
+    await shortcut.close();
+
+    const tablet = await ctx.newPage();
+    await tablet.addInitScript(() => {
+      Object.defineProperty(navigator,'userAgentData',{value:{platform:'macOS'}});
+      Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+    });
+    await tablet.goto(base+'?lang=ko&install=1');
+    await tablet.locator('.install-sheet[open]').waitFor();
+    assert.equal(await tablet.locator('.setup-download,.setup-platform').count(),0);
+    assert.equal(await tablet.locator('#desktop-install').isVisible(),false);
+    assert.doesNotMatch(await tablet.textContent('.install-sheet'),/Fileply\.(exe|dmg)|Windows|Finder/);
+    await tablet.close();
     assert.deepEqual(errors, []);
     console.log(channel,'Standalone downloads, checksums, permissions, PWA file handlers and layout passed');
   } finally { await ctx.close(); }

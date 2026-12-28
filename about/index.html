@@ -16,7 +16,7 @@
 <meta property="og:description" content="Merge PDFs, convert documents and edit photos or video on your device. Learn how Fileply handles files, browser storage and sharing.">
 <meta property="og:image" content="https://fileply.kr/assets/studio-en.png">
 <link rel="stylesheet" href="about.css?v=12">
-<script type="module" src="about.js?v=1"></script>
+<script type="module" src="about.js?v=220"></script>
 </head>
 <body id="top">
 <header class="wrap">
@@ -168,18 +168,20 @@
       </details>
       <details>
         <summary>When does Fileply connect to the internet?</summary>
-        <p><strong>Desktop apps from version 2.1</strong> check fileply.kr for workspace updates at launch and about every 30 minutes. You can also check from the app menu. Update requests send no selected file names, paths or contents. New windows use the update after signature and integrity checks. If offline or verification fails, Fileply uses a previously verified or built-in workspace.</p>
+        <p><strong>Automatic updates.</strong> The desktop app contacts fileply.kr to check for updates. These requests include no selected file names, paths or contents. Fileply verifies the signature and integrity of each update before applying it.</p>
+        <p>Fileply checks for updates at launch, then about every 30 minutes for the workspace and every six hours for the app. Workspace changes take effect in new windows. The app itself updates when you quit. You can turn off automatic app updates in the app menu. If offline or verification fails, Fileply keeps a verified or built-in workspace available.</p>
         <p>Our host, <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a>, logs visitors’ IP addresses for security. Providers such as jsDelivr, SheetJS and Google Fonts can receive your IP address when your browser downloads code, fonts or recognition data.</p>
         <p>The first AI search downloads about 135 MB of model data from Hugging Face. Transcription downloads about 44 MB on first use. Your browser reuses cached models.</p>
         <p>Starting a speed test exposes your IP address to Cloudflare and exchanges about 7 MB of test data. It uses no personal files.</p>
-        <p>The Windows app displays its workspace using <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy" rel="noreferrer">Microsoft WebView2</a>. It collects required diagnostic data. Your Windows diagnostics settings control optional data.</p>
+        <p data-platform="windows">The Windows app displays its workspace using <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy" rel="noreferrer">Microsoft WebView2</a>. It collects required diagnostic data. Your Windows diagnostics settings control optional data.</p>
       </details>
       <details>
         <summary>Which permissions do I need?</summary>
         <p>Ordinary conversions need no camera or microphone access. When you use camera, recording, screen capture or folder tools, check what the browser asks you to share.</p>
         <p>Folder monitoring can continue when you switch tools in the same tab. Stop monitoring or close the tab when you finish.</p>
-        <p>The <strong>desktop shortcut</strong> opens selected files when you press <kbd>/</kbd> in Finder, Explorer or on the desktop. Fileply does not log keystrokes. Pause the shortcut or quit the app from the menu bar or tray.</p>
-        <p>On <strong>Mac</strong> the shortcut requires <a href="https://support.apple.com/en-us/guide/mac-help/mh43185/mac" rel="noreferrer">Accessibility permission</a>, which allows control of your Mac. The app may ask for Finder automation access to read selected paths. You can skip these permissions and drop files into the app instead.</p>
+        <p data-platform="windows">On <strong>Windows</strong>, select files in Explorer or on the desktop and press <kbd data-shortcut>/</kbd> to open them. Fileply does not log keystrokes. Right-click Fileply in the system tray to pause the shortcut or quit.</p>
+        <p data-platform="mac">On <strong>Mac</strong>, select files in Finder and press <kbd data-shortcut>/</kbd> to open them. Fileply does not log keystrokes. Click <kbd>/</kbd> in the menu bar to pause the shortcut or quit.</p>
+        <p data-platform="mac">The shortcut requires <a href="https://support.apple.com/en-us/guide/mac-help/mh43185/mac" rel="noreferrer">Accessibility permission</a>, which allows control of your Mac. The app may ask for Finder automation access to read selected paths. You can skip these permissions and drop files into the app instead.</p>
       </details>
     </div>
   </section>

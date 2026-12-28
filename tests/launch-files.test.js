@@ -64,6 +64,29 @@ function fixture(locale = 'ko') {
 }
 const handle = file => ({ kind: 'file', getFile: async () => file });
 
+test('large launches cap simultaneous reads and never publish a partial selection', async () => {
+  const { state, launch } = fixture();
+  let active = 0, peak = 0, total = 0;
+  const entries = Array.from({length:129}, (_, i) => ({
+    kind:'file',
+    async getFile() {
+      peak = Math.max(peak, ++active);
+      total++;
+      await new Promise(resolve => setTimeout(resolve, i%5));
+      active--;
+      return new File([String(i)], '파일' + i + '.txt');
+    }
+  }));
+  const bad = entries.slice();
+  bad[16] = handle(null);
+  await launch(...bad);
+  assert.equal(state.shelf.size, 0);
+  assert.ok(total < entries.length);
+  await launch(...entries);
+  assert.ok(peak <= 8 && peak > 1);
+  assert.deepEqual(state.shelf.selection.map(f=>f.name),entries.map((_,i)=>'파일' + i + '.txt'));
+});
+
 test('no-op without file handling support or for an ordinary app launch', () => {
   listenForLaunchFiles(undefined, {});
   listenForLaunchFiles({}, {});

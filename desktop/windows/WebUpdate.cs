@@ -25,13 +25,21 @@ namespace Fileply
         internal readonly int Size;
         internal readonly string Digest;
         internal readonly byte[] Manifest;
+        internal bool ShiftShortcut { get; private set; }
 
-        static RSA PublicKey()
+        internal static bool ShiftSetting(string text)
+        {
+            return text.TrimEnd('\r', '\n') == "{\"shortcut\":\"shift-slash\"}";
+        }
+
+
+        internal static RSA PublicKey(bool native = false)
         {
             var rsa = RSA.Create();
             try
             {
-                using (var stream = typeof(WebRelease).Assembly.GetManifestResourceStream("Fileply.Public.xml"))
+                using (var stream = typeof(WebRelease).Assembly.GetManifestResourceStream(
+                    native ? "Fileply.Native.xml" : "Fileply.Public.xml"))
                 using (var reader = new StreamReader(stream, Encoding.ASCII))
                     rsa.FromXmlString(reader.ReadToEnd());
                 if (rsa.KeySize != 3072) throw new InvalidDataException();
@@ -40,7 +48,7 @@ namespace Fileply
             catch { rsa.Dispose(); throw; }
         }
 
-        static long Number(string text, long limit)
+        internal static long Number(string text, long limit)
         {
             long n;
             if (text.Length == 0 || text[0] == '0' ||
@@ -128,6 +136,9 @@ namespace Fileply
                 pos += count;
             }
             if (required.Count != 0) throw new InvalidDataException();
+            foreach (var entry in entries)
+                if (entry.Path == "assets/desktop-settings.json" && entry.Count <= 64)
+                    ShiftShortcut = ShiftSetting(Encoding.ASCII.GetString(payload, entry.Offset, entry.Count));
             if (destination == null) return;
             foreach (var entry in entries)
             {
@@ -190,6 +201,10 @@ namespace Fileply
         int checking;
         bool stopped;
         internal volatile string Site;
+        internal bool ShiftShortcut(bool bundled)
+        {
+            return current == null ? bundled : current.ShiftShortcut;
+        }
         internal volatile string Status;
         internal bool Busy { get { return Volatile.Read(ref checking) != 0; } }
         string Version { get { return current == null ? "내장 화면" : "화면 " + current.Sequence; } }
@@ -262,8 +277,16 @@ namespace Fileply
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }
 
-        static async Task<byte[]> Fetch(string file, int limit, CancellationToken token)
+        static Task<byte[]> Fetch(string file, int limit, CancellationToken token)
         {
+            return Download(Endpoint + file, limit, token);
+        }
+
+        internal static async Task<byte[]> Download(string address, int limit, CancellationToken token)
+        {
+            var endpoint = new Uri(address, UriKind.Absolute);
+            if (endpoint.Scheme != "https" || endpoint.Host != "fileply.kr" || !endpoint.IsDefaultPort ||
+                endpoint.UserInfo.Length != 0 || endpoint.Fragment.Length != 0) throw new InvalidDataException();
             using (var client = new HttpClient(new HttpClientHandler {
                 AllowAutoRedirect = false, UseCookies = false, UseProxy = false, UseDefaultCredentials = false,
                 AutomaticDecompression = DecompressionMethods.None, SslProtocols = SslProtocols.Tls12
@@ -272,7 +295,7 @@ namespace Fileply
                 client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
                 // The default completion mode buffers the body with the byte limit
                 // and timeout applied, even without a Content-Length.
-                using (var response = await client.GetAsync(Endpoint + file, token).ConfigureAwait(false))
+                using (var response = await client.GetAsync(endpoint, token).ConfigureAwait(false))
                 {
                     if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentEncoding.Count != 0)
                         throw new InvalidDataException();

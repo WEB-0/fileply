@@ -10,6 +10,19 @@ function Test-Fileply([string]$Arguments, [int]$ExpectedCode = 0) {
     Write-Output "$Arguments passed"
 }
 Test-Fileply '--self-test'
+$native = 'app-updates/v1/windows.txt'
+$build = (Get-Content -LiteralPath $native)[2]
+if ($build -notmatch '^[1-9][0-9]{2,9}$') { throw 'Invalid app build' }
+Test-Fileply "--verify-app-update $native downloads/Fileply.exe"
+Test-Fileply "--verify-app-update $native downloads/Fileply.exe $build" 2
+Test-Fileply '--verify-app-update app-updates/v1/mac.txt downloads/Fileply.exe' 3
+Test-Fileply "--app-health $build"
+$damaged = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N') + '.bin')
+$bytes = [IO.File]::ReadAllBytes($exe)
+$bytes[-1] = $bytes[-1] -bxor 1
+[IO.File]::WriteAllBytes($damaged, $bytes)
+Test-Fileply ('--verify-app-update ' + $native + ' "' + $damaged + '"') 3
+Test-Fileply "--test-app-update $native"
 if ($env:GITHUB_REF -eq 'refs/heads/main' -or (Test-Path 'desktop-updates/v1/manifest.txt')) {
     Test-Fileply '--verify-update desktop-updates/v1'
     $sequence = (Get-Content desktop-updates/v1/manifest.txt)[1]
