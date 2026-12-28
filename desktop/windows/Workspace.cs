@@ -108,8 +108,16 @@ namespace Fileply
                       window.testError = false;
                       addEventListener('error', () => window.testError = true);
                       chrome.webview.addEventListener('message', e => {
-                        if (e.data?.type === 'Fileply.selection')
-                          window.testMessageCount = e.additionalObjects?.length ?? -2;
+                        if (e.data?.type !== 'Fileply.selection') return;
+                        window.testMessageCount = e.additionalObjects?.length ?? -2;
+                        const handles = Array.from(e.additionalObjects || []);
+                        if (handles.some(h => h.kind !== 'file')) window.testRead = 31;
+                        else Promise.all(handles.map(async h => await (await h.getFile()).text()))
+                          .then(results => window.testRead = results.every(v => v === 'Fileply test') ? 1 : 32)
+                          .catch(err => window.testRead = ({
+                            NotAllowedError: 33, SecurityError: 34, NotFoundError: 35,
+                            TypeError: 36, NotReadableError: 37, AbortError: 38
+                          })[err.name] || 39);
                       });");
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(Bootstrap);
                 if (!IsDisposed) core.Navigate(Browser.Home);
@@ -168,7 +176,9 @@ namespace Fileply
               if (window.testMessageCount === -1) return 22;
               if (window.testMessageCount !== 2) return 23;
               if (window.testError) return 24;
+              if (window.testRead >= 30) return window.testRead;
               if (document.querySelector('.toast.warn')) return 25;
+              if (window.testRead !== 1) return 20;
               if (!document.querySelector('.start-row')) return 26;
               const names = Array.from(document.querySelectorAll('.start-row span'), i => i.textContent);
               return names.join('|') === '파일 둘.txt|파일 하나.txt' ? 0 : 27;
