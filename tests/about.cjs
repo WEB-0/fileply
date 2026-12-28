@@ -70,6 +70,17 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.locator('.fileitem').nth(1).waitFor();
       await p.click('.work-run .btn-primary');
       await p.waitForSelector('.result-item');
+      for (const width of [320, 1024, 1500]) {
+        await p.setViewportSize({width,height:1020});
+        const ext = p.locator('.result-item .name-row .ext').first();
+        assert.equal((await ext.innerText()).trim(), '.pdf');
+        assert.equal(await ext.evaluate(el=>{
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        }), 1, 'Keep the PDF extension on one line');
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
       assert.equal(await p.evaluate(async()=>{
         const {shelf}=await import('./js/core/shelf.js');
         const {openDoc}=await import('./js/core/pdf.js');
