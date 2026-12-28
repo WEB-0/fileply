@@ -4,7 +4,9 @@
 
 ## 설치와 권한
 
-1. [Mac용 Fileply 받기](https://fileply.kr/?install=mac)에서 DMG를 열고 Fileply를 **응용 프로그램** 폴더로 끌어 놓으세요. 복사한 앱을 실행하세요. Apple Silicon과 Intel Mac에서 macOS 15 이상을 지원합니다.
+Finder 단축키가 필요 없다면 [설치 화면](https://fileply.kr/?lang=ko&install=mac)에서 **웹앱**을 선택하세요. Finder에서 `/`를 쓰려면 **Mac 앱**을 선택하고 아래 단계를 따르세요. Mac 앱은 아직 Apple 공증을 받지 않았습니다.
+
+1. Mac 앱의 DMG를 열고 Fileply를 **응용 프로그램** 폴더로 끌어 놓으세요. 복사한 앱을 실행하세요. Apple Silicon과 Intel Mac에서 macOS 15 이상을 지원합니다.
 2. 단축키가 필요하면 **손쉬운 사용 열기**를 눌러 Fileply를 켜세요. 목록에 없다면 **+**로 응용 프로그램 폴더의 Fileply를 추가하세요. 단축키 없이 쓰려면 **나중에**를 선택하세요. 파일을 앱에 끌어 놓아도 됩니다.
 3. Finder에서 파일을 선택하고 `/`를 누르세요. Finder 제어 요청이 나타날 때만 용도를 확인하고 허용하세요. 거절한 경우 **자동화 설정 열기**에서 Fileply 아래 **Finder**를 켜세요.
 

@@ -68,7 +68,7 @@ function guide(platform) {
   const mac = platform === 'mac';
   const title = mac ? text('Finder에서 바로 열기', 'Open from Finder')
     : text('파일 탐색기에서 바로 열기', 'Open from File Explorer');
-  const download = mac ? text('Mac 앱 받기', 'Get the Mac app') : text('Windows 앱 받기', 'Get the Windows app');
+  const download = mac ? text('Mac 설치 방법 선택', 'Mac install options') : text('Windows 앱 받기', 'Get the Windows app');
   const content = document.createElement('div');
   content.className = 'sc-guide';
   content.innerHTML = `<div class="sc-copy">

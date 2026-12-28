@@ -53,8 +53,37 @@ const channel = process.argv[3] || 'chrome';
     assert.match(await page.innerText('.install-sheet'), /Finder/);
     assert.doesNotMatch(await page.innerText('.install-sheet'), /단축어|Fileply\.exe/);
     assert.equal(await page.locator('a[href$=".shortcut"]').count(), 0);
-    await download('Fileply.dmg');
+    assert.equal(await page.innerText('.setup-notice strong'),'Mac 앱은 아직 Apple 공증을 받지 않았습니다.');
+    assert.match(await page.innerText('.setup-notice p'), /보안 설정.*웹앱/);
+    assert.match(await page.innerText('.setup-choices'), /웹앱 설치.*Finder 단축키 없음.*Mac 앱 다운로드.*Finder 단축키 지원/s);
+    assert.ok(await page.evaluate(()=>document.querySelector('.setup-notice').getBoundingClientRect().bottom <=
+      document.querySelector('.setup-download').getBoundingClientRect().top));
     await shot('mac');
+    // Never open an OS installer. A simulated browser prompt tests both outcomes.
+    const files = [];
+    page.on('download',file=>files.push(file.suggestedFilename()));
+    async function offerWeb(outcome) {
+      await page.evaluate(outcome=>{
+        window.attempts ??= 0;
+        const event = new Event('beforeinstallprompt',{cancelable:true});
+        event.prompt=async()=>{ window.attempts++;return {outcome}; };
+        window.dispatchEvent(event);
+      },outcome);
+    }
+    await offerWeb('dismissed');
+    await page.click('.setup-choices .setup-cta');
+    assert.equal(await page.evaluate(()=>window.attempts),1);
+    assert.ok(await page.isVisible('.install-sheet[open]'));
+    await page.click('.setup-web-guide');
+    assert.match(await page.innerText('#web-install-help'),channel==='msedge'?/Edge/:/Chrome/);
+    await page.click('.setup-web-guide');
+    assert.deepEqual(files,[]);
+    const [dmg] = await Promise.all([page.waitForEvent('download'),page.click('.setup-download')]);
+    assert.deepEqual(files,['Fileply.dmg']);
+    assert.equal(await dmg.failure(),null);
+    assert.ok(await page.isVisible('.setup-mac-steps[open] .setup-shortcut'));
+    await download('Fileply.dmg');
+    await page.click('.setup-mac-steps summary');
     const first = page.locator('.setup-first-open');
     assert.equal(await first.evaluate(el=>el.open),false);
     await first.locator('summary').click();
@@ -93,6 +122,12 @@ const channel = process.argv[3] || 'chrome';
     await first.locator('button').click();
     assert.ok(await page.locator('.setup-download').isVisible());
     assert.equal(await first.evaluate(el=>el.open),false);
+    await offerWeb('accepted');
+    await page.click('.setup-choices .setup-cta');
+    await page.locator('.install-sheet').waitFor({state:'hidden'});
+    assert.deepEqual(files,['Fileply.dmg']);
+    await page.click('#desktop-install');
+    assert.equal(await page.innerText('.setup-browser button:disabled'),'웹앱 설치됨');
 
     // Emulate Windows on a Mac/Linux test host, without changing browser defaults.
     await page.addInitScript(() => {
@@ -102,6 +137,7 @@ const channel = process.argv[3] || 'chrome';
     await page.locator('.setup-download').waitFor();
     await shot('win');
     assert.equal(await first.count(),0);
+    assert.equal(await page.locator('.setup-mac').count(),0);
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     await download('Fileply.exe');

@@ -5,7 +5,7 @@ const ko = document.documentElement.lang === 'ko';
 const install = document.querySelector('.facts a[href*="install="]');
 if (install) {
   if (mobile) install.textContent = ko ? '홈 화면에 추가' : 'Add to Home Screen';
-  else if (system === 'mac') install.textContent = ko ? 'Mac 앱 받기' : 'Get the Mac app';
+  else if (system === 'mac') install.textContent = ko ? 'Mac 설치 방법 선택' : 'Mac install options';
   else if (system === 'windows') install.textContent = ko ? 'Windows 앱 받기' : 'Get the Windows app';
 }
 for (const note of document.querySelectorAll('[data-platform]')) {

@@ -15,6 +15,9 @@ const t = (ko, en, ja, cn, tw) => ({ko, en, ja, 'zh-CN':cn, 'zh-TW':tw}[locale] 
 const downloadLabel = t('앱 다운로드','Download app','アプリをダウンロード','下载应用','下載應用程式');
 const installLabel = t('앱 설치','Install app','アプリをインストール','安装应用','安裝應用程式');
 const guide = t('앱 설치 안내','Install guide','インストール方法','安装指南','安裝指南');
+const macNotice = t('Mac 앱은 아직 Apple 공증을 받지 않았습니다.',
+  'Apple has not yet notarized the Mac app.','Mac 版はまだ Apple の公証を受けていません。',
+  'Mac 版应用尚未经过 Apple 公证。','Mac 版 App 尚未經過 Apple 公證。');
 const close = t('닫기','Close','閉じる','关闭','關閉');
 const titles = {
   windows:t('Windows용 Fileply','Fileply for Windows','Windows 版 Fileply','Windows 版 Fileply','Windows 版 Fileply'),
@@ -33,12 +36,61 @@ function external(url, label) {
   return h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},label);
 }
 
+function macWebButton() {
+  if (installed) return h('button',{class:'btn',type:'button',disabled:true},
+    t('웹앱 설치됨','Web app installed','Web アプリはインストール済み','网页应用已安装','網頁 App 已安裝'));
+  if (pending) return h('button',{class:'btn btn-primary setup-cta',type:'button',onclick:promptInstall},
+    t('웹앱 설치','Install web app','Web アプリをインストール','安装网页应用','安裝網頁 App'));
+  return h('button',{class:'btn btn-primary setup-web-guide',type:'button',
+    'aria-controls':'web-install-help','aria-expanded':'false',onclick:event=>{
+      const help=body.querySelector('#web-install-help');
+      help.hidden=!help.hidden;
+      event.currentTarget.setAttribute('aria-expanded',String(!help.hidden));
+    }},t('웹앱 설치 방법','How to install','Web アプリの追加方法','网页应用安装方法','網頁 App 安裝方式'));
+}
+
+function macChoices(button) {
+  const browser = /Edg\//.test(navigator.userAgent) ? 'Edge' : /Chrome\//.test(navigator.userAgent) ? 'Chrome' : 'Safari';
+  const instructions = {
+    Safari:t('Safari에서 fileply.kr을 열고 파일 → Dock에 추가 → 추가를 선택하세요.',
+      'Open fileply.kr in Safari, then choose File → Add to Dock → Add.',
+      'Safari で fileply.kr を開き、「ファイル」→「Dock に追加」→「追加」を選びます。',
+      '在 Safari 浏览器中打开 fileply.kr，选择“文件”→“添加到程序坞”→“添加”。',
+      '在 Safari 打開 fileply.kr，選取「檔案」→「加入 Dock」→「加入」。'),
+    Chrome:t('Chrome에서 주소창 오른쪽의 설치 아이콘을 누르거나 ⋮ → 전송, 저장 및 공유 → 페이지를 앱으로 설치를 선택하세요.',
+      'In Chrome, click Install in the address bar or choose ⋮ → Cast, save, and share → Install page as app.',
+      'Chrome のアドレスバーのインストールアイコン、または ⋮ →「キャスト、保存、共有」→「ページをアプリとしてインストール」を選びます。',
+      '在 Chrome 地址栏点按安装图标，或在 ⋮ 菜单的“投放、保存和分享”中选择将网页安装为应用。',
+      '在 Chrome 網址列按一下安裝圖示，或在 ⋮ 選單的「投放、儲存及分享」中將網頁安裝為應用程式。'),
+    Edge:t('Edge 주소창 오른쪽의 앱 설치 아이콘을 누른 뒤 ‘설치’를 선택하세요.',
+      'In Edge, click the app install icon in the address bar and choose Install.',
+      'Edge のアドレスバーのアプリのインストールアイコンを押し、「インストール」を選びます。',
+      '点按 Edge 地址栏中的应用安装图标，然后选择“安装”。','按一下 Edge 網址列的安裝圖示，再選取「安裝」。')
+  };
+  return h('div',{class:'setup-mac'},
+    h('div',{class:'setup-notice'},
+      h('strong',null,macNotice),
+      h('p',null,t('처음 열 때 macOS가 실행을 차단할 수 있습니다. 보안 설정을 바꾸지 않고 사용하려면 웹앱을 선택하세요.',
+        'macOS may block the app the first time you open it. Choose the web app to keep your security settings unchanged.',
+        '初回起動時に macOS が実行をブロックする場合があります。セキュリティ設定を変更せずに使うには Web アプリを選んでください。',
+        '首次打开时，macOS 可能会阻止应用运行。如不想更改安全设置，请选择网页应用。',
+        '首次打開時，macOS 可能會阻止 App 執行。若不想更改安全性設定，請選擇網頁 App。'))),
+    h('div',{class:'setup-choices'},
+      h('div',null,h('div',{class:'setup-browser'},macWebButton()),
+        h('small',null,t('Finder 단축키 없음','No Finder shortcut','Finder ショートカットなし','无访达快捷键','無 Finder 快速鍵'))),
+      h('div',null,button,h('small',null,t('Finder 단축키 지원','Finder shortcut','Finder ショートカット対応','支持访达快捷键','支援 Finder 快速鍵'),
+        ' ',h('kbd',{'data-shortcut':''},'/')))),
+    h('p',{id:'web-install-help',hidden:true},instructions[browser]));
+}
+
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
   const build = mac ? 220 : 221;
-  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v='+build,download:file},
-    icon('download'),t(file+' 받기','Download '+file,file+' を入手','下载 '+file,'下載 '+file));
+  const button = h('a',{class:mac ? 'btn setup-download' : 'btn btn-primary setup-download',
+    href:'./downloads/'+file+'?v='+build,download:file},
+    icon('download'),mac ? t('Mac 앱 다운로드','Download Mac app','Mac 版をダウンロード','下载 Mac 版','下載 Mac 版')
+      : t(file+' 받기','Download '+file,file+' を入手','下载 '+file,'下載 '+file));
   const steps = mac ? [
     t('Fileply.dmg를 열고 Fileply를 응용 프로그램 폴더로 끌어 놓으세요. 그 폴더에서 앱을 여세요.',
       'Open Fileply.dmg, drag Fileply to Applications and open it from there.',
@@ -63,24 +115,23 @@ function desktop(os) {
   const demo = os === system ? external(locale === 'ko' ? './about/ko.html#shortcut' : './about/#shortcut',
     t('7초 사용법 보기','Watch the 7s demo','7秒の使い方動画（英語）','观看 7 秒演示（英语）','觀看 7 秒示範（英語）')) : null;
   const help = mac ? macHelp() : windowsHelp();
-  const caution = mac ? t('Apple 공증을 받지 않은 시험판입니다.','This preview is not notarized by Apple.',
-      'Apple 未公証の試用版です。','此预览版未经 Apple 公证。','此預覽版未經 Apple 公證。')
-    : t('Windows 서명이 없는 시험판입니다.','This Windows preview is unsigned.',
-      'Windows 用の未署名の試用版です。','此 Windows 预览版未签名。','此 Windows 預覽版未簽署。');
-  const fallback = mac ? t('출처가 확실하지 않다면 웹에서 작업하세요.','If unsure of the source, use the web app.',
-    '入手元が不明な場合は Web 版をご利用ください。','若来源不明，请使用网页版。','若來源不明，請使用網頁版。')
-    : t('실행이 차단되면 웹에서 작업하세요.','If blocked, use the web app.',
-    '起動できない場合は Web 版をご利用ください。','若无法运行，请使用网页版。','若無法執行，請使用網頁版。');
+  const caution = mac ? t('Mac 앱 파일 확인','Verify the Mac download','Mac 版のファイル確認','验证 Mac 安装包','驗證 Mac 安裝檔')
+    : t('Windows 서명이 없는 시험판입니다. 실행이 차단되면 웹에서 작업하세요.',
+      'This Windows preview is unsigned. If blocked, use the web app.',
+      'Windows 用の未署名の試用版です。起動できない場合は Web 版をご利用ください。',
+      '此 Windows 预览版未签名。若无法运行，请使用网页版。','此 Windows 預覽版未簽署。若無法執行，請使用網頁版。');
+  const shortcut=h('div',{class:'setup-shortcut'},h('div',null,h('strong',null,pick),
+    h('span',{'aria-hidden':'true'},'→'),h('kbd',{'data-shortcut':''},'/')),h('p',null,hint,demo && [' ',demo]));
+  const instructions = mac && h('details',{class:'setup-help setup-mac-steps'},
+    h('summary',null,t('Mac 앱 설치와 사용법','Install and use the Mac app','Mac 版のインストールと使い方','安装和使用 Mac 版','安裝和使用 Mac 版')),
+    h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),shortcut);
+  if (mac) button.addEventListener('click',()=>{ instructions.open=true; });
   return [
-    h('div',{class:'setup-shortcut'},h('div',null,h('strong',null,pick),
-      h('span',{'aria-hidden':'true'},'→'),h('kbd',{'data-shortcut':''},'/')),h('p',null,hint,demo && [' ',demo])),
-    button,
-    steps.length===1 ? h('p',{class:'setup-steps'},steps[0]) :
-      h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),
+    ...(mac ? [macChoices(button),instructions] : [shortcut,button,h('p',{class:'setup-steps'},steps[0])]),
     mac && macOpenHelp(),
     help,
     updateHelp(mac),
-    h('small',{class:'setup-note'},caution,' ',fallback,' ',
+    h('small',{class:'setup-note'},caution,' ',
       external('./downloads/'+file+'.sha256?v='+build,'SHA-256'))
   ];
 }
@@ -90,7 +141,7 @@ function macOpenHelp() {
   const section = h('details',{class:'setup-help setup-first-open'},
     h('summary',null,t('Mac이 Fileply 실행을 차단했나요?','Did your Mac block Fileply?',
       'Mac で Fileply が開けないとき','Mac 阻止了 Fileply 打开？','Mac 阻止 Fileply 開啟嗎？')),
-    h('p',null,t(
+    h('p',null,macNotice,' ',t(
       'fileply.kr에서 받은 앱이 변조되지 않았음을 확인한 경우에만 진행하세요. 악성 코드가 감지됐거나 앱이 손상됐다는 경고가 뜨면 열지 마세요.',
       'Only continue if you trust the download from fileply.kr and have verified it is unchanged. If your Mac reports malware or a damaged app, do not open it.',
       'fileply.kr から入手し、改ざんされていないことを確認した場合のみ進んでください。マルウェアの検出や破損の警告が出た場合は開かないでください。',
@@ -208,7 +259,7 @@ function browserOption() {
 }
 function render() {
   const os = current;
-  const arch = os === 'mac' ? 'macOS 15+ · Apple Silicon / Intel' : 'Windows 10 / 11';
+  const arch = os === 'mac' ? 'DMG · macOS 15+ · Apple Silicon / Intel' : 'Windows 10 / 11';
   const alternatives = mobile ? [] : ['mac','windows'].filter(other=>other!==os);
   const switchLabel = t('다른 운영체제용 앱','Other operating system','別の OS 用アプリ','其他系统版本','其他系統版本');
   fill(body,
@@ -222,7 +273,7 @@ function render() {
         dialog.scrollTop=0;
         dismiss.focus();
       }},os==='other' ? titles[other] : switchLabel)),
-      h('div',{class:'setup-browser'},browserOption())));
+      os!=='mac' && h('div',{class:'setup-browser'},browserOption())));
   labelShortcut(body);
 }
 function show(os=system) {
@@ -241,7 +292,10 @@ function display() {
   foot.hidden = mobile && installed;
   foot.textContent = mobile ? installLabel : guide;
   // A deferred browser event must not collapse the permission instructions.
-  if (dialog.open) fill(body.querySelector('.setup-browser'), browserOption());
+  if (dialog.open) {
+    if (current==='mac') body.querySelector('#web-install-help').hidden=true;
+    fill(body.querySelector('.setup-browser'), current==='mac' ? macWebButton() : browserOption());
+  }
 }
 async function promptInstall() {
   if (installing || installed || !pending) return;
@@ -281,7 +335,7 @@ if (site) {
   window.addEventListener('appinstalled',markInstalled);
   mode.addEventListener('change',()=>{ if(mode.matches) markInstalled(); });
   display();
-  if (['1','mac','windows'].includes(requested)) {
+  if (!installed && ['1','mac','windows'].includes(requested)) {
     const target=requested==='1' ? system : requested;
     const openGuide=()=>{
       if (document.querySelector('dialog:modal')) return;

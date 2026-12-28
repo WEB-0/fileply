@@ -19,6 +19,16 @@ body:has(.install-sheet[open]){overflow:hidden}
 .setup-shortcut p a{display:inline-block;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .setup-shortcut p{font-size:12.5px;color:var(--muted);margin-top:6px}
 .setup-download{width:100%;min-height:46px;border-radius:13px;margin:13px 0 17px;font-size:15px}
+.setup-notice{padding:14px 16px;border-radius:14px;background:linear-gradient(115deg,#f5f8fc,#edf2f8);box-shadow:inset 0 0 0 1px #2531480d}
+.setup-notice strong{display:block;font-size:14px;line-height:1.45}
+.setup-notice p,#web-install-help{margin:5px 0 0;color:#465163;font-size:13px;line-height:1.56}
+.setup-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;text-align:center}
+.setup-choices .btn{min-height:44px;width:100%;white-space:normal;margin:0;padding:10px 8px;line-height:1.35;font-size:14px;border-radius:12px}
+.setup-choices small{display:block;color:var(--muted);margin-top:5px;font-size:12px}
+.setup-choices kbd{font:600 11px ui-monospace,monospace;padding:0 4px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface);white-space:nowrap}
+.setup-choices .btn:disabled{opacity:1;color:var(--muted);background:var(--surface)}
+#web-install-help{background:var(--surface);border-radius:12px;margin:0 0 16px;padding:12px 14px}
+@media(max-width:400px){.setup-choices{grid-template-columns:1fr}.setup-choices small{margin-top:2px}}
 .setup-steps{margin:0;padding:0;list-style:none;counter-reset:step;font-size:14px;color:var(--ink-2)}
 p.setup-steps{margin-bottom:14px}
 .setup-steps li{display:flex;align-items:baseline;gap:9px;margin-bottom:9px;counter-increment:step}
