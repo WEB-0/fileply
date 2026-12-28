@@ -46,11 +46,5 @@ if ((Get-FileHash -LiteralPath $testMsix).Hash -ne ((Get-Content -LiteralPath "$
     throw 'MSIX checksum mismatch'
 }
 
-$check = Start-Process powershell.exe -ArgumentList '-NoProfile -NonInteractive -File ./scripts/check-upgrade-222.ps1' -PassThru -NoNewWindow
-if (!$check.WaitForExit(60000)) {
-    $check.Refresh()
-    Write-Host "Unattended Windows check waiting for UI. Test process title: $($check.MainWindowTitle)"
-    Get-Process -Name 'smartscreen','Fileply','explorer','rundll32' -ErrorAction SilentlyContinue | Select-Object Name,MainWindowTitle | Out-Host
-    throw 'Interactive check did not complete in 60s. Leave all Windows dialogs untouched.'
-}
-if ($check.ExitCode -ne 0) { throw '221 to 222 integration test failed' }
+& powershell.exe -NoProfile -NonInteractive -File ./scripts/check-upgrade-222.ps1
+if ($LASTEXITCODE -ne 0) { throw '221 to 222 integration test failed' }

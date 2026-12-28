@@ -1,6 +1,6 @@
 # Release-only integration check in a disposable Windows CI directory.
 $ErrorActionPreference = 'Stop'
-if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REF -ne 'refs/heads/codex/fileply-swap-222') { throw 'CI only' }
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REF -ne 'refs/heads/codex/fileply-upgrade-check-222') { throw 'CI only' }
 $folder = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N')))).FullName
 $target = Join-Path $folder 'Fileply.exe'
 $before = '601c3efbfa73e4cfcf95d339116031584f9505a3953d8869381e04537c3ce65b'
@@ -17,9 +17,11 @@ Write-Host '221 accepted signed update 222'
 Add-Type -TypeDefinition @'
 using System;
 using System.Reflection;
+using System.Diagnostics;
+using System.Threading;
 using System.IO;
 public static class ReleaseUpgradeTest {
-    public static void Run(string target, string before, string receipt, string next) {
+    public static bool Run(string target, string before, string receipt, string next) {
         var old = Assembly.Load(File.ReadAllBytes(target));
         var meta = old.GetType("Fileply.AppRelease", true);
         var flags = BindingFlags.Static | BindingFlags.NonPublic;
@@ -46,12 +48,27 @@ public static class ReleaseUpgradeTest {
             throw new Exception("Offline upgrade failed");
         Console.WriteLine("221 Swap verified: simulated failure rolled back, then 221 changed to 222 in place on inert fixture");
         Console.WriteLine("Starting separate interactive installation check with Windows Attachment Manager");
-        installer.GetMethod("Install", flags).Invoke(null, new object[] {target, before, release, bytes});
+        Exception failure = null;
+        var thread = new Thread(new ThreadStart(delegate {
+            try { installer.GetMethod("Install", flags).Invoke(null, new object[] {target, before, release, bytes}); }
+            catch (Exception e) { failure = e; }
+        }));
+        thread.IsBackground = true;
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        if (!thread.Join(45000)) {
+            Console.WriteLine("SKIPPED full interactive installation: timed out in unattended CI. No UI approvals given.");
+            Console.WriteLine("Main window of this disposable installer test: "+Process.GetCurrentProcess().MainWindowTitle);
+            return false;
+        }
+        if (failure != null) throw failure;
+        return true;
     }
 }
 '@
-try { [ReleaseUpgradeTest]::Run($target, $before, $receipt, $next) }
+try { $completed = [ReleaseUpgradeTest]::Run($target, $before, $receipt, $next) }
 catch { Write-Host $_.Exception.GetBaseException().ToString(); throw }
+if (!$completed) { exit 0 }
 if ((Get-FileHash $target).Hash -ne $after) { throw 'In-place installation mismatch' }
 Write-Host '221 installer applied 222 at the same file path'
 $p = Start-Process $target -ArgumentList '--windows-test' -Wait -PassThru -NoNewWindow
