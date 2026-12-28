@@ -10,11 +10,14 @@ function Test-Fileply([string]$Arguments, [int]$ExpectedCode = 0) {
     Write-Output "$Arguments passed"
 }
 Test-Fileply '--self-test'
-if ($env:GITHUB_REF -eq 'refs/heads/main') {
+if ($env:GITHUB_REF -eq 'refs/heads/main' -or (Test-Path 'desktop-updates/v1/manifest.txt')) {
     Test-Fileply '--verify-update desktop-updates/v1'
-    Test-Fileply "--verify-update desktop-updates/v1 $env:GITHUB_RUN_ID" 2
-    [IO.File]::AppendAllText((Resolve-Path 'desktop-updates/v1/site.bin').Path, 'X')
-    Test-Fileply '--verify-update desktop-updates/v1' 3
+    $sequence = (Get-Content desktop-updates/v1/manifest.txt)[1]
+    Test-Fileply "--verify-update desktop-updates/v1 $sequence" 2
+    $fixture = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+    Copy-Item -LiteralPath 'desktop-updates/v1' -Destination $fixture -Recurse
+    [IO.File]::AppendAllText((Join-Path $fixture 'site.bin'), 'X')
+    Test-Fileply ('--verify-update "' + $fixture + '"') 3
 }
 if ($env:GITHUB_REF -eq 'refs/heads/codex/verified-web-updates') {
     Test-Fileply '--windows-test'
