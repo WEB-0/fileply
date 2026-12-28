@@ -55,7 +55,14 @@ const channel = process.argv[3] || 'chrome';
     assert.equal(await page.locator('a[href$=".shortcut"]').count(), 0);
     await download('Fileply.dmg');
     await shot('mac');
-    const help = page.locator('.setup-help:not(.setup-updates)');
+    const first = page.locator('.setup-first-open');
+    assert.equal(await first.evaluate(el=>el.open),false);
+    await first.locator('summary').click();
+    assert.match(await first.innerText(), /변조.*악성 코드.*손상.*열지 마세요/);
+    assert.match(await first.innerText(), /완료.*개인정보 보호 및 보안.*Fileply 옆 ‘그래도 열기’.*약 1시간/s);
+    assert.equal(await first.locator('a').getAttribute('href'),'https://support.apple.com/ko-kr/102445');
+    await first.locator('summary').click();
+    const help = page.locator('.setup-permissions');
     await help.locator('summary').click();
     assert.match(await help.innerText(), /개인정보 보호 및 보안 → 손쉬운 사용/);
     assert.match(await help.innerText(), /자동화 → Fileply/);
@@ -75,6 +82,18 @@ const channel = process.argv[3] || 'chrome';
     await shot('home');
     assert.ok(await page.locator('#desktop-install').isVisible());
 
+    await page.goto(base + '?lang=ko&install=mac&help=open');
+    await page.waitForSelector('.setup-first-open[open] summary');
+    assert.ok(await page.locator('.setup-close').evaluate(el => el.getBoundingClientRect().top>=0));
+    await shot('mac-open');
+    for (const width of [320, 640, 1280]) {
+      await page.setViewportSize({width,height:740});
+      assert.ok(await page.locator('.install-sheet').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    }
+    await first.locator('button').click();
+    assert.ok(await page.locator('.setup-download').isVisible());
+    assert.equal(await first.evaluate(el=>el.open),false);
+
     // Emulate Windows on a Mac/Linux test host, without changing browser defaults.
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'userAgentData', {value:{platform:'Windows'}});
@@ -82,6 +101,7 @@ const channel = process.argv[3] || 'chrome';
     await page.goto(base + '?lang=ko&install=1&testWin');
     await page.locator('.setup-download').waitFor();
     await shot('win');
+    assert.equal(await first.count(),0);
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     await download('Fileply.exe');
@@ -111,9 +131,12 @@ const channel = process.argv[3] || 'chrome';
     assert.equal(await page.locator('.setup-cta').count(),0);
     // Force a specific platform with an explicit link, then check that a fresh
     // open re-detects the system. Do not offer desktop downloads on iPadOS.
-    for (const lang of ['en','ja','zh-CN','zh-TW']) {
-      await page.goto(base + '?lang='+lang+'&install=mac&testWin');
-      await page.locator('.setup-download').waitFor();
+    const labels = {en:'Open Anyway',ja:'このまま開く','zh-CN':'仍要打开','zh-TW':'強制打開'};
+    for (const [lang,label] of Object.entries(labels)) {
+      await page.goto(base + '?lang='+lang+'&install=mac&help=open&testWin');
+      await page.locator('.setup-first-open[open]').waitFor();
+      assert.ok((await first.innerText()).includes(label));
+      await first.locator('button').click();
       assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.dmg');
       assert.doesNotMatch(await page.textContent('.install-sheet'),/2\.[01]|Windows|Fileply\.exe/);
       await page.click('.setup-close');

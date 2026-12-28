@@ -23,6 +23,9 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.match(await p.locator('#privacy').textContent(),/Cloudflare/);
       assert.equal(await p.locator('.safety-links a').count(),2);
       await p.locator('#privacy details').evaluateAll(list => list.forEach(d => { d.open=true; }));
+      const macHelp = p.locator('#privacy [data-platform="mac"] a[href*="help=open"]');
+      assert.equal(await macHelp.getAttribute('href'), 'https://fileply.kr/?lang='+lang+'&install=mac&help=open');
+      assert.equal(await macHelp.isVisible(), lang==='en'); // The test emulates Windows in Korean and Mac in English.
       const notice = await p.innerText('#privacy');
       assert.doesNotMatch(notice, /2\.[01]/);
       assert.match(notice, lang==='ko' ? /앱 자동 업데이트/ : /automatic app updates/);

@@ -19,7 +19,7 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 
 **Automatic updates** apply to new workspaces as you open them. When an app update is ready, save your work and quit Fileply from its menu. Open it as usual to use the new app. On Mac, Fileply shows how to restore access if a shortcut permission is lost.
 
-Fileply verifies its own update signatures before installation. The Mac app lacks Apple notarization and the Windows app has no publisher code signature. If blocked, use the web version. Browser storage is separate from desktop app storage.
+Fileply verifies its own update signatures before installation. Apple has not notarized the Mac app. [If you see a warning when you first open Fileply on Mac, read the guide](https://fileply.kr/?lang=en&install=mac&help=open). The Windows app has no publisher code signature. If Windows blocks the app or you are unsure of its source or integrity, [use the web version](https://fileply.kr/?lang=en). Browser storage is separate from desktop app storage.
 
 [Files and privacy](https://fileply.kr/about/#privacy) explains local processing, stored notes and settings, downloads and sharing. [Review before sharing](https://fileply.kr/?lang=en#/share-check) helps check filenames, location data and PDF metadata.
 

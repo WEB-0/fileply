@@ -9,7 +9,8 @@ const site = !native && /^https?:$/.test(location.protocol);
 const top = document.getElementById('desktop-install');
 const foot = document.getElementById('install-app');
 const mode = matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)');
-const requested = new URLSearchParams(location.search).get('install');
+const params = new URLSearchParams(location.search);
+const requested = params.get('install');
 const t = (ko, en, ja, cn, tw) => ({ko, en, ja, 'zh-CN':cn, 'zh-TW':tw}[locale] || en);
 const downloadLabel = t('앱 다운로드','Download app','アプリをダウンロード','下载应用','下載應用程式');
 const installLabel = t('앱 설치','Install app','アプリをインストール','安装应用','安裝應用程式');
@@ -66,7 +67,9 @@ function desktop(os) {
       'Apple 未公証の試用版です。','此预览版未经 Apple 公证。','此預覽版未經 Apple 公證。')
     : t('Windows 서명이 없는 시험판입니다.','This Windows preview is unsigned.',
       'Windows 用の未署名の試用版です。','此 Windows 预览版未签名。','此 Windows 預覽版未簽署。');
-  const fallback = t('실행이 차단되면 웹에서 작업하세요.','If blocked, use the web app.',
+  const fallback = mac ? t('출처가 확실하지 않다면 웹에서 작업하세요.','If unsure of the source, use the web app.',
+    '入手元が不明な場合は Web 版をご利用ください。','若来源不明，请使用网页版。','若來源不明，請使用網頁版。')
+    : t('실행이 차단되면 웹에서 작업하세요.','If blocked, use the web app.',
     '起動できない場合は Web 版をご利用ください。','若无法运行，请使用网页版。','若無法執行，請使用網頁版。');
   return [
     h('div',{class:'setup-shortcut'},h('div',null,h('strong',null,pick),
@@ -74,11 +77,58 @@ function desktop(os) {
     button,
     steps.length===1 ? h('p',{class:'setup-steps'},steps[0]) :
       h('ol',{class:'setup-steps'},...steps.map(text=>h('li',null,text))),
+    mac && macOpenHelp(),
     help,
     updateHelp(mac),
     h('small',{class:'setup-note'},caution,' ',fallback,' ',
       external('./downloads/'+file+'.sha256?v='+build,'SHA-256'))
   ];
+}
+
+function macOpenHelp() {
+  const region = t('ko-kr','en-us','ja-jp','zh-cn','zh-tw');
+  const section = h('details',{class:'setup-help setup-first-open'},
+    h('summary',null,t('Mac이 Fileply 실행을 차단했나요?','Did your Mac block Fileply?',
+      'Mac で Fileply が開けないとき','Mac 阻止了 Fileply 打开？','Mac 阻止 Fileply 開啟嗎？')),
+    h('p',null,t(
+      'fileply.kr에서 받은 앱이 변조되지 않았음을 확인한 경우에만 진행하세요. 악성 코드가 감지됐거나 앱이 손상됐다는 경고가 뜨면 열지 마세요.',
+      'Only continue if you trust the download from fileply.kr and have verified it is unchanged. If your Mac reports malware or a damaged app, do not open it.',
+      'fileply.kr から入手し、改ざんされていないことを確認した場合のみ進んでください。マルウェアの検出や破損の警告が出た場合は開かないでください。',
+      '仅在确认应用来自 fileply.kr 且未被篡改后继续。如果提示已检测到恶意软件或应用已损坏，请勿打开。',
+      '請確認 App 來自 fileply.kr 且未遭竄改後再繼續。如果提示偵測到惡意軟體或 App 已損毀，請勿打開。')),
+    h('ol',{class:'setup-steps'},
+      h('li',null,t(
+        'Apple이 악성 코드 유무를 확인할 수 없다는 경고에서 ‘완료’를 누르세요.',
+        'If Apple says it cannot check Fileply for malware, click Done.',
+        'Apple が悪質なソフトウェアの有無を確認できないと表示されたら「完了」を押します。',
+        '如果 Apple 提示无法检查 Fileply 是否包含恶意软件，请点按“完成”。',
+        '如果 Apple 提示無法檢查 Fileply 是否含有惡意軟體，請按一下「完成」。')),
+      h('li',null,t(
+        '시스템 설정 → 개인정보 보호 및 보안에서 아래로 내려 ‘보안’을 찾으세요.',
+        'Open System Settings → Privacy & Security. Scroll down to Security.',
+        '「システム設定」→「プライバシーとセキュリティ」を開き、「セキュリティ」までスクロールします。',
+        '打开“系统设置”→“隐私与安全性”，向下滚动到“安全性”。',
+        '打開「系統設定」→「隱私權與安全性」，向下捲動至「安全性」。')),
+      h('li',null,t(
+        'Fileply 옆 ‘그래도 열기’를 누르세요. 확인 창에서 ‘열기’를 선택하고 필요하면 Mac에서 인증하세요.',
+        'Click Open Anyway next to Fileply, then Open. Authenticate on your Mac if asked.',
+        'Fileply の横の「このまま開く」を押し、「開く」を選びます。必要に応じて Mac で認証します。',
+        '点按 Fileply 旁的“仍要打开”，然后选择“打开”。如有提示，请在 Mac 上验证身份。',
+        '按一下 Fileply 旁的「強制打開」，再選取「打開」。如有提示，請在 Mac 上驗證身分。'))),
+    h('p',null,t(
+      '버튼은 실행을 시도한 뒤 약 1시간 동안 보입니다. 시간이 지났다면 응용 프로그램에서 Fileply를 다시 열어 보세요.',
+      'The button appears for about an hour after you try to open the app. If it expired, try opening Fileply from Applications again.',
+      'ボタンが表示されるのは約1時間です。時間が経った場合は「アプリケーション」から Fileply をもう一度開いてください。',
+      '按钮会显示约 1 小时。超时后，请从“应用程序”中再次尝试打开 Fileply。',
+      '按鈕會顯示約 1 小時。逾時後，請從「應用程式」再次嘗試打開 Fileply。')),
+    external('https://support.apple.com/'+region+'/102445',
+      t('Apple의 보안 경고 안내 ↗','Apple’s guide to security alerts ↗','Apple のセキュリティ警告について ↗','Apple 安全提醒说明 ↗','Apple 安全提示說明 ↗')),
+    h('button',{type:'button',class:'text-button',onclick:()=>{
+      section.open=false;
+      section.querySelector('summary').focus();
+    }},t('설치 안내로 돌아가기','Back to installation','インストール手順に戻る','返回安装指南','返回安裝指南')));
+  section.addEventListener('toggle',()=>{ if (section.open) dialog.scrollTop=0; });
+  return section;
 }
 
 function updateHelp(mac) {
@@ -105,7 +155,7 @@ function updateHelp(mac) {
 }
 
 function macHelp() {
-  return h('details',{class:'setup-help'},
+  return h('details',{class:'setup-help setup-permissions'},
     h('summary',null,t('단축키 권한 설정 방법','How to enable the shortcut','アクセス権の設定方法','如何开启权限','如何開啟權限')),
     h('p',null,t(
       '시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 Fileply를 켜세요. ‘기기 제어 및 데이터 접근’으로 표시될 수도 있습니다. 목록에 없으면 +를 눌러 응용 프로그램의 Fileply를 추가하세요.',
@@ -233,7 +283,15 @@ if (site) {
   display();
   if (['1','mac','windows'].includes(requested)) {
     const target=requested==='1' ? system : requested;
-    const openGuide=()=>{ if (!document.querySelector('dialog:modal')) show(target); };
+    const openGuide=()=>{
+      if (document.querySelector('dialog:modal')) return;
+      show(target);
+      if (current==='mac' && params.get('help')==='open') {
+        const section=body.querySelector('.setup-first-open');
+        section.open=true;
+        dialog.scrollTop=0;
+      }
+    };
     if (document.readyState==='complete') queueMicrotask(openGuide);
     else window.addEventListener('load',openGuide,{once:true});
   }
