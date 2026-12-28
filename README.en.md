@@ -12,7 +12,12 @@ In **Workflow**, use the arrows to set task order, then save a preset. In **Batc
 
 In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB at a time and stores up to 10,000 entries. Choose **Compress while writing** on supported browsers to use streaming DEFLATE. For multi-file results leave the ZIP limit blank and choose **Save to disk**. Use a new destination name.
 
-[Install Fileply](https://fileply.kr/?lang=en&install=1) in Chrome on Mac or in Chrome or Edge on Windows. Right-click a supported file and choose **Open with → Fileply**. You can also drop files into the app. Windows users can optionally run [Fileply.exe](desktop/windows/README.md) after installation to press `/` on a selection in Explorer. Windows may warn about this unsigned preview.
+[Get the desktop app](https://fileply.kr/?lang=en&install=1) and press `/` on files selected in Finder or Explorer while Fileply is running. No separate Fileply web app is required.
+
+- [Mac](desktop/finder/README.md) · Open the DMG, drag Fileply to Applications and launch it on macOS 15 or later. To use the shortcut, enable Accessibility for Fileply and allow Finder access if prompted. Manual opening works without those permissions.
+- [Windows](desktop/windows/README.md) · Quit the old shortcut helper first and run Fileply.exe. If WebView2 is missing, follow the runtime setup instructions.
+
+The Mac preview is not Apple-notarized and the Windows preview is unsigned. If blocked, use the web version. Browser storage is separate from desktop app storage.
 
 [Files and privacy](https://fileply.kr/about/#privacy) explains local processing, stored notes and settings, downloads and sharing. [Review before sharing](https://fileply.kr/?lang=en#/share-check) helps check filenames, location data and PDF metadata.
 

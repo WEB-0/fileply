@@ -2,101 +2,67 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Fileply
 {
-    // Fileply's manifest ID is https://fileply.kr/ in both Chromium browsers.
-    // Use the browser binary directly. Never run arbitrary shortcuts or registry commands.
-    sealed class Browser
+    // No browser profiles, network server, custom URI protocol or shell commands.
+    static class Browser
     {
-        internal const string Id = "aillbclkgdfhlebkdlnbgicchlnmplbb";
-        internal const string Site = "https://fileply.kr/";
+        internal const string Host = "fileply.invalid";
+        internal const string Home = "https://" + Host + "/index.html";
+        internal const string Download = "https://developer.microsoft.com/microsoft-edge/webview2/#download";
         internal const string Extensions = ".pdf .hwp .hwpx .docx .xlsx .pptx .xls .ppt .csv .txt .md .jpg .jpeg .png .webp .gif .svg .tif .tiff .heic .heif .avif .mp4 .mov .webm .mp3 .wav .m4a .zip";
         static readonly HashSet<string> Types = new HashSet<string>(Extensions.Split(' '), StringComparer.OrdinalIgnoreCase);
-        readonly string executable;
-        readonly string profile;
-        internal readonly string Name;
-
-        Browser(string executable, string profile, string name)
-        {
-            this.executable = executable;
-            this.profile = profile;
-            Name = name;
-        }
-
-        internal static bool ValidProfile(string name)
-        {
-            return name == "Default" || Regex.IsMatch(name, @"\AProfile [0-9]+\z");
-        }
-
-        internal static Browser Find(bool needApp)
-        {
-            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string[] roots = { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                               Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), local };
-            foreach (string product in new[] { @"Google\Chrome", @"Microsoft\Edge" })
-            {
-                bool edge = product == @"Microsoft\Edge";
-                string name = edge ? "Edge" : "Chrome";
-                string exe = null;
-                foreach (string root in roots)
-                {
-                    if (String.IsNullOrEmpty(root)) continue;
-                    string candidate = Path.Combine(root, product, "Application", edge ? "msedge.exe" : "chrome.exe");
-                    if (File.Exists(candidate)) { exe = candidate; break; }
-                }
-                if (exe == null) continue;
-                if (!needApp) return new Browser(exe, null, name);
-                string data = Path.Combine(local, product, "User Data");
-                if (!Directory.Exists(data)) continue;
-                try
-                {
-                    // An installed Chromium web app has a per-profile OS integration directory.
-                    // Inspect only the app's own directory, never cookies or browser history.
-                    foreach (string path in Directory.EnumerateDirectories(data))
-                    {
-                        string current = Path.GetFileName(path);
-                        if (!ValidProfile(current)) continue;
-                        string app = Path.Combine(path, "Web Applications", "_crx_" + Id);
-                        if (Directory.Exists(app)) return new Browser(exe, current, name);
-                    }
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
-            return null;
-        }
 
         internal static bool Supported(string file)
         {
-            return !String.IsNullOrEmpty(file) && file.IndexOfAny(new[] { '"', '\r', '\n', '\0' }) < 0 &&
-                Regex.IsMatch(file, @"\A(?:[a-zA-Z]:\\|\\\\[^\\?.][^\\]*\\[^\\]+\\)") &&
-                Types.Contains(Path.GetExtension(file));
+            if (String.IsNullOrEmpty(file) || file.IndexOfAny(new[] { '"', '\r', '\n', '\0', '<', '>', '|', '*', '?' }) >= 0)
+                return false;
+            if (!Regex.IsMatch(file, @"\A(?:[a-zA-Z]:\\|\\\\[^\\?.][^\\]*\\[^\\]+\\)") ||
+                file.IndexOf(':', 2) != -1 || file.Contains(@"\..\") || file.Contains(@"\.\"))
+                return false;
+            return Types.Contains(Path.GetExtension(file));
         }
 
-        internal static string Arguments(string profileName, IEnumerable<string> files)
+        internal static void Validate(string[] files)
         {
-            if (!ValidProfile(profileName)) throw new InvalidOperationException();
-            StringBuilder args = new StringBuilder("--profile-directory=\"").Append(profileName)
-                .Append("\" --app-id=").Append(Id);
-            foreach (string file in files)
-            {
-                // No command interpreter. Absolute file paths are separate quoted arguments.
-                if (!Supported(file)) throw new ArgumentException("지원하는 파일만 선택하세요. 폴더나 일부 파일만 따로 열지 않습니다.");
-                args.Append(" \"").Append(file).Append('"');
-                if (args.Length > 31500) throw new ArgumentException("한 번에 열 파일 수를 줄여 주세요.");
-            }
-            return args.ToString();
+            if (files.Length > 4096) throw new ArgumentException("선택한 파일이 너무 많아요. 여러 번 나누어 열어 주세요.");
+            foreach (var file in files)
+                if (!Supported(file) || !File.Exists(file))
+                    throw new ArgumentException("선택한 파일을 모두 열 수 없어요. 파일 형식과 접근 권한을 확인하세요.");
         }
 
-        internal void Open(string[] files)
+        static bool Local(Uri uri)
         {
-            var args = profile == null ? Site : Arguments(profile, files);
-            using (Process.Start(new ProcessStartInfo(executable, args) {
-                WorkingDirectory = Path.GetDirectoryName(executable), UseShellExecute = false
-            })) { }
+            return uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.Host == Host && uri.UserInfo.Length == 0;
+        }
+
+        internal static bool WorkspaceUrl(string url)
+        {
+            Uri uri;
+            return Uri.TryCreate(url, UriKind.Absolute, out uri) && Local(uri) && uri.AbsolutePath == "/index.html";
+        }
+
+        // Only follow a user-initiated link in the system browser. Never pass a file://
+        // or custom scheme to ShellExecute. No selection is attached to these links.
+        internal static string ExternalUrl(string url)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps ||
+                uri.UserInfo.Length != 0 || uri.Host.Length == 0 || !uri.IsDefaultPort) return null;
+            if (!Local(uri)) return uri.AbsoluteUri;
+            if (uri.AbsolutePath == "/about/" || uri.AbsolutePath == "/about/ko.html" || uri.AbsolutePath == "/stamp/")
+                return "https://fileply.kr" + uri.PathAndQuery + uri.Fragment;
+            return null;
+        }
+
+        internal static void Follow(string url)
+        {
+            var safe = ExternalUrl(url);
+            if (safe == null) return;
+            try { using (Process.Start(new ProcessStartInfo(safe) { UseShellExecute = true })) { } }
+            catch (Exception) { System.Windows.Forms.MessageBox.Show("기본 브라우저에서 링크를 열 수 없어요.", "Fileply"); }
         }
     }
 }

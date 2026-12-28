@@ -1,11 +1,13 @@
 using System;
+using System.IO;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace Fileply
 {
     // This command is for an isolated Windows runner. No file paths are requested,
-    // no software is launched and no simulated input is generated.
+    // only synthetic files are opened in a fresh WebView2 profile.
     sealed partial class Explorer
     {
         internal static void TestShell()
@@ -29,17 +31,12 @@ namespace Fileply
 
     static class TestWindows
     {
-        internal static int Run()
+        internal static int Run(Bundle bundle)
         {
             if (Environment.OSVersion.Platform != PlatformID.Win32NT) return 10;
             int stage = 11;
             try
             {
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                stage = 12;
-                Browser.Find(true);
-                Browser.Find(false);
                 stage = 13;
                 Explorer.TestShell();
                 stage = 14;
@@ -53,8 +50,29 @@ namespace Fileply
                     }
                 }
                 stage = 17;
-                using (var tray = new Tray(true)) Application.DoEvents();
-                return 0;
+                using (var tray = new Tray(bundle, true)) Application.DoEvents();
+                stage = 18;
+                var parent = Path.GetDirectoryName(bundle.Site);
+                var paths = new[] { Path.Combine(parent, "파일 둘.txt"), Path.Combine(parent, "파일 하나.txt") };
+                foreach (var file in paths) File.WriteAllText(file, "Fileply test");
+                using (var form = new Workspace(bundle, paths, true))
+                {
+                    var success = false;
+                    form.Shown += async delegate {
+                        try
+                        {
+                            for (var i = 0; i < 200 && !form.Failed; i++)
+                            {
+                                await Task.Delay(150);
+                                if (form.Delivered && await form.EvaluateCheck() == "true") { success = true; break; }
+                            }
+                        }
+                        catch (Exception) { }
+                        finally { if (!form.IsDisposed) form.Close(); }
+                    };
+                    Application.Run(form);
+                    return success ? 0 : stage;
+                }
             }
             catch (Exception e)
             {

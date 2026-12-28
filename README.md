@@ -12,9 +12,12 @@
 
 [![Fileply 첫 화면. 파일을 열거나 사이드바에서 한글·PDF·이미지 도구를 고릅니다.](assets/studio-preview.png)](https://fileply.kr/)
 
-**파일을 우클릭해서 열기** · [앱 설치 안내](https://fileply.kr/?install=1)에서 Fileply를 설치하세요. Mac의 Chrome에서는 Finder의 **다음으로 열기**, Windows의 Chrome·Edge에서는 탐색기의 **연결 프로그램**에서 Fileply를 선택하세요. 목록에 없다면 앱 창에 파일을 끌어 놓으세요.
+**파일을 선택하고 `/` 한 번으로 열기** · [PC 앱 다운로드](https://fileply.kr/?install=1)에서 운영체제에 맞는 파일 하나를 받으세요. 웹앱 설치는 필요 없습니다. 앱이 실행 중이면 Finder 또는 탐색기에서 파일을 선택한 뒤 `/` 키로 작업창을 열 수 있습니다.
 
-Windows에서만 [선택 사항인 단축키 도우미](desktop/windows/README.md)를 제공합니다. Fileply 앱을 설치하고 Fileply.exe를 실행한 동안 탐색기에서 파일을 선택한 뒤 `/`를 누르세요. 서명되지 않은 시험판이므로 Windows에서 경고가 표시될 수 있습니다.
+- [Mac](https://fileply.kr/?install=mac) · macOS 15 이상에서 Fileply.dmg를 열어 Fileply를 응용 프로그램 폴더로 옮기고 실행하세요. **손쉬운 사용 열기**를 눌러 Fileply를 켜세요. Finder 제어를 요청하는 경우 용도를 확인한 뒤 허용하세요. 단축키를 쓰지 않으면 권한을 건너뛸 수 있습니다. [Mac 사용법과 소스](desktop/finder/README.md)
+- [Windows](https://fileply.kr/?install=windows) · 기존 단축키 도우미가 있다면 알림 영역에서 종료하고 Fileply.exe를 실행하세요. Microsoft WebView2가 없으면 설치 안내가 표시됩니다. [Windows 사용법과 소스](desktop/windows/README.md)
+
+Mac 앱은 Apple 공증을 받지 않았으며 Windows 앱은 서명되지 않은 시험판입니다. 실행이 차단되면 웹에서 이용하세요. 브라우저와 PC 앱의 저장 공간은 서로 분리되어 있습니다.
 
 [개인정보 안내](https://fileply.kr/about/ko.html#privacy)에서 작업 파일, 브라우저에 남는 메모와 설정, 외부 연결을 확인하세요. [공유 전 검사](https://fileply.kr/#/share-check)로 파일명, 사진 위치, PDF 문서 정보를 살펴볼 수 있습니다.
 

@@ -16,12 +16,32 @@ const channel = process.argv[3] || 'chrome';
     const shot = async name => {
       if (process.env.INSTALL_SHOTS) await page.screenshot({path:path.join(process.env.INSTALL_SHOTS, channel+'-'+name+'.png')});
     };
-    await page.goto(base + '?lang=ko&install=mac');
+    async function download(name) {
+      const link = page.locator('.setup-download');
+      assert.equal(await link.getAttribute('download'), name);
+      const file = await ctx.request.get(await link.evaluate(a=>a.href));
+      assert.equal(file.status(), 200);
+      assert.ok(fs.readFileSync(path.join(__dirname,'../downloads',name)).equals(await file.body()));
+      const sum = await ctx.request.get(await page.locator('.setup-note a').evaluate(a=>a.href));
+      assert.equal(await sum.text(), fs.readFileSync(path.join(__dirname,'../downloads',name+'.sha256'),'utf8'));
+      assert.equal(await page.innerText('.setup-shortcut kbd'), '/');
+    }
+    await page.addInitScript(() => {
+      if (!location.search.includes('testWin')) {
+        Object.defineProperty(navigator,'userAgentData',{value:{platform:'macOS'}});
+      }
+    });
+    await page.goto(base + '?lang=ko&install=1');
     await page.locator('.install-sheet[open]').waitFor();
     assert.match(await page.innerText('.install-sheet'), /Finder/);
-    assert.doesNotMatch(await page.innerText('.install-sheet'), /단축어|단축키|Fileply\.exe/);
+    assert.doesNotMatch(await page.innerText('.install-sheet'), /단축어|Fileply\.exe/);
     assert.equal(await page.locator('a[href$=".shortcut"]').count(), 0);
+    await download('Fileply.dmg');
     await shot('mac');
+    await page.click('.setup-help summary');
+    assert.match(await page.innerText('.setup-help'), /개인정보 보호 및 보안 → 손쉬운 사용/);
+    assert.match(await page.innerText('.setup-help'), /자동화 → Fileply/);
+    await shot('permission');
     const cdp = await ctx.newCDPSession(page);
     const { manifest, errors:manifestErrors } = await cdp.send('Page.getAppManifest');
     const {installabilityErrors} = await cdp.send('Page.getInstallabilityErrors');
@@ -41,15 +61,12 @@ const channel = process.argv[3] || 'chrome';
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'userAgentData', {value:{platform:'Windows'}});
     });
-    await page.goto(base + '?lang=ko&install=windows');
+    await page.goto(base + '?lang=ko&install=1&testWin');
     await page.locator('.setup-download').waitFor();
     await shot('win');
-    assert.match(await page.innerText('.setup-helper'), /선택하고 \/ 키/);
-    const link = page.locator('.setup-download');
-    assert.equal(await link.getAttribute('download'), 'Fileply.exe');
-    const exe = await ctx.request.get(await link.evaluate(a=>a.href));
-    assert.equal(exe.status(), 200);
-    assert.ok(fs.readFileSync(path.join(__dirname,'../downloads/Fileply.exe')).equals(await exe.body()));
+    assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
+    assert.match(await page.innerText('.setup-steps'), /웹앱을 따로 설치할 필요가 없습니다/);
+    await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});
       assert.ok(await page.locator('.install-sheet').evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -64,13 +81,17 @@ const channel = process.argv[3] || 'chrome';
       window.dispatchEvent(e);
     });
     await page.click('#desktop-install');
-    await page.getByText('Fileply 설치 완료',{exact:true}).waitFor();
-    await page.click('.setup-bottom .btn');
-    assert.equal(await page.locator('#desktop-install').getAttribute('aria-label'), '탐색기 단축키');
+    assert.equal(await page.evaluate(()=>window.requests),0);
+    await page.click('.setup-cta');
+    await page.locator('.install-sheet').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#desktop-install').getAttribute('aria-label'), '앱 다운로드');
     await page.click('#desktop-install');
     await page.locator('.setup-download').waitFor();
     assert.equal(await page.evaluate(()=>window.requests),1);
+    await page.click('.setup-platform');
+    assert.equal(await page.locator('.setup-download').getAttribute('download'),'Fileply.dmg');
+    assert.equal(await page.locator('.setup-cta').count(),0);
     assert.deepEqual(errors, []);
-    console.log(channel, 'Install guide, file handlers, EXE download, layout and prompt lifecycle passed');
+    console.log(channel,'Standalone downloads, checksums, permissions, PWA file handlers and layout passed');
   } finally { await ctx.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

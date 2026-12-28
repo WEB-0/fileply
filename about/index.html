@@ -38,7 +38,7 @@
           <a class="primary" href="../?lang=en">Open Fileply <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
           <a class="secondary" href="../?lang=en&amp;demo=orbit#/merge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg> Try a PDF merge</a>
         </div>
-        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> <a href="#privacy">How we handle files</a><span aria-hidden="true"></span><a href="../?lang=en&amp;install=1">Install guide</a></div>
+        <div class="facts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12a2 2 0 0 1 2 2v9H4v-9a2 2 0 0 1 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg> <a href="#privacy">How we handle files</a><span aria-hidden="true"></span><a href="../?lang=en&amp;install=1">Desktop apps</a></div>
       </div>
       <div class="showcase">
         <div class="art">
@@ -151,7 +151,7 @@
     <div>
       <details open>
         <summary>What happens when I open a file?</summary>
-        <p>Your browser reads the files you select on your device. The installed Fileply app works the same way. Save the result as a new file before closing the window.</p>
+        <p>Your browser or the Fileply desktop app reads the files you select on your device. Save the result as a new file before closing the window.</p>
         <p>PDF search and transcription also run on your device. Downloading an AI model does not send your PDF, questions or recording to the model provider.</p>
       </details>
       <details>
@@ -160,22 +160,25 @@
         <p>GitHub issues are public. Leave out original documents and screenshots containing personal information.</p>
       </details>
       <details>
-        <summary>What stays in my browser?</summary>
+        <summary>What stays in my browser or app?</summary>
         <p>Closing or reloading a tab clears the Work files list. Some tools can restore settings when you reload the same tab within 30 minutes.</p>
         <p><strong>Saved notes and attachments</strong> remain after the tab closes. Your browser can also keep favorites, recent tools, language, presets and offline resources. Large videos may use temporary storage. An interruption can leave some of that data behind.</p>
         <p>On a shared computer, export the results and notes you need, then clear site data and permissions for fileply.kr in the browser. Delete downloaded files separately.</p>
+        <p>Desktop apps use separate local storage. Clearing browser data does not erase notes or attachments saved in the app. Avoid saving sensitive material in the app on a shared computer.</p>
       </details>
       <details>
         <summary>When does Fileply connect to the internet?</summary>
         <p>Our host, <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a>, logs visitors’ IP addresses for security. Providers such as jsDelivr, SheetJS and Google Fonts can receive your IP address when your browser downloads code, fonts or recognition data.</p>
         <p>The first AI search downloads about 135 MB of model data from Hugging Face. Transcription downloads about 44 MB on first use. Your browser reuses cached models.</p>
         <p>Starting a speed test exposes your IP address to Cloudflare and exchanges about 7 MB of test data. It uses no personal files.</p>
+        <p>The Windows app displays its workspace using <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy" rel="noreferrer">Microsoft WebView2</a>. It collects required diagnostic data. Your Windows diagnostics settings control optional data.</p>
       </details>
       <details>
         <summary>Which permissions do I need?</summary>
         <p>Ordinary conversions need no camera or microphone access. When you use camera, recording, screen capture or folder tools, check what the browser asks you to share.</p>
         <p>Folder monitoring can continue when you switch tools in the same tab. Stop monitoring or close the tab when you finish.</p>
-        <p>The optional Windows helper checks for a selection while Explorer or the desktop has focus. When you press <kbd>/</kbd>, it reads the selected file paths and passes them to the installed Fileply app. Pause or quit from the tray icon.</p>
+        <p>The <strong>desktop shortcut</strong> opens selected files when you press <kbd>/</kbd> in Finder, Explorer or on the desktop. Fileply does not log keystrokes. Pause the shortcut or quit the app from the menu bar or tray.</p>
+        <p>On <strong>Mac</strong> the shortcut requires <a href="https://support.apple.com/en-us/guide/mac-help/mh43185/mac" rel="noreferrer">Accessibility permission</a>, which allows control of your Mac. The app may ask for Finder automation access to read selected paths. You can skip these permissions and drop files into the app instead.</p>
       </details>
     </div>
   </section>

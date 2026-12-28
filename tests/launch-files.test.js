@@ -23,21 +23,31 @@ test('Open with Fileply registers supported formats together and starts a new wi
   }
 });
 
-test('Windows preview matches the published checksum, app identity and supported file types', async () => {
+test('Standalone desktop downloads match published checksums and supported Explorer file types', async () => {
   const read = (file, encoding) => readFile(new URL('../' + file, import.meta.url), encoding);
   const manifest = JSON.parse(await read('manifest.webmanifest','utf8'));
-  const src = await read('desktop/windows/Browser.cs','utf8');
-  const exe = await read('downloads/Fileply.exe');
-  const doc = await read('desktop/windows/README.md','utf8');
-  const hash = data => createHash('sha256').update(data).digest();
-  assert.ok(doc.includes(hash(exe).toString('hex')));
-  const id = hash(hash('https://fileply.kr/')).toString('hex').slice(0,32)
-    .replace(/./g, c => String.fromCharCode(97 + parseInt(c,16)));
-  assert.ok(src.includes('Id = "' + id + '"'));
-  const types = src.match(/const string Extensions = "([^"]+)"/)[1];
-  assert.deepEqual(types.split(' ').sort(), Object.values(manifest.file_handlers[0].accept).flat().sort());
-  assert.ok(exe.includes(Buffer.from(id, 'utf16le')));
-  assert.ok(exe.includes(Buffer.from(types, 'utf16le')));
+  for (const name of ['Fileply.exe','Fileply.dmg']) {
+    const file = await read('downloads/' + name);
+    const sum = await read('downloads/' + name + '.sha256','utf8');
+    assert.equal(sum.trim(), createHash('sha256').update(file).digest('hex') + '  ' + name);
+    if (name.endsWith('.dmg')) {
+      assert.equal(file.subarray(-512,-508).toString(), 'koly');
+      continue;
+    }
+    assert.equal(file.subarray(0,2).toString(), 'MZ');
+    const src = await read('desktop/windows/Browser.cs','utf8');
+    const types = src.match(/const string Extensions = "([^"]+)"/)[1];
+    assert.deepEqual(types.split(' ').sort(), Object.values(manifest.file_handlers[0].accept).flat().sort());
+    assert.ok(file.includes(Buffer.from(types, 'utf16le')));
+    assert.ok(!file.includes(Buffer.from('--app-id=', 'utf16le')));
+    for (const item of ['Fileply.Site.zip','Microsoft.Web.WebView2.WinForms.dll',
+      'Microsoft.Web.WebView2.Core.dll','Fileply.Loader.x64.dll','Fileply.Loader.arm64.dll','Fileply.Loader.x86.dll']) {
+      assert.ok(file.includes(Buffer.from(item)), item);
+    }
+    for (const name of ['LICENSE.txt','NOTICE.txt']) {
+      assert.ok(file.includes(await read('desktop/windows/webview2/'+name)));
+    }
+  }
 });
 
 function fixture(locale = 'ko') {

@@ -16,7 +16,7 @@ status.onclick = offlinePanel;
 refresh();
 window.addEventListener('offline', refresh);
 async function prepare() {
-  if (!('serviceWorker' in navigator) || !isSecureContext) {
+  if (window.fileplyDesktop === true || !('serviceWorker' in navigator) || !isSecureContext) {
     status.hidden = true;
     return;
   }

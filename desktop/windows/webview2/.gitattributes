@@ -1,0 +1,2 @@
+# Preserve the original NuGet notices byte-for-byte, including whitespace.
+*.txt -text whitespace=-blank-at-eol

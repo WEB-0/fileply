@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -7,9 +6,9 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Fileply")]
-[assembly: AssemblyDescription("Fileply for Windows Explorer")]
+[assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace Fileply
 {
@@ -19,18 +18,53 @@ namespace Fileply
         static int Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--self-test") return Checks();
-            if (args.Length == 1 && args[0] == "--windows-test") return TestWindows.Run();
-            bool first;
-            using (var instance = new Mutex(true, @"Local\Fileply.KR.Explorer", out first))
+            bool test = args.Length == 1 && args[0] == "--windows-test";
+            try
             {
+                Bundle.LoadSdk();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                bool startup = args.Length == 1 && args[0] == "--tray";
+                if (startup || test) args = new string[0];
+                Browser.Validate(args);
+                using (var bundle = new Bundle(test))
+                    return Run(bundle, args, startup, test);
+            }
+            catch (ArgumentException ex)
+            {
+                if (!test) MessageBox.Show(ex.Message, "Fileply", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return 1;
+            }
+            catch (Exception)
+            {
+                if (!test) MessageBox.Show("Fileply를 시작할 수 없어요. 저장 공간과 앱 파일을 확인하세요.", "Fileply",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return 2;
+            }
+        }
+
+        // Defer loading classes which reference WebView2 until Bundle.LoadSdk.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static int Run(Bundle bundle, string[] files, bool startup, bool test)
+        {
+            if (!Workspace.Configure(bundle, test)) return 3;
+            if (test) return TestWindows.Run(bundle);
+            bool first;
+            using (var instance = new Mutex(true, @"Local\Fileply.KR.Desktop", out first))
+            {
+                // A second invocation opens its own window, without forwarding
+                // a path through IPC or registering another shortcut.
                 if (!first)
                 {
-                    MessageBox.Show("Fileply 단축키가 이미 실행 중입니다. 파일 탐색기에서 파일을 선택하고 / 키를 누르세요.", "Fileply");
+                    if (!startup)
+                        using (var form = new Workspace(bundle, files)) Application.Run(form);
                     return 0;
                 }
-                using (var tray = new Tray()) Application.Run(tray);
+                using (var tray = new Tray(bundle))
+                {
+                    if (!startup) tray.Open(files);
+                    Application.Run(tray);
+                }
             }
             return 0;
         }
@@ -41,17 +75,22 @@ namespace Fileply
             foreach (var field in new[] { "Edit", "RichEditD2DPT", "Windows.UI.Core.CoreWindow", "Chrome_WidgetWin_1", "" })
                 if (Explorer.ListFocus(field, false)) return 2;
             if (Explorer.ListFocus("DirectUIHWND", true)) return 3;
-            if (Browser.ValidProfile("..") || Browser.ValidProfile("Profile 5 --new-window") || !Browser.ValidProfile("Default")) return 4;
-            foreach (string path in new[] { "relative.png", @"C:\a.exe", @"C:\file.lnk", "--arg.webp", "C:\\foo\".pdf" })
-                if (Browser.Supported(path)) return 5;
-            string[] files = { @"C:\문서\원본 (1).HWPX", @"D:\a & b %s.png" };
-            string args = Browser.Arguments("Profile 2", files);
-            if (args != "--profile-directory=\"Profile 2\" --app-id=" + Browser.Id +
-                " \"" + files[0] + "\" \"" + files[1] + "\"") return 6;
-            try { Browser.Arguments("Default", new[] { files[0], @"C:\bad.cmd" }); return 7; }
-            catch (ArgumentException) { }
-            try { Browser.Arguments("Default", new[] { @"C:\" + new string('a', 32000) + ".png" }); return 8; }
-            catch (ArgumentException) { }
+            foreach (string path in new[] { "relative.png", @"C:\a.exe", @"C:\file.lnk", "--arg.webp", "C:\\foo\".pdf",
+                @"C:\test:ads.pdf", @"\\?\GLOBALROOT\etc\x.jpg", @"C:\sub\..\a.pdf" })
+                if (Browser.Supported(path)) return 4;
+            foreach (var path in new[] { @"C:\문서\원본 (1).HWPX", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
+                if (!Browser.Supported(path)) return 5;
+            if (!Browser.WorkspaceUrl(Browser.Home + "?lang=ko#/merge")) return 6;
+            foreach (var url in new[] { "http://fileply.invalid/index.html", "https://fileply.invalid.attacker.test/index.html",
+                "https://fileply.invalid:8080/index.html", "https://fileply.invalid/about/ko.html",
+                "https://fileply.invalid@host.test/index.html", "file:///C:/test.html", "about:blank" })
+                if (Browser.WorkspaceUrl(url)) return 7;
+            foreach (var url in new[] { "file:///C:/test.exe", "javascript:alert(1)", "cmd:run", "https://host@bad.test/" })
+                if (Browser.ExternalUrl(url) != null) return 8;
+            if (Browser.ExternalUrl("https://fileply.invalid/about/ko.html#privacy") != "https://fileply.kr/about/ko.html#privacy") return 9;
+            foreach (var path in new[] { "../x", "js/../foo", "/absolute", "x:ads", "a\\b", "js/.. /x" })
+                if (Bundle.SafeName(path)) return 10;
+            Bundle.Check();
             return 0;
         }
     }
@@ -99,95 +138,91 @@ namespace Fileply
 
     sealed class Tray : ApplicationContext
     {
+        readonly Bundle bundle;
         readonly Explorer explorer = new Explorer();
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem status;
         readonly Hotkey shortcut;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 80 };
-        Browser app;
-        bool paused, conflict, busy;
-        DateTime refreshAt = DateTime.MinValue;
-        const string Install = "Chrome 또는 Edge에서 fileply.kr을 열고 ‘앱 설치’를 눌러 주세요. 설치하면 단축키가 자동으로 연결됩니다.";
-        const string Ready = "파일 탐색기나 바탕 화면에서 파일을 선택한 뒤 / 키를 누르세요. 알림 영역의 Fileply 아이콘에서 일시 정지하거나 종료할 수 있어요.";
+        bool paused, conflict, busy, notified, quitting;
+        const string Ready = "탐색기나 바탕 화면에서 파일을 선택하고 / 키를 누르세요.\n" +
+            "창을 닫아도 단축키는 작동합니다. 알림 영역의 Fileply 아이콘에서 일시 정지하거나 종료할 수 있어요.";
 
-        internal Tray(bool test = false)
+        internal Tray(Bundle bundle, bool test = false)
         {
+            this.bundle = bundle;
             shortcut = new Hotkey(OpenSelection);
             status = new ToolStripMenuItem("Fileply") { Enabled = false };
             menu.Items.Add(status);
-            menu.Items.Add("Fileply 열기", null, delegate { OpenSite(); });
+            menu.Items.Add("새 작업창", null, delegate { Open(new string[0]); });
             var pause = new ToolStripMenuItem("단축키 일시 정지") { CheckOnClick = true };
             pause.CheckedChanged += delegate { paused = pause.Checked; Refresh(); };
             menu.Items.Add(pause);
-            menu.Items.Add("사용 방법", null, delegate { Help(); });
+            menu.Items.Add(Integration.Option(true));
+            menu.Items.Add(Integration.Option(false));
+            menu.Items.Add("사용 방법", null, delegate { MessageBox.Show(Ready, "Fileply"); });
+            menu.Items.Add("라이선스", null, delegate { Notices(); });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("종료", null, delegate { ExitThread(); });
-            tray = new NotifyIcon
-            {
+            menu.Items.Add("종료", null, delegate {
+                if (Application.OpenForms.Count > 0 &&
+                    MessageBox.Show("작업창을 모두 닫고 Fileply를 종료할까요? 저장하지 않은 결과는 사라집니다.", "Fileply",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                quitting = true;
+                timer.Stop();
+                shortcut.Enable(false);
+                Application.Exit();
+            });
+            tray = new NotifyIcon {
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application,
                 Text = "Fileply", Visible = true, ContextMenuStrip = menu
             };
-            tray.DoubleClick += delegate { Help(); };
+            tray.DoubleClick += delegate { Open(new string[0]); };
             timer.Tick += delegate { Refresh(); };
             if (test) return;
             Refresh();
             timer.Start();
-            if (app == null) Help();
-            else Notice(Ready, false);
         }
 
-        void Notice(string message, bool warning)
+        static void Notices()
         {
-            tray.ShowBalloonTip(5000, "Fileply", message, warning ? ToolTipIcon.Warning : ToolTipIcon.Info);
-        }
-
-        void Help()
-        {
-            if (app != null)
+            using (var form = new Form { Text = "Fileply  ·  Microsoft WebView2 SDK", Size = new Size(700, 480),
+                                         StartPosition = FormStartPosition.CenterScreen })
             {
-                MessageBox.Show(Ready, "Fileply", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                form.Controls.Add(new TextBox { Dock = DockStyle.Fill, ReadOnly = true, Multiline = true,
+                    ScrollBars = ScrollBars.Vertical, Text = Bundle.Notices().Replace("\r\n", "\n").Replace("\n", "\r\n") });
+                form.ShowDialog();
             }
-            if (MessageBox.Show(Install + "\n\n지금 Fileply를 여시겠어요?", "Fileply",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) OpenSite();
         }
 
-        void OpenSite()
+        internal void Open(string[] files)
         {
-            try
-            {
-                var browser = Browser.Find(true) ?? Browser.Find(false);
-                if (browser == null) Process.Start(Browser.Site);
-                else browser.Open(new string[0]);
-            }
-            catch (Exception) { Notice("Chrome 또는 Edge에서 fileply.kr을 열어 주세요.", true); }
+            var window = new Workspace(bundle, files);
+            window.FormClosed += delegate {
+                if (quitting || notified || paused || Application.OpenForms.Count > 1) return;
+                notified = true;
+                tray.ShowBalloonTip(6000, "Fileply", Ready, ToolTipIcon.Info);
+            };
+            window.Show();
+            window.Activate();
         }
 
         void Refresh()
         {
-            if (busy) return;
+            if (busy || quitting) return;
             busy = true;
             try
             {
-                if (DateTime.UtcNow >= refreshAt)
-                {
-                    var previous = app;
-                    app = Browser.Find(true);
-                    refreshAt = DateTime.UtcNow.AddSeconds(app == null ? 3 : 60);
-                    if (previous == null && app != null && timer.Enabled) Notice(Ready, false);
-                }
-                bool available = !paused && app != null;
-                if (!available) explorer.Dispose();
-                bool enabled = available && explorer.Ready();
+                if (paused) explorer.Dispose();
+                bool enabled = !paused && explorer.Ready();
                 if (!shortcut.Enable(enabled))
                 {
-                    if (!conflict) Notice("다른 앱이 / 키를 사용하고 있어요. 파일 우클릭 → 연결 프로그램 → Fileply를 사용하세요.", true);
+                    if (!conflict) tray.ShowBalloonTip(5000, "Fileply",
+                        "다른 앱이 / 키를 사용 중이에요. 알림 영역에서 Fileply를 두 번 눌러 파일을 여세요.", ToolTipIcon.Warning);
                     conflict = true;
                 }
                 else if (enabled) conflict = false;
-                var message = paused ? "일시 정지" : app == null ? "앱 설치 대기 중" :
-                    conflict ? "단축키 충돌" : app.Name + " 연결됨 · /";
+                var message = paused ? "일시 정지" : conflict ? "단축키 충돌" : "파일 선택 후 /";
                 if (tray.Text != "Fileply · " + message) tray.Text = status.Text = "Fileply · " + message;
             }
             catch (Exception)
@@ -201,22 +236,17 @@ namespace Fileply
 
         void OpenSelection()
         {
-            if (busy || paused) return;
+            if (busy || paused || quitting) return;
             busy = true;
             try
             {
-                // Release the key before any potentially slow network drive or
-                // browser call. Refresh re-arms it only for an eligible view.
                 shortcut.Enable(false);
                 if (!explorer.StillFocused() || !explorer.Ready()) return;
-                string[] files = explorer.Files();
-                if (files == null) return;
-                app = Browser.Find(true);
-                if (app == null) { Notice(Install, true); return; }
-                if (explorer.StillFocused()) app.Open(files);
+                var files = explorer.Files();
+                if (files != null && explorer.StillFocused()) Open(files);
             }
-            catch (ArgumentException ex) { Notice(ex.Message, true); }
-            catch (Exception) { Notice("파일을 열지 못했어요. 파일을 다시 선택하고 우클릭 → 연결 프로그램 → Fileply를 이용하세요.", true); }
+            catch (ArgumentException ex) { tray.ShowBalloonTip(5000, "Fileply", ex.Message, ToolTipIcon.Warning); }
+            catch (Exception) { tray.ShowBalloonTip(5000, "Fileply", "파일을 직접 선택하거나 작업창에 끌어 놓으세요.", ToolTipIcon.Warning); }
             finally { busy = false; Refresh(); }
         }
 

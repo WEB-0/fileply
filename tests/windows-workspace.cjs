@@ -1,0 +1,81 @@
+// Test the packaged site's WebView2 message contract in Chromium. For the
+// actual Explorer and WebView2 check, run Fileply.exe --windows-test on Windows.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const exe = path.join(__dirname,'../downloads/Fileply.exe');
+const bytes = readFileSync(exe);
+const source = readFileSync(path.join(__dirname,'../desktop/windows/Workspace.cs'),'utf8');
+const bootstrap = source.match(/const string Bootstrap = @"([\s\S]*?)";/)[1].replace(/""/g,'"');
+assert.ok(bytes.includes(Buffer.from(bootstrap,'utf16le')));
+const resources = JSON.parse(execFileSync(process.platform==='win32'?'python':'python3',['-c',`
+import sys, zipfile, json, base64, io
+data = open(sys.argv[1],"rb").read()
+pos = data.index(bytes.fromhex('504b0304'))
+size = int.from_bytes(data[pos-4:pos], "little")
+with zipfile.ZipFile(io.BytesIO(data[pos:pos+size])) as z:
+    assert z.testzip() is None
+    print(json.dumps({name:base64.b64encode(z.read(name)).decode() for name in z.namelist()}))
+`,exe],{maxBuffer:32*1024*1024}));
+const mime = {js:'application/javascript',html:'text/html',css:'text/css',webmanifest:'application/manifest+json',
+  png:'image/png',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
+
+(async()=>{
+  const browser = await chromium.launch({channel:process.argv[2]||'msedge'});
+  const errors=[];
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(12500);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*', async route=>{
+      const url=new URL(route.request().url());
+      const file=url.pathname.slice(1);
+      if(url.origin!=='https://fileply.invalid'||!Object.hasOwn(resources,file)){
+        errors.push(url.href); return route.abort();
+      }
+      return route.fulfill({contentType:mime[file.split('.').pop()],body:Buffer.from(resources[file],'base64')});
+    });
+    await page.addInitScript({content:`
+      window.chrome.webview = new EventTarget();
+      ${bootstrap}
+    `});
+    await page.goto('https://fileply.invalid/index.html');
+    await page.locator('#home-files').waitFor({state:'attached'});
+    assert.equal(await page.locator('#desktop-install').isVisible(),false);
+    assert.equal(await page.locator('#install-app').isVisible(),false);
+    assert.equal(await page.evaluate(()=>window.fileplyDesktop),true);
+    // Real FileSystemFileHandles backed by synthetic files in a disposable profile.
+    const names = ['그림 둘.png','첫 번째.png'];
+    await page.evaluate(async names=>{
+      const root=await navigator.storage.getDirectory();
+      const files=[];
+      for(const [i,name] of names.entries()){
+        const handle=await root.getFileHandle(name,{create:true});
+        const out=await handle.createWritable();
+        await out.write(await (await fetch(i?'assets/icon-192.png':'assets/icon-512.png')).blob());
+        await out.close();
+        files.push(handle);
+      }
+      window.deliver = count => window.chrome.webview.dispatchEvent(Object.assign(new Event('message'), {
+        data:{type:'Fileply.selection',count},additionalObjects:files
+      }));
+      window.deliver(3);
+    },names);
+    await page.locator('.toast.warn').waitFor();
+    assert.equal(await page.locator('.start-row').count(),0);
+    await page.evaluate(()=>window.deliver(2));
+    await page.locator('.start-row').nth(1).waitFor();
+    assert.deepEqual(await page.locator('.start-row span').allTextContents(),names);
+    const sizes=await page.evaluate(async()=>{
+      const {shelf}=await import('./js/core/shelf.js');
+      const {default:convert}=await import('./js/tools/image-convert.js');
+      const outputs=await convert.run({files:shelf.selection,opts:{format:'jpg',bg:'#fff',quality:90},progress(){}});
+      return Promise.all(outputs.map(async item=>[item.blob.type,(await createImageBitmap(item.blob)).width]));
+    });
+    assert.deepEqual(sizes,[['image/jpeg',512],['image/jpeg',192]]);
+    assert.deepEqual(errors,[]);
+    console.log('Packaged workspace, handle handoff, partial batch rejection, offline PNG to JPEG and order passed.');
+  } finally { await browser.close(); }
+})().catch(e=>{ console.error(e); process.exitCode=1; });

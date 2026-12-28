@@ -11,6 +11,10 @@ Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니
 | pqoqubbw/icons | Selected icon paths adapted in [dom.js](js/core/dom.js) | [MIT, copyright pqoqubbw](assets/licenses/pqoqubbw-icons.txt) · [Upstream](https://github.com/pqoqubbw/icons) |
 | GNU LibreDWG 0.15, dxf2dwg | Standalone WebAssembly command in [vendor/dxf2dwg](vendor/dxf2dwg) | [GPL-3.0-or-later](vendor/dxf2dwg/COPYING) · [Corresponding source and build instructions](vendor/dxf2dwg/README.md) |
 
+## Windows desktop app
+
+The Windows app redistributes the [Microsoft WebView2 SDK 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) loader and managed libraries. The executable includes the [license](desktop/windows/webview2/LICENSE.txt) and [third-party notices](desktop/windows/webview2/NOTICE.txt). The WebView2 Runtime is provided separately by Microsoft.
+
 ## Optional downloads
 
 Image, PDF and slide or spreadsheet scan recognition use Tesseract language data for the selected language. Searchable Chinese and Japanese PDFs also use local subsets of Noto Sans [SC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanssc), [TC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanstc) or [JP](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosansjp). Each linked directory includes its SIL Open Font License. See [OCR languages and font sources](js/tools/_ocr-languages.js).
