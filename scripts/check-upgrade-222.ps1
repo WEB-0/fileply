@@ -16,10 +16,15 @@ Write-Host '221 accepted signed update 222'
 # Run the original installer on the fixture without starting a long-running tray process.
 $old = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($target))
 $releaseClass = $old.GetType('Fileply.AppRelease', $true)
-$release = $releaseClass.GetMethod('Read','Static,NonPublic').Invoke($null, @($receipt))
+$release = $releaseClass.GetMethod('Read', [System.Reflection.BindingFlags]'Static,NonPublic').Invoke($null, @($receipt))
 $bytes = [IO.File]::ReadAllBytes($next)
-$releaseClass.GetMethod('VerifyImage','Instance,NonPublic').Invoke($release, (, $bytes))
-$old.GetType('Fileply.AppInstaller',$true).GetMethod('Install','Static,NonPublic').Invoke($null,@($target, $before, $release, $bytes))
+$releaseClass.GetMethod('VerifyImage', [System.Reflection.BindingFlags]'Instance,NonPublic').Invoke($release, (, $bytes))
+$installArgs = New-Object 'System.Object[]' 4
+$installArgs[0] = $target
+$installArgs[1] = $before
+$installArgs[2] = $release
+$installArgs[3] = $bytes
+$old.GetType('Fileply.AppInstaller',$true).GetMethod('Install', [System.Reflection.BindingFlags]'Static,NonPublic').Invoke($null,$installArgs)
 if ((Get-FileHash $target).Hash -ne $after) { throw 'In-place installation mismatch' }
 Write-Host '221 installer applied 222 at the same file path'
 $p = Start-Process $target -ArgumentList '--windows-test' -Wait -PassThru -NoNewWindow
