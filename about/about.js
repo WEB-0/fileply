@@ -1,3 +1,4 @@
+import { loadFolderLayers } from '../js/folder.js';
 import { mobile, system, labelShortcut } from '../js/platform.js';
 
 const ko = document.documentElement.lang === 'ko';
@@ -21,18 +22,23 @@ const sheets = art.querySelector('.sheets');
 const cover = art.querySelector('img');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
+// Keep the single complete image on touch devices, with reduced motion, or
+// if any of the independent pieces fails to decode. The links work either way.
+const hoverMotion = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
+async function prepareLayers() {
+  if (!hoverMotion.matches) return;
+  hoverMotion.removeEventListener('change', prepareLayers);
+  try {
+    const layers = await loadFolderLayers('../assets/folder/');
+    sheets.before(...layers);
+    art.classList.add('layered');
+  } catch { /* Keep the still. */ }
+}
 function openFolder() {
-  // The SVG contains the static illustration and four views of its parts.
-  const source = cover.getAttribute('src');
-  for (const name of ['paper', 'movie', 'photo']) {
-    const layer = document.createElement('span');
-    layer.className = name;
-    layer.style.backgroundImage = 'url(' + source + '#' + name + ')';
-    art.insertBefore(layer, cover);
-  }
-  cover.src = source + '#open';
   sheets.hidden = false;
   art.classList.add('ready');
+  hoverMotion.addEventListener('change', prepareLayers);
+  prepareLayers();
 }
 if (cover.complete && cover.naturalWidth) openFolder();
 else cover.addEventListener('load', openFolder, { once: true });

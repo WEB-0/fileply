@@ -59,6 +59,12 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.equal(await root.locator('.sc-selected b').innerText(),file);
       assert.equal(await root.locator('.sc-action').first().innerText(),ko ? 'PDF 편집':'Edit PDF');
       assert.equal(await play.innerText(),ko ? '다시 보기':'Replay');
+      assert.ok(await root.locator('.sc-brand img').evaluate(img => img.complete && img.naturalWidth>0));
+      assert.equal(await root.locator('.sc-rail span').first().isVisible(), !mobile);
+      const point = await root.locator('.sc-cursor').boundingBox();
+      const action = await root.locator('.sc-action').first().boundingBox();
+      assert.ok(point.x >= action.x && point.x < action.x+action.width &&
+                point.y >= action.y && point.y < action.y+action.height, 'Pointer should finish inside Edit PDF');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.emulateMedia({reducedMotion:'no-preference'});
       await play.click();

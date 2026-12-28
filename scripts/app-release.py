@@ -54,7 +54,9 @@ def verify(receipt, platform, data, public_key=PUBLIC_KEY):
     return build
 
 
-def release(root, build=None, key=None):
+def release(root, build=None, key=None, target=None):
+    require(target is None or (target in PLATFORMS and key is not None),
+            'Specify a signing key and supported target for a platform release')
     require(hashlib.sha256(PUBLIC_KEY.read_bytes()).hexdigest() == PIN,
             'The built-in native verification key changed')
     feeds = root / 'app-updates/v1'
@@ -72,7 +74,9 @@ def release(root, build=None, key=None):
         expected = f'{hashlib.sha256(data).hexdigest()}  {name}'
         require(read_asset(file.with_suffix(file.suffix + '.sha256'), 160).decode('ascii').rstrip('\r\n')
                 == expected, f'Checksum mismatch for {name}')
-        if key:
+        # Validate the untouched platform against its published receipt. Never
+        # advance that release merely because another OS has a new build.
+        if key and (target is None or platform == target):
             message = header(platform, build, data)
             if dest.exists():
                 previous = read_asset(dest, 1024)
@@ -85,7 +89,7 @@ def release(root, build=None, key=None):
             generated[dest] = receipt
         else:
             receipt = read_asset(dest, 1024)
-        sequence = verify(receipt, platform, data)
+        sequence = verify(receipt, platform, data, PUBLIC_KEY)
         print(f'Verified {name} build {sequence} ({len(data)} bytes)')
     if generated:
         feeds.mkdir(parents=True, exist_ok=True)
@@ -102,7 +106,11 @@ if __name__ == '__main__':
                         help='release tree containing downloads and app-updates/v1')
     parser.add_argument('--build', type=int)
     parser.add_argument('--sign', type=Path, help='private key file, only for reviewed native releases')
+    parser.add_argument('--platform', choices=sorted(PLATFORMS),
+                        help='sign this platform only and verify the other unchanged')
     args = parser.parse_args()
+    if args.platform and not args.sign:
+        parser.error('--platform only applies to signing')
     if bool(args.sign) != (args.build is not None):
         parser.error('--sign and --build must be provided together')
-    release(args.root.resolve(strict=True), args.build, args.sign)
+    release(args.root.resolve(strict=True), args.build, args.sign, args.platform)

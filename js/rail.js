@@ -39,7 +39,7 @@ export function mountRail() {
     ['hangul', 'image', 'media', 'formats', 'make']);
   categories('PDF', english ? localize('Merge, edit, convert') : '합치기, 편집, 변환',
     ['organize', 'edit', 'to-pdf', 'from-pdf', 'security', 'optimize']);
-  document.getElementById('language').prepend(icon('globe'));
+  document.querySelector('.language-picker').prepend(icon('globe'));
   document.getElementById('about').prepend(icon('info'));
   panel.querySelector('.rail-head').append(h('button', {
     type: 'button', class: 'rail-close', 'aria-label': english ? localize('Close sidebar') : '사이드바 닫기',

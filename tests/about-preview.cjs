@@ -36,9 +36,10 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
         }
       }
       // The guide shares the platform and shortcut labels, never the editing tools.
-      const platform = new URL('js/platform.js', base).pathname;
+      const allowed = ['js/folder.js','js/platform.js'].map(path => new URL(path, base).pathname);
       const paths = assets.map(url => new URL(url).pathname);
-      assert.deepEqual(paths.filter(path => /\/js\/|\/vendor\/|\.wasm|\.mp4/.test(path)), [platform]);
+      assert.deepEqual(paths.filter(path => /\/js\/|\/vendor\/|\.wasm|\.mp4/.test(path)).sort(), allowed);
+      assert.deepEqual(paths.filter(path => path.includes('/assets/folder/')), [new URL('assets/folder/still.webp', base).pathname]);
       await p.click('.swap');
       assert.match(await p.locator('.merge').getAttribute('href'), /sampleOrder=reverse/);
       await p.click('.swap');

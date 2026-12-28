@@ -13,14 +13,14 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
       await p.goto(site + '?dev&lang=ko');
       await p.waitForFunction(() => window.PS);
       async function flip(lang) {
-        if (!(await p.isVisible('.languages button[lang="' + lang + '"]'))) await p.click('#toggle-rail');
-        await p.click('.languages button[lang="' + lang + '"]');
+        if (!(await p.isVisible('#language'))) await p.click('#toggle-rail');
+        await p.selectOption('#language', lang);
         await p.waitForURL((url) => url.searchParams.get('lang') === lang);
         await p.waitForFunction(() => window.PS);
         assert.equal(await p.getAttribute('html', 'lang'), lang);
       }
       await flip('zh-CN');
-      await p.getByText('请选择要处理的文件', { exact: true }).waitFor();
+      assert.equal(await p.locator('.hero-intro h1').innerText(), '将文件拖放到这里');
       const missing = await p.evaluate(async () => {
         const { TOOLS, CATEGORIES } = await import('./js/registry.js');
         const { groups } = await import('./js/groups.js');

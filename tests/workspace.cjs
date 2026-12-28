@@ -65,7 +65,7 @@ const assert = require('node:assert/strict');
       const sample = p.locator('.intro a[href*="demo=orbit"][href$="#/merge"]');
       await sample.waitFor();
       assert.equal(await p.locator('html').getAttribute('lang'), lang);
-      await p.locator('.art img').evaluate(img => img.decode());
+      await p.locator('.art img.still').evaluate(img => img.decode());
       await sample.click();
       await p.locator('.fileitem').nth(1).waitFor();
       assert.equal(new URL(p.url()).hash, '#/merge');

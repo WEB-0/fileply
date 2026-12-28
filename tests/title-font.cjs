@@ -12,7 +12,7 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await cdp.send('CSS.enable');
       await p.goto(base+'?lang='+lang);
       await p.waitForSelector('.hero-intro h1');
-      assert.equal(await p.innerText('.hero-intro h1'),lang === 'ko' ? '작업할 파일을 고르세요' : 'Choose your files');
+      assert.equal(await p.innerText('.hero-intro h1'),lang === 'ko' ? '파일을 여기에 놓으세요' : 'Drop your files here');
       assert.ok(await p.locator('.drop-hint').isVisible());
       await p.evaluate(()=>document.fonts.ready);
       const {root} = await cdp.send('DOM.getDocument');

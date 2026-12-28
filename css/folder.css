@@ -1,0 +1,38 @@
+/* The static still and the five depth layers share the same camera frame. */
+.folder-pick{
+  position:absolute;display:grid;place-items:center;right:3.8%;top:0;width:42%;height:100%;
+  cursor:pointer;container-type:size;perspective:900px;-webkit-tap-highlight-color:transparent
+}
+.folder-model{
+  position:relative;display:block;pointer-events:none;width:100%;height:100%;
+  filter:drop-shadow(0 4px 4px #14223614) drop-shadow(0 14px 14px #1022461a)
+}
+@supports(width:1cqh){
+  .folder-model{width:min(100%,111.6cqh);height:auto;aspect-ratio:1460/1255;margin-top:-4cqh}
+}
+.folder-model img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.folder-model .part{display:none}
+.folder-model::before{
+  content:"";position:absolute;left:24%;right:21%;height:6%;bottom:6.5%;
+  background:#15283c36;filter:blur(9px);border-radius:50%;transform:rotate(-3deg)
+}
+@media (max-width:660px){
+  .folder-pick{position:static;width:100%;height:clamp(144px,40vw,168px);margin:-7px 0 6px}
+}
+@media (any-hover:hover) and (prefers-reduced-motion:no-preference){
+  .folder-model.layered .file-stack{opacity:0}
+  .folder-model.layered .part{display:block;transform-origin:50% 70%;transition:transform .38s var(--ease)}
+  .folder-model{transition:transform .3s var(--ease)}
+  .hero-intro:is(.receiving,:has(.hero-cta:focus-visible,.hero-cta:hover)) .folder-model,
+  .folder-model[data-lift]{
+    --spread:1;
+    transform:translate3d(calc(var(--x,0)*4px),-2px,0) rotateY(calc(var(--x,0)*-7deg)) rotateX(calc(var(--y,0)*4deg))
+  }
+  .folder-model .folder-cover{transform:translateY(calc(var(--spread,0)*1%)) scaleY(calc(1 - var(--spread,0)*.035))}
+  .folder-model .paper{transform:translate(calc(var(--spread,0)*-2%),calc(var(--spread,0)*-1%)) rotate(calc(var(--spread,0)*-2deg))}
+  .folder-model .movie{transform:translate(calc(var(--spread,0)*2%),calc(var(--spread,0)*-1%)) rotate(calc(var(--spread,0)*2deg))}
+  .folder-model .photo{transform:translateY(calc(var(--spread,0)*-1.5%))}
+  .folder-model[data-lift=paper] .paper{transform:translate(-4.5%,-5.5%) rotate(-5deg)}
+  .folder-model[data-lift=movie] .movie{transform:translate(4.5%,-5.5%) rotate(5deg)}
+  .folder-model[data-lift=photo] .photo{transform:translateY(-5.5%) rotate(2deg)}
+}

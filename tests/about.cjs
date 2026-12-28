@@ -4,7 +4,7 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
 (async()=>{
   const b=await chromium.launch({channel:'chrome'});
   try {
-    const p=await b.newPage();
+    const p=await b.newPage({reducedMotion:"no-preference"});
     p.setDefaultTimeout(18000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
@@ -28,7 +28,23 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.match(notice, lang==='ko' ? /앱 자동 업데이트/ : /automatic app updates/);
       assert.match(notice, lang==='ko' ? /Windows/ : /Finder/);
       assert.doesNotMatch(notice, lang==='ko' ? /Finder|손쉬운 사용/ : /Windows|WebView2/);
-      assert.equal(await p.locator('.art img').evaluate(e=>e.naturalWidth),660);
+      const illustration = p.locator('.art .still');
+      assert.match(await illustration.getAttribute('src'), /assets\/folder\/still\.webp/);
+      assert.ok(await illustration.evaluate(e=>e.naturalWidth >= 660 && e.naturalWidth > e.naturalHeight));
+      await p.waitForSelector('.art.layered');
+      assert.deepEqual(await p.locator('.art .part').evaluateAll(parts => parts.map(part =>
+        [part.classList[1], part.complete && part.naturalWidth > 0]
+      )), ['folder-back','paper','movie','photo','folder-cover'].map(name=>[name,true]));
+      // Hovering a sheet lifts it without disabling its topic link.
+      for (const [id,layer] of [['doc','paper'],['photo','photo'],['av','movie']]) {
+        await p.locator('[data-pick='+id+']').hover();
+        await p.waitForFunction(layer => {
+          const element = document.querySelector('.art .'+layer);
+          const transform = getComputedStyle(element).transform;
+          return transform !== 'none' && new DOMMatrixReadOnly(transform).m42 < -5;
+        }, layer);
+      }
+      await p.mouse.move(1,1);
       assert.equal(await p.locator('.primary').evaluate(e=>e.href),base+'?lang='+lang);
       assert.equal(await p.locator('a.tool').count(),12);
       assert.deepEqual(await p.evaluate(async()=>{
@@ -59,6 +75,16 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       }),2);
       console.log(lang,'about layout, tool links, language and two-page live example passed');
     }
+    // A missing layer must not replace the still with an incomplete stack.
+    const fallback = await b.newPage({ serviceWorkers:'block', reducedMotion:'no-preference' });
+    fallback.setDefaultTimeout(7000);
+    fallback.on('pageerror',e=>errors.push(e.message));
+    await fallback.route('**/assets/folder/movie.webp', route => route.abort());
+    await Promise.all([fallback.waitForEvent('requestfailed', r => r.url().endsWith('/folder/movie.webp')), fallback.goto(base+'about/')]);
+    await fallback.waitForSelector('.art.ready .still');
+    assert.equal(await fallback.locator('.art .part').count(),0);
+    await fallback.locator('[data-pick=photo]').click();
+    assert.ok(await fallback.locator('#photo').isChecked());
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -13,9 +13,13 @@ const folder = '<span class="sc-folder"></span>';
 const documentIcon = '<span class="sc-page">PDF</span>';
 const search = icon('M18 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 6 5 5');
 const path = text('문서', 'Documents');
+const workspace = icon('M4 4h16l2 10v6H2v-6zM2 14h6l2 3h4l2-3h6');
+const grid = icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z');
+const star = icon('m12 2 3.1 6.3L22 9.4l-5 4.8 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-4.8 6.9-1.1z');
+const recent = icon('M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2');
 const stepLabels = [
-  text(`${file}를 한 번 클릭하세요.`, `Click ${file} once to select it.`),
-  text('선택한 상태에서 <kbd data-shortcut>/</kbd>를 누르세요.', 'With the file selected, press <kbd data-shortcut>/</kbd>.'),
+  text(`${file}를 한 번 클릭하세요.`, `Click ${file} once.`),
+  text('선택한 상태에서 <kbd data-shortcut>/</kbd>를 누르세요.', 'Press <kbd data-shortcut>/</kbd> to open Fileply.'),
   text(`Fileply에서 ‘${edit}’을 선택하세요.`, `Choose “${edit}” in Fileply.`),
 ];
 
@@ -36,13 +40,23 @@ function illustration(mac) {
     </div>
     <div class="sc-keys"><span>Shift</span><span>/</span></div>
     <div class="sc-window sc-app">
-      <div class="sc-bar"><img alt="" src="../favicon.svg?v=7">Fileply</div>
+      <div class="sc-rail">
+        <div class="sc-brand"><img alt="" src="../favicon.svg?v=7">Fileply</div>
+        <span>${workspace}${text('작업 공간', 'Workspace')}</span>
+        <span>${grid}${text('전체 도구', 'All tools')}</span>
+        <span>${star}${text('즐겨찾기', 'Favorites')}</span>
+        <span>${recent}${text('최근 사용', 'Recent')}</span>
+      </div>
+      <div class="sc-bar">
+        <strong>${text('작업 공간', 'Workspace')}</strong>
+        <span>${search}${text('가능한 작업 검색', 'Find a task')}</span>
+      </div>
       <div class="sc-tasks">
         <strong>${text('선택한 파일', 'Selected file')}</strong>
         <strong>${text('작업 선택', 'Choose a task')}</strong>
         <div class="sc-selected">${documentIcon}<b>${file}</b><small>2.4 MB</small></div>
         <div class="sc-action">${icon('m4 17-1 4 4-1L20 7q2-2 0-4-2-2-4 0Zm10-11 4 4')}${edit}${arrow}</div>
-        <div class="sc-action">${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}${text('PDF 쪽 정리', 'Organize pages')}${arrow}</div>
+        <div class="sc-action">${grid}${text('PDF 쪽 정리', 'Organize pages')}${arrow}</div>
       </div>
     </div>
     <div class="sc-ripple"></div>
@@ -110,7 +124,7 @@ function playback(content) {
     const open = ease(part(4470, 5090)), reach = ease(part(5210, 6260));
 
     target.classList.toggle('sc-chosen', t >= 1180);
-    cursor.style.left = (76 - 36 * move + 31 * reach) + '%';
+    cursor.style.left = (76 - 36 * move + 38 * reach) + '%';
     cursor.style.top = (79 - 26 * move - 8 * Math.sin(move * Math.PI) - 3 * reach + 5 * Math.sin(reach * Math.PI)) + '%';
     cursor.style.opacity = 1 - enter + exit;
     cursor.style.transform = `scale(${1 - click * .22})`;

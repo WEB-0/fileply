@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 
 namespace Fileply
 {
@@ -23,6 +23,7 @@ namespace Fileply
             if (args.Length > 0 && args[0] == "--verify-app-update") return AppRelease.Verify(args);
             if (args.Length == 2 && args[0] == "--finish-app-update") return AppInstaller.Finish(args[1]);
             if (args.Length == 2 && args[0] == "--test-app-update") return AppInstaller.Test(args[1]);
+            if (args.Length == 2 && args[0] == "--test-update-exit") return AppInstaller.TestExit(args[1]);
             if (args.Length == 2 && args[0] == "--app-health")
             {
                 try

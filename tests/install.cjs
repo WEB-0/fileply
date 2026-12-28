@@ -18,9 +18,10 @@ const channel = process.argv[3] || 'chrome';
     };
     async function download(name) {
       const link = page.locator('.setup-download');
+      const build = name === 'Fileply.exe' ? 221 : 220;
       assert.equal(await link.getAttribute('download'), name);
-      assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v=220');
-      assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v=220');
+      assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v='+build);
+      assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v='+build);
       assert.match(await page.innerText('.setup-updates summary'), /자동 업데이트/);
       const copy = await page.textContent('.install-sheet');
       assert.doesNotMatch(copy, /2\.[01]|기존 사용자|이전 버전|업그레이드|교체하세요/);

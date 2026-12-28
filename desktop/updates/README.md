@@ -18,17 +18,17 @@ GitHub에서 파일을 직접 편집하고 `main`에 커밋하거나 검토한 �
 
 ## 앱 본체 배포
 
-운영체제 연동, 권한 안내, 앱에 고정된 공개키, 지원 형식 등을 바꾸면 두 앱을 다시 빌드합니다. 앱이 실행될 때와 약 6시간마다 새 서명본을 확인합니다. 다운로드를 마친 뒤 사용자가 메뉴에서 종료하면 검증 후 교체합니다. 작업창을 강제로 닫거나 운영체제 권한을 대신 승인하지 않습니다. 설치 위치와 자동 업데이트 해제 방법은 [Mac](../finder/README.md)과 [Windows](../windows/README.md) 사용법에 있습니다.
+운영체제 연동, 권한 안내, 앱에 고정된 공개키, 지원 형식 등을 바꾸면 변경된 앱을 다시 빌드합니다. 앱이 실행될 때와 약 6시간마다 새 서명본을 확인합니다. 다운로드를 마친 뒤 사용자가 메뉴에서 종료하면 검증 후 교체합니다. 작업창을 강제로 닫거나 운영체제 권한을 대신 승인하지 않습니다. 설치 위치와 자동 업데이트 해제 방법은 [Mac](../finder/README.md)과 [Windows](../windows/README.md) 사용법에 있습니다.
 
-1. Mac의 `CFBundleVersion`과 Windows의 `AppRelease.Build`를 같은 더 큰 정수로 올리고 앱 표시 버전과 다운로드 링크의 캐시 번호, 관련 테스트를 함께 갱신합니다. 빌드한 EXE와 DMG, 두 SHA-256 파일을 `downloads/`에 둡니다.
-2. 검토한 릴리스만 배포용 Mac에서 아래 명령으로 서명합니다. `BUILD`에는 두 앱의 새 빌드 번호를 지정하세요. 개인키는 소유자만 읽도록 보관하고 저장소, GitHub Actions, 배포물에 넣지 마세요. 작업 화면 서명과 별도 키를 사용합니다.
+1. 배포할 운영체제만 빌드 번호를 올립니다. Mac은 `CFBundleVersion`, Windows는 `AppRelease.Build`입니다. 앱 표시 버전과 `js/install.js`의 다운로드 캐시 번호, 관련 테스트를 갱신하고 새 설치 파일과 SHA-256 파일을 `downloads/`에 둡니다.
+2. 검토한 릴리스만 배포용 Mac에서 아래 명령으로 서명합니다. `BUILD`에는 새 빌드 번호를 지정하세요. 아래 예시는 Windows만 서명하고 Mac은 기존 서명을 검증합니다. Mac만 바꿀 때는 `--platform mac`을 쓰고 두 앱을 같은 새 빌드 번호로 배포할 때만 `--platform` 옵션을 생략하세요. 개인키는 소유자만 읽도록 보관하고 저장소, GitHub Actions, 배포물에 넣지 마세요. 작업 화면 서명과 별도 키를 사용합니다.
 
 ```sh
-python3 scripts/app-release.py --build "$BUILD" --sign "$HOME/Library/Application Support/Fileply Release/native-v1.pem"
+python3 scripts/app-release.py --platform windows --build "$BUILD" --sign "$HOME/Library/Application Support/Fileply Release/native-v1.pem"
 python3 scripts/app-release.py
 ```
 
-3. 두 설치 파일과 체크섬, `app-updates/v1/{mac,windows}.txt`를 함께 커밋합니다. 검증 브랜치에서 워크플로를 실행해 실제 배포 파일의 오류 복구와 변조 거부를 확인한 뒤 main에 반영하세요. 이미 공개한 빌드 번호로 다른 파일을 서명하지 마세요.
+3. 변경한 설치 파일과 체크섬, 해당 운영체제의 `app-updates/v1/windows.txt` 또는 `app-updates/v1/mac.txt`를 함께 커밋합니다. 검증 브랜치에서 워크플로를 실행해 실제 배포 파일의 오류 복구와 변조 거부를 확인한 뒤 main에 반영하세요. 이미 공개한 빌드 번호로 다른 파일을 서명하지 마세요.
 
 앱 본체는 `https://fileply.kr/app-updates/v1/`에서 해당 운영체제의 서명 정보를, `https://fileply.kr/downloads/`에서 정해진 설치 파일을 받습니다. `Fileply-App-v1` 형식은 플랫폼, 빌드 번호, 바이트 수와 SHA-256을 서명에 포함합니다. 플랫폼이 다르거나 서명 또는 해시가 일치하지 않는 파일은 거부합니다. 새 앱을 준비해 교체할 때 오류가 발생하면 기존 앱을 유지하거나 복구합니다. Fileply 자체 서명은 Apple 공증이나 Windows 게시자 코드 서명을 제공하지 않습니다.
 

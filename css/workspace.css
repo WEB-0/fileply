@@ -95,21 +95,6 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
  background-image:radial-gradient(#46485430 .75px,transparent 1px);
  background-size:15px 15px;mask-image:linear-gradient(90deg,transparent 37%,#000 90%);
 }
-.folder-pick{
- display:grid;place-items:center;position:absolute;right:2%;height:96%;width:45%;top:2%;
- cursor:pointer;container-type:size;perspective:850px;-webkit-tap-highlight-color:transparent
-}
-.folder-model{display:block;position:relative;width:100%;height:100%;pointer-events:none}
-@supports(width:1cqh){
- .folder-model{width:min(100%,122.22cqh);height:auto;aspect-ratio:660/540}
-}
-.folder-model picture,.folder-model img,.folder-model .insert{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.folder-model .insert{display:none;background-repeat:no-repeat;background-position:center;background-size:contain}
-.folder-model::before{
- content:"";position:absolute;left:1%;right:1%;height:20%;top:78%;border-radius:50%;
- border:1px solid #696c791f;box-shadow:0 1px white,inset 0 1px white;
- background:radial-gradient(ellipse,#595b6838,transparent 66%)
-}
 .hero-drop-message{display:none}
 .hero-intro.receiving{outline:2px dashed #4c4d55;outline-offset:-9px}
 .hero-intro.receiving :is(h1,p,.hero-actions,.hero-notes){visibility:hidden}
@@ -119,49 +104,13 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
  padding:15px 21px;border-radius:18px;box-shadow:var(--shadow-h)
 }
 @media(prefers-reduced-motion:no-preference){
- .folder-model{transition:transform .32s var(--ease)}
- .folder-model .insert{
-  display:block;transform-origin:50% 70%;transition:transform .42s var(--ease);
-  animation:unpack .65s var(--ease) backwards
- }
- .folder-model .paper{--fold:10deg}
- .folder-model .movie{--fold:-10deg;animation-delay:.06s}
- .folder-model .photo{--fold:2deg;animation-delay:.11s}
- .folder-model picture{
-  transform-origin:50% 84%;transition:transform .38s var(--ease);
-  transform:translateY(calc(var(--spread,0)*2%)) scaleY(calc(1 - var(--spread,0)*.055))
- }
- .folder-model picture::after{
-  content:"";position:absolute;inset:0;
-  clip-path:polygon(15% 46%,84% 40%,82% 83%,19% 89%);
-  background:linear-gradient(115deg,transparent 36%,#ffffff63 49%,transparent 62%) 112% 0/260% 100%;
-  opacity:var(--spread,0);transition:opacity .2s,background-position .6s;
-  background-position-x:calc(112% - var(--spread,0)*62% + var(--x,0)*-24%)
- }
- .hero-intro:is(.receiving,:has(.hero-cta:focus-visible,.folder-pick:active)) .folder-model,
- .hero-intro:has(.folder-model[data-lift]) .folder-model{
-  transform:translate3d(calc(var(--x,0)*6px),-2px,0) rotateY(calc(var(--x,0)*-10deg)) rotateX(calc(var(--y,0)*7deg))
- }
- .hero-intro:is(.receiving,:has(.hero-cta:focus-visible,.folder-pick:active)) .folder-model,
- .folder-model[data-lift]{--spread:1}
- .folder-model .paper{transform:translate(calc(var(--spread,0)*-4%),calc(var(--spread,0)*-2%)) rotate(calc(var(--spread,0)*-4deg))}
- .folder-model .movie{transform:translate(calc(var(--spread,0)*4%),calc(var(--spread,0)*-2%)) rotate(calc(var(--spread,0)*4deg))}
- .folder-model .photo{transform:translateY(calc(var(--spread,0)*-3%))}
- .folder-model[data-lift=paper] .paper{transform:translate(-6%,-6%) rotate(-7deg)}
- .folder-model[data-lift=movie] .movie{transform:translate(6%,-6%) rotate(7deg)}
- .folder-model[data-lift=photo] .photo{transform:translateY(-4.5%) rotate(2deg)}
  .hero-cta{transition:transform .2s,box-shadow .2s}
  .hero-cta:active,.folder-pick:active .folder-model{transform:scale(.97)}
  .hero-cta .ui-icon{transition:transform .4s var(--ease)}
  .hero-cta:hover .ui-icon{transform:rotate(90deg)}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
- .hero-intro:has(.hero-cta:hover) .folder-model{--spread:1;transform:translateY(-2px) rotate(2deg)}
  .hero-cta:hover:not(:active){transform:translateY(-2px)}
-}
-@keyframes unpack{
- from{transform:translateY(19%) rotate(var(--fold))}
- 70%{transform:translateY(-1.5%)}
 }
 @media(max-width:660px){
  .hero-intro{background:radial-gradient(ellipse at 50% 20%,#fff,transparent 60%),linear-gradient(145deg,#eeeef1,#f8f8fa 68%,#e9e9ec)}
@@ -360,7 +309,6 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .studio-hero{margin-top:20px;border-radius:13px}
  .hero-intro{padding:22px 12px 25px;min-height:0;align-items:center;text-align:center}
  .hero-intro::before{mask-image:linear-gradient(0deg,transparent 45%,#000 95%)}
- .folder-pick{position:static;width:100%;height:clamp(144px,40vw,168px);margin:-7px 0 6px}
  .hero-intro p{font-size:13px;max-width:100%;margin-top:5px}
  .hero-intro h1{font-size:23px}
  .hero-actions{margin-top:18px;justify-content:center}

@@ -1,0 +1,244 @@
+/* Silver surfaces are limited to navigation and file controls. The user's
+   document, image and video previews always keep their own rendering. */
+:root{
+  --ink:#15171e;--ink-2:#343945;--muted:#565e6c;
+  --silver-accent:#1260bc;--silver-icon:#34577c;--silver-line:#25314816;
+  --silver-control:#e9edf3d9;
+  --silver-light:inset 0 1px 1px #fff,0 1px 2px #202a3a0b,0 4px 10px #2e40640a;
+  --silver-button:linear-gradient(175deg,#363e4d,#181d24 75%)
+}
+@media screen{
+  body{background:radial-gradient(ellipse at 12% 0,#eef3fa 0%,#fff 55%,#f4f6f9 100%) #f7f9fc}
+}
+@media(min-width:1021px){
+  :root{--rail:232px;--bar:74px;--gutter:clamp(28px,3.5vw,50px)}
+  .rail{
+    inset:12px auto 12px 12px;height:auto;max-height:none;border:1px solid #fff;z-index:31;
+    border-radius:26px;padding-inline:14px;
+    background:linear-gradient(136deg,#f8fafde6,#e2e8f1ac 54%,#eef1f7bf);
+    box-shadow:0 0 0 1px #2531480b,0 12px 30px -21px #22345952,inset 0 1px 1px #fff;
+    backdrop-filter:blur(28px) saturate(140%)
+  }
+  .rail .brand{gap:11px}
+  .top-nav details{border-top:0;padding-top:0}
+  .top-nav summary{min-height:clamp(26px,3.5vh,33px)}
+}
+.rail:modal{background:#f4f7fbf2}
+.top-nav a,.languages>*{color:var(--ink-2)}
+.top-nav a .ui-icon{color:#536176}
+.top-nav a[aria-current]{background:#fff;color:var(--silver-accent);box-shadow:var(--silver-light);border-radius:13px}
+.top-nav a[aria-current] :is(.ui-icon,small){color:inherit}
+.top-nav a[aria-current] small{background:none}
+.top-nav summary{color:var(--muted)}
+.languages{grid-template-columns:auto auto;gap:4px;padding:13px 3px 16px;border-color:var(--silver-line)}
+.languages>*{font-size:12px;padding-inline:4px}
+.languages #about{grid-area:auto;flex-direction:row}
+.languages #about svg{display:none}
+.language-picker{position:relative;gap:7px;cursor:pointer}
+.language-picker select{
+  appearance:none;border:0;background:transparent;cursor:pointer;min-width:0;
+  padding:0 13px 0 0;line-height:1.5;outline:none
+}
+.language-picker:after{
+  content:"";position:absolute;right:6px;top:44%;width:5px;height:5px;pointer-events:none;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+.language-picker:focus-within{outline:2px solid var(--silver-accent);outline-offset:1px}
+@media(max-height:790px){.languages{padding-block:5px}}
+@media(max-width:1020px){
+  .languages>*{font-size:14px}
+  .language-picker select{font-size:16px;min-height:38px}
+}
+
+/* The sticky header stays readable when another panel scrolls underneath it. */
+.top{
+  background:#f9fbfdd9;backdrop-filter:blur(22px) saturate(140%);
+  border:0;box-shadow:none
+}
+.top .tool-search,.top :is(#desktop-install,#work-files){
+  background:#ffffffe0;border:1px solid #2531481a;box-shadow:0 2px 5px #19385d07,inset 0 1px 1px #fff;
+  color:var(--ink-2);border-radius:24px
+}
+.tool-search kbd{
+  background:#ffffffb0;box-shadow:none;color:var(--muted);
+  border:1px solid var(--silver-line)
+}
+#toggle-rail{color:var(--ink-2)}
+#view-name{border-color:var(--silver-line)}
+.tool-search:focus-within{outline-color:var(--silver-accent)}
+@media(min-width:1021px){
+  .top{padding:10px var(--gutter) 0;gap:13px}
+  .top .tool-search{width:clamp(230px,24vw,345px)}
+  .top .tool-search,.top :is(#desktop-install,#work-files){height:39px;padding-inline:15px}
+  .at-home #view-name{flex:none}
+}
+.foot{background:transparent;border-color:var(--silver-line)}
+.foot-links :is(a,button),.foot-brand,.browse-all{color:var(--muted)}
+
+/* File intake */
+.studio-hero{
+  background:#f5f8fc;border:1px solid #fff;
+  box-shadow:0 16px 38px -24px #28385535,0 0 0 1px #2531480e
+}
+.hero-intro{
+  background:radial-gradient(ellipse 43% 105% at 77% 37%,#fff9 0%,#f4f7fb30 62%,transparent 83%),
+             linear-gradient(120deg,#fcfdff 9%,#eff3f8 57%,#e2e8f0 100%);
+  box-shadow:inset 0 1px 1px #fffe
+}
+.hero-intro::before{content:none}
+.hero-intro.receiving{outline-color:var(--silver-accent)}
+.hero-intro h1{font-weight:705;letter-spacing:-.052em;line-height:1.28}
+.hero-intro p{color:var(--muted);line-height:1.5}
+.hero-cta,.start-grid button:first-child,.dz-pick,.btn.btn-primary{
+  background:var(--silver-button);border-color:#15181e;color:white
+}
+.hero-cta{border:1px solid #15181e;border-radius:30px}
+.hero-actions .try-sample,.start-add,.hero-actions .resume-files{
+  background:#ffffffb0;border:1px solid var(--silver-line);box-shadow:var(--silver-light);color:var(--ink-2)
+}
+.hero-notes .local-note,.hero-notes .drop-hint{color:var(--muted);text-decoration:none}
+.hero-notes .drop-hint{line-height:1.45}
+.hero-notes kbd{
+  display:inline-block;white-space:nowrap;font:600 12px var(--font);margin-left:3px;
+  padding:1px 6px;background:#ffffffb0;border:1px solid var(--silver-line);border-radius:5px
+}
+@media(min-width:661px){
+  .studio-hero{margin-top:28px;border-radius:30px}
+  .hero-intro{min-height:clamp(260px,23vw,322px)}
+  .hero-notes{max-width:52%;flex-wrap:wrap;row-gap:5px}
+}
+@media(min-width:1180px){
+  .hero-intro{padding-left:clamp(40px,4vw,57px)}
+  .hero-intro h1{font-size:clamp(27px,2.64vw,38px)}
+  .hero-intro p{margin-top:10px}
+  .hero-actions{margin-top:29px;gap:13px}
+  .hero-actions .hero-cta,.hero-actions .try-sample{height:46px}
+  .hero-cta{min-width:158px}
+  .hero-notes .local-note,.hero-notes .drop-hint{font-size:13px}
+}
+@media(max-width:660px){
+  .hero-notes{flex-wrap:wrap;justify-content:center}
+  .hero-intro h1{font-size:clamp(20px,6.2vw,24px)}
+}
+.start-work{border-radius:inherit;background:linear-gradient(152deg,#f7f9fd,#e4e9f0)}
+.start-work ul,.start-grid button:not(:first-child),.choice-links .tool-link{
+  background:#fff;box-shadow:0 2px 10px #23395408;
+  border:1px solid var(--silver-line);color:#192538
+}
+.start-work ul{border-radius:17px}
+.start-grid button{border-radius:16px}
+.start-grid button:not(:first-child) small,.start-top small,.start-row small,.choices-more{color:var(--muted)}
+.start-row[data-kind=pdf] b{color:#ac3434}
+@container tasks (min-width:546px){.start-grid button{padding:15px}}
+
+/* A common selection treatment for quick tools, view mode and task tabs. */
+.home-switch,.layout-toggle,.choice-tabs{
+  border-radius:24px;background:var(--silver-control);box-shadow:none
+}
+.layout-toggle,.choice-tabs{border:1px solid var(--silver-line)}
+.home-switch{gap:5px;padding:4px}
+.home-switch button,.layout-toggle button,.choice-tabs button{
+  border-radius:24px;color:var(--muted)
+}
+.home-switch button{min-height:32px;padding:5px 17px;font-size:14px;font-weight:560}
+.home-switch button[aria-pressed=true]::after{display:none}
+:is(.home-switch,.layout-toggle,.choice-tabs) button[aria-pressed=true]{
+  background:#fff;color:var(--ink);box-shadow:var(--silver-light)
+}
+@media(min-width:761px){
+  .at-home .catalog{margin-top:31px}
+  .at-home .catalog-heading{margin-bottom:19px}
+  .at-home .tool-grid:not(.as-list){gap:clamp(10px,1.05vw,15px)}
+  .at-home .tile-text strong{font-size:16px;font-weight:665}
+}
+@media(min-width:1180px){
+  .at-home .tool-grid:not(.as-list) .tool-link{padding:19px 20px;gap:17px}
+}
+@media(max-width:660px){
+  .home-switch{gap:1px;padding:3px}
+  .home-switch button{font-size:13px;min-height:36px;padding-inline:clamp(6px,2.4vw,14px)}
+  .catalog-heading:has(.home-switch){flex-wrap:wrap}
+  .layout-toggle{margin-left:auto}
+}
+@media(max-width:350px){.home-switch button{font-size:12px;padding-inline:5px}}
+.tool-grid:not(.as-list) .tool-tile{
+  border-color:#1d344918;box-shadow:0 5px 14px -8px #14355316;border-radius:20px
+}
+.tool-grid:not(.as-list) .card-icon{
+  width:29px;height:29px;color:var(--silver-icon);
+  background:none;border:0;box-shadow:none;justify-items:start
+}
+.tool-grid:not(.as-list) .tool-art{width:26px;height:26px;stroke-width:1.6}
+.tool-grid .save-tool{color:#748294;border-radius:50%}
+.tool-grid .save-tool[aria-pressed=true]{color:var(--silver-accent)}
+.tool-head .card-icon{color:var(--silver-icon);background:linear-gradient(155deg,#fff,#e6edf5);border-color:var(--silver-line)}
+.tool-modes,.work .seg{background:var(--silver-control)}
+.tool-modes a[aria-current],.work .seg-pill{box-shadow:var(--silver-light)}
+.tool-head-actions .btn,.work .btn{border-radius:13px}
+.work .panel,.tool-body>.bc-panel{border-color:var(--silver-line);box-shadow:0 6px 22px -12px #14355316}
+.input-panel{background:linear-gradient(138deg,#f9fbfd,#ebf0f6)}
+.dropzone:not(.compact){background:radial-gradient(ellipse at 50% 35%,#fff,#f3f6fa 83%)}
+.input-panel .fileitem.drop-to,.dropzone.over{border-color:var(--silver-accent);background:#e9f2ff}
+
+/* Keep movement on small, anchored controls. Don't move file rows or
+   change dimensions under the pointer while a user selects or drags files. */
+:is(.top-nav,.languages,.top,.studio-hero,.tool-head,.tool-modes,.work,.catalog,.foot) :focus-visible{
+  outline-color:var(--silver-accent)
+}
+.tool-grid .tool-link:focus-visible{outline:2px solid var(--silver-accent);outline-offset:2px}
+.tool-grid .tool-tile:focus-within .tool-art{color:var(--silver-accent)}
+@media(hover:hover) and (pointer:fine){
+  .top-nav a:not([aria-current]):hover,.top-nav summary:hover,.languages>*:hover,#toggle-rail:hover{
+    color:var(--silver-accent);background:#fff9
+  }
+  .top-nav a:hover .ui-icon{color:inherit}
+  .top :is(#work-files,#desktop-install):hover,.hero-actions .try-sample:hover,
+  .start-add:hover,.start-grid button:hover,.choice-links .tool-link:hover,
+  .tool-page :is(.chip,.btn:not(.btn-danger,.btn-primary),.tool-back):not(:disabled):hover{
+    border-color:#8ea8c7;box-shadow:0 3px 8px #17375a12
+  }
+  .hero-notes a:hover,.foot-links :is(a,button):hover{color:var(--silver-accent);text-decoration:underline;text-underline-offset:3px}
+  .hero-cta:hover,.start-grid button:first-child:hover,.btn.btn-primary:not(:disabled):hover{
+    background:linear-gradient(175deg,#44536b,#202a37 75%);
+    box-shadow:inset 0 1px 1px #fff5,0 5px 13px -4px #172b494a
+  }
+  .tool-grid .tool-link:hover{background:#fff;box-shadow:none}
+  .tool-grid:not(.as-list) .tool-tile:hover{
+    border-color:#b3c6df;box-shadow:0 8px 18px -9px #193d6633
+  }
+  .tool-grid .tool-link:hover .tool-art,.tool-page .tool-modes a:not([aria-current]):hover,
+  .tool-page :is(.chip,.tool-back,.seg-b:not(.on)):not(:disabled):hover{color:var(--silver-accent)}
+  .save-tool:hover,.start-row button:hover,
+  :is(.choice-tabs,.layout-toggle,.home-switch) button:not([aria-pressed=true]):hover,
+  .tool-page .icon-btn:not(:disabled):hover{
+    background:#e1eaf6;color:var(--silver-accent)
+  }
+  .input-panel .fileitem:not(.drop-to):hover,.start-row:hover{background-color:#f6f9fd}
+  .dropzone:not(.over):hover{border-color:#93abc9}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .top-nav a,.top-nav summary,.languages>*,.top :is(#work-files,#desktop-install),
+  .tool-tile,.tool-art,.tool-link,.save-tool,.start-grid button,.choice-links .tool-link,
+  .hero-actions .try-sample,.start-add,.start-row,.start-row button,.input-panel .fileitem,
+  .tool-page :is(.btn,.chip,.icon-btn,.tool-back,.dropzone),.tool-modes a,
+  :is(.choice-tabs,.layout-toggle,.home-switch) button{
+    transition:background-color .16s,border-color .16s,box-shadow .18s,color .16s
+  }
+  .tool-tile .tool-art,.start-grid .start-arrow,.choice-links .start-arrow,.tool-head-actions .ui-icon{
+    transition:transform .18s var(--ease),color .16s
+  }
+  .start-grid button:hover .start-arrow,.choice-links a:hover .start-arrow{transform:translateX(2px)}
+  .tool-head-actions button:hover .ui-icon{transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:reduce),(hover:none){
+  .tool-grid .tool-link:hover .tool-art,.top-nav a:hover .ui-icon:first-child{transform:none}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  .rail,.rail:modal,.top{background:#f7f9fc;backdrop-filter:none}
+  .top .tool-search,.top :is(#work-files,#desktop-install),.hero-actions .try-sample,.start-add{background:white}
+}
+@media(forced-colors:active){
+  .top-nav a[aria-current],:is(.home-switch,.choice-tabs,.layout-toggle) [aria-pressed=true]{outline:1px solid Highlight}
+  .language-picker select{appearance:auto;outline:revert}
+  .language-picker:after{display:none}
+}

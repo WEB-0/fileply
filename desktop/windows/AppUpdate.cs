@@ -13,7 +13,7 @@ namespace Fileply
     // No URL, path, command or arguments are taken from a manifest.
     sealed class AppRelease
     {
-        internal const int Build = 220;
+        internal const int Build = 221;
         internal const int Limit = 64 * 1024 * 1024;
         internal const string Feed = "https://fileply.kr/app-updates/v1/windows.txt";
         internal readonly byte[] Manifest;

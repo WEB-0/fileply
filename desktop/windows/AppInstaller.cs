@@ -150,6 +150,23 @@ namespace Fileply
                 "Fileply", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        static string AwaitParentExit(int pid, EventWaitHandle ready, string digest, ref bool accepted)
+        {
+            using (var parent = Process.GetProcessById(pid))
+            {
+                // GetProcessById does not retain a process handle on .NET Framework.
+                // Pin this process before signalling it so ExitCode survives its exit.
+                if (parent.Handle == IntPtr.Zero) throw new IOException();
+                string target = parent.MainModule.FileName;
+                RequireTarget(target);
+                if (HashFile(target) != digest || parent.HasExited) throw new InvalidDataException();
+                ready.Set();
+                accepted = true;
+                if (!parent.WaitForExit(60000) || parent.ExitCode != 0) throw new IOException();
+                return target;
+            }
+        }
+
         internal static int Finish(string pid)
         {
             bool accepted = false;
@@ -165,18 +182,9 @@ namespace Fileply
                     !Guid.TryParseExact(id.Substring(0, 32), "N", out nonce) ||
                     !String.Equals(current, Path.Combine(Root, id, Helper), StringComparison.OrdinalIgnoreCase)) return 1;
                 string target;
-                using (var parent = Process.GetProcessById((int)WebRelease.Number(pid, Int32.MaxValue)))
                 using (var ready = EventWaitHandle.OpenExisting(Signal(id)))
                 {
-                    // GetProcessById does not retain a process handle on .NET Framework.
-                    // Pin this process before signalling it so ExitCode survives its exit.
-                    if (parent.Handle == IntPtr.Zero) return 1;
-                    target = parent.MainModule.FileName;
-                    RequireTarget(target);
-                    if (HashFile(target) != digest || parent.HasExited) return 1;
-                    ready.Set();
-                    accepted = true;
-                    if (!parent.WaitForExit(60000) || parent.ExitCode != 0) throw new IOException();
+                    target = AwaitParentExit((int)WebRelease.Number(pid, Int32.MaxValue), ready, digest, ref accepted);
                 }
                 string manifest = Path.Combine(folder, Receipt), package = Path.Combine(folder, Payload);
                 var release = AppRelease.Read(manifest);
@@ -309,6 +317,20 @@ namespace Fileply
             Delete(backup);
         }
 
+        // Only wait for the test's one-time local event. No installer, input
+        // files, user settings or desktop windows are opened in this child.
+        internal static int TestExit(string nonce)
+        {
+            Guid id;
+            if (!Guid.TryParseExact(nonce, "N", out id)) return 1;
+            try
+            {
+                using (var ready = EventWaitHandle.OpenExisting(Signal("Test." + id.ToString("N"))))
+                    return ready.WaitOne(15000) ? 0 : 2;
+            }
+            catch (Exception) { return 3; }
+        }
+
         // No target supplied by the caller. Test the actual swap and rollback
         // with a verified copy of the running image and a synthetic old file.
         internal static int Test(string manifest)
@@ -319,6 +341,18 @@ namespace Fileply
                 var image = WebRelease.Read(Application.ExecutablePath, release.Size);
                 release.VerifyImage(image);
                 if (release.Revision != AppRelease.Build) return 2;
+                // Use a second process as a disposable stand-in for the exiting
+                // app. The helper must reopen it by PID and retain its exit code.
+                string nonce = Guid.NewGuid().ToString("N");
+                using (var ready = new EventWaitHandle(false, EventResetMode.AutoReset, Signal("Test." + nonce)))
+                using (var child = Start(Application.ExecutablePath, "--test-update-exit " + nonce, release.Digest))
+                {
+                    bool accepted = false;
+                    if (child == null ||
+                        !String.Equals(AwaitParentExit(child.Id, ready, release.Digest, ref accepted),
+                            Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) || !accepted)
+                        return 9;
+                }
                 var scratch = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Fileply-" + Guid.NewGuid().ToString("N")));
                 string target = Path.Combine(scratch.FullName, "Fileply.exe"), test = Sibling(target, ".exe");
                 try

@@ -1,10 +1,13 @@
 """Test what a GitHub web edit can put into the signed workspace."""
 from pathlib import Path
 import base64
+import hashlib
+import os
 import runpy
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 protocol = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts' / 'desktop-update.py'))
 pack = protocol['pack']
@@ -87,6 +90,45 @@ class AppTests(unittest.TestCase):
                 native['header']('mac', build, b'Fileply')
         with self.assertRaises(ValueError):
             native['header']('mac', 220, b'')
+
+    @unittest.skipUnless(os.name == 'posix', 'Publisher requires POSIX key permissions')
+    def test_independent_desktop_releases(self):
+        # Sign with an ephemeral test publisher. The other OS must keep its
+        # own receipt and must still be verified before committing any change.
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp).resolve()
+            tree = folder / 'release'
+            downloads = tree / 'downloads'
+            downloads.mkdir(parents=True)
+            key, pub = folder / 'secret', folder / 'public'
+            subprocess.run(['openssl', 'genrsa', '-out', key, '3072'],
+                           check=True, stderr=subprocess.DEVNULL)
+            key.chmod(0o600)
+            subprocess.run(['openssl', 'rsa', '-in', key, '-pubout', '-out', pub],
+                           check=True, stderr=subprocess.DEVNULL)
+
+            def stage(name, data):
+                (downloads / name).write_bytes(data)
+                (downloads / (name + '.sha256')).write_text(
+                    hashlib.sha256(data).hexdigest() + '  ' + name + '\n')
+
+            stage('Fileply.exe', b'win220')
+            stage('Fileply.dmg', b'mac220')
+            release = native['release']
+            with patch.dict(release.__globals__, PUBLIC_KEY=pub,
+                            PIN=hashlib.sha256(pub.read_bytes()).hexdigest()):
+                release(tree, 220, key)
+                feeds = tree / 'app-updates/v1'
+                mac = (feeds / 'mac.txt').read_bytes()
+                stage('Fileply.exe', b'win221')
+                release(tree, 221, key, 'windows')
+                self.assertEqual((feeds / 'mac.txt').read_bytes(), mac)
+                win = (feeds / 'windows.txt').read_bytes()
+                self.assertEqual(win.splitlines()[2], b'221')
+                stage('Fileply.dmg', b'unsigned mac')
+                with self.assertRaises(ValueError):
+                    release(tree, 222, key, 'windows')
+                self.assertEqual((feeds / 'windows.txt').read_bytes(), win)
 
     def test_platform_and_signature_binding(self):
         # Create a disposable key. CI never needs access to the release key.

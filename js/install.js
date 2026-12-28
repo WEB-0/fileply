@@ -35,7 +35,8 @@ function external(url, label) {
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
-  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v=220',download:file},
+  const build = mac ? 220 : 221;
+  const button = h('a',{class:'btn btn-primary setup-download',href:'./downloads/'+file+'?v='+build,download:file},
     icon('download'),t(file+' 받기','Download '+file,file+' を入手','下载 '+file,'下載 '+file));
   const steps = mac ? [
     t('Fileply.dmg를 열고 Fileply를 응용 프로그램 폴더로 끌어 놓으세요. 그 폴더에서 앱을 여세요.',
@@ -76,7 +77,7 @@ function desktop(os) {
     help,
     updateHelp(mac),
     h('small',{class:'setup-note'},caution,' ',fallback,' ',
-      external('./downloads/'+file+'.sha256?v=220','SHA-256'))
+      external('./downloads/'+file+'.sha256?v='+build,'SHA-256'))
   ];
 }
 

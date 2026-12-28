@@ -3,27 +3,32 @@ import { h, icon, fill, toast } from './core/dom.js';
 import { extOf, fmtBytes } from './core/files.js';
 import { fileGroups, kindOf, pickAccept } from './core/file-actions.js';
 import { selectionPanel } from './selection.js';
+import { system, labelShortcut } from './platform.js';
 
 import { shelf } from './core/shelf.js';
-// The folder and its three inserts share one SVG. Only the artwork under the
-// pointer needs coordinates. Let CSS handle the return and keyboard states.
+import { loadFolderLayers } from './folder.js';
+
 function folderArt(input, onCleanup) {
-  const art = 'about/folder.svg?v=3';
-  const cover = h('img', { class:'file-stack', alt:'', draggable:false });
-  const picture = h('picture', null,
-    h('source', { media:'(prefers-reduced-motion: no-preference)', srcset: art + '#open' }), cover);
-  const model = h('span', { class:'folder-model', 'aria-hidden':'true' }, picture);
-  // Start the entrance only after the shared artwork is ready, even on slow links.
-  cover.onload = () => {
-    if (model.firstChild !== picture || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    model.prepend(...['paper','movie','photo'].map(name => h('span', {
-      class:'insert ' + name, style:{ backgroundImage:'url(' + art + '#' + name + ')' },
-    })));
-  };
-  cover.src = art + '&still';
+  const base = 'assets/folder/';
+  const still = h('img', { class:'file-stack', alt:'', draggable:false, src:base + 'still.webp' });
+  const model = h('span', { class:'folder-model', 'aria-hidden':'true' }, still);
   const folder = h('label', { class:'folder-pick', for:input.id, 'aria-label':uiText('파일 선택') }, model);
   const track = matchMedia('(any-hover:hover) and (prefers-reduced-motion:no-preference)');
-  let frame = 0, pointerX, pointerY;
+  let frame = 0, pointerX, pointerY, pending = false, disposed = false;
+  async function updateMotion() {
+    reset();
+    if (!track.matches || pending || model.classList.contains('layered')) return;
+    pending = true;
+    try {
+      const parts = await loadFolderLayers(base);
+      if (!disposed && track.matches) {
+        model.append(...parts);
+        model.classList.add('layered');
+      }
+    } catch {
+      // Keep the static artwork and file picker usable when offline.
+    } finally { pending = false; }
+  }
   function reset() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -48,8 +53,13 @@ function folderArt(input, onCleanup) {
     });
   };
   folder.onpointerleave = folder.onpointercancel = reset;
-  track.addEventListener('change', reset);
-  onCleanup(() => { reset(); track.removeEventListener('change', reset); });
+  track.addEventListener('change', updateMotion);
+  updateMotion();
+  onCleanup(() => {
+    disposed = true;
+    reset();
+    track.removeEventListener('change', updateMotion);
+  });
   return folder;
 }
 
@@ -78,21 +88,20 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       fill(sample, icon('files'), sampleText);
     }
   } }, icon('files'), sampleText);
+  const canDrop = matchMedia('(any-pointer:fine)').matches;
+  const dropTitle = english ? localize('Drop your files here') : '파일을 여기에 놓으세요';
   const intro = h('div', { class: 'hero-intro' },
     folderArt(input, onCleanup),
-    h('h1', null, uiText('작업할 파일을 고르세요')),
-    h('div', { class:'hero-drop-message' }, icon('download'),
-      english ? localize('Drop your files here') : '여기에 파일을 놓으세요'),
-    h('p', null,
-      english ? localize('Merge PDFs, compress photos or convert HWP to PDF.') : 'PDF 합치기, 사진 용량 줄이기, 한글 문서 변환 등',
-      h('br'),
-      english ? localize('We’ll suggest tools for the files you choose.') : '선택한 파일에 맞는 작업을 추천해요.'),
+    h('h1', null, canDrop ? dropTitle : uiText('작업할 파일을 고르세요')),
+    h('div', { class:'hero-drop-message' }, icon('download'), dropTitle),
+    h('p', null, english ? localize('We’ll suggest tools for the files you choose.') : '선택한 파일에 맞는 도구를 바로 보여드려요.'),
     h('div', { class: 'hero-actions' }, pick, sample, resume),
     h('div', { class: 'hero-notes' },
       h('a', { class: 'local-note', href: english ? 'about/#privacy' : 'about/ko.html#privacy',
         target:'_blank', rel:'noopener', title: english ? localize('Privacy') : '개인정보 안내' },
         icon('lock'), english ? localize('Processed on your device') : '사용자의 기기에서 처리'),
-      h('span', { class: 'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요'))));
+      shortcutHint()));
+  if (canDrop) labelShortcut(intro);
   const workspace = h('div', { class: 'start-work', hidden: true });
   const panel = h('section', { class:'studio-hero' }, input, intro, workspace);
   const overlay = h('div', { class:'home-drop', hidden:true, 'aria-hidden':'true' },
@@ -244,4 +253,26 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     changed();
   }
   return { panel, resumeSelection, find: query => choices?.find(query) };
+}
+
+// A local folder shortcut belongs to the desktop app. On the web, link to
+// its short demonstration rather than implying that the browser owns the key.
+function shortcutHint() {
+  if (system === 'other') return h('span', { class:'drop-hint' }, uiText('여기에 끌어다 놓아도 돼요'));
+  const key = h('kbd', { 'data-shortcut':'' }, '/');
+  if (window.fileplyDesktop) {
+    const name = system === 'mac' ? 'Finder' : ({
+      ko:'탐색기', en:'Explorer', ja:'エクスプローラー', 'zh-CN':'资源管理器', 'zh-TW':'檔案總管'
+    })[locale];
+    return h('span', { class:'drop-hint' }, ({
+      ko:name+'에서 파일 선택 후', en:'Select in '+name+' and press', ja:name+' で選択して',
+      'zh-CN':'在'+name+'中选择后按', 'zh-TW':'在'+name+'中選取後按',
+    })[locale], ' ', key);
+  }
+  const desktop = system === 'mac' ? 'Mac' : 'Windows';
+  return h('a', { class:'drop-hint', href:english ? 'about/#shortcut' : 'about/ko.html#shortcut',
+    target:'_blank', rel:'noopener' }, desktop, ({
+    ko:' 앱 단축키', en:' app shortcut', ja:' アプリのショートカット',
+    'zh-CN':' 应用快捷键', 'zh-TW':' App 快速鍵',
+  })[locale], ' ', key);
 }

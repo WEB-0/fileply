@@ -13,14 +13,14 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
       await p.goto(site + '?dev&lang=ko');
       await p.waitForFunction(() => window.PS);
       async function flip(lang) {
-        if (!(await p.isVisible('#language-alt'))) await p.click('#toggle-rail');
-        await p.click('#language-alt');
+        if (!(await p.isVisible('#language'))) await p.click('#toggle-rail');
+        await p.selectOption('#language', lang);
         await p.waitForURL((url) => url.searchParams.get('lang') === lang);
         await p.waitForFunction(() => window.PS);
         assert.equal(await p.getAttribute('html', 'lang'), lang);
       }
       await flip('ja');
-      await p.getByText('ファイルを選択してください', { exact: true }).waitFor();
+      assert.equal(await p.locator('.hero-intro h1').innerText(), 'ここにファイルをドロップ');
       const missing = await p.evaluate(async () => {
         const { TOOLS, CATEGORIES } = await import('./js/registry.js');
         const { groups } = await import('./js/groups.js');

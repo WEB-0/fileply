@@ -6,7 +6,7 @@ const name = prefix + '1';
 const home = new URL('index.html', root).href;
 function asset(href) {
   if (!href.startsWith(root)) return false;
-  return /^(?:(?:js|css)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/folder\.svg|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(
+  return /^(?:(?:js|css)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/(?:about|shortcut)\.(?:js|css)|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(
     href.slice(root.length),
   );
 }
