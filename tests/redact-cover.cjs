@@ -32,10 +32,36 @@ const url=process.argv[2] || 'http://127.0.0.1:19743/';
       two.setRotation(PDFLib.degrees(90));
       put(2,two,60,300,14,'Turned page ','900101-1234567',' end');
       doc.addPage([420,560]).drawText('Nothing here',{x:40,y:300,size:14});
+      // At the same origin, a half-width invisible layer must not shrink the box.
+      const layered=doc.addPage([420,560]), key=layered.node.newFontDictionary('F',font.ref);
+      const {beginText,setFontAndSize,setTextMatrix,setTextRenderingMode,PDFOperator,PDFNumber,showText,endText}=PDFLib;
+      for(const [mode,scale] of [[3,50],[0,100]]) {
+        layered.pushOperators(beginText(),setFontAndSize(key,14),setTextMatrix(1,0,0,1,40,400),
+          setTextRenderingMode(mode),PDFOperator.of('Tz',[PDFNumber.of(scale)]),
+          showText(font.encodeText('900101-1234567')),endText());
+      }
+      secret.push([4,40,400,font.widthOfTextAtSize('900101-1234567',14),14]);
+      const mail=doc.addPage([420,560]), phone=doc.addPage([420,560]);
+      put(5,mail,30,400,12,'','longfirstname.'); put(5,mail,30,382,12,'','lee@test.net');
+      put(6,phone,300,400,12,'','01012345'); put(6,phone,30,382,12,'','678');
+      // An index was extracted together with a dashed number. A date on its
+      // left must not steal the first six digits from that number.
+      put(7,doc.addPage([420,560]),30,400,12,'900101 1','900101-2345678');
+      const unrelated=doc.addPage([420,560]);
+      put(8,unrelated,30,400,12,'940215',''); put(8,unrelated,280,305,12,'1234567','');
       window.expected={secret,open};
       PS.go('redact',[new File([await PS.pdf.savePdf(doc)],'numbers.pdf',{type:'application/pdf'})]);
     });
     await p.waitForSelector('.ed-rd-stage canvas');
+    const scan=await p.locator('.ed-rd').evaluate(async el=>{
+      const {scanText}=await import('./js/core/pdf-review.js');
+      return scanText(el._redact.st.doc,()=>true,()=>{});
+    });
+    assert.deepEqual(scan.failed,[]);
+    assert.deepEqual(scan.hits,[1,2,4,5,6,7]);
+    assert.deepEqual(scan.pages.rrn,[1,2,4,7]);
+    assert.deepEqual(scan.pages.email,[1,5]);
+    assert.ok(scan.pages.phone.includes(6));
     for(const name of ['주민등록번호','전화번호','이메일']) {
       const layers=()=>p.locator('.ed-rd').evaluate(el=>el._redact.st.boxes.flat().length);
       const before=await layers();
@@ -67,10 +93,11 @@ const url=process.argv[2] || 'http://127.0.0.1:19743/';
       expected.open.forEach((r,i)=>{ if(share(r,false)<0.5) out.lost.push([i,...r]); });
       return out;
     },saved);
-    assert.equal(report.pages,3);
+    assert.equal(report.pages,8);
     assert.deepEqual(report.light,[],'a digit or letter is still visible');
     assert.deepEqual(report.lost,[],'other words must stay readable');
-    assert.deepEqual(report.text,['','','Nothing here']);
+    assert.deepEqual(report.text.slice(0,7),['','','Nothing here','','','','']);
+    assert.equal(report.text[7].replace(/\s/g,''),'9402151234567');
     assert.deepEqual(errors,[]);
     console.log('Numbers and addresses are covered to the last letter in the saved copy.');
   } finally { await b.close(); }

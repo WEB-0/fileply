@@ -125,3 +125,79 @@ test('digits of unrelated cells are not joined into a number', () => {
   const account = { re:/\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,4})?(?!\d)/g, skip:m => /^\d{4}-\d\d-\d\d$/.test(m) };
   assert.deepEqual(findMatches(dates, [account]), [[]]);
 });
+
+const linesAt = (a, b, x = 50, y = 686, emptyBreak = true) => {
+  const line = (str, left, top) => ({ str, width:str.length * 5, height:10, transform:[10,0,0,10,left,top] });
+  return [{ ...line(a, 50, 700), hasEOL:!emptyBreak }, ...(emptyBreak ? [{str:'',hasEOL:true}] : []), line(b, x, y)];
+};
+
+test('extend an email across a connector even when one line already matches', () => {
+  for (const empty of [true, false]) {
+    const pairs = [['longfirstname.', 'lee@test.net'], ['reader@example.co', '.kr'], ['firstname_', 'lee@a.kr'],
+      ['kim.', 'lee@example.test'], ['kim@', 'example.test'], ['reader@example.co', 'm']];
+    for (const [a, b] of pairs) {
+      assert.deepEqual(matches(linesAt(a,b,50,686,empty), 'email'), [a+'⏎'+b]);
+    }
+  }
+  assert.deepEqual(matches(linesAt('longfirstname.','lee@test.net',50,610), 'email'), ['lee@test.net']);
+  const wrapped = linesAt('longfirstname.','lee@test.net');
+  assert.deepEqual(matches([...wrapped, {str:'',hasEOL:true}, {str:'Seoul',width:25,height:10,transform:[10,0,0,10,50,672]}], 'email'),
+    ['longfirstname.⏎lee@test.net']);
+});
+
+test('a mobile number can continue at the left margin, but not in a distant row', () => {
+  for (const empty of [true, false]) {
+    const items = linesAt('01012345','678',30,686,empty);
+    items[0].transform[4] = 300;
+    assert.deepEqual(matches(items, 'phone'), ['01012345⏎678']);
+    assert.deepEqual(matches(linesAt('01012345','678',30,600,empty), 'phone'), []);
+    assert.deepEqual(matches(linesAt('010','12345678',300,600,empty), 'phone'), []);
+    assert.deepEqual(matches(linesAt('0101234567','1',50,686,empty), 'phone'), ['0101234567']);
+  }
+});
+
+test('a dashed resident number wins over a conflicting undashed candidate, including back-only mode', () => {
+  const items = ['900101 1', '900101-2345678'];
+  assert.deepEqual(matches(items), ['900101-2345678']);
+  assert.deepEqual(matches(items, 'rrn', 3), ['2345678']);
+  assert.deepEqual(matches(['9402151234567 / 900101-2345678']), ['9402151234567', '900101-2345678']);
+  const wrap = linesAt('900101 1900101-23', '45678');
+  assert.deepEqual(matches(wrap), ['900101-23⏎45678']);
+  assert.deepEqual(matches(wrap, 'rrn', 3), ['23⏎45678']);
+});
+
+test('a space may separate the halves of a resident number, but not unrelated lines', async () => {
+  for (const empty of [true, false]) {
+    for (const [x,y] of [[300,605], [50,605], [300,686], [50,700]]) {
+      const items = linesAt('940215','1234567',x,y,empty);
+      assert.deepEqual(matches(items), []);
+      assert.deepEqual(matches(items,'rrn',3), []);
+    }
+    assert.deepEqual(matches(linesAt('940215','1234567',50,686,empty)), ['940215⏎1234567']);
+  }
+  assert.deepEqual(matches(['940215\n1234567']), []);
+  const fixtureDoc = fixture([linesAt('940215','1234567',300,605),linesAt('01012345','678',-200),['900101 1900101-2345678']]);
+  const report = await scanText(fixtureDoc, () => true, () => {});
+  assert.deepEqual(report.pages, {rrn:[3],phone:[2],email:[]});
+  assert.deepEqual(report.hits,[2,3]);
+});
+
+test('an email connector cannot merge two complete addresses or pull in a sentence', () => {
+  assert.deepEqual(matches(linesAt('first@example.com.', 'second@e.io'), 'email'), ['first@example.com', 'second@e.io']);
+  assert.deepEqual(matches(linesAt('The office replies tomorrow.', 'lee@test.net'), 'email'), ['lee@test.net']);
+});
+
+test('a phone may wrap at an area code or a group boundary', () => {
+  for (const [a,b] of [['010','12345678'], ['010','1234-5678'], ['02','1234-5678'], ['02)','1234-5678'], ['010-1234','5678']]) {
+    assert.deepEqual(matches(linesAt(a,b), 'phone'), [a+'⏎'+b]);
+    assert.deepEqual(matches(linesAt(a,b,230,600), 'phone'), []);
+  }
+});
+
+test('a stray dash in another row cannot override a complete resident number', () => {
+  for (const empty of [true,false]) {
+    const items = linesAt('9402151234567','-2345678',250,610,empty);
+    assert.deepEqual(matches(items), ['9402151234567']);
+    assert.deepEqual(matches(items,'rrn',3), ['1234567']);
+  }
+});

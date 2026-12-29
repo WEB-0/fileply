@@ -120,25 +120,43 @@ export function runCorners(run, first, last, glyphs, vertical = false) {
   const flip = a * d < b * c ? -1 : 1;
   const along = [a / len, b / len], across = [-b / len * flip, a / len * flip], up = [c / tall, d / tall];
 
-  let cells = null, near = size / 4;
+  let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+  // Accumulate bounds without spreading an entire OCR word into one call.
+  function include([px, py]) {
+    const dx = px - x, dy = py - y;
+    const p = dx * along[0] + dy * along[1], q = dx * across[0] + dy * across[1];
+    left = Math.min(left, p); right = Math.max(right, p);
+    low = Math.min(low, q); high = Math.max(high, q);
+  }
+
+  let near = Infinity;
   for (let k = 0; k < glyphs.length; k++) {
     const far = Math.hypot(glyphs[k].pen[0] - x, glyphs[k].pen[1] - y);
-    const match = far < near && follow(run.str, glyphs, k);
-    if (match) { cells = match; near = far; }
+    if (!(far < size / 4) || far > near) continue;
+    const cells = follow(run.str, glyphs, k);
+    if (!cells) continue;
+    // The same text can be painted over an OCR layer with a different width
+    // or spacing. Cover every equally close match regardless of paint order.
+    if (far < near) {
+      near = far;
+      left = low = Infinity; right = high = -Infinity;
+    }
+    let start = first, end = last;
+    // An OCR layer fits whole words to the picture. Letters inside are only near.
+    if (cells.slice(start, end + 1).some(g => g?.scan)) {
+      while (cells[start - 1]) start--;
+      while (cells[end + 1]) end++;
+    }
+    for (let i = start; i <= end; i++) {
+      const g = cells[i];
+      if (g) { include(g.from); include(g.to); }
+    }
   }
-  // An OCR layer fits whole words to the picture. Letters inside are only near.
-  if (cells?.slice(first, last + 1).some(g => g?.scan)) {
-    while (cells[first - 1]) first--;
-    while (cells[last + 1]) last++;
+  if (left === Infinity) {
+    [left, right] = vertical ? [-size / 2, size / 2] : [0, run.width || size * run.str.length];
+    // Baselines of a vertical run start 0.88 em below its origin.
+    [low, high] = vertical ? [size * 0.12 - run.height, size * -0.88] : [0, 0];
   }
-  const points = (cells?.slice(first, last + 1) || []).filter(Boolean).flatMap(g => [g.from, g.to]);
-  const range = axis => {
-    const list = points.map(p => (p[0] - x) * axis[0] + (p[1] - y) * axis[1]);
-    return [Math.min(...list), Math.max(...list)];
-  };
-  // Baselines of a vertical run start 0.88 em below its origin.
-  const [left, right] = points.length ? range(along) : vertical ? [-size / 2, size / 2] : [0, run.width || size * run.str.length];
-  const [low, high] = points.length ? range(across) : vertical ? [size * 0.12 - run.height, size * -0.88] : [0, 0];
   const pad = size * 0.12;
   return [[left - pad, low, -0.28], [right + pad, low, -0.28], [left - pad, high, 0.98], [right + pad, high, 0.98]]
     .map(([p, q, e]) => [0, 1].map(i => run.transform[4 + i] + along[i] * p + across[i] * q + up[i] * e * size));

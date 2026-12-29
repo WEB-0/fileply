@@ -66,6 +66,23 @@ test('the nearest of two equal lines is used', async () => {
   assert.deepEqual(box(runCorners(run('12', 10), 0, 1, shadow)), [100, 697.2, 110, 709.8]);
 });
 
+test('a narrower OCR layer at the same origin cannot hide the end of the visible run from the box', async () => {
+  const str = '900101-1234567';
+  const layer = (mode, scale) => line(['setTextRenderingMode',mode], ['setHScale',scale], ['showText',text(str)]);
+  const ocr = layer(3,50), ink = layer(0,100);
+  for (const ops of [ocr.concat(ink), ink.concat(ocr)]) {
+    const glyphs = await read(ops);
+    assert.deepEqual(box(runCorners(run(str, 68), 0, 13, glyphs)), [100, 697.2, 168, 709.8]);
+  }
+});
+
+test('equal-width layers can place the same substring at different positions', async () => {
+  const layer = widths => line(['showText', text('A12B').map((g,i) => ({ ...g, width:widths[i] }))]);
+  const glyphs = await read([...layer([300,500,500,700]), ...layer([700,500,500,300])]);
+  // Cover both copies of 12, keeping the outside edges of A and B clear.
+  assert.deepEqual(box(runCorners(run('A12B', 20), 1, 2, glyphs)), [103, 697.2, 117, 709.8]);
+});
+
 test('rotated and vertical text is covered along its own direction', async () => {
   const turned = await read([['beginText'], ['setFont','F1',10], ['setTextMatrix',0,1,-1,0,100,700], ['showText', text('12-34')]]);
   const up = runCorners(run('12-34', 23, { transform:[0,10,-10,0,100,700] }), 3, 4, turned);
@@ -81,6 +98,14 @@ test('an invisible OCR layer is covered word by word', async () => {
   const glyphs = await read(line(['setTextRenderingMode',3], ['showText', text('W (12) W')]));
   // The word starts after "W " and its box also takes in the space behind it.
   assert.deepEqual(box(runCorners(run('W (12) W', 43), 3, 4, glyphs)), [111.5, 697.2, 134, 709.8]);
+});
+
+test('an OCR word can be longer than the argument limit for Math.min or Math.max', () => {
+  const str = 'x'.repeat(70000) + '12';
+  const glyphs = Array.from(str, (text, i) => ({
+    text, pen:[100+i/100,700], from:[100+i/100,700], to:[100+(i+1)/100,700], scan:true,
+  }));
+  assert.deepEqual(box(runCorners(run(str, 700.02), 70000, 70001, glyphs)), [100, 697.2, 800.02, 709.8]);
 });
 
 test('the whole run is covered when its letters cannot be told', async () => {
