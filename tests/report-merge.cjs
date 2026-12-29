@@ -13,6 +13,13 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     p.on('request', req => {
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) uploads.push(req.method());
     });
+    // Measure before the selection indicator is repositioned by the resize handler.
+    await p.addInitScript(() => {
+      window.reportWidths = [];
+      addEventListener('resize', () => {
+        window.reportWidths.push([innerWidth, document.documentElement.scrollWidth]);
+      }, { capture: true });
+    });
     await p.goto(base + '?lang=ko');
     await p.evaluate(async () => {
       const { lib } = await import('./js/core/libs.js');
@@ -194,9 +201,13 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     await input('.simple .dropzone input[type=file]', 'photos');
     await p.waitForSelector('.report-item canvas');
     await p.locator('.report-item input').first().fill('수업 활동');
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 390, 768, 1280, 860, 1190]) {
       await p.setViewportSize({ width, height: 810 });
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'overflow ' + width);
+      await p.waitForFunction(w => window.reportWidths.at(-1)?.[0] === w, width);
+    }
+    for (const [width, scrollWidth] of await p.evaluate(() => window.reportWidths)) {
+      assert.ok(scrollWidth <= width + 1, `overflow during resize: ${scrollWidth}px at ${width}px`);
     }
     await p.getByRole('button', { name: '다음 쪽', exact: true }).click();
     await p.getByRole('button', { name: '이전 쪽', exact: true }).click();

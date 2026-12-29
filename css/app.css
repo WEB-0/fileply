@@ -310,6 +310,8 @@ body:has(.modal-back[open]){overflow:hidden}
 
 /* 미끄러지는 선택 표시 */
 .seg{position:relative;padding:3px}
+/* 창 너비가 바뀔 때 이전 위치에 남은 선택 표시는 가두고 키보드 초점 테두리는 보존합니다. */
+.seg.has-pill{overflow:clip;overflow-clip-margin:5px}
 .seg-b{position:relative;z-index:1;transition:color .25s}
 .seg-b.on{color:var(--ink)}
 .seg.has-pill .seg-b.on{background:transparent;box-shadow:none}
