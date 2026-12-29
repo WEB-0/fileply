@@ -1,5 +1,6 @@
 import { pageRanges } from '../core/pdf-report.js';
-import { reviewPatterns, runText, textRuns, verifyRasterPages } from '../core/pdf-review.js';
+import { findMatches, hasText, reviewPatterns, verifyRasterPages } from '../core/pdf-review.js';
+import { paintedGlyphs, runCorners } from '../core/pdf-glyphs.js';
 import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { t } from './_studio.js';
 import { uiText } from '../lang.js';
@@ -17,64 +18,26 @@ const PATTERNS = [
   { id: 'account', label: uiText('계좌번호'), re: /\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,4})?(?!\d)/g, skip: m => /^(19|20)\d\d-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$/.test(m) },
 ];
 const esc = c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wide = c => (c.charCodeAt(0) > 0x2e7f ? 2 : c === ' ' ? 0.6 : 1);   // 한글·한자는 두 칸으로 셈
 
-/** 한 쪽에서 정규식에 맞는 곳의 상자(0~1 비율)를 찾습니다. → { boxes, hasText } */
+/** 한 쪽에서 정규식에 맞는 곳의 상자(0~1 비율)를 찾습니다. → { boxes, count, hasText } */
 async function findOnPage(doc, n, regs) {
   const page = await doc.getPage(n);
-  const vp = page.getViewport({ scale: 1 });
-  let items;
-  try { items = textRuns((await page.getTextContent()).items); }
-  finally { page.cleanup(); }
-  const text = runText(items);
-  const map = [];                       // 글자 위치 → [조각 번호, 조각 안 위치]
-  items.forEach((it, i) => {
-    for (let c = 0; c < it.str.length; c++) map.push([i, c]);
-    if (it.hasEOL) map.push(null);
-  });
-  const boxes = [];
-  const addRange = (s, e) => {
-    const per = new Map();
-    for (let k = s; k < e; k++) {
-      const m = map[k];
-      if (!m) continue;
-      const r = per.get(m[0]) || [m[1], m[1]];
-      r[0] = Math.min(r[0], m[1]); r[1] = Math.max(r[1], m[1]);
-      per.set(m[0], r);
-    }
-    for (const [i, [c0, c1]] of per) {
-      const it = items[i], chars = [...it.str].length === it.str.length ? it.str.split('') : it.str.split('');
-      const total = chars.reduce((a, c) => a + wide(c), 0) || 1;
-      const f0 = chars.slice(0, c0).reduce((a, c) => a + wide(c), 0) / total;
-      const f1 = chars.slice(0, c1 + 1).reduce((a, c) => a + wide(c), 0) / total;
-      const [a, b, c, d, e2, f] = it.transform;
-      const len = Math.hypot(a, b) || 1, ux = a / len, uy = b / len;          // 글자가 나아가는 방향
-      const ulen = Math.hypot(c, d) || 1, vx = c / ulen, vy = d / ulen;       // 글자의 위쪽 방향
-      const hh = it.height || len;
-      const w = it.width || hh * total * 0.5;
-      const pad = hh * 0.12;
-      const P = (along, up) => vp.convertToViewportPoint(e2 + ux * along + vx * up, f + uy * along + vy * up);
-      const pts = [P(w * f0 - pad, -hh * 0.28), P(w * f1 + pad, -hh * 0.28), P(w * f0 - pad, hh * 0.98), P(w * f1 + pad, hh * 0.98)];
+  try {
+    const vp = page.getViewport({ scale: 1 });
+    const { items, styles } = await page.getTextContent();
+    const found = findMatches(items, regs).flat();
+    // 글자 위치를 읽지 못하면 runCorners 가 그 글 조각 전체를 가립니다.
+    const glyphs = found.length ? await paintedGlyphs(page, window.pdfjsLib).catch(() => []) : [];
+    const boxes = [];
+    for (const match of found) for (const [run, [first, last]] of match) {
+      const pts = runCorners(run, first, last, glyphs, styles[run.fontName]?.vertical).map(p => vp.convertToViewportPoint(...p));
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       const x0 = clamp(Math.min(...xs) / vp.width, 0, 1), x1 = clamp(Math.max(...xs) / vp.width, 0, 1);
       const y0 = clamp(Math.min(...ys) / vp.height, 0, 1), y1 = clamp(Math.max(...ys) / vp.height, 0, 1);
       if (x1 - x0 > 0.001 && y1 - y0 > 0.001) boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
-  };
-  let count = 0;
-  for (const { re, group, skip } of regs) {
-    re.lastIndex = 0;
-    let m;
-    while ((m = re.exec(text))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      if (skip && skip(m[0])) continue;
-      let s = m.index, e = s + m[0].length;
-      if (group) { s = m.index + m.slice(1, group).join('').length; e = s + m[group].length; }
-      addRange(s, e);
-      count++;
-    }
-  }
-  return { boxes: mergeBoxes(boxes), count, hasText: /\S/.test(text) };
+    return { boxes: mergeBoxes(boxes), count: found.length, hasText: hasText(items) };
+  } finally { page.cleanup(); }
 }
 
 // 같은 줄에서 맞붙은 상자는 하나로 합칩니다.
@@ -147,7 +110,7 @@ async function mount(root, ctx) {
     } catch (e) { toast(describeError(e), 'error'); }
   }
 
-  const pattern = p => p.id === 'rrn' && st.rrnBack ? { re:p.re, group:3 } : p;
+  const pattern = p => p.id === 'rrn' && st.rrnBack ? { ...p, group:3 } : p;
 
   function reviewBar(u) {
     const review = ctx.modeDrafts?.get('reviewPages');
