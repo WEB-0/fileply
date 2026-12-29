@@ -139,6 +139,8 @@ export function selectionActions(files, defaults = actionsFor(files)) {
   const kinds = new Set(files.map(kindOf));
   const only = kind => kinds.size === 1 && kinds.has(kind);
   add(...commonActions(files), 'batch-rename', 'official-rename');
+  // Work files can be reviewed read-only. Only the cleaner can ask for a folder handle.
+  if (files.length <= 20000) add('cleaner');
   if (only('pdf')) {
     add('rotate-pages','extract-pages','delete-pages','repair','web-optimize','pdf-to-docx');
     if (files.length === 2) add('compare');

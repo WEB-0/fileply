@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 root=$(cd ../.. && pwd)
 tmp=$(mktemp -d "/private/tmp/fileply-mac-check.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+swiftc -module-cache-path "$tmp/module-cache" -parse-as-library \
+  StorageCleanup.swift DiskOverview.swift tests/StorageCleanupChecks.swift -o "$tmp/check-storage"
+"$tmp/check-storage" "$tmp/fixture-home"
 if [[ -z ${app:-} ]]; then
   ./build.sh "$tmp"
   app="$tmp/Fileply.app"

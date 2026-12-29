@@ -150,7 +150,8 @@ export async function renderPage(doc, n, options = {}) {
   const ctx = canvas.getContext('2d', { alpha: bg === 'transparent' });
   try {
     if (options.omitText) ctx.fillText = ctx.strokeText = () => {};
-    await page.render({ canvasContext: ctx, viewport: size.viewport, background: bg === 'transparent' ? 'rgba(0,0,0,0)' : bg }).promise;
+    await page.render({ canvasContext: ctx, viewport: size.viewport, annotationMode: options.annotationMode,
+      background: bg === 'transparent' ? 'rgba(0,0,0,0)' : bg }).promise;
     canvas._pt = size.pt;   // 쪽의 실제 크기(pt)
     return canvas;
   } catch (error) {

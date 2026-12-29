@@ -1,0 +1,67 @@
+// Exercise the sample scan from the same launcher a user sees.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const base = process.argv[2] || 'http://127.0.0.1:4173/';
+(async()=>{
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    const p = await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+    const errors = [];
+    p.on('pageerror',err=>errors.push(err.message));
+    p.setDefaultTimeout(15000);
+    await p.goto(base+'?lang=ko#/edit',{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('.ed-scan-demo');
+    await p.click('.ed-scan-demo');
+    await p.waitForSelector('.ed-canvas');
+    await p.waitForSelector('.ed-native');
+    await p.click('.ed-fit');
+    await p.waitForTimeout(300);
+    assert.equal(await p.locator('.ed-native').count(),1);
+    const tool = id=>p.click('[data-ed-tool="'+id+'"]');
+    await tool('ocr');
+    const date = p.locator('.ed-ocr-hit[title*="2026"]');
+    await date.waitFor({timeout:65000});
+    assert.equal(await p.locator('.ed-ocr-hit[title*="참가 신청서"]').count(),1);
+    await date.click();
+    await p.fill('.ed-src-input','2027년 1월 15일까지');
+    await p.click('.ed-src-apply');
+    await p.waitForSelector('.ed-ocr-hit.changed');
+    await tool('detect');
+    await p.waitForSelector('.ed-detect-row');
+    const names = await p.locator('.ed-detect-row input[type=text]').evaluateAll(rows=>rows.map(row=>row.value));
+    assert.deepEqual(names,['학생 이름','학년 및 반','학부모 동의']);
+    await p.fill('.ed-native','김하늘');
+    await p.click('.ed-detect-apply');
+    await p.keyboard.press('Escape');
+    await tool('detect');
+    await p.waitForFunction(()=>document.querySelector('.ed-detect-panel')?.textContent.includes('추가할 빈칸'));
+    assert.equal(await p.locator('.ed-detect-row').count(),0);
+    await tool('select');
+    await p.click('.ed-save');
+    await p.waitForSelector('.result-item');
+    const [file] = await Promise.all([p.waitForEvent('download'),p.locator('.result-item').first().locator('button').first().click()]);
+    const copy = await require('node:fs/promises').readFile(await file.path());
+    await p.locator('.result-foot button').first().click();
+    await p.click('.ed-exit');
+    await p.locator('.ed input[type=file]').first().setInputFiles({ name:'edited.pdf', mimeType:'application/pdf', buffer:copy });
+    await p.waitForSelector('.ed-canvas');
+    await p.waitForFunction(()=>document.querySelectorAll('.ed-native').length===4);
+    assert.equal(await p.locator('.ed-native[type=checkbox]').count(),1);
+    assert.equal(await p.locator('.ed-native[title="보호자"]').inputValue(),'김하늘');
+    const text = await p.evaluate(async()=>{
+      const page = await document.querySelector('.ed')._editor.st.doc.getPage(1);
+      return (await page.getTextContent()).items.map(it=>it.str).join('').replace(/\s/g,'');
+    });
+    assert.match(text,/2027년1월15일까지/);
+    assert.doesNotMatch(text,/2026년/);
+    assert.match(text,/과학탐구활동참가신청서/);
+    await p.setViewportSize({width:390,height:844});
+    await tool('detect');
+    await p.waitForFunction(()=>document.querySelector('.ed-detect-panel')?.textContent.includes('추가할 빈칸'));
+    assert.equal(await p.locator('.ed-detect-row').count(),0);
+    await p.locator('.ed-detect-panel').waitFor();
+    assert.ok(await p.locator('.ed-room').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    console.log('Scanned form sample, OCR, field name suggestions, duplicate filtering, original field, reopening and mobile passed.');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

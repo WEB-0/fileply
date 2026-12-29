@@ -97,7 +97,7 @@ async function storeChoices(browser) {
     };
     async function download(name) {
       const link = page.locator('.setup-download');
-      const build = name === 'Fileply.exe' ? 231 : 230;
+      const build = 240;
       assert.equal(await link.getAttribute('download'), name);
       assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v='+build);
       assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v='+build);

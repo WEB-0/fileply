@@ -6,6 +6,17 @@ import WebKit
 // name a Finder selection, a parent directory, or a separate local resource.
 @MainActor final class Site: NSObject, WKURLSchemeHandler {
   static let start = URL(string: "fileply://workspace/index.html")!
+  static let cleanerLink = URL(string: "fileply://workspace/native/cleanup")!
+
+  static func isCleanerPage(_ source: URL?) -> Bool {
+    guard var parts = source.flatMap({ URLComponents(url: $0, resolvingAgainstBaseURL: false) }),
+      parts.fragment == "/cleaner"
+    else { return false }
+    parts.fragment = nil
+    parts.query = nil
+    return parts.url == start
+  }
+
   private let root = Bundle.main.resourceURL!.appendingPathComponent("site").resolvingSymlinksInPath()
   private let snapshot: WebSnapshot?
 
@@ -61,6 +72,7 @@ final class Workspace: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
   let window: NSWindow
   let web: WKWebView
   let finished: () -> Void
+  var requestCleanup: (() -> Void)?
   private var pending: [URL]
   private var accepting = false
   private var delivered = false
@@ -79,7 +91,10 @@ final class Workspace: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
     config.userContentController.addUserScript(
       WKUserScript(
         source: """
-          if (location.protocol === 'fileply:' && location.host === 'workspace') window.fileplyDesktop = true;
+          if (location.protocol === 'fileply:' && location.host === 'workspace') {
+            window.fileplyDesktop = true;
+            window.fileplyCleanupWindow = true;
+          }
           """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     if testing {
       config.websiteDataStore = .nonPersistent()
@@ -271,6 +286,17 @@ final class Workspace: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
   ) {
     guard let url = action.request.url else {
       decisionHandler(.cancel)
+      return
+    }
+    // The only native action is to present the review window. Never take
+    // a path or trigger a scan from the web document.
+    if url == Site.cleanerLink {
+      decisionHandler(.cancel)
+      if !testing, !closed, webView === web, action.sourceFrame.isMainFrame,
+        action.targetFrame?.isMainFrame == true, action.navigationType == .linkActivated,
+        Site.isCleanerPage(webView.url) {
+        requestCleanup?()
+      }
       return
     }
     if action.shouldPerformDownload && ["blob", "data"].contains(url.scheme ?? "") {

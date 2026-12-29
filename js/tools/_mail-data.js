@@ -59,6 +59,11 @@ export async function worksheets(file) {
   return (await cached(rosterCache, file, workbook)).sheets;
 }
 
+// PDF 양식에서도 한글 메일머지와 같은 표시값·숨김 행·열·용량 검사를 사용합니다.
+export async function readRosterRows(file, selection) {
+  return parseRows(await cached(rosterCache, file, workbook), selection);
+}
+
 function parseRows({ book, sheets, utils }, selection) {
   const name = selection || sheets[0];
   if (!sheets.includes(name)) throw new UserError(t('시트 이름을 확인하세요.', 'Check the worksheet name.') + ' ' + sheets.join(' · '));

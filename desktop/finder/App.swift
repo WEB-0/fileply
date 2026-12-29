@@ -7,6 +7,7 @@ import ServiceManagement
   private var opened = false
   private var loginLaunch = false
   private var guide: Guide?
+  private lazy var cleanupWindow = CleanupWindow()
   private let shortcut = Shortcut()
   private var indicator: NSStatusItem!
   private let status = NSMenuItem(title: "Fileply", action: nil, keyEquivalent: "")
@@ -34,6 +35,10 @@ import ServiceManagement
 
   static func main() {
     if CommandLine.arguments.dropFirst().first == "--self-test" {
+      precondition(Site.isCleanerPage(URL(string: "fileply://workspace/index.html?lang=ko#/cleaner")))
+      precondition(!Site.isCleanerPage(Site.start))
+      precondition(!Site.isCleanerPage(URL(string: "https://workspace/index.html#/cleaner")))
+      precondition(!Site.isCleanerPage(URL(string: "fileply://workspace/index.html#/cleaner?path=/")))
       precondition(FinderSelection.matches(44, []))
       for flag: CGEventFlags in [
         .maskAlternate, .maskShift, .maskCommand, .maskControl, .maskSecondaryFn,
@@ -186,6 +191,7 @@ import ServiceManagement
       "파일",
       [
         ("새 작업창", #selector(newWorkspace), "n"),
+        ("저장 공간 정리…", #selector(showCleanup), ""),
         ("창 닫기", #selector(NSWindow.performClose(_:)), "w"),
       ])
     menu(
@@ -202,6 +208,7 @@ import ServiceManagement
     indicator = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let tray = NSMenu()
     let create = NSMenuItem(title: "새 작업창", action: #selector(newWorkspace), keyEquivalent: "")
+    let cleanup = NSMenuItem(title: "저장 공간 정리…", action: #selector(showCleanup), keyEquivalent: "")
     let settings = NSMenuItem(title: "단축키 설정…", action: #selector(showGuide), keyEquivalent: "")
     let quit = NSMenuItem(title: "Fileply 종료", action: #selector(quitApp), keyEquivalent: "")
     tray.autoenablesItems = false
@@ -209,7 +216,7 @@ import ServiceManagement
     webStatus.isEnabled = false
     appStatus.isEnabled = false
     for item in [
-      status, .separator(), create, enabled, settings, login, .separator(),
+      status, .separator(), create, cleanup, enabled, settings, login, .separator(),
       webStatus, checkItem, .separator(), appStatus, appCheck, appAutomatic, .separator(), quit,
     ] {
       item.target = self
@@ -218,6 +225,11 @@ import ServiceManagement
     indicator.menu = tray
     indicator.button?.title = "/"
     indicator.button?.font = NSFont.monospacedSystemFont(ofSize: 17, weight: .bold)
+  }
+
+  @objc private func showCleanup() {
+    guard !applying && !verification else { return }
+    cleanupWindow.present()
   }
 
   @objc private func checkApp() { appUpdates.check(manual: true) }
@@ -405,6 +417,7 @@ import ServiceManagement
     let workspace = Workspace(urls, snapshot: snapshot, testing: verification) { [weak self] in
       self?.windows[id] = nil
     }
+    workspace.requestCleanup = { [weak self] in self?.showCleanup() }
     windows[id] = workspace
     workspace.present()
   }

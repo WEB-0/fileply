@@ -1,4 +1,4 @@
-import { outputNames, UserError } from './files.js';
+import { outputNames, safeName, UserError } from './files.js';
 import { english, localize } from '../lang.js';
 
 const t = (ko, en) => (english ? localize(en) : ko);
@@ -89,6 +89,27 @@ function updateCRC(crc, bytes) {
 // at a time for the checksum, then let the browser assemble a STORE archive.
 export function zipCopies(outputs, options) {
   return storeZip(outputs, options);
+}
+
+// Preserve relative folder names for a local export. Reject non-portable entries
+// and collisions instead of silently overwriting, flattening or renaming paths.
+export function zipFolderEntries(entries, options) {
+  const seen = new Set(), files = new Set();
+  const invalid = () => new UserError(t('ZIP에 넣을 수 없는 경로나 이름이 겹치는 파일이 있습니다.',
+    'A folder path is unsafe or would conflict with another ZIP entry.'));
+  const paths = entries.map(({path,file})=>{
+    const parts=path.split('/');
+    if (parts.at(-1)!==file.name || parts.some(p=>!p || safeName(p)!==p || /[\u007f\u202a-\u202e\u2066-\u2069]/u.test(p))) throw invalid();
+    const key=path.normalize('NFC').toLowerCase();
+    if (seen.has(key)) throw invalid();
+    files.add(key); seen.add(key);
+    return path;
+  });
+  for (const path of files) {
+    const parts=path.split('/');
+    while (parts.length>1) { parts.pop(); if (files.has(parts.join('/'))) throw invalid(); }
+  }
+  return storeZip(entries.map(e=>({blob:e.file})),options,paths);
 }
 
 // Package members have fixed internal paths. Keep user-supplied file names

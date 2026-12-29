@@ -44,6 +44,14 @@ namespace Fileply
             return Uri.TryCreate(url, UriKind.Absolute, out uri) && Local(uri) && uri.AbsolutePath == "/index.html";
         }
 
+        // Show a review window only. No arguments, paths or operations are accepted.
+        internal const string Cleaner = "https://" + Host + "/native/cleanup";
+        internal static bool CleanupLink(string source, string destination, bool userInitiated)
+        {
+            return userInitiated && destination == Cleaner && WorkspaceUrl(source) &&
+                new Uri(source).Fragment == "#/cleaner";
+        }
+
         // Only follow a user-initiated link in the system browser. Never pass a file://
         // or custom scheme to ShellExecute. No selection is attached to these links.
         internal static string ExternalUrl(string url)

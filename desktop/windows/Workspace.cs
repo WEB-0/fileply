@@ -17,6 +17,7 @@ namespace Fileply
         internal bool Delivered { get; private set; }
         internal bool Failed { get; private set; }
         readonly bool testing;
+        internal event Action CleanupRequested;
 
         // One top-level page per selection. Only this local document consumes
         // a batch. There is deliberately no host-callable API to request paths.
@@ -25,6 +26,7 @@ namespace Fileply
   if (window !== window.top || location.origin !== 'https://fileply.invalid' ||
       location.pathname !== '/index.html') return;
   Object.defineProperty(window, 'fileplyDesktop', { value: true });
+  Object.defineProperty(window, 'fileplyCleanupWindow', { value: true });
   let consume, waiting;
   function deliver() {
     if (!consume || !waiting) return;
@@ -94,6 +96,12 @@ namespace Fileply
                 core.NavigationStarting += (_, a) => {
                     if (Browser.WorkspaceUrl(a.Uri)) return;
                     a.Cancel = true;
+                    if (a.Uri == Browser.Cleaner)
+                    {
+                        if (!testing && !IsDisposed && Browser.CleanupLink(core.Source, a.Uri, a.IsUserInitiated))
+                            CleanupRequested?.Invoke();
+                        return;
+                    }
                     if (a.IsUserInitiated) OpenExternal(a.Uri);
                 };
                 core.NewWindowRequested += (_, a) => {

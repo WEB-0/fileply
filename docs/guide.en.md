@@ -2,7 +2,7 @@
 
 [Back to the README](../README.en.md) · [Open the workspace](https://fileply.kr/?lang=en) · [한국어](guide.ko.md)
 
-[Work with a selection](#work-with-a-selection) · [Rename files](#rename-files) · [Settings and folders](#settings-and-folders) · [Meet an attachment limit](#meet-an-attachment-limit) · [Batch conversion and ZIP files](#batch-conversion-and-zip-files) · [Hangul and Word documents](#hangul-and-word-documents) · [Scans and tables](#scans-and-tables) · [Images and graphics](#images-and-graphics) · [Review before sharing](#review-before-sharing) · [Video and audio](#video-and-audio) · [Drawings and other files](#drawings-and-other-files)
+[Work with a selection](#work-with-a-selection) · [Rename files](#rename-files) · [Storage cleanup](#storage-cleanup) · [Settings and folders](#settings-and-folders) · [Meet an attachment limit](#meet-an-attachment-limit) · [Batch conversion and ZIP files](#batch-conversion-and-zip-files) · [Hangul and Word documents](#hangul-and-word-documents) · [Scans and tables](#scans-and-tables) · [Images and graphics](#images-and-graphics) · [Review before sharing](#review-before-sharing) · [Video and audio](#video-and-audio) · [Drawings and other files](#drawings-and-other-files)
 
 ## Work with a selection
 
@@ -35,6 +35,41 @@ When the document number comes at the end, Fileply also removes everything throu
 In [Batch rename files](https://fileply.kr/?lang=en#/batch-rename), choose **Select a range** and drag over the text to keep in a sample filename. Use **Custom rules** to replace text or add a prefix or suffix.
 
 Both tools save copies with the original contents and extensions. Review the **New name** column. Fileply numbers duplicate names and includes unchanged files in the ZIP. Remove any files you want to exclude. For a single official document, choose **Save one copy** to skip the ZIP.
+
+## Storage cleanup
+
+In **Storage cleanup**, choose **Try an example** to practice selecting, moving, restoring and deleting simulated files.
+
+### Analyze and clean a computer
+
+Save open documents and quit browsers and the apps you want to clean. **Open desktop cleanup** opens the window and waits for you to start a scan.
+
+- **Mac** — Choose **File → Storage cleanup → This Mac** and start analysis. Choose an internal volume and review caches and diagnostics or unfinished downloads. Filter to one app to select up to 50 generated cache files. Move checked items to Trash after reviewing their paths. Move only one unfinished download at a time. Check whether you need to restore anything before emptying Trash.
+- **Windows** — Right-click the Fileply tray icon and choose **Storage cleanup → Analyze PC**. Scan all local fixed drives or one drive. Check individual cleanup candidates, review your choices in the next window and confirm the move to holding. Scan held files to restore. Only eligible NTFS files held in this window can be permanently deleted after revalidation and typed confirmation. Downloads on a separate drive may only be available for review in Explorer.
+- **Web** — Choose **Computer → Measure a folder**. Open a subfolder and choose **Review cleanup**. Fileply rechecks the sizes and timestamps of candidates previously measured at this location. Rules and minimum ages from **System & apps → App rules** apply. Moving to holding requires a compatible browser and explicit write access. Choose **Back to usage** to rescan for new files.
+
+Disk usage includes files you need. Permissions and scan limits can leave items unmeasured. Folder totals and large files cannot be selected for removal from the usage list. Use your OS storage settings for protected system files. Trash and holding folders still occupy space.
+
+Moving partial downloads can prevent resuming them. Held partial downloads are restore-only on Windows and the web. Only restore files you placed in holding yourself. Avoid editing or syncing the same folders during a move. Fileply cannot prevent every change by other programs after the final checks.
+
+### System and app caches
+
+Close the relevant apps and choose a category or app in the desktop cleanup window. Review totals and paths before selecting items. Mac moves items to Trash. Windows uses a Fileply holding folder. Cache paths vary by app version and installation. See the [Mac menu](../desktop/finder/README.md#저장-공간-정리) and [Windows tray](../desktop/windows/README.md#저장-공간-정리) guides in Korean.
+
+In the browser, use **System & apps → App rules** to choose targets and a minimum age. Expand a rule to review its paths. **Add app folder rule** supports apps using an Electron cache layout. Enter a single folder name to match generated web, code and graphics cache files. Optionally remember these rules on this device or export and import a Fileply JSON profile.
+
+Close the app first and pick its folder or a parent cache folder if your browser permits access. The web tool cannot detect running apps. Apps and the OS may clear holding folders under temporary or cache directories, so keep an independent backup. **Activity** shows aggregate counts and sizes for up to 50 actions while this tool is open. Export the log as CSV if needed.
+
+### My folder
+
+1. Open **Scan rules** to pick categories, a minimum age (30 days by default) and a size threshold (100 MB by default). **Choose folder** scans that folder and its descendants on your device. A scan leaves the files in place.
+2. Review sizes, paths and reasons. **Select caches & temp** includes every page matching the current search and category. Select logs, incomplete downloads, installers, duplicates and large files individually. **CSV** exports the current list.
+3. **Move to holding folder** copies each selected file into **Fileply 보관함** within the chosen folder, verifies the contents and then removes the original. Allow extra room for the copy. Held files still occupy disk space. File dates and permissions can change. Avoid editing files in another app during the move.
+4. Reopen the same folder and choose **Holding folder → Restore to original location**. Existing files are skipped. **Delete permanently** requires selecting files moved and verified in this page session and typing **DELETE**. This bypasses the trash. After a reload you can still restore held files.
+
+Duplicate detection compares same-size ordinary files byte for byte and shows which file will be retained. Comparisons are limited to 128 MiB per file and 1 GiB of reads overall. Scans cover up to 20,000 entries and 24 subfolder levels. System folders, startup locations, executables, credentials and some development directories are skipped.
+
+**Choose files** and read-only mode leave the originals in place. **ZIP kept files** exports unselected scanned files with their relative paths. Keep a separate backup of the whole folder. The ZIP omits protected, skipped and unscanned files and empty folders.
 
 ## Settings and folders
 
@@ -85,6 +120,18 @@ For a per-file limit, choose **By size**. Enter 0.5 MB for 500 KB. Fileply keeps
 ### PDF cleanup, splitting and text edits
 
 Review blank and duplicate candidates in [Organize PDF](https://fileply.kr/?lang=en#/organize). [Split PDF](https://fileply.kr/?lang=en#/split) can start a file at an ID, a name, a title or a custom label. Confirm page boundaries and filenames, particularly where no text matches. Scans may require OCR. [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) can replace or delete selected text on supported pages. Replacement fonts, reading order, forms and signatures may differ. Scans and complex layouts may be read-only.
+
+In [Edit PDF](https://fileply.kr/?lang=en#/edit), open a document, start with a blank A4 page or try the sample worksheet.
+
+- Use **Edit text** (E) to select and change outlined text. Review the replacement font and spacing. Use **Add text** (T) for new text.
+- **Edit scan** runs OCR on the current page. Language files download on first use. Recognition runs on your device. Click a line on the page or in the list to replace or delete it. Check low-confidence lines in orange. Pages corrected with OCR are saved with an image background and searchable text. Review complex backgrounds in the copy.
+- Fill existing text fields and checkboxes highlighted in blue. Widgets with the same name share a value. Read-only, password and XFA fields are excluded.
+- Choose **Find fields** to review printed rectangles, underlines and checkboxes. Click a numbered suggestion to exclude it. Check names and types before choosing **Add fields**. Run **Edit scan** first to suggest field names from nearby text. Select **Try scanned form** to practice.
+- Use **Select** (V) to drag around objects or Shift-click them. Align or space them in **Properties**. Hold Alt/Option while dragging to pause snapping. **Layers** lets you lock or hide objects you added. Hidden objects are omitted from the saved copy.
+- Match existing and new field names to the column headings in your roster. **Create from roster** previews filenames and field values for up to 50 records from Excel, CSV or JSON.
+- In **Measure** (M), use **Scale** to mark a known length in millimetres on each page. Use **Save CSV** for distances and areas. Measurements are excluded from the PDF.
+
+Press **Ctrl+S** (Mac **⌘S**) and download the copy or continue editing. The original stays unchanged. Existing digital signatures may become invalid in the copy.
 
 In [Hangul preview](https://fileply.kr/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
 

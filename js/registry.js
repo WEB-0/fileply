@@ -51,7 +51,7 @@ export const TOOLS = [
   { id: 'bookmarks', cat: 'organize', icon: 'bookmark', title: uiText('책갈피(목차) 넣기'), desc: uiText('누르면 이동하는 목차 만들기'), kw: '북마크 목차 outline 개요' },
 
   // ── 편집 ──
-  { id: 'edit', mod: 'editor', cat: 'edit', icon: 'edit', title: uiText('PDF 편집'), desc: uiText('글자·도형·이미지·필기를 얹기'), kw: '편집 글쓰기 텍스트 도형 그리기 주석 edit' },
+  { id: 'edit', mod: 'editor', cat: 'edit', icon: 'edit', title: uiText('PDF 편집'), desc: t('원문·스캔 글자 수정, 도형 추가, 양식 인식과 개인별 PDF 만들기', 'Edit text and scans, draw, detect fields and personalize PDFs'), kw: '편집 글쓰기 텍스트 도형 그리기 주석 원문 측정 축척 거리 면적 레이어 명단 메일머지 입력칸 체크박스 양식 자동 인식 스캔 글자 수정 OCR scan edit layers measure pdf forms mail merge' },
   { id: 'pdf-text-edit', cat: 'edit', icon: 'edit', title: t('PDF 원문 수정', 'Edit PDF text'), desc: t('기존 글자를 선택해 바꾸거나 삭제', 'Select existing text to replace or remove'), kw: '편집 원본 내용 글자 바꾸기 문구 텍스트 수정 원문 편집 text replace' },
   { id: 'fill', mod: 'editor', preset: { tool: 'text' }, cat: 'edit', icon: 'form', title: uiText('양식에 글자 채우기'), desc: uiText('신청서·서식 PDF에 바로 입력'), kw: 'PDF 작성 서식 채우기 신청서 입력 fill form' },
   { id: 'annotate', mod: 'editor', preset: { tool: 'highlight' }, cat: 'edit', icon: 'highlight', title: uiText('형광펜·필기'), desc: uiText('밑줄 긋고 손글씨로 메모'), kw: '주석 달기 형광펜 밑줄 필기 펜 annotate' },
@@ -188,6 +188,7 @@ export const TOOLS = [
 
   { id: 'android-package', cat: 'formats', icon: 'badge:APK', title: uiText('안드로이드 앱 검사'), desc: uiText('APK·AAB 용량과 DEX·ABI 확인'), kw: 'apk aab android bundletool convert 변환' },
 
+  { id: 'cleaner', cat: 'optimize', also: ['formats','make'], icon: 'eraseDisk', title: t('저장 공간 정리','Storage cleanup'), desc: t('컴퓨터 전체 또는 폴더별 사용량을 분석하고 시스템 임시 파일과 앱 캐시 정리', 'Analyze a folder or local disks and clean system temporary files and app caches'), kw: '저장공간 디스크 용량 폴더 다운로드 컴퓨터 정리 클리너 청소 임시 파일 캐시 로그 중복 대용량 보관함 휴지통 정리하기 시스템 윈도우 맥 브라우저 크롬 프로그램 앱별 컴퓨터 전체 드라이브 분석 system browser mac windows apps storage disk clean cleanup cleaner files temp cache logs duplicate large folder' },
   { id: 'network-check', cat: 'make', icon: 'globe', title: uiText('인터넷 속도 측정'), desc: uiText('다운로드·업로드·응답 시간·지터'), kw: ' ping speedtest' },
 
   { id: 'notebook', cat: 'make', icon: 'pen', title: uiText('로컬 메모장'), desc: uiText('서식·그림·녹음·파일을 브라우저에 저장'), kw: ' notes memo 첨부 노트 필기' },

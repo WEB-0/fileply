@@ -8,20 +8,36 @@ import { queue } from '../core/ui.js';
  * thumbStrip(doc, { onPick(n) }) → { el, setCurrent(n), setBadge(n, 글자|''), destroy() }
  * 보이는 썸네일만 차례로 그립니다.
  */
-export function thumbStrip(doc, { onPick }) {
+export function thumbStrip(doc, { onPick, overlay }) {
   let alive = true;
   const el = h('div', { class: 'ed-thumbs' });
   const items = [];
+  const rendered = new Map();
+  function paint(n, canvas) {
+    const img = items[n-1].querySelector('.ed-th-img');
+    rendered.set(n,canvas);
+    img.replaceChildren(canvas);
+    updateObjects(n);
+  }
+  function updateObjects(n) {
+    if (!overlay) return;
+    const canvas = rendered.get(n);
+    if (!canvas) return;
+    const img = canvas.parentElement;
+    img.querySelector('svg')?.remove();
+    const art = overlay(n,canvas._pt);
+    if (art) img.append(art);
+  }
   const io = new IntersectionObserver(entries => {
     for (const en of entries) {
       if (!en.isIntersecting) continue;
       io.unobserve(en.target);
       const n = +en.target.dataset.n;
       queue(async () => {
-        if (!alive) return;
+        if (!alive || rendered.has(n)) return;
         try {
           const c = await renderPage(doc, n, { width: 150 });
-          if (alive) items[n - 1].querySelector('.ed-th-img').replaceChildren(c);
+          if (alive && !rendered.has(n)) paint(n,c);
         } catch { /* 썸네일은 없어도 됩니다 */ }
       });
     }
@@ -35,6 +51,19 @@ export function thumbStrip(doc, { onPick }) {
   el.append(...items);
   return {
     el,
+    // Reuse the already rendered page. Retain only a thumbnail-sized bitmap.
+    setPreview(n, original) {
+      if (!alive || !original.width) return;
+      const c = document.createElement('canvas');
+      c.width = 150; c.height = Math.min(1200,Math.max(1,Math.round(150*original.height/original.width)));
+      c._pt = original._pt;
+      c.getContext('2d').drawImage(original,0,0,c.width,c.height);
+      paint(n,c);
+    },
+    refreshObjects(page) {
+      if (page) updateObjects(page);
+      else for (const n of rendered.keys()) updateObjects(n);
+    },
     setCurrent(n) {
       items.forEach((b, i) => b.classList.toggle('on', i === n - 1));
       const b = items[n - 1];
@@ -51,6 +80,6 @@ export function thumbStrip(doc, { onPick }) {
       s.textContent = text === true ? '' : text;
       s.classList.toggle('dot', text === true);
     },
-    destroy() { alive = false; io.disconnect(); },
+    destroy() { alive = false; io.disconnect(); rendered.clear(); },
   };
 }

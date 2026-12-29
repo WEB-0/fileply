@@ -1,6 +1,7 @@
 import { uiText } from '../lang.js';
 // 편집기: 얹은 것들을 실제 PDF에 그려 넣습니다.
 import { loadPdf, savePdf, inView, koreanFont, drawTextAt, color } from '../core/pdf.js';
+import { writeFields } from './_ed-forms.js';
 import { tick } from '../core/files.js';
 import { LH, pathOf, arrowParts, markPath, markWidth } from './_ed-geom.js';
 
@@ -42,27 +43,38 @@ export async function exportEdited({ file, pages, sizes, images, baseline, progr
       const H = sz.H;
       const svg = (d, opt) => page.drawSvgPath(d, { x: 0, y: H, ...opt });
       for (const o of list) {
+        const opacity = o.opacity ?? 1;
         if (o.type === 'text') {
           const font = fonts[o.bold ? 'bold' : 'regular'];
           const asc = font.heightAtSize(o.size, { descender: false });
           const bl = baseline[o.bold ? 'bold' : 'regular'];
-          drawTextAt(page, o.text, { x: o.x, y: H - (o.y + bl * o.size) + asc, font, size: o.size, anchor: 'lt', hex: o.color, lineGap: LH });
+          const align = o.align === 'right' ? 'r' : o.align === 'center' ? 'c' : 'l';
+          const x = o.x + (align==='r'?o.w:align==='c'?o.w/2:0);
+          const y = H - (o.y + bl * o.size);
+          drawTextAt(page, o.text, {x, y:y+asc, font, size:o.size, anchor:align+'t', opacity, hex:o.color, lineGap:LH});
+          if (o.underline) o.text.split('\n').forEach((line,i)=>{
+            if (!line) return;
+            const w = font.widthOfTextAtSize(line,o.size);
+            const left = x-(align==='r'?w:align==='c'?w/2:0);
+            const bottom = y-(i*LH+.11)*o.size;
+            page.drawLine({start:{x:left,y:bottom},end:{x:left+w,y:bottom},color:color(o.color),thickness:o.size*.06,opacity});
+          });
         } else if (o.type === 'pen') {
           svg(pathOf(o.pts), {
             borderColor: color(o.color), borderWidth: o.width,
             borderLineCap: o.straight ? L.LineCapStyle.Butt : L.LineCapStyle.Round,
-            ...(o.hl ? { borderOpacity: 0.4, blendMode: L.BlendMode.Multiply } : {}),
+            borderOpacity: opacity * (o.hl ? .4 : 1), ...(o.hl ? {blendMode:L.BlendMode.Multiply} : {}),
           });
         } else if (o.type === 'rect' || o.type === 'cover') {
-          const fillHex = o.type === 'cover' ? o.fill : o.fill;
-          page.drawRectangle({
+          const fillHex = o.fill;
+          page.drawRectangle({opacity,borderOpacity:opacity,
             x: o.x, y: H - o.y - o.h, width: o.w, height: o.h,
             color: fillHex ? color(fillHex) : undefined,
             borderColor: o.type === 'rect' ? color(o.color) : undefined,
             borderWidth: o.type === 'rect' ? o.width : 0,
           });
         } else if (o.type === 'ellipse') {
-          page.drawEllipse({
+          page.drawEllipse({opacity,borderOpacity:opacity,
             x: o.x + o.w / 2, y: H - o.y - o.h / 2, xScale: o.w / 2, yScale: o.h / 2,
             color: o.fill ? color(o.fill) : undefined, borderColor: color(o.color), borderWidth: o.width,
           });
@@ -71,24 +83,25 @@ export async function exportEdited({ file, pages, sizes, images, baseline, progr
           if (o.type === 'arrow') {
             const a = arrowParts(o);
             ex = a.ex; ey = a.ey;
-            svg(a.head, { color: color(o.color) });
+            svg(a.head, { color: color(o.color), opacity });
           }
-          page.drawLine({
+          page.drawLine({opacity,
             start: { x: o.x1, y: H - o.y1 }, end: { x: ex, y: H - ey }, thickness: o.width, color: color(o.color),
             lineCap: o.type === 'arrow' ? L.LineCapStyle.Butt : L.LineCapStyle.Round,
           });
         } else if (o.type === 'mark') {
           const w = markWidth(o);
           if (o.kind === 'circle') {
-            page.drawEllipse({ x: o.x + o.w / 2, y: H - o.y - o.h / 2, xScale: (o.w - w) / 2, yScale: (o.h - w) / 2, borderColor: color(o.color), borderWidth: w });
-          } else svg(markPath(o), { borderColor: color(o.color), borderWidth: w, borderLineCap: L.LineCapStyle.Round });
+            page.drawEllipse({borderOpacity:opacity, x: o.x + o.w / 2, y: H - o.y - o.h / 2, xScale: (o.w - w) / 2, yScale: (o.h - w) / 2, borderColor: color(o.color), borderWidth: w });
+          } else svg(markPath(o), { borderOpacity:opacity, borderColor: color(o.color), borderWidth: w, borderLineCap: L.LineCapStyle.Round });
         } else if (o.type === 'image') {
-          page.drawImage(await imageOf(o.img), { x: o.x, y: H - o.y - o.h, width: o.w, height: o.h });
+          page.drawImage(await imageOf(o.img), { opacity, x: o.x, y: H - o.y - o.h, width: o.w, height: o.h });
         }
       }
     });
     await tick();
   }
+  await writeFields(doc, pages, sizes);
   progress(1, uiText('저장 중'));
-  return savePdf(doc);
+  return savePdf(doc, {updateFieldAppearances:false});
 }

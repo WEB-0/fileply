@@ -1,0 +1,35 @@
+.ed-roster-dialog{display:flex;flex-direction:column;gap:10px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.ed-roster-dialog p:empty{display:none}
+.ed-roster-columns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-height:98px;overflow:auto}
+.ed-roster-columns bdi{
+  padding:3px 9px;border-radius:7px;background:#edf3fc;color:#254b79;font-weight:600;font-size:12.5px
+}
+.ed-roster-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}
+.ed-roster-picker .ed-roster-select{font-size:13px;box-shadow:0 1px 2px #1018280c}
+.ed-roster-picker .ed-roster-select:focus-visible{outline:2px solid var(--silver-accent,#1260bc);outline-offset:1px}
+.ed-roster-file{min-width:0;flex:1;color:var(--muted);font-size:13px}
+.ed-roster-template{color:var(--silver-accent,#1260bc)}
+.ed-roster-status{font-size:13px;font-weight:600;color:var(--ink)}
+.ed-roster-table{max-height:36vh;max-height:36dvh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ed-roster-table table{width:100%;border-spacing:0;font-size:13px;line-height:1.5;color:var(--ink)}
+.ed-roster-table :is(th,td){
+  min-width:92px;max-width:290px;padding:9px 12px;text-align:left;font-weight:450;vertical-align:top;
+  overflow-wrap:anywhere;white-space:pre-wrap;border-bottom:1px solid var(--line-2)
+}
+.ed-roster-table thead th{background:#f0f3f7;font-weight:650;color:#434d5e;position:sticky;top:0;z-index:1}
+.ed-roster-table th:first-child{min-width:168px}
+.ed-roster-table tbody th{font-weight:600}
+.ed-roster-table tbody tr:last-child>*{border-bottom:0}
+.ed-roster-table tbody tr:hover{background:#f6f9fc}
+.ed-roster-empty{color:#8a5617;font-size:12px}
+.ed-roster-note{display:flex;align-items:flex-start;gap:7px;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ed-roster-note .ui-icon{width:16px;height:16px;margin-top:2px}
+.ed-roster-foot{border-top:1px solid var(--line-2)}
+@media(max-width:540px){
+  .ed-roster-dialog{gap:8px;font-size:13px}
+  .ed-roster-picker{gap:8px}
+  .ed-roster-file{flex-basis:100%;order:1}
+  .ed-roster-picker .ed-roster-template{margin-left:auto}
+  .ed-roster-table :is(th,td){min-width:80px;padding:7px 9px;font-size:12px}
+  .ed-roster-table th:first-child{min-width:120px}
+}

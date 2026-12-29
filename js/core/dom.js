@@ -59,6 +59,7 @@ export function bindSaveShortcut(ctx, host, isOpen, save) {
 // ── 버튼과 편집기용 단색 아이콘 (24×24) ──────────────────────────────────
 // Selected paths adapted from pqoqubbw/icons (MIT), see assets/licenses/pqoqubbw-icons.txt.
 const P = {
+  eraseDisk: '<path d="M4 4h8M4 4l-2 9v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5H2M6 16.5h.2m3.8 0h.2M18 2l1.1 3.5L22.5 7l-3.4 1.2L18 11.5l-1.3-3.3L13.5 7l3.2-1.5z"/>',
   sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6.5 8h.1m-.1 3h.1m-.1 3h.1"/>',
   history: '<path d="M3 11a9 9 0 1 1 1 6M3 5v6h5M12 7v5l3 2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>',

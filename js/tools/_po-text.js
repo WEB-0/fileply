@@ -1,7 +1,7 @@
 // Match PDF.js text runs to complete show-text operands in the page's own
 // content stream. Only edit when both independent views agree on every glyph.
-// A fresh PDF copies the patched pages so replaced streams are not serialized.
-import { newPdf, openDoc, savePdf, koreanFont, color, readOutline, setOutline } from '../core/pdf.js';
+// Standalone export copies patched pages. Inline edits retain the existing catalog.
+import { newPdf, loadPdf, openDoc, savePdf, koreanFont, color, readOutline, setOutline } from '../core/pdf.js';
 import { UserError, tick } from '../core/files.js';
 import { english, localize } from '../lang.js';
 
@@ -212,14 +212,20 @@ function runsFor(page, text, groups) {
   return joined;
 }
 
-export async function pageRuns(src, doc, n) {
+// A widget appearance is not part of the page's editable content stream.
+// Ignore it in both comparisons when the editor keeps the form intact.
+const operators = (page, pageOnly) => pageOnly
+  ? page.getOperatorList({ annotationMode: window.pdfjsLib.AnnotationMode.DISABLE })
+  : page.getOperatorList();
+
+export async function pageRuns(src, doc, n, { pageOnly = false } = {}) {
   const page = await doc.getPage(n);
   try {
     const text = await page.getTextContent();
     const viewport = page.getViewport({ scale: 1 });
     if (!text.items.some(it => it.str?.trim())) return { n, viewport, runs: [], empty: true };
     const spans = textOps(pageContent(src.getPage(n - 1)));
-    const groups = mergeSpans(spans, glyphOps(await page.getOperatorList()));
+    const groups = mergeSpans(spans, glyphOps(await operators(page, pageOnly)));
     return { n, viewport, runs: runsFor(page, text, groups) };
   } finally { page.cleanup(); }
 }
@@ -246,8 +252,29 @@ async function replacementFont(out, memo, run, edit, byWeight) {
   }
 }
 
-export async function editedPdf({ src, doc, edits, preview, progress = () => {}, check = () => {} }) {
-  const out = await newPdf();
+// pdf-lib writes even unreferenced objects. Sweep after embedding fonts, starting
+// at the trailer so shared streams, form fields and embedded files stay reachable.
+export function dropUnusedObjects(context) {
+  const { PDFRef, PDFDict, PDFArray, PDFStream } = window.PDFLib;
+  const live = new Set(), pending = Object.values(context.trailerInfo);
+  while (pending.length) {
+    const obj = pending.pop();
+    if (!obj || live.has(obj)) continue;
+    live.add(obj);
+    if (obj instanceof PDFRef) pending.push(context.lookup(obj));
+    else if (obj instanceof PDFStream) pending.push(obj.dict);
+    else if (obj instanceof PDFDict) for (const value of obj.values()) pending.push(value);
+    else if (obj instanceof PDFArray) for (const value of obj.asArray()) pending.push(value);
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) if (!live.has(ref)) context.delete(ref);
+}
+
+export async function editedPdf({ src, doc, edits, preview, sourceFile, progress = () => {}, check = () => {} }) {
+  // Only the integrated editor passes sourceFile. Work on a separate parse so
+  // a failed save or a later undo never observes modified source bytes.
+  const preserve = !!sourceFile && !preview;
+  const out = preserve ? await loadPdf(sourceFile) : await newPdf();
+  const working = preserve ? out : src;
   const L = window.PDFLib;
   const pages = preview ? [preview] : Array.from({ length: src.getPageCount() }, (_, i) => i + 1);
   const byWeight = { bold: '', regular: '' };
@@ -262,17 +289,17 @@ export async function editedPdf({ src, doc, edits, preview, progress = () => {},
       const { runs, changes } = entry;
       const selected = runs.filter(r => changes.has(r.id));
       if (!selected.length || selected.some(r => !r.editable)) throw unsupported();
-      const p = src.getPage(n - 1);
+      const p = working.getPage(n - 1);
       const bytes = stripRuns(pageContent(p), selected);
-      // Do not alter shared streams. Restore even if copying is cancelled.
-      const ref = src.context.register(src.context.flateStream(bytes));
-      originals.push([p, p.node.get(contents), ref]);
+      // Replace the reference, never a potentially shared content stream.
+      const ref = working.context.register(working.context.flateStream(bytes));
+      if (!preserve) originals.push([p, p.node.get(contents), ref]);
       p.node.set(contents, ref);
       for (const { text, bold } of changes.values()) byWeight[bold ? 'bold' : 'regular'] += text;
       byPage.set(n, { selected, changes, expected: runs.filter(r => !changes.has(r.id)).map(r => r.value).join('') });
     }
     check();
-    copies = await out.copyPages(src, pages.map(n => n - 1));
+    if (!preserve) copies = await out.copyPages(src, pages.map(n => n - 1));
   } finally {
     for (const [page, old, ref] of originals) {
       page.node.set(contents, old);
@@ -281,7 +308,8 @@ export async function editedPdf({ src, doc, edits, preview, progress = () => {},
   }
   for (let index = 0; index < pages.length; index++) {
     check();
-    const n = pages[index], p = out.addPage(copies[index]), entry = byPage.get(n);
+    const n = pages[index], entry = byPage.get(n);
+    const p = preserve ? out.getPage(n - 1) : out.addPage(copies[index]);
     if (!entry) continue;
     progress(index / pages.length, t('쪽 수정 중 ', 'Updating page ') + n);
     for (const run of entry.selected) {
@@ -297,8 +325,11 @@ export async function editedPdf({ src, doc, edits, preview, progress = () => {},
     }
     await tick();
   }
-  if (!preview) setOutline(out, await readOutline(doc));
-  const bytes = await savePdf(out);
+  if (preserve) {
+    await out.flush();
+    dropUnusedObjects(out.context);
+  } else if (!preview) setOutline(out, await readOutline(doc));
+  const bytes = await savePdf(out, preserve ? { updateFieldAppearances: false } : {});
   const result = await openDoc(bytes);
   try {
     if (result.numPages !== pages.length) throw unsupported();
@@ -306,7 +337,7 @@ export async function editedPdf({ src, doc, edits, preview, progress = () => {},
       check();
       const page = await result.getPage(preview ? 1 : n);
       try {
-        const actual = glyphOps(await page.getOperatorList()).map(o => o.value).join('');
+        const actual = glyphOps(await operators(page, !!sourceFile)).map(o => o.value).join('');
         if (compact(actual) !== compact(expected)) throw new UserError(t('저장본의 글자를 확인하지 못했어요. 수정 내용을 다시 확인하세요.',
           'The saved text could not be verified. Review your changes.'));
       } finally { page.cleanup(); }

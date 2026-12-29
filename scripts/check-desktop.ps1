@@ -1,5 +1,21 @@
 # Run only on an isolated Windows runner, with the exact EXE offered for download.
 $ErrorActionPreference = 'Stop'
+# Keep cleanup tests on the isolated runner's fixed NTFS temp disk. The
+# harness supplies its own fixture paths and never discovers user folders.
+$vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
+$compiler = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\Roslyn\csc.exe' |
+    Select-Object -First 1
+if (!$compiler -or !(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Roslyn C# compiler not found' }
+$failed = @()
+foreach ($store in @($false, $true)) {
+    foreach ($rulesOnly in @($true, $false)) {
+        Write-Output "Cleanup tests Store=$store RulesOnly=$rulesOnly"
+        & ./desktop/windows/tests/run-cleanup.ps1 -Compiler $compiler -Store:$store -RulesOnly:$rulesOnly
+        if ($LASTEXITCODE -ne 0) { $failed += "Store=$store RulesOnly=$rulesOnly returned $LASTEXITCODE" }
+    }
+}
+if ($failed.Count) { throw ($failed -join ', ') }
+
 $exe = (Resolve-Path 'downloads/Fileply.exe').Path
 $expected = ((Get-Content downloads/Fileply.exe.sha256) -split ' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Checksum mismatch' }

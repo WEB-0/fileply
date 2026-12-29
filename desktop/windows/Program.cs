@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.3.1.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 
 namespace Fileply
 {
@@ -110,6 +110,7 @@ namespace Fileply
 
         static int Checks()
         {
+            if (!Cleanup.CheckRules()) return 14;
             if (!Explorer.ListFocus("DirectUIHWND", false) || !Explorer.ListFocus("SysListView32", false)) return 1;
             foreach (var field in new[] { "Edit", "RichEditD2DPT", "Windows.UI.Core.CoreWindow", "Chrome_WidgetWin_1", "" })
                 if (Explorer.ListFocus(field, false)) return 2;
@@ -119,6 +120,12 @@ namespace Fileply
                 if (Browser.Supported(path)) return 4;
             foreach (var path in new[] { @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
                 if (!Browser.Supported(path)) return 5;
+            var source = Browser.Home + "?lang=ko#/cleaner";
+            if (!Browser.CleanupLink(source, Browser.Cleaner, true) ||
+                Browser.CleanupLink(source, Browser.Cleaner + "?path=.", true) ||
+                Browser.CleanupLink(Browser.Home, Browser.Cleaner, true) ||
+                Browser.CleanupLink(source, Browser.Cleaner, false) ||
+                Browser.CleanupLink("https://example.org/index.html#/cleaner", Browser.Cleaner, true)) return 31;
             if (!Browser.WorkspaceUrl(Browser.Home + "?lang=ko#/merge")) return 6;
             foreach (var url in new[] { "http://fileply.invalid/index.html", "https://fileply.invalid.attacker.test/index.html",
                 "https://fileply.invalid:8080/index.html", "https://fileply.invalid/about/ko.html",
@@ -197,6 +204,7 @@ namespace Fileply
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem status;
+        CleanupWindow cleaner;
         readonly ToolStripMenuItem updateCheck, updateInfo;
 #if !FILEPLY_STORE
         readonly ToolStripMenuItem appCheck, appInfo;
@@ -230,6 +238,7 @@ namespace Fileply
             status = new ToolStripMenuItem("Fileply") { Enabled = false };
             menu.Items.Add(status);
             menu.Items.Add("새 작업창", null, delegate { Open(new string[0]); });
+            menu.Items.Add("저장 공간 정리…", null, delegate { if (!test) ShowCleanup(); });
 #if FILEPLY_STORE
             const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Store";
 #else
@@ -345,9 +354,26 @@ namespace Fileply
             }
         }
 
+        void ShowCleanup()
+        {
+            if (quitting) return;
+            try
+            {
+                if (cleaner == null || cleaner.IsDisposed) cleaner = new CleanupWindow();
+                if (cleaner.WindowState == FormWindowState.Minimized) cleaner.WindowState = FormWindowState.Normal;
+                cleaner.Show();
+                cleaner.Activate();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("일반 사용자로 Fileply를 실행하고 로컬 앱 데이터 폴더의 접근 권한을 확인하세요.", "Fileply");
+            }
+        }
+
         internal void Open(string[] files)
         {
             var window = new Workspace(bundle, files);
+            window.CleanupRequested += ShowCleanup;
             window.FormClosed += delegate {
                 if (quitting || notified || paused || Application.OpenForms.Count > 1) return;
                 notified = true;
