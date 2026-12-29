@@ -204,6 +204,8 @@ namespace Fileply
             static void Collision(Fixture f)
             {
                 f.Write(f.Store, Path.GetFileName(f.Target), "existing backup");
+                // Make the namesake's creation time distinct even on a fast runner.
+                File.SetCreationTimeUtc(f.Target, File.GetCreationTimeUtc(f.Source).AddDays(-3));
                 Require(f.Engine.Transfer(f.Review(), None).Count == 0 && File.ReadAllText(f.Target) == "existing backup" &&
                     File.ReadAllText(f.Source) == Original, "hold overwrote existing destination");
                 File.Move(f.Target, f.Track(f.Root, "saved.txt"));
@@ -250,6 +252,22 @@ namespace Fileply
                 Rewrite(f.Target);
                 Require(f.Engine.EraseSelected(held, Confirm, None).Count == 0 &&
                     File.ReadAllText(f.Target) == "edited-data", "removed edited holding file");
+            }
+
+            static void CreationChange(Fixture f)
+            {
+                var rows = f.Review();
+                File.SetCreationTimeUtc(f.Source, File.GetCreationTimeUtc(f.Source).AddDays(-1));
+                Require(rows.Length == 1 && f.Engine.Transfer(rows, None).Count == 0 &&
+                    File.ReadAllText(f.Source) == Original && !File.Exists(f.Target), "accepted creation change before hold");
+                var held = f.Hold();
+                File.SetCreationTimeUtc(f.Target, File.GetCreationTimeUtc(f.Target).AddDays(-1));
+                Require(f.Engine.EraseSelected(held, Confirm, None).Count == 0 &&
+                    File.ReadAllText(f.Target) == Original, "accepted creation change after hold");
+                var fresh = f.Review(true);
+                Require(fresh.Length == 1 && !f.Engine.Eligible(fresh[0]) &&
+                    f.Engine.Transfer(fresh, None).Count == 1 && File.ReadAllText(f.Source) == Original,
+                    "changed creation time must leave the file restore-only");
             }
 
             static void SwapHeld(Fixture f)
@@ -403,6 +421,7 @@ namespace Fileply
                         Run(parent, "locked source and held file", Locks);
                         Run(parent, "same size and timestamp edit before hold", RewriteSource);
                         Run(parent, "same size and timestamp edit before erase", RewriteHeld);
+                        Run(parent, "creation time changes before and after hold", CreationChange);
                         Run(parent, "replacement holding file", SwapHeld);
                         Run(parent, "replacement source folder", SwapParent);
                         Run(parent, "session isolation and restore after restart", Session);

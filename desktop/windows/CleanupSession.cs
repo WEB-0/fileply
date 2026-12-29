@@ -109,10 +109,15 @@ namespace Fileply
                 // Open the destination while the handle used to rename it is still exclusive.
                 pin = Open(path, false, false, true, true);
                 Stamp parent, stamp = Inspect(pin);
-                if (!folder.Valid(Path.GetDirectoryName(path)) || !Identity(pin).Equals(review.File) ||
-                    !GetFileInformationByHandle(folder.Leaf, out parent) || !SameObject(original.File, stamp) ||
-                    !original.File.Equals(stamp) ||
-                    !Inspect(moved).Equals(stamp) || ChangeTime(moved) != ChangeTime(pin)) return;
+                // NTFS can tunnel a previous destination's creation time onto a renamed file.
+                // Allow that difference only across this exclusive rename. Both live handles
+                // must identify the reviewed file and agree on the complete post-rename stamp.
+                var expected = original.File;
+                expected.CreationLow = stamp.CreationLow;
+                expected.CreationHigh = stamp.CreationHigh;
+                if (!folder.Valid(Path.GetDirectoryName(path)) || !GetFileInformationByHandle(folder.Leaf, out parent) ||
+                    !Identity(moved).Equals(review.File) || !Identity(pin).Equals(review.File) ||
+                    !expected.Equals(stamp) || !Inspect(moved).Equals(stamp) || ChangeTime(moved) != ChangeTime(pin)) return;
                 receipts.Add(path, new HeldFile { Pin = pin, Group = original.Group, Parent = parent,
                     File = stamp, ID = review.File, DirectoryID = Identity(folder.Leaf), ChangeTime = ChangeTime(pin) });
                 pin = null;

@@ -11,6 +11,15 @@ struct DiskOverview: Sendable {
     fileprivate var device: dev_t? = nil
     fileprivate var inode: ino_t? = nil
 
+    // Older Swift compilers restrict the synthesized initializer to this file
+    // because the device and inode snapshots are fileprivate.
+    init(root: URL, total: Int64, available: Int64, dataDevice: dev_t? = nil) {
+      self.root = root
+      self.total = total
+      self.available = available
+      self.dataDevice = dataDevice
+    }
+
     func contains(_ folder: URL, device: dev_t) -> Bool {
       let prefix = root.path == "/" ? "/" : root.path + "/"
       return self.device != nil && (self.device == device || dataDevice == device)
