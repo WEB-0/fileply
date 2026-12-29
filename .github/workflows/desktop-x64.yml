@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '3a4fc3ec686367ebe12ba42d801ce94fe622406d' }}
+      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '9da871a9aff7a85eb4bfcd887496bba327ebdfe5' }}
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -38,7 +38,7 @@ jobs:
       - name: Check UEFI, TPM and disk image utilities
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl tesseract-ocr-kor tesseract-ocr-eng
+          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl aria2 tesseract-ocr-kor tesseract-ocr-eng
           qemu-system-x86_64 --version
           ls -lh /usr/share/OVMF/
           swtpm --version
@@ -51,8 +51,10 @@ jobs:
         run: |
           # Microsoft Evaluation Center, KO-KR ISO. Published SHA-256 at https://aka.ms/VerifyWindowsISO
           iso="https://software-static.download.prss.microsoft.com/dbazure/26300.9457.260913-1737.26h2_ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_ko-kr.iso"
-          curl --fail --show-error --silent --location --proto '=https' --retry 2 --max-time 750 \
-            -o "$RUNNER_TEMP/Windows.iso" "$iso"
+          aria2c --max-connection-per-server=8 --split=8 --min-split-size=32M \
+            --file-allocation=none --max-tries=4 --retry-wait=5 --timeout=90 \
+            --auto-file-renaming=false --summary-interval=30 --show-console-readout=false \
+            -d "$RUNNER_TEMP" -o Windows.iso "$iso"
           echo 'b7ec51f0d332ac2aa4f7faeffbefac961ce6eb7204b5876b48fa8d9f1cf0a9a6'"  $RUNNER_TEMP/Windows.iso" | sha256sum -c -
       - name: Build the preview and assemble Fileply test media
         run: |
