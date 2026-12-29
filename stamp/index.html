@@ -149,6 +149,8 @@ input[type=range]{width:100%;accent-color:var(--seal);height:20px}
 
 .stage-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 .bar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.copy-bg{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.copy-bg select{width:auto;font-size:12.5px;padding:6px 8px;cursor:pointer}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
 .seg button{padding:6px 11px;border:none;background:#fff;cursor:pointer;font-size:12px;color:var(--ink-2);border-right:1px solid var(--rule)}
 .seg button:last-child{border-right:none}
@@ -357,7 +359,7 @@ input[type=range]{accent-color:var(--action)}
   <div class="masthead-in">
     <div>
       <h1>서명 · 도장 스튜디오<span class="dot">.</span></h1>
-      <p class="lede">성함만 넣으면 서명 12종과 도장 7종이 한 번에 만들어집니다. 전부 <b>배경 없는 고해상도 PNG</b>라 PDF·한글·워드에 그대로 얹을 수 있어요.</p>
+      <p class="lede">성함을 입력하면 서명 12종과 도장 7종이 만들어집니다. 복사할 때는 흰색과 투명 중에서 고를 수 있고, 저장하면 <b>배경이 투명한 고해상도 PNG</b>가 됩니다.</p>
     </div>
     <div class="hero-seal">
       <div class="cap">원형 결재인 미리보기</div>
@@ -524,6 +526,12 @@ input[type=range]{accent-color:var(--action)}
             <button data-bg="dark">어두움</button>
           </span>
         </div>
+        <label class="copy-bg">복사 배경
+          <select class="inp" id="copyBg">
+            <option value="white">흰색</option>
+            <option value="transparent">투명</option>
+          </select>
+        </label>
         <div class="bar-left">
           <button class="btn btn-sm" id="btnPickAll">전체 선택</button>
           <button class="btn btn-sm" id="btnPickNone">선택 해제</button>
@@ -540,7 +548,7 @@ input[type=range]{accent-color:var(--action)}
 
       <div class="note">
         <span class="mk">印</span>
-        <div><b>저장·복사되는 이미지는 배경이 비어 있는 PNG</b>입니다. 문서 글자 위에 겹쳐도 흰 네모가 생기지 않아요. <b>복사</b>를 누르면 파일을 내려받지 않고 곧바로 한글·워드에 붙여넣을 수 있습니다.</div>
+        <div>붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. 글자 위에 겹치려면 투명으로 복사하거나 PNG로 저장하세요.</div>
       </div>
 
       <details class="help">
@@ -585,6 +593,12 @@ input[type=range]{accent-color:var(--action)}
           <button class="btn btn-sm" id="padUndo">한 획 지우기</button>
           <button class="btn btn-sm" id="padClear">모두 지우기</button>
           <span style="flex:1"></span>
+          <label class="copy-bg">복사 배경
+            <select class="inp" id="padCopyBg">
+              <option value="white">흰색</option>
+              <option value="transparent">투명</option>
+            </select>
+          </label>
           <button class="btn btn-sm" id="padCopy">복사</button>
           <button class="btn btn-ink btn-sm" id="padSave">PNG 저장</button>
         </div>
@@ -697,7 +711,8 @@ const stampWords = {
   "성함을 먼저 적어 주세요.": "Enter your name first.",
   "@1 저장했습니다.": "Saved @1.",
   "이 브라우저는 복사를 지원하지 않습니다. 저장을 눌러 주세요.": "Copy unavailable. Use Save.",
-  "복사했습니다. 문서에 바로 붙여넣으세요.": "Copied. Paste into a document.",
+  "흰색 배경으로 복사했습니다.": "Copied with a white background.",
+  "투명 배경으로 복사했습니다.": "Copied with a transparent background.",
   "복사에 실패했습니다. 저장을 눌러 주세요.": "Copy failed. Use Save.",
   "선택된 항목이 없습니다.": "Select at least one item.",
   "압축 기능을 불러오지 못해 하나씩 저장합니다.": "ZIP unavailable. Saving individually.",
@@ -711,9 +726,6 @@ const stampWords = {
   "먼저 서명을 그려 주세요.": "Draw a signature first.",
   "@1_직접그린서명.png": "@1_signature.png",
   "직접 그린 서명을 저장했습니다.": "Signature saved.",
-  "이 브라우저는 복사를 지원하지 않습니다.": "Copy unavailable.",
-  "복사했습니다.": "Copied.",
-  "복사에 실패했습니다.": "Copy failed.",
   "기관명": "Organization",
   "직접 입력": "Manual",
   "자동": "Auto",
@@ -729,9 +741,9 @@ const stampWords = {
   "← 전체 도구": "← All tools",
   "만들기·보기": "Create & view",
   "서명 · 도장 스튜디오": "Signature & stamp studio",
-  "성함만 넣으면 서명 12종과 도장 7종이 한 번에 만들어집니다. 전부": "Enter a name for 12 signatures and 7 seals. Download ",
-  "배경 없는 고해상도 PNG": "transparent PNGs",
-  "라 PDF·한글·워드에 그대로 얹을 수 있어요.": " for your documents.",
+  "성함을 입력하면 서명 12종과 도장 7종이 만들어집니다. 복사할 때는 흰색과 투명 중에서 고를 수 있고, 저장하면": "Enter a name for 12 signatures and 7 stamps. Copy with a white or transparent background, or save a",
+  "배경이 투명한 고해상도 PNG": "high-resolution transparent PNG",
+  "가 됩니다.": ".",
   "원형 결재인 미리보기": "Round seal preview",
   "이름과 소속": "Your details",
   "성함": "Name",
@@ -780,8 +792,9 @@ const stampWords = {
   "도장": "Stamps",
   "직접 그리기": "Draw",
   "결재란에 얹어보기": "Preview on paper",
-  "미리보기 배경": "Background",
-  "투명": "Grid",
+  "미리보기 배경": "Preview background",
+  "복사 배경": "Copy background",
+  "투명": "Transparent",
   "문서": "Paper",
   "흰색": "White",
   "어두움": "Dark",
@@ -790,10 +803,8 @@ const stampWords = {
   "다시 찍기": "Restamp",
   "왼쪽에 성함을 적어 주세요": "Enter a name",
   "적는 즉시 서명 12종과 도장 7종이 여기에 나타납니다.": "12 signatures and 7 stamps will appear here.",
-  "저장·복사되는 이미지는 배경이 비어 있는 PNG": "Images use transparent PNGs",
-  "입니다. 문서 글자 위에 겹쳐도 흰 네모가 생기지 않아요.": " so you can place them on text.",
+  "붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. 글자 위에 겹치려면 투명으로 복사하거나 PNG로 저장하세요.": "If the background turns black when you paste, choose White under Copy background. To overlay text, choose Transparent or save a PNG.",
   "복사": "Copy",
-  "를 누르면 파일을 내려받지 않고 곧바로 한글·워드에 붙여넣을 수 있습니다.": " and paste into your document without downloading.",
   "문서에 넣는 방법과 알아둘 점": "How to use your images",
   "한글(HWP)": "Hancom (HWP)",
   "붙여넣은 뒤 그림을 누르고": "Select the image and use ",
@@ -1441,14 +1452,42 @@ async function saveItem(it){
   saveBlob(blob, `${fileBase()}_${it.file}.png`);
   toast(stampText`${it.label} 저장했습니다.`);
 }
-async function copyItem(it){
+const copyBackgrounds = [$("#copyBg"), $("#padCopyBg")];
+function setCopyBackground(value){
+  for(const select of copyBackgrounds) select.value = value;
+}
+for(const select of copyBackgrounds){
+  select.addEventListener("change", ()=>setCopyBackground(select.value));
+}
+
+function copyItem(it){
   const spec = specCache.get(it.id);
   if(!spec) return toast(stampText("성함을 먼저 적어 주세요."));
-  if(!navigator.clipboard || !window.ClipboardItem) return toast(stampText("이 브라우저는 복사를 지원하지 않습니다. 저장을 눌러 주세요."));
+  return copyPng(()=>renderSpec(spec, S.scale));
+}
+
+async function copyPng(render){
+  if(!navigator.clipboard?.write || !window.ClipboardItem)
+    return toast(stampText("이 브라우저는 복사를 지원하지 않습니다. 저장을 눌러 주세요."));
   try{
-    const blob = await specToBlob(spec, S.scale);
-    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
-    toast(stampText("복사했습니다. 문서에 바로 붙여넣으세요."));
+    // Both renderers return a fresh canvas. Composite after trimming the pad
+    // so the margin, preview and transparent file downloads stay unchanged.
+    const canvas = render();
+    if(!canvas) return toast(stampText("먼저 서명을 그려 주세요."));
+    const white = $("#copyBg").value === "white";
+    if(white){
+      const ctx = canvas.getContext("2d");
+      ctx.resetTransform();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+    // Hand off the promise during the click, while Safari still has user activation.
+    const png = new Promise((resolve,reject)=>canvas.toBlob(
+      blob=>blob ? resolve(blob) : reject(new Error("PNG encoding failed")), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({"image/png": png})]);
+    toast(white ? stampText("흰색 배경으로 복사했습니다.") : stampText("투명 배경으로 복사했습니다."));
   }catch(e){ toast(stampText("복사에 실패했습니다. 저장을 눌러 주세요.")); }
 }
 
@@ -1623,16 +1662,7 @@ $("#padSave").addEventListener("click", async ()=>{
   saveBlob(blob, stampText`${fileBase()}_직접그린서명.png`);
   toast(stampText("직접 그린 서명을 저장했습니다."));
 });
-$("#padCopy").addEventListener("click", async ()=>{
-  const c = renderDrawn();
-  if(!c) return toast(stampText("먼저 서명을 그려 주세요."));
-  if(!navigator.clipboard || !window.ClipboardItem) return toast(stampText("이 브라우저는 복사를 지원하지 않습니다."));
-  try{
-    const blob = await new Promise(r=>c.toBlob(r,"image/png"));
-    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
-    toast(stampText("복사했습니다."));
-  }catch(e){ toast(stampText("복사에 실패했습니다.")); }
-});
+$("#padCopy").addEventListener("click", ()=>copyPng(renderDrawn));
 $("#rPen").addEventListener("input", e=>{ penW = +e.target.value; $("#vPen").textContent = penW; });
 $("#penPick").addEventListener("input", e=>{ penColor = e.target.value; });
 $("#penGuide").addEventListener("change", e=>{
@@ -1777,6 +1807,7 @@ $("#docStamp").addEventListener("change", refreshDocPane);
 $("#docSign").addEventListener("change", refreshDocPane);
 
 function resetOptions(){
+  setCopyBackground("white");
   Object.assign(S, {
     ink:"#17181C", seal:"#C8102E", sigSize:1, slant:0, track:0,
     sealFont:"'Do Hyeon'", sealWeight:"", border:4, sealSize:1, rot:0, tex:.35, showIn:true
