@@ -135,14 +135,36 @@ function widgetOptions(o, view, size) {
 
 // Update each existing terminal once. Updating every widget separately can undo
 // a change made on another page when the same field appears more than once.
-function updateExisting(form, changes, font, alias) {
-  const { PDFTextField, PDFCheckBox, PDFHexString } = window.PDFLib;
-  const byName = new Map(form.getFields().map(field => [field.getName(), field]));
+function updateExisting(form, changes, font, alias, roster) {
+  const { PDFTextField, PDFCheckBox, PDFHexString, PDFName } = window.PDFLib;
+  const byName = new Map();
+  for (const field of form.getFields()) {
+    const name = field.getName();
+    if (roster && changes.has(name) && byName.has(name)) {
+      throw new UserError(t('원본에 같은 이름의 입력칸이 여러 개 있습니다.', 'Multiple original fields have the same name.') + ' ' + name);
+    }
+    byName.set(name, field);
+  }
   for (const [name, o] of changes) {
     const field = byName.get(name);
     const check = o.kind === 'checkbox';
     if (!(field instanceof (check ? PDFCheckBox : PDFTextField)) || field.isReadOnly()) {
       throw new UserError(t('원본에서 수정할 입력칸을 확인할 수 없습니다.', 'Cannot find an editable field in the original PDF.') + ' ' + name);
+    }
+    if (roster) {
+      // Reset must not reveal the template's values. Never clear a shared
+      // parent, since other fields may still rely on its inherited values.
+      const terminal = field.acroField;
+      const parent = terminal.getParent();
+      if (parent && ['V', 'DV'].some(k => parent.getInheritableAttribute(PDFName.of(k)))) {
+        throw new UserError(t('상위 양식의 입력값과 기본값을 지운 뒤 명단을 적용하세요.',
+          'Clear inherited form values and defaults before applying the roster.') + ' ' + name);
+      }
+      for (const part of [terminal, ...terminal.getWidgets()]) {
+        part.dict.delete(PDFName.of('DV'));
+        part.dict.delete(PDFName.of('RV'));
+        if (part.dict !== terminal.dict) part.dict.delete(PDFName.of('V'));
+      }
     }
     if (check) {
       // Keep custom export names and the PDF's own checked and unchecked icons.
@@ -174,11 +196,11 @@ function updateExisting(form, changes, font, alias) {
 
 /** Add or update AcroForm widgets without flattening the underlying pages.
  * Save with updateFieldAppearances: false to preserve pre-existing appearances. */
-export async function writeFields(doc, pages, sizes = []) {
+export async function writeFields(doc, pages, sizes = [], { roster = false } = {}) {
   const changes = new Map(), additions = [];
   for (const o of pages.flat().filter(isField)) {
     if (!o.existing) additions.push(o);
-    else if (o.value !== o.initial) {
+    else if (roster || o.value !== o.initial) {
       if (changes.has(o.name) && changes.get(o.name).value !== o.value) {
         throw new UserError(t('같은 이름의 입력값이 다릅니다.', 'Different values for the same field.') + ' ' + o.name);
       }
@@ -199,7 +221,7 @@ export async function writeFields(doc, pages, sizes = []) {
   const allText = texts.map(o => o.value ?? '').join('');
   const font = !texts.length ? null : /[^\x20-\x7e]/.test(allText) ? await koreanFont(doc, allText) : form.getDefaultFont();
   const alias = font && fieldFont(doc, form, font);
-  if (changes.size) updateExisting(form, changes, font, alias);
+  if (changes.size) updateExisting(form, changes, font, alias, roster);
   if (!additions.length) return;
   const pdfPages = doc.getPages();
   for (const [i, objects] of pages.entries()) {

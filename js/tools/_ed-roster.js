@@ -65,8 +65,8 @@ export async function chooseRoster(fields) {
       t('표를 좌우로 밀어 나머지 열을 확인하세요.', 'Scroll the table sideways to check the other columns.'));
     const error = h('p', { role:'alert', class:'field-issue' });
     const note = h('p', { class:'ed-roster-note' }, icon('form'), t(
-      '최대 50행까지 한 행당 PDF 한 개를 만듭니다. 저장한 PDF에서도 입력값을 바꿀 수 있습니다.',
-      'Create one PDF per row, up to 50 rows. The fields remain fillable in each saved PDF.'));
+      '최대 50행까지 한 행당 PDF 한 개를 만듭니다. 저장 후에도 입력값을 바꿀 수 있습니다. 숨김 칸과 읽기 전용 칸, 첨부 파일은 원본대로 남을 수 있으니 공유 전에 확인하세요.',
+      'Create one PDF per row, up to 50 rows. Fields remain editable. Check for original content in hidden or read-only fields and attachments before sharing.'));
     const createLabel = t('PDF 만들기', 'Create PDFs');
     const create = h('button', { type:'button', class:'btn btn-primary ed-roster-create', disabled:true,
       onclick:()=>{ if (rows) dialog.close(rows); } }, createLabel);

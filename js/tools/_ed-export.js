@@ -2,15 +2,16 @@ import { uiText } from '../lang.js';
 // 편집기: 얹은 것들을 실제 PDF에 그려 넣습니다.
 import { loadPdf, savePdf, inView, koreanFont, drawTextAt, color } from '../core/pdf.js';
 import { writeFields } from './_ed-forms.js';
+import { dropUnusedObjects } from './_po-text.js';
 import { tick } from '../core/files.js';
 import { LH, pathOf, arrowParts, markPath, markWidth } from './_ed-geom.js';
 
 /**
- * exportEdited({ file, pages, sizes, images, baseline, progress }) → Uint8Array
+ * exportEdited({ file, pages, sizes, images, baseline, roster, progress }) → Uint8Array
  *  pages[i]: i번째 쪽에 얹은 것 목록   sizes[i]: { W, H } 화면에서 쓴 쪽 크기
  *  images: Map(키 → { bytes, kind: 'png' | 'jpg' })   baseline: { regular, bold } 첫 줄 기준선 위치(글자 크기의 배수)
  */
-export async function exportEdited({ file, pages, sizes, images, baseline, progress = () => {} }) {
+export async function exportEdited({ file, pages, sizes, images, baseline, roster = false, progress = () => {} }) {
   const doc = await loadPdf(file);
   const L = window.PDFLib;
   const all = pages.flat();
@@ -101,7 +102,13 @@ export async function exportEdited({ file, pages, sizes, images, baseline, progr
     });
     await tick();
   }
-  await writeFields(doc, pages, sizes);
+  await writeFields(doc, pages, sizes, { roster });
+  if (roster && all.some(o => o.type === 'field' && o.existing)) {
+    // Replacing a widget appearance leaves the original text in orphan streams.
+    // Finish embedding new resources before walking the live PDF references.
+    await doc.flush();
+    dropUnusedObjects(doc.context);
+  }
   progress(1, uiText('저장 중'));
   return savePdf(doc, {updateFieldAppearances:false});
 }

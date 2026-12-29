@@ -17,18 +17,28 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
       const form = doc.getForm();
       const person = form.createTextField('이름');
       person.setText('Sample');
+      const { PDFName, PDFHexString } = PDFLib;
+      person.acroField.dict.set(PDFName.of('DV'), PDFHexString.fromText('Original default'));
       for (const [i, sheet] of doc.getPages().entries()) {
         person.addToPage(sheet, { x:90, y:640-i*40, width:150, height:24 });
       }
       person.setFontSize(12);
       const check = form.createCheckBox('확인');
       check.addToPage(doc.getPage(0), { x:270, y:640, width:24, height:24 });
+      check.uncheck();
+      check.acroField.dict.set(PDFName.of('DV'), PDFName.of('Yes'));
       const fixed = form.createTextField('Fixed');
       fixed.addToPage(doc.getPage(1), { x:90, y:540, width:150, height:24 });
       fixed.setText('Keep');
       fixed.enableReadOnly();
 
       window.initialBytes = await PS.pdf.savePdf(doc);
+      // Include detached appearance streams that a PDF viewer won't display.
+      const marker = form.getDefaultFont().encodeText('Sample').toString();
+      window.hasOriginalText = pdf => pdf.context.enumerateIndirectObjects().some(([, obj]) =>
+        obj instanceof PDFLib.PDFRawStream && obj.dict.get(PDFName.of('Subtype')) === PDFName.of('Form') &&
+        new TextDecoder().decode(PDFLib.decodePDFRawStream(obj).decode()).includes(marker));
+      if (!hasOriginalText(await PDFLib.PDFDocument.load(initialBytes))) throw Error('Missing template appearance');
       window.inputPDF = new File([initialBytes], '기존 양식.pdf', { type:'application/pdf' });
       window.downloads = [];
       document.addEventListener('click', event => {
@@ -44,7 +54,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
     const checkbox = page.locator('input.ed-native[type=checkbox]');
     const result = page.locator('.result-item');
     const resume = () => page.locator('.result-foot button').first().click();
-    const inspect = async (index, person, approved) => {
+    const inspect = async (index, person, approved, roster = false) => {
       await result.nth(index).locator('.result-buttons button').first().click();
       await page.waitForFunction(() => downloads.length > 0);
       const copy = await page.evaluate(async () => {
@@ -53,6 +63,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
         const pdf = await PDFLib.PDFDocument.load(bytes);
         const form = pdf.getForm();
         const who = form.getTextField('이름');
+        const check = form.getCheckBox('확인');
+        const dv = PDFLib.PDFName.of('DV');
         const reader = await PS.pdf.openDoc(bytes);
         try {
           const names = [];
@@ -63,7 +75,10 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
           }
           return {
             name, names, count:form.getFields().length, person:who.getText(),
-            widgets:who.acroField.getWidgets().length, approved:form.getCheckBox('확인').isChecked(),
+            widgets:who.acroField.getWidgets().length, approved:check.isChecked(),
+            resetName:who.acroField.dict.lookup(dv)?.decodeText() ?? null,
+            resetCheck:check.acroField.dict.lookup(dv)?.decodeText() ?? null,
+            oldAppearance:hasOriginalText(pdf),
             fixed:form.getTextField('Fixed').getText(), readOnly:form.getTextField('Fixed').isReadOnly(),
           };
         } finally { await reader.destroy(); }
@@ -73,6 +88,9 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
       assert.equal(copy.person, person);
       assert.deepEqual(copy.names, [[person],[person]]);
       assert.equal(copy.approved, approved);
+      assert.equal(copy.resetName, roster ? null : 'Original default');
+      assert.equal(copy.resetCheck, roster ? null : 'Yes');
+      if (roster) assert.equal(copy.oldAppearance, false, 'No old template text in detached PDF streams');
       assert.equal(copy.fixed, 'Keep');
       assert.equal(copy.readOnly, true);
       return copy.name;
@@ -105,8 +123,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4198/';
     await page.click('.ed-roster-create');
     await result.nth(1).waitFor();
     assert.equal(await result.count(), 2);
-    assert.equal(await inspect(0, '최하늘', false), '001_최하늘.pdf');
-    assert.equal(await inspect(1, '이서진', true), '002_이서진.pdf');
+    assert.equal(await inspect(0, '최하늘', false, true), '001_최하늘.pdf');
+    assert.equal(await inspect(1, '이서진', true, true), '002_이서진.pdf');
 
     // Generating a batch must not overwrite the editor's current input or the source file.
     await resume();
