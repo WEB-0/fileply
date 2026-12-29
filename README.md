@@ -78,9 +78,9 @@ macOS 15 이상에서 DMG를 열고 Fileply를 **응용 프로그램** 폴더로
 
 ### [Windows 설치 안내](https://fileply.kr/?lang=ko&install=windows)
 
-Microsoft Store 배포를 준비하고 있습니다. 웹앱은 탐색기 단축키 없이 사용할 수 있습니다. 단축키를 쓰려면 Fileply.exe를 내 문서처럼 저장할 수 있는 폴더에 두고 두 번 클릭하세요.
+**[Microsoft Store에서 무료 설치](https://apps.microsoft.com/detail/9P96N0CDM12D)** 후 시작 메뉴에서 Fileply를 한 번 실행하세요. 탐색기에서 파일을 선택하고 <kbd>/</kbd>를 누르면 됩니다. 별도 EXE는 필요 없습니다. 앱 업데이트는 Microsoft Store 설정을 따릅니다.
 
-Fileply.exe 2.2.2부터는 탐색기에서 HOX·ODT 파일을 선택하고 `/`를 눌러 **파일 이름 일괄 변경**이나 **공문 파일명 정리**를 쓸 수 있습니다.
+웹앱은 탐색기 단축키 없이 쓸 수 있습니다. HOX·ODT 파일을 단축키로 열려면 직접 다운로드한 Fileply.exe 2.2.2 이상이나 스토어판 2.2.2.0 이상이 필요합니다. 단축키가 지원되지 않는 경우 작업창에 파일을 끌어 놓으세요.
 
 직접 받는 EXE에는 게시자 코드 서명이 없습니다. Windows에서 실행을 차단하거나 출처를 확인하기 어렵다면 [웹에서 작업하세요](https://fileply.kr/?lang=ko). [WebView2와 단축키 설정](desktop/windows/README.md)
 

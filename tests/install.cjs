@@ -27,6 +27,9 @@ async function checkStore(page, id) {
   assert.match(await store.getAttribute('rel'),/\bnoopener\b/);
   assert.match(await store.getAttribute('rel'),/\bnoreferrer\b/);
   assert.equal(await page.locator('.setup-windows .setup-notice').count(),0);
+  assert.match(await store.innerText(),/Microsoft Store/);
+  assert.match(await page.innerText('.setup-shortcut'),/Fileply.*EXE/);
+  assert.doesNotMatch(await page.innerText('.setup-windows'),/배포를 준비|is planned|配布を準備|正在准备|正在準備/);
   assert.equal(await page.locator('.setup-choices .btn-primary').count(),1);
   assert.ok(await page.isVisible('.setup-choices > :first-child .setup-store.btn-primary'));
   assert.ok(await page.isVisible('.setup-choices .setup-browser button'));
@@ -62,7 +65,7 @@ async function storeChoices(browser) {
       if (value!==testId) {
         assert.equal(await store.count(),0);
         assert.equal(await p.locator('a[href^="https://apps.microsoft.com/"]').count(),0);
-        assert.match(await p.innerText('.setup-notice'),/Microsoft Store 배포를 준비/);
+        assert.match(await p.innerText('.setup-notice'),/Microsoft Store 설치 링크를 사용할 수 없습니다/);
         assert.ok(await direct.isVisible());
         continue;
       }
@@ -214,6 +217,7 @@ async function storeChoices(browser) {
     // Use the served module, before any fixture intercepts a request.
     const hasStore = await page.locator('.setup-store').count() > 0;
     if (requireStore || hasStore) await checkStore(page,publishedId);
+    if (hasStore) assert.match(await page.innerText('.setup-shortcut'),/시작 메뉴에서 Fileply를 한 번 실행/);
     await shot('win');
     await offerWeb('dismissed');
     await page.click('.setup-browser .setup-cta');

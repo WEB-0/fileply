@@ -76,9 +76,9 @@ On macOS 15 or later, open the DMG, drag Fileply to **Applications** and launch 
 
 ### [Windows installation options](https://fileply.kr/?lang=en&install=windows)
 
-The Microsoft Store release is in preparation. The web app works without the Explorer shortcut. For the shortcut, save Fileply.exe in a writable local folder such as Documents and double-click it.
+**[Get Fileply for free on Microsoft Store](https://apps.microsoft.com/detail/9P96N0CDM12D)** and open it once from Start. Select files in Explorer and press <kbd>/</kbd>. No separate EXE is needed. Microsoft Store settings control app updates.
 
-With Fileply.exe 2.2.2 or later, select HOX or ODT files in Explorer and press `/` to use **Batch rename files** or **Clean up official document names**.
+The web app works without the Explorer shortcut. Opening HOX and ODT files with the shortcut requires Fileply.exe 2.2.2 or later, or Store version 2.2.2.0 or later. You can also drag the files into the workspace.
 
 The direct EXE download has no publisher code signature. If Windows blocks it or you’re unsure of its source, [use the web app](https://fileply.kr/?lang=en). [WebView2 and shortcut settings (Korean)](desktop/windows/README.md)
 

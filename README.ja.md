@@ -41,8 +41,9 @@ Fileply は、PDF の結合、韓国語文書（HWP・HWPX）の変換、写真�
 
 デスクトップアプリの起動中に、エクスプローラーまたは Finder でファイルを選んで `/` を押すと、作業スペースが開きます。ブラウザや Web アプリでは、作業スペースで `/` を押すとツールを検索できます。
 
-- [Windows 版](https://fileply.kr/?lang=ja&install=windows)を直接ダウンロードした場合、Fileply.exe には発行元の署名がないため、Windows が実行をブロックすることがあります。
-- Fileply.exe 2.2.2 以降では、エクスプローラーで HOX・ODT ファイルを選んで `/` を押すと、ファイル名を一括変更できます。
+- Windows では [Microsoft Store](https://apps.microsoft.com/detail/9P96N0CDM12D) から Fileply をインストールし、スタートメニューから一度起動してください。別途 EXE をダウンロードする必要はありません。
+- [インストールページ](https://fileply.kr/?lang=ja&install=windows)から直接ダウンロードする Fileply.exe には発行元の署名がないため、Windows が実行をブロックすることがあります。
+- HOX・ODT ファイルを `/` で開いて名前を一括変更するには、直接ダウンロード版 2.2.2 以降またはストア版 2.2.2.0 以降が必要です。
 - [Mac 版](https://fileply.kr/?lang=ja&install=mac)は macOS 15 以降に対応し、まだ Apple の公証を受けていません。ショートカットにはアクセシビリティの許可が必要です。Finder の制御を求められたら、目的を確認してください。[初回起動時のご案内](https://fileply.kr/?lang=ja&install=mac&help=open)
 
 ## 保存とプライバシー

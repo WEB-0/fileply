@@ -11,9 +11,9 @@ const foot = document.getElementById('install-app');
 const mode = matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)');
 const params = new URLSearchParams(location.search);
 const requested = params.get('install');
-// Set the Partner Center product ID only after the listing is public.
+// The public Fileply listing in Microsoft Store.
 // Query strings, browser storage and external data cannot change this destination.
-const storeProductId = '';
+const storeProductId = '9P96N0CDM12D';
 const storeUrl = /^9[A-Z0-9]{11}$/.test(storeProductId) ? 'https://apps.microsoft.com/detail/'+storeProductId : null;
 const t = (ko, en, ja, cn, tw) => ({ko, en, ja, 'zh-CN':cn, 'zh-TW':tw}[locale] || en);
 const downloadLabel = t('앱 다운로드','Download app','アプリをダウンロード','下载应用','下載應用程式');
@@ -100,9 +100,11 @@ function macChoices(button) {
 
 function windowsChoices(button, step, checksum) {
   const web=h('div',null,h('div',{class:'setup-browser'},desktopWebButton()),
-    h('small',null,t('탐색기 단축키 없음','No Explorer shortcut','エクスプローラーのショートカットなし','无资源管理器快捷键','無檔案總管快速鍵')));
+    h('small',null,t('탐색기 단축키 없음','No Explorer shortcut','エクスプローラー連携なし','无资源管理器快捷键','無檔案總管快速鍵')));
   const desktopChoice=h('div',null,storeUrl ?
-    h('a',{class:'btn btn-primary setup-store',href:storeUrl,target:'_blank',rel:'noopener noreferrer'},'Microsoft Store ↗') : button,
+    h('a',{class:'btn btn-primary setup-store',href:storeUrl,target:'_blank',rel:'noopener noreferrer'},
+      t('Microsoft Store에서 설치','Get it on Microsoft Store','Microsoft Store で入手',
+        '从 Microsoft Store 获取','從 Microsoft Store 取得'),' ↗') : button,
     h('small',null,t('탐색기 단축키 지원','Explorer shortcut','エクスプローラーに対応','支持资源管理器快捷键','支援檔案總管快速鍵'),
       ' ',h('kbd',{'data-shortcut':''},'/')));
   const caution=h('p',{class:'setup-exe-warning'},t(
@@ -120,9 +122,9 @@ function windowsChoices(button, step, checksum) {
     h('small',{class:'setup-note'},'Fileply.exe 2.2.2 · ',checksum)];
   return h('div',{class:'setup-windows'},
     !storeUrl && h('div',{class:'setup-notice'},
-      h('strong',null,t('Microsoft Store 배포를 준비하고 있습니다.',
-        'A Microsoft Store version is planned.','Microsoft Store での配布を準備しています。',
-        '正在准备 Microsoft Store 版本。','正在準備 Microsoft Store 版本。')),
+      h('strong',null,t('Microsoft Store 설치 링크를 사용할 수 없습니다.',
+        'The Microsoft Store link is unavailable.','Microsoft Store のリンクを利用できません。',
+        'Microsoft Store 链接暂不可用。','Microsoft Store 連結目前無法使用。')),
       caution),
     h('div',{class:'setup-choices'},...(storeUrl ? [desktopChoice,web] : [web,desktopChoice])),
     webInstallHelp(),
@@ -157,7 +159,13 @@ function desktop(os) {
   ];
   const pick = mac ? t('Finder에서 파일 선택','Select files in Finder','Finder でファイルを選択','在访达中选择文件','在 Finder 中選取檔案')
     : t('탐색기에서 파일 선택','Select files in Explorer','エクスプローラーでファイルを選択','在资源管理器中选择文件','在檔案總管中選取檔案');
-  const hint = t('Fileply가 실행 중이면 선택한 파일이 작업창에 열립니다.',
+  const hint = !mac && storeUrl ? t(
+    '스토어에서 설치한 뒤 시작 메뉴에서 Fileply를 한 번 실행하세요. EXE를 따로 받을 필요가 없습니다.',
+    'After installing from the Store, open Fileply once from Start. No separate EXE is needed.',
+    'ストアからインストールしたら、スタートメニューから Fileply を一度起動してください。別途 EXE を入手する必要はありません。',
+    '从商店安装后，在开始菜单中启动一次 Fileply。无需另行下载 EXE。',
+    '從商店安裝後，請從開始功能表啟動一次 Fileply。無須另外下載 EXE。'
+  ) : t('Fileply가 실행 중이면 선택한 파일이 작업창에 열립니다.',
     'Keep Fileply running to use the shortcut.',
     'Fileply の起動中に使えます。',
     'Fileply 运行时可使用此快捷键。','Fileply 執行時可使用此快速鍵。');

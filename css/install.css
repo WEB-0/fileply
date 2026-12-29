@@ -35,6 +35,7 @@ body:has(.install-sheet[open]){overflow:hidden}
 .setup-portable .setup-download{margin:2px 0 10px}
 .setup-portable .setup-steps{font-size:13px}
 .setup-windows+.setup-shortcut{margin-bottom:14px}
+@media(max-width:480px){.setup-windows .setup-choices{grid-template-columns:1fr}}
 #web-install-help{background:var(--surface);border-radius:12px;margin:0 0 16px;padding:12px 14px}
 @media(max-width:400px){.setup-choices{grid-template-columns:1fr}.setup-choices small{margin-top:2px}}
 .setup-steps{margin:0;padding:0;list-style:none;counter-reset:step;font-size:14px;color:var(--ink-2)}

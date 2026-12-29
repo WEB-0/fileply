@@ -1,6 +1,6 @@
 # Windows용 Fileply
 
-[Fileply.exe](https://fileply.kr/downloads/Fileply.exe)를 내 문서처럼 사용자가 저장할 수 있는 로컬 폴더에 두고 실행하세요. 별도 설치나 관리자 권한이 필요하지 않습니다.
+[Microsoft Store](https://apps.microsoft.com/detail/9P96N0CDM12D)에서 Fileply를 설치하고 시작 메뉴에서 한 번 실행하세요. 별도 EXE를 받을 필요가 없습니다.
 
 1. 파일 탐색기나 바탕 화면에서 파일을 선택하세요. 여러 개를 함께 선택해도 됩니다.
 2. **/** 키를 누르면 선택한 파일이 Fileply 작업창에 열립니다.
@@ -8,17 +8,19 @@
 
 기본 단축키는 한국어·미국 영어 자판의 **/**입니다. 숫자 키패드의 나누기 키는 지원하지 않습니다. 단축키가 다른 앱과 겹치면 파일을 실행 파일이나 작업창으로 끌어 놓으세요. Fileply 안에서는 **/** 키로 도구를 검색합니다.
 
-**2.2.2(빌드 222)부터** HOX·ODT 파일도 탐색기에서 선택하고 `/`를 눌러 [파일 이름을 정리](../../docs/guide.ko.md#파일-이름-정리하기)할 수 있습니다. 이 단축키 지원은 앱 본체 업데이트가 필요합니다. 업데이트 전에는 작업창에서 **파일 선택**을 누르거나 파일을 끌어 놓으세요.
+HOX·ODT 파일은 작업창에서 **파일 선택**을 누르거나 파일을 끌어 놓아 [이름을 정리](../../docs/guide.ko.md#파일-이름-정리하기)할 수 있습니다. 탐색기에서 `/`로 열려면 아래의 설치 경로별 지원 버전을 확인하세요.
 
-## Microsoft Store 배포 준비
+## Microsoft Store 앱
 
-[설치 화면](https://fileply.kr/?lang=ko&install=windows)에 Microsoft Store 버튼이 표시되면 스토어에서 설치할 수 있습니다. 스토어 앱도 먼저 한 번 실행해야 탐색기와 바탕 화면에서 단축키를 쓸 수 있습니다. 앱 자체는 Microsoft Store 설정에 따라 업데이트되며, 새 작업 화면은 서명을 확인한 뒤 새 창부터 적용됩니다. [패키지 검증과 제출](../store/README.md)
+앱 자체는 Microsoft Store 설정에 따라 업데이트되며, 새 작업 화면은 서명을 확인한 뒤 새 창부터 적용됩니다. [패키지 검증과 제출](../store/README.md)
 
-스토어판은 **2.2.2.0** 패키지가 심사를 거쳐 게시된 후에 HOX·ODT 단축키를 받을 수 있습니다. 알림 영역의 Fileply 아이콘을 우클릭하고 **Microsoft Store에서 앱 업데이트 확인**을 선택하세요.
+스토어판에서 HOX·ODT 파일을 `/`로 열려면 **2.2.2.0 이상**이 필요합니다. 알림 영역의 Fileply 아이콘을 우클릭하고 **Microsoft Store에서 앱 업데이트 확인**을 선택하세요.
 
 직접 받은 EXE에서 스토어로 옮길 때는 필요한 메모와 첨부 파일을 먼저 내보내세요. 두 앱은 저장 공간이 분리되어 있습니다. EXE의 로그인 실행과 우클릭 메뉴를 켜 뒀다면 끄고, 알림 영역에서 **종료**를 선택한 뒤 스토어 앱을 실행하세요. 두 앱이 동시에 단축키를 사용할 수는 없습니다. 스토어 앱에서는 로그인 실행과 우클릭 메뉴 등록을 지원하지 않습니다.
 
 ## 직접 받은 EXE 업데이트
+
+직접 받은 [Fileply.exe](https://fileply.kr/downloads/Fileply.exe)는 내 문서처럼 파일을 저장할 수 있는 폴더에 두고 두 번 클릭하세요. **2.2.2(빌드 222)부터** HOX·ODT 파일도 `/`로 열 수 있습니다.
 
 - **앱 자동 업데이트**가 켜져 있으면 실행 시와 이후 약 6시간마다 새 버전을 확인하고 자동으로 내려받아 검증합니다. 알림 영역의 Fileply 아이콘을 우클릭해 **종료할 때 앱 업데이트 적용**이 보이면 작업을 저장하고 **종료**를 선택하세요. 작업창만 닫으면 앱은 계속 실행됩니다. 종료 후 같은 위치에서 EXE가 자동으로 교체되면 평소처럼 Fileply를 다시 실행하세요.
 - **앱 자동 업데이트**를 끄면 대기 중인 앱 교체도 취소합니다. **앱 업데이트 확인**으로 직접 확인할 수 있습니다. 자동 업데이트가 꺼져 있으면 새 앱이 있는지만 안내합니다.
@@ -40,7 +42,7 @@
 
 Windows 10·11에서 .NET Framework 4.8과 Microsoft Edge WebView2 런타임 131.0.2903.40 이상을 사용합니다. 런타임이 없거나 오래되었다면 [Microsoft 공식 다운로드 페이지](https://developer.microsoft.com/microsoft-edge/webview2/#download)에서 설치하거나 업데이트한 뒤 Fileply.exe를 다시 실행하세요. [WebView2 배포 방식](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution)을 참고하세요.
 
-Microsoft Authenticode로 서명하지 않은 시험판입니다. 업데이트 묶음의 서명은 Windows 게시자 인증과 별개입니다. PowerShell에서 `Get-FileHash .\Fileply.exe`로 확인한 SHA-256 값을 [배포 파일의 검증 값](../../downloads/Fileply.exe.sha256)과 비교하세요. 다르거나 Windows 보안 정책에서 실행을 차단한다면 [웹 작업 공간](https://fileply.kr/)을 이용하세요.
+직접 다운로드하는 Fileply.exe에는 Microsoft Authenticode 게시자 서명이 없습니다. 업데이트 묶음의 서명은 Windows 게시자 인증과 별개입니다. PowerShell에서 `Get-FileHash .\Fileply.exe`로 확인한 SHA-256 값을 [배포 파일의 검증 값](../../downloads/Fileply.exe.sha256)과 비교하세요. 다르거나 Windows 보안 정책에서 실행을 차단한다면 [웹 작업 공간](https://fileply.kr/)을 이용하세요.
 
 ## 파일 처리와 권한
 
