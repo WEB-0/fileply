@@ -90,7 +90,9 @@ foreach ($check in '--self-test', '--windows-test') {
 
 ### 2.3.2 시험판 검사
 
-아래 명령은 저장소 루트의 PowerShell에서 실행합니다. Visual Studio 2022 빌드 도구, Python 3, Node.js, Edge와 WebView2가 필요합니다. 단축키 충돌을 피하려면 다른 Fileply를 먼저 종료하세요.
+아래 명령은 저장소 루트의 PowerShell에서 실행합니다. Visual Studio 2022 이상의 빌드 도구, Python 3, Node.js, Edge와 WebView2가 필요합니다. 단축키 충돌을 피하려면 다른 Fileply를 먼저 종료하세요.
+
+GitHub Actions는 `windows-latest`(Windows Server x64)와 `windows-11-arm`(Windows 11 ARM64)에서 같은 시험을 실행합니다. 실행 요약에 실제 Windows 에디션과 빌드, 아키텍처를 기록합니다. Windows 10·11 x64 호환성은 해당 운영체제를 설치한 별도 PC나 가상 머신에서 아래 명령으로 확인하세요.
 
 ```powershell
 npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1 jszip@3.10.1 occt-import-js@0.0.23 rhino3dm@8.4.0

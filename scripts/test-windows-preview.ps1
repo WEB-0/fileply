@@ -1,5 +1,5 @@
 # Run from an isolated Windows session with Edge, WebView2, Python and Node.
-# With no -Exe, build a fresh candidate using the VS 2022 .NET Framework compiler.
+# With no -Exe, build a fresh candidate using the installed Visual Studio .NET Framework compiler.
 [CmdletBinding()]
 param([string] $Exe)
 $ErrorActionPreference = 'Stop'

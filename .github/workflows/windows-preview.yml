@@ -11,9 +11,25 @@ permissions:
 
 jobs:
   preview:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
+      - name: Identify Windows edition and architecture
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+          $system = "$($os.Caption) $($os.Version) ($arch)"
+          Write-Output $system
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "$system`n"
+          if ('${{ matrix.os }}' -eq 'windows-11-arm' -and
+              ($os.ProductType -ne 1 -or [int]$os.BuildNumber -lt 22000 -or $arch -ne 'Arm64')) {
+            throw "Expected Windows 11 on Arm64, found $system"
+          }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
