@@ -8,7 +8,7 @@ function asset(href) {
   if (!href.startsWith(root)) return false;
   // Cache each local inference asset only after the user has run that tool.
   if (/^vendor\/photo-ai\/(?:ort\.wasm\.min\.mjs|ort-wasm-simd-threaded\.(?:mjs|wasm)|(?:u2netp|sr)\.json)$/.test(href.slice(root.length))) return true;
-  return /^(?:(?:js|css)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/(?:about|shortcut|tours)\.(?:js|css)|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(
+  return /^(?:(?:js|css|web)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/(?:about|shortcut|tours)\.(?:js|css)|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(
     href.slice(root.length),
   );
 }

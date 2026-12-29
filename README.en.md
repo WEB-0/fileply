@@ -47,6 +47,7 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | Search and copy text from a scanned PDF | [PDF OCR](https://fileply.kr/?lang=en#/ocr) |
 | Aim for 500 KB per photo in a batch | [Compress images](https://fileply.kr/?lang=en#/image-compress) |
 | Save just the part of a video you need | [Video editor](https://fileply.kr/?lang=en#/video-edit) |
+| Measure a 3D model and export sections, three-view PDFs or game assets | [3D viewer](https://fileply.kr/?lang=en#/model-viewer) (web only) |
 | Convert HWP to PDF, PDF to PNG and photos to JPG in one batch | [Batch converter](https://fileply.kr/?lang=en#/batch-convert) |
 | Remove the sender and document number from Korean filenames | [Clean up official document names](https://fileply.kr/?lang=en#/official-rename) |
 | Remove or replace text across multiple filenames | [Batch rename files](https://fileply.kr/?lang=en#/batch-rename) |
@@ -56,7 +57,7 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 >
 > `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-[All tools](https://fileply.kr/?lang=en#/tools) groups 114 operations into 73 menus. Search for `HWPX under 5 MB` or `photo 500 KB` to set a per-file target. Fileply flags files that still exceed it. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
+On the web, open [All tools](https://fileply.kr/?lang=en#/tools) to browse 115 operations across 74 menus. Search for `HWPX under 5 MB` or `photo 500 KB` to set a per-file target. Fileply flags files that still exceed it. Star a tool to add it to **Favorites**. Where available, use **Save settings** to reuse a setup from **Favorites → My tasks**.
 
 Editing an HWP document in Manage HWP & HWPX produces an HWPX copy. Keep pages that share a table together when splitting, and check the layout after saving. PDF text editing requires reliably positioned text. Scanned images cannot be edited directly, and replacement fonts may differ from the originals.
 

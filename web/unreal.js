@@ -1,0 +1,111 @@
+import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3 } from './three.js';
+
+// Unreal matches UCX_<render mesh name> against a single static mesh. Bake
+// each occurrence into the same pivot space as the collision hull, retaining
+// material slots. Unsupported visual geometry needs the separate-file path.
+export function unrealStatic(prepared) {
+  if (prepared.clips.length) return null;
+  const draws = [], slots = new Map(), sizes = new Map([['position',3], ['normal',3]]);
+  let vertices = 0, indices = 0, supported = true;
+  prepared.root.updateWorldMatrix(true,true);
+  const toLocal = prepared.root.matrixWorld.clone().invert();
+  prepared.root.traverseVisible(node => {
+    const g = node.geometry;
+    if (!g || !supported) return;
+    if (!node.isMesh || node.isSkinnedMesh || node.instanceColor || g.attributes.skinIndex ||
+        Object.keys(g.morphAttributes).length || g.drawRange.start) {
+      supported = false;
+      return;
+    }
+    const count = g.attributes.position.count, length = g.index?.count ?? count;
+    const copies = node.isInstancedMesh ? node.count : 1;
+    const multi = Array.isArray(node.material);
+    const groups = multi ? g.groups : [{start:0,count:length}];
+    if (length % 3 || length > g.drawRange.count || !groups.length ||
+        groups.some(r => r.start < 0 || r.start % 3 || r.count <= 0 || r.count % 3 ||
+          r.start + r.count > length || (multi && !node.material[r.materialIndex])) ||
+        groups.reduce((n,r) => n + r.count,0) !== length) {
+      supported = false;
+      return;
+    }
+    for (const key of ['uv','uv1','uv2','uv3']) if (g.attributes[key]) sizes.set(key,2);
+    if (g.attributes.color) sizes.set('color',4);
+    for (const range of groups) {
+      const material = multi ? node.material[range.materialIndex] : node.material;
+      if (!slots.has(material)) slots.set(material,{count:0});
+      slots.get(material).count += copies * range.count;
+    }
+    vertices += copies * count;
+    indices += copies * length;
+    draws.push({node, g, copies, count, groups});
+  });
+  if (!supported || !indices || vertices > 3000000 || indices > 3000000) return null;
+
+  const geometry = new BufferGeometry();
+  for (const [key,size] of sizes) geometry.setAttribute(key,new BufferAttribute(new Float32Array(vertices * size),size));
+  const output = geometry.attributes;
+  if (output.color) output.color.array.fill(1);
+  const index = vertices < 65535 ? new Uint16Array(indices) : new Uint32Array(indices);
+  const transform = new Matrix4(), instance = new Matrix4(), inverseT = new Matrix4();
+  // One glTF primitive per material, even when repeated objects originally
+  // formed hundreds of separate draws.
+  let base = 0, offset = 0;
+  for (const slot of slots.values()) {
+    slot.offset = offset;
+    geometry.addGroup(offset,slot.count,geometry.groups.length);
+    offset += slot.count;
+  }
+  const p = new Vector3();
+  for (const {node, g, copies, count, groups} of draws) {
+    const input = g.attributes;
+    let normal = input.normal;
+    if (!normal) {
+      const temp = new BufferGeometry().setAttribute('position',input.position).setIndex(g.index);
+      temp.computeVertexNormals();
+      normal = temp.attributes.normal;
+    }
+    for (let n = 0; n < copies; n++) {
+      transform.multiplyMatrices(toLocal,node.matrixWorld);
+      if (node.isInstancedMesh) {
+        node.getMatrixAt(n,instance);
+        transform.multiply(instance);
+      }
+      const determinant = transform.determinant();
+      if (!determinant || !Number.isFinite(determinant)) return null;
+      inverseT.copy(transform).invert().transpose();
+      for (let i = 0; i < count; i++) {
+        p.fromBufferAttribute(input.position,i).applyMatrix4(transform);
+        output.position.setXYZ(base+i,p.x,p.y,p.z);
+        p.fromBufferAttribute(normal,i).transformDirection(inverseT);
+        output.normal.setXYZ(base+i,p.x,p.y,p.z);
+      }
+      for (const key of sizes.keys()) {
+        if (key === 'position' || key === 'normal' || !input[key]) continue;
+        const src = input[key], dst = output[key];
+        for (let i = 0; i < count; i++) {
+          for (let k = 0; k < Math.min(src.itemSize,dst.itemSize); k++) dst.setComponent(base+i,k,src.getComponent(i,k));
+        }
+      }
+      const at = i => base + (g.index ? g.index.getX(i) : i);
+      for (const range of groups) {
+        const mat = Array.isArray(node.material) ? node.material[range.materialIndex] : node.material;
+        const slot = slots.get(mat);
+        for (let i = range.start; i < range.start + range.count; i += 3) {
+          index[slot.offset++] = at(i);
+          index[slot.offset++] = at(i + (determinant < 0 ? 2 : 1));
+          index[slot.offset++] = at(i + (determinant < 0 ? 1 : 2));
+        }
+      }
+      base += count;
+    }
+  }
+  geometry.setIndex(new BufferAttribute(index,1));
+  // Tangents can be regenerated by the importer from the final normals and
+  // UVs. Borrow prepared materials without taking ownership of their maps.
+  const mesh = new Mesh(geometry, [...slots.keys()]);
+  mesh.name = 'SM_Fileply';
+  const root = new Group();
+  root.name = prepared.root.name;
+  root.add(mesh);
+  return {root, clips:[], texture:prepared.texture, dispose:() => geometry.dispose()};
+}

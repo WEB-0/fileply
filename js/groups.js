@@ -1,5 +1,5 @@
 import { english, localize } from './lang.js';
-import { getTool, TOOLS } from './registry.js';
+import { getTool, TOOLS, webMake } from './registry.js';
 
 // A menu entry can have several addressable modes. IDs remain stable in URLs,
 // favorites, recent items and shortcuts. The first mode is the default.
@@ -95,6 +95,13 @@ export const groups = [
 const byId = new Map(groups.flatMap(group => group.items.map(({ id }) => [id, group])));
 export const groupFor = id => byId.get(id);
 
+// Apply the same order to the category and its All tools section after grouping.
+const makeRank = new Map(['model-viewer', 'qr', 'stamp', 'network-check'].map((id, i) => [id, i]));
+export function categoryOrder(category, entries) {
+  if (!webMake || category !== 'make') return entries;
+  return entries.sort((a, b) => (makeRank.get(a.id) ?? makeRank.size) - (makeRank.get(b.id) ?? makeRank.size));
+}
+
 // Apply the category filter first so a category-specific shortcut opens the
 // relevant operation directly, even when another mode leads the full menu.
 export function directory(category) {
@@ -108,5 +115,5 @@ export function directory(category) {
     entries.set(family.id, modes.length === 1 ? modes[0]
       : { ...modes[0], title: family.title, desc: family.desc });
   }
-  return [...entries.values()];
+  return categoryOrder(category, [...entries.values()]);
 }

@@ -5,6 +5,7 @@ import { parseOfficial } from './official-names.js';
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
 export const bookAccept = '.txt,.docx,.hwp,.hwpx,.pdf';
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
+const modelAccept = '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply,.glb,.3mf';
 const formats = {
   'android-package': { accept: '.apk,.aab', multiple: false },
   'comic-book': { accept: '.cbz', multiple: false },
@@ -15,7 +16,11 @@ const formats = {
   'media-convert': { accept: '.mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.mpg,.mpeg,.ogv,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.aiff', multiple: false },
   'slides-export': { accept: '.ppt,.pptx,.ppsx', multiple: false },
   'drawing-convert': { accept: '.dxf', multiple: false },
-  'model-convert': { accept: '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply,.glb,.3mf', multiple: false },
+  // The first match leads the suggestions. Keep viewer-only formats out of the converter.
+  ...(globalThis.fileplyDesktop !== true ? {
+    'model-viewer': { accept: modelAccept + ',.gltf,.dae,.fbx,.fcstd,.bim,.3dm,.3ds', multiple: false },
+  } : {}),
+  'model-convert': { accept: modelAccept, multiple: false },
 };
 export const acceptFor = id => formats[id].accept;
 // One picker accepts either format. The extension selects the appropriate parser.
@@ -32,7 +37,10 @@ export const bookInput = {
   },
 };
 // HOX and ODT can be renamed without a document reader.
-export const pickAccept = [batchAccept, '.hox', '.odt', ...Object.values(formats).map(f => f.accept), ...documents.map(ext => '.' + ext)].join(',');
+export const pickAccept = [...new Set([
+  ...batchAccept.split(','), '.hox', '.odt',
+  ...Object.values(formats).flatMap(f => f.accept.split(',')), ...documents.map(ext => '.' + ext),
+])].join(',');
 
 // Accept File objects as well as named tool outputs. Never read file contents here.
 export function kindOf(file) {
@@ -68,6 +76,7 @@ export function actionsFor(files) {
   if (only(batchAccept + ',.docx') && files.some(f => extOf(f.name) === 'docx')) choices.push('batch-convert');
   if (one && kinds.has('pdf')) choices.push('pdf-to-docx','ocr','redact','crop','nup','qr-read');
   if (one && only('.epub')) choices.push('comic-book');
+  if (one && kinds.has('model-viewer') && only(modelAccept)) choices.push('model-convert');
   if (one && only('.psd')) choices.unshift('psd-layers');
   if (kinds.size === 1 && kinds.has('image')) {
     if (one) choices.push('photo-form','id-photo','social-grid','image-remove-bg','ai-cutout','ai-enhance');

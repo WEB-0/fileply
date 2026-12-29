@@ -1,6 +1,7 @@
 import { uiText, english, localize } from './lang.js';
 // 도구 목록. 여기에 한 줄을 더하면 홈 화면과 검색에 나타납니다.
 //  id     주소(#/id)             mod    js/tools/<mod>.js (없으면 id 와 같음)
+//  module js/tools 밖에 있는 도구의 모듈 경로
 //  cat    분류                   preset 같은 모듈을 다른 초기값으로 열 때
 //  kw     검색어(공백으로 구분)  href   바깥 페이지로 바로 가는 도구
 
@@ -8,6 +9,13 @@ const t = (ko, en) => english ? localize(en) : ko;
 export const SITE = {
   name: 'Fileply',
   tagline: english ? localize('Document, image and media tools') : 'PDF 편집, 한글 문서 변환, 사진 용량 줄이기',
+};
+
+export const webMake = globalThis.fileplyDesktop === true ? null : {
+  title: t('3D·제작 도구', '3D & creation'),
+  desc: t('3D 뷰어, QR 코드, 서명·도장, 인터넷 속도 측정', '3D viewer, QR codes, signatures and speed test'),
+  // Include the original category keywords without matching every tool to “3D”.
+  searchTitle: uiText('만들기·보기'),
 };
 
 export const CATEGORIES = [
@@ -21,7 +29,7 @@ export const CATEGORIES = [
   { id: 'to-pdf', title: uiText('PDF로 변환'), desc: uiText('이미지·한글·문서를 PDF로'), hue: 'amber' },
   { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로'), hue: 'green' },
   { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다'), hue: 'pink' },
-  { id: 'make', title: uiText('만들기·보기'), desc: uiText('QR 코드, 서명·도장, 보기·비교'), hue: 'slate' },
+  { id: 'make', hue: 'slate', ...(webMake ?? { title: uiText('만들기·보기'), desc: uiText('QR 코드, 서명·도장, 보기·비교') }) },
 ];
 
 export const TOOLS = [
@@ -128,6 +136,12 @@ export const TOOLS = [
   { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
   { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
   { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('DWG·SVG·PNG·PDF로 내보내기'), kw: 'dxf cad 2d 선 도면' },
+  ...(webMake ? [{
+    id: 'model-viewer', module: '../web/model-viewer.js', cat: 'make', also: ['formats'], icon: 'cube',
+    title: t('3D 뷰어', '3D viewer'),
+    desc: t('거리 측정·단면 보기·3면도 PDF와 프로그램별 내보내기', 'Measure distances, view sections and export three-view PDFs'),
+    kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation',
+  }] : []),
   { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
 
@@ -185,4 +199,4 @@ export const SHORTCUTS = [
 
 const byId = new Map(TOOLS.map(t => [t.id, t]));
 export const getTool = id => byId.get(id);
-export const moduleOf = t => `./tools/${t.mod || t.id}.js`;
+export const moduleOf = t => t.module || `./tools/${t.mod || t.id}.js`;

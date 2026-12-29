@@ -50,6 +50,11 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(pack(self.root, required), pack(self.root, required | {
             '.git/config', '.github/workflows/fileply-pages.yml', 'downloads/Fileply.exe',
             'desktop-updates/v1/site.bin', 'desktop/finder/App.swift', 'vendor/dxf2dwg/BUILD.sh',
+            'web/model-viewer.js', 'web/three.js', 'web/model-viewer.css', 'web/rhino-worker.js', 'web/three-shared.js',
+            'web/measure.js', 'web/sections.js', 'web/drawing.js', 'web/exports.js', 'web/gltf-exporter.js', 'web/faceted-step.js',
+            'web/bambu.js', 'web/three-mf.js',
+            'web/game.js', 'web/game-model.js', 'web/game-preview.js', 'web/game-files.js', 'web/game.css',
+            'web/animation.js', 'web/meshopt.js', 'web/sprites.js', 'web/unity-helper.js', 'web/unreal.js',
         }))
 
     def test_incomplete_or_unsafe(self):

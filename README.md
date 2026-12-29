@@ -47,6 +47,7 @@ Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 �
 | 스캔한 PDF에서 글자를 검색하고 복사하기 | [글자 인식(OCR)](https://fileply.kr/?lang=ko#/ocr) |
 | 한 장당 500KB를 목표로 사진 여러 장 압축하기 | [이미지 용량 줄이기](https://fileply.kr/?lang=ko#/image-compress) |
 | 동영상에서 필요한 구간만 잘라 저장하기 | [동영상 편집·압축](https://fileply.kr/?lang=ko#/video-edit) |
+| 3D 거리 측정, 단면·3면도 PDF와 게임 에셋 저장하기 | [3D 뷰어](https://fileply.kr/?lang=ko#/model-viewer) (웹 전용) |
 | 한글은 PDF로, PDF는 PNG로, 사진은 JPG로 한 번에 바꾸기 | [파일별 일괄 변환](https://fileply.kr/?lang=ko#/batch-convert) |
 | 공문 제목은 남기고 발신부서와 문서번호 지우기 | [공문 파일명 정리](https://fileply.kr/?lang=ko#/official-rename) |
 | 파일 여러 개의 이름에서 같은 부분을 지우거나 바꾸기 | [파일 이름 일괄 변경](https://fileply.kr/?lang=ko#/batch-rename) |
@@ -56,7 +57,7 @@ Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 �
 >
 > `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-[전체 도구](https://fileply.kr/?lang=ko#/tools)에는 114가지 기능이 73개 메뉴로 묶여 있습니다. **도구 검색**에 `한글 5MB 이하`나 `사진 500KB`를 입력하면 목표 용량을 미리 설정할 수 있습니다. 목표를 넘긴 파일에는 초과량이 표시됩니다.
+웹에서 [전체 도구](https://fileply.kr/?lang=ko#/tools)를 열면 74개 메뉴에서 115가지 기능을 찾을 수 있습니다. **도구 검색**에 `한글 5MB 이하`나 `사진 500KB`를 입력하면 목표 용량을 미리 설정할 수 있습니다. 목표를 넘긴 파일에는 초과량이 표시됩니다.
 
 한글 문서 관리에서 HWP를 편집하면 HWPX 사본으로 저장합니다. 여러 쪽에 걸친 표는 함께 나누고 저장한 문서의 쪽 배치를 확인하세요. PDF 원문 수정은 위치를 확인할 수 있는 글자만 지원합니다. 스캔 이미지의 글자는 직접 수정할 수 없고, 교체한 글자는 글꼴이 달라질 수 있습니다.
 

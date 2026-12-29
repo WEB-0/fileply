@@ -20,12 +20,13 @@
 
 ## 整理文件與處理相片
 
-[所有工具](https://fileply.kr/?lang=zh-TW#/tools)將 114 項功能歸入 73 個選單。
+[所有工具](https://fileply.kr/?lang=zh-TW#/tools)將網頁版的 115 項功能歸入 74 個選單。
 
 - 在[管理 HWP 和 HWPX](https://fileply.kr/?lang=zh-TW#/hwp-manage)中，可以依目標大小壓縮文件、批次取代文字、擷取圖片與表格、合併或分割文件。編輯 HWP 時會轉為 HWPX，請檢查分頁與表格版面。
 - 用 [HWP 合併列印](https://fileply.kr/?lang=zh-TW#/hwp-mailmerge)將 Excel 名單套入範本，為每個人分別建立 HWPX 或 PDF。傳送前請核對檔案，避免誤傳含有所有人資料的合併版 PDF。
 - 用[整理 PDF 頁面](https://fileply.kr/?lang=zh-TW#/organize)檢查並刪除空白頁和重複頁，再用[拆分 PDF](https://fileply.kr/?lang=zh-TW#/split)依姓名或學號分別儲存。[編輯 PDF 原文](https://fileply.kr/?lang=zh-TW#/pdf-text-edit)無法直接修改掃描影像中的文字，取代後的字型可能會改變。
 - 用[相片報告](https://fileply.kr/?lang=zh-TW#/photo-report)將相片與說明排版後儲存為 HWPX 或 PDF。用 [AI 去背](https://fileply.kr/?lang=zh-TW#/ai-cutout)產生透明背景圖片，或用 [AI 畫質提升](https://fileply.kr/?lang=zh-TW#/ai-enhance)將圖片的長寬各放大為原來的 3 倍。網頁版首次使用時會下載模型，相片在本機處理。
+- 用 [3D 檢視器](https://fileply.kr/?lang=zh-TW#/model-viewer)（僅限網頁版）測量模型上的距離，匯出剖面、三視圖 PDF 或遊戲素材。
 
 ## 檔案轉換與文字辨識
 

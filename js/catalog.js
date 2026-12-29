@@ -1,7 +1,7 @@
 import { goalResults } from './goals.js';
 import { english, localize } from './lang.js';
-import { CATEGORIES, TOOLS } from './registry.js';
-import { groupFor } from './groups.js';
+import { CATEGORIES, TOOLS, webMake } from './registry.js';
+import { categoryOrder, groupFor } from './groups.js';
 import { catalogMatcher, searchWords } from './search.js';
 
 const t = (ko, en) => english ? localize(en) : ko;
@@ -18,7 +18,7 @@ const sections = [
     t('압축 파일, 전자책, CAD, 글꼴', 'Archives, ebooks, CAD and fonts')],
   [t('보안·최적화', 'Privacy & optimization'), ['security','optimize'],
     t('개인정보 가리기, PDF 용량 줄이기, 복구', 'Redact, compress and repair PDFs')],
-  [t('만들기·보기·기타', 'Create, view & more'), ['make'],
+  webMake ? [webMake.title, ['make'], webMake.desc] : [t('만들기·보기·기타', 'Create, view & more'), ['make'],
     t('QR 코드, 파일 비교, 메모장, 기기 연결', 'QR codes, comparison, notes and sharing')],
 ];
 
@@ -26,7 +26,8 @@ const sections = [
 export function sectionsFor(entries) {
   return sections.map(([title, categories, hint]) => ({
     title, hint, id: categories[0],
-    tools: entries.filter(tool => categories.includes(tool.id === 'media-convert' ? 'media' : tool.cat)),
+    tools: categoryOrder(categories[0],
+      entries.filter(tool => categories.includes(tool.id === 'media-convert' ? 'media' : tool.cat))),
   })).filter(s => s.tools.length);
 }
 
@@ -38,14 +39,15 @@ const index = new Map(TOOLS.map(tool => {
   const family = groupFor(tool.id);
   const label = family?.items.find(item => item.id === tool.id)?.label;
   const category = CATEGORIES.find(c => c.id === tool.cat);
-  const raw = [tool.id, tool.title, label, tool.kw, tool.desc, category.title,
+  const categoryTerms = category.searchTitle ?? category.title;
+  const raw = [tool.id, tool.title, label, tool.kw, tool.desc, categoryTerms,
     family?.id === tool.id ? family.title : ''].join(' ');
   const words = raw.normalize('NFKC').toLowerCase().match(/[a-z0-9]+/g) || [];
   for (const word of words) vocabulary.add(word);
   const name = normalize(tool.title);
   const id = normalize(tool.id);
   const terms = normalize([id, name, label, tool.kw].join(' '));
-  return [tool.id, { id, name, terms, words, full: normalize([terms, tool.desc, category.title].join(' ')) }];
+  return [tool.id, { id, name, terms, words, full: normalize([terms, tool.desc, categoryTerms].join(' ')) }];
 }));
 
 // Broad searches return one result per family. A specific operation still opens

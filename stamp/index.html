@@ -648,6 +648,8 @@ input[type=range]{accent-color:var(--action)}
 <script>
 "use strict";
 const stampEnglish = new URLSearchParams(location.search).get("lang")==="en";
+if (globalThis.fileplyDesktop !== true)
+  document.querySelector(".ps-crumbs span").textContent = stampEnglish ? "3D & creation" : "3D·제작 도구";
 const stampWords = {
   "기획팀": "Planning team",
   "매니저": "Manager",

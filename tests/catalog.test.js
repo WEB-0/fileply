@@ -2,13 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { searchCatalog, compactChoices, sectionsFor } from '../js/catalog.js';
 import { directory, groupFor } from '../js/groups.js';
-import { getTool, TOOLS } from '../js/registry.js';
+import { CATEGORIES, getTool, TOOLS } from '../js/registry.js';
 import { acceptsSelection, actionsFor, commonActions, fileGroups } from '../js/core/file-actions.js';
 
 test('all menus appear in one section each', () => {
   const entries = directory();
   const listed = sectionsFor(entries).flatMap(section => section.tools);
   assert.deepEqual(listed.map(t => t.id).sort(), entries.map(t => t.id).sort());
+});
+
+test('the web creation category and All tools share their first four cards without broadening 3D search', () => {
+  const category = CATEGORIES.find(c => c.id === 'make');
+  const section = sectionsFor(directory()).find(s => s.id === 'make');
+  assert.equal(category.title, '3D·제작 도구');
+  assert.equal(section.title, category.title);
+  const first = ['model-viewer', 'qr', 'stamp', 'network-check'];
+  for (const tools of [directory('make'), section.tools]) {
+    assert.deepEqual(tools.slice(0, first.length).map(t => t.id), first);
+    assert.equal(tools.some(t => t.id === 'qr-read'), false);
+  }
+  assert.deepEqual(searchCatalog(TOOLS, '3D').map(t => t.id), ['model-viewer', 'model-convert']);
 });
 
 test('each original tool name and URL id is searchable, with one result per group', () => {

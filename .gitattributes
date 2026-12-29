@@ -6,3 +6,8 @@ downloads/*.exe binary
 vendor/photo-ai/*.mjs binary
 vendor/photo-ai/*.wasm binary
 vendor/photo-ai/*.json binary
+web/three.js binary
+web/three-shared.js binary
+web/scene-loaders.js binary
+web/gltf-exporter.js binary
+web/meshopt.js binary

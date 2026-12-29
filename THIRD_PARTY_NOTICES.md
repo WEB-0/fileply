@@ -9,6 +9,9 @@ Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니
 | Fileply Pleat, a subset of Seoul Pleat | [Wordmark](assets/fileply-pleat.woff2) | [SIL OFL 1.1](assets/licenses/SeoulPleat-OFL.txt) · [Upstream](https://github.com/WEB-0/seoul-display-type/tree/c0c2f57273b2b9ee60d856f0d499ef9564d3e502) · [Subset script](scripts/subset_titles.py) |
 | Gowun Batang subset | [Font conversion fixture](assets/studio-headings.woff2) | [SIL OFL 1.1](assets/licenses/gowun-batang.txt) · [Upstream](https://github.com/yangheeryu/Gowun-Batang) |
 | pqoqubbw/icons | Selected icon paths adapted in [dom.js](js/core/dom.js) | [MIT, copyright pqoqubbw](assets/licenses/pqoqubbw-icons.txt) · [Upstream](https://github.com/pqoqubbw/icons) |
+| Three.js 0.180.0 | [3D viewer engine](web/three.js) · [Build script](scripts/viewer-engine.mjs) | [MIT, copyright three.js authors](web/three-LICENSE.txt) · [Source](https://github.com/mrdoob/three.js/tree/r180) |
+| fflate 0.8.2 | [FBX decompression](web/scene-loaders.js) and [3MF compression](web/gltf-exporter.js) | [MIT, copyright Arjun Barrett](web/fflate-LICENSE.txt) · [Source](https://github.com/101arrowz/fflate/tree/v0.8.2) |
+| meshoptimizer 0.25.0 | [3D game mesh simplification](web/meshopt.js) | [MIT, copyright Arseny Kapoulkine](web/meshopt-LICENSE.txt) · [Source](https://github.com/zeux/meshoptimizer/tree/v0.25) |
 | GNU LibreDWG 0.15, dxf2dwg | Standalone WebAssembly command in [vendor/dxf2dwg](vendor/dxf2dwg) | [GPL-3.0-or-later](vendor/dxf2dwg/COPYING) · [Corresponding source and build instructions](vendor/dxf2dwg/README.md) |
 
 ## On-device image models
@@ -24,6 +27,8 @@ The web workspace includes these components in [vendor/photo-ai](vendor/photo-ai
 The Windows app redistributes the [Microsoft WebView2 SDK 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) loader and managed libraries. The executable includes the [license](desktop/windows/webview2/LICENSE.txt) and [third-party notices](desktop/windows/webview2/NOTICE.txt). The WebView2 Runtime is provided separately by Microsoft.
 
 ## Optional downloads
+
+The web-only 3D viewer loads [rhino3dm 8.4.0](https://www.npmjs.com/package/rhino3dm/v/8.4.0) for Rhino files ([MIT, Robert McNeel & Associates](https://github.com/mcneel/rhino3dm/blob/main/LICENSE)). FreeCAD and CAD viewing use the same JSZip and OCCT components as the [converters](CONVERTERS.md).
 
 Image, PDF and slide or spreadsheet scan recognition use Tesseract language data for the selected language. Searchable Chinese and Japanese PDFs also use local subsets of Noto Sans [SC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanssc), [TC](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanstc) or [JP](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosansjp). Each linked directory includes its SIL Open Font License. See [OCR languages and font sources](js/tools/_ocr-languages.js).
 

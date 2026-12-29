@@ -19,6 +19,44 @@ Use [File conversions](https://fileply.kr/?lang=en#/tools/formats) to find the c
 
 The Hangul document reader and Word writer use the same rhwp and docx versions as the other tools in [libs.js](js/core/libs.js). Whole-document Word export reads tables and pictures from normalized HWPX. Ranged text export omits them. Page-image mode renders each selected page. PDF to Word can infer tables from gaps and append embedded images, but column boundaries need review. Named presets keep options in browser storage and omit input names, free text and files. Choose a non-sensitive preset name on shared devices.
 
+## 3D viewer (web only)
+
+The [3D viewer](https://fileply.kr/?lang=en#/model-viewer) opens one file at a time, up to 64 MiB and 1 million triangles. It renders locally with the bundled Three.js 0.180.0 and leaves the original file unchanged.
+
+- STL, OBJ, PLY and 3DS coordinates are interpreted as millimeters. PLY point clouds are supported.
+- DAE uses the COLLADA unit scale and displays meters. FBX uses its centimeter scale factor and displays millimeters. The viewer reads embedded resources only and never fetches external texture paths.
+- BIM uses the dotbim JSON format in meters. Element transforms and element or face colors are supported.
+- FCStd opens visible solid shapes saved in the FreeCAD archive. It uses JSZip and OCCT and does not run macros, recalculate features or follow external links.
+- Rhino 3DM uses rhino3dm 8.4.0 to display meshes, curves, points and surfaces with stored render meshes. It converts standard model units to millimeters.
+- GLB and glTF use meters. Embed all buffers and textures in the file.
+- STEP/STP, IGES/IGS and BREP use OCCT. 3MF uses JSZip and can resolve nested parts inside Bambu Studio projects. The viewer reads geometry and placements only. It ignores printer settings, toolpaths, colors and filament mappings. The first use of each library requires an internet connection.
+
+### Measure and inspect
+
+For unitless models, choose the source unit (mm, cm, m or in) below the viewport. Check the Y/Z up axis before exporting. The two-point ruler measures straight-line distances in millimeters on the displayed geometry, including tessellated CAD surfaces. Snapping selects nearby triangle vertices. A PNG of the current view includes the active ruler or cut.
+
+Choose an X, Y or Z section and enter an offset in mm from the minimum coordinate on that axis. The orange contours use the source axes. DXF and SVG export the section at 1:1 in mm. The corresponding planes are YZ, XZ and XY. Check for open paths and overlapping parts before cutting. Separate bodies are not merged.
+
+### Output from the viewer
+
+- The A4 landscape PDF is a raster reference sheet with aligned top, front and right orthographic views, overall dimensions and a separately fitted 3D inset. Print at 100% to preserve the stated scale. This and all 3D exports use the full model even when a section is active.
+- Blender GLB uses meters and Y up. It includes supported materials and embedded textures up to 4096 pixels per side, without animation.
+- Onshape and FreeCAD can receive a copy of the original STEP or IGES file. The viewer also offers the original 3DM for Onshape and FCStd or BREP for FreeCAD. For a single closed, consistently oriented mesh with up to 10,000 nondegenerate triangles it can generate a faceted STEP with planar faces. Curved surfaces and feature history cannot be recovered from a mesh. STL is available for mesh reference.
+- Bambu Lab exports a centered, bed-aligned model in 3MF or STL (millimeters, Z up). The [P2S](https://blog.bambulab.com/the-icon-redefined-meet-the-p2s-a-completely-reengineered-version-of-the-ultra-productive-p1-series/) and [P3C](https://blog.bambulab.com/bambu-lab-p3c-brings-home-its-h3c-technology-at-half-the-price/) size checks use nominal 256 × 256 mm plates and respective heights of 256 and 260 mm. Size is preserved by default. For oversized parts, optional uniform scaling leaves 1 mm clearance at the sides and top.
+- A basic edge and degeneracy check covers models up to 150,000 triangles. It does not detect self-intersections or repair the model. Select the correct machine, plate and filament in Bambu Studio and check clearances for supports, brims and purge towers before slicing. These files contain only model geometry. The uncompressed 3MF model XML is limited to 48 MiB on export.
+- Use the downloaded files in the target application. Fileply does not connect to a CAD account or send the model to another service.
+
+### Game assets in the web viewer
+
+Open **Game assets** to prepare a GLB or a ZIP for import. Everything runs locally. Models use meters and Y up in GLB. The Unreal preview displays dimensions in centimeters. Verify the source units, up axis and scale first. The orange dot marks the pivot. Choose a preset or pick a point on the model.
+
+- Compare the original and result from the same camera angle. The triangle count and reduction percentage describe the preview. The optional LOD package contains four files targeting 100%, 50%, 25% and 10%. The simplifier protects material boundaries and retains skinned meshes and morph targets at full resolution. Actual counts can vary. Texture limits apply to the longest edge.
+- Unity uses glTFast. Optionally include the Editor script once in the project, select Model_LOD0.glb and choose **Assets → Fileply → Create Prefab**. Keep the matching LOD and collider files together in their own model directory.
+- Unreal Engine can receive a merged static mesh and a named UCX collision mesh in the first GLB. Enable collision import by mesh name. The Nanite checklist flags translucent materials, skinned meshes and morph targets for review in the engine. Animated or incompatible models get a separate Collider.glb for manual setup.
+- Godot collision helpers use the -convcolonly suffix. Enable the optional -navmesh copy only for walkable surfaces.
+- Models with supported animation clips expose playback, speed, seeking and a rest pose. Game export can include supported tracks. Check the preview for skipped tracks. Measurements and geometry exports use the rest pose.
+- Sprites and icons render the resting model on a transparent background. Save an icon, a directional sheet or a ZIP of individual PNGs. The frames represent viewing directions around the model.
+
 ## Optional models and network features
 
 AI background removal and 3× enlargement use the [bundled ONNX models and runtime](THIRD_PARTY_NOTICES.md#on-device-image-models). The web app loads them from the Fileply origin on demand. The desktop workspace includes the files in its payload. WebAssembly SIMD support is required. Single-subject masks and reconstructed detail need visual review.
