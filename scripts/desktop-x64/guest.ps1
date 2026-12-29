@@ -165,6 +165,8 @@ try {
     Test-Desktop
     Write-Status 'Checking preview and test payload'
     $env:PATH = "$PSScriptRoot\node;$PSScriptRoot\python;$env:PATH"
+    $env:RUNNER_TEMP = 'C:\FileplyTestFiles'
+    [void][IO.Directory]::CreateDirectory($env:RUNNER_TEMP)
     $env:PYTHONUTF8 = '1'
     $env:PYTHONIOENCODING = 'utf-8'
     foreach ($path in $exe, $node, "$PSScriptRoot\python\python.exe", "$source\tests\windows-preview.cjs") {

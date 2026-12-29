@@ -1,4 +1,4 @@
-name: Fileply desktop x64 VM readiness
+name: Fileply Windows 11 x64 VM
 on:
   push:
     branches: [ci/fileply-win11-x64]
@@ -10,9 +10,11 @@ permissions:
   contents: read
 
 jobs:
-  preflight:
+  desktop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 105
+    env:
+      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '3a4fc3ec686367ebe12ba42d801ce94fe622406d' }}
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -36,7 +38,7 @@ jobs:
       - name: Check UEFI, TPM and disk image utilities
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso wimtools mtools acl
+          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl tesseract-ocr-kor tesseract-ocr-eng
           qemu-system-x86_64 --version
           ls -lh /usr/share/OVMF/
           swtpm --version
@@ -44,16 +46,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the preview and assemble test media without Windows
+      - name: Verify Microsoft Windows 11 Enterprise Evaluation x64 Korean ISO
+        if: env.EVALUATE == 'true'
+        run: |
+          # Microsoft Evaluation Center, KO-KR ISO. Published SHA-256 at https://aka.ms/VerifyWindowsISO
+          iso="https://software-static.download.prss.microsoft.com/dbazure/26300.9457.260913-1737.26h2_ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_ko-kr.iso"
+          curl --fail --show-error --silent --location --proto '=https' --retry 2 --max-time 750 \
+            -o "$RUNNER_TEMP/Windows.iso" "$iso"
+          echo 'b7ec51f0d332ac2aa4f7faeffbefac961ce6eb7204b5876b48fa8d9f1cf0a9a6'"  $RUNNER_TEMP/Windows.iso" | sha256sum -c -
+      - name: Build the preview and assemble Fileply test media
         run: |
           python3 scripts/desktop-x64/prepare.py "$RUNNER_TEMP/kit"
-          python3 scripts/desktop-x64/media.py "$RUNNER_TEMP/kit" "$RUNNER_TEMP/Fileply.iso"
+          opts=()
+          if [[ "$EVALUATE" == true ]]; then opts+=(--approved-evaluation); fi
+          python3 scripts/desktop-x64/media.py "$RUNNER_TEMP/kit" "$RUNNER_TEMP/Fileply.iso" "${opts[@]}"
       - name: Boot isolated UEFI guest and verify resources
         run: |
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           python3 scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso"
 
+      - name: Install in a fresh VM and run Fileply desktop checks in Windows Audit Mode
+        if: env.EVALUATE == 'true'
+        run: python3 -u scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso" --windows "$RUNNER_TEMP/Windows.iso"
       - name: Record test readiness
+        if: env.EVALUATE != 'true'
         run: |
           echo 'x64 guest firmware and Fileply test media verified.' >> "$GITHUB_STEP_SUMMARY"
           echo 'No Windows installation or application test was performed.' >> "$GITHUB_STEP_SUMMARY"

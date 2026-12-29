@@ -65,7 +65,7 @@ def inspect(stream):
     print('Firmware: OVMF secure boot build and Microsoft key template.')
 
 
-def boot(folder, tools):
+def boot(folder, tools, windows):
     fw = Path('/usr/share/OVMF')
     nvram = folder/'nvram.fd'
     shutil.copyfile(fw/'OVMF_VARS_4M.ms.fd', nvram)
@@ -92,8 +92,13 @@ def boot(folder, tools):
         '-qmp', f'unix:{monitor},server=on,wait=off',
         '-serial', f'file:{folder}/progress.log',
         '-serial', f'file:{folder}/report.log',
-        '-nic', 'none',
     ]
+    if windows:
+        cmd.extend(['-drive', f'if=none,id=windows,media=cdrom,format=raw,readonly=on,file={windows}',
+                    '-device', 'ide-cd,bus=ide.0,drive=windows,bootindex=2',
+                    '-nic', 'user,model=e1000e'])
+    else:
+        cmd.extend(['-nic', 'none'])
     with process(tpm) as chip:
         ready(tpm_socket, chip)
         with process(cmd) as vm, socket.socket(socket.AF_UNIX) as client:
@@ -103,6 +108,12 @@ def boot(folder, tools):
             with client.makefile('rwb', buffering=0) as stream:
                 json.loads(stream.readline())['QMP']
                 qmp(stream, 'qmp_capabilities')
+                if windows:
+                    from session import observe
+                    inspect(stream)
+                    observe(folder, vm, stream, qmp)
+                    qmp(stream, 'quit')
+                    return
                 time.sleep(10)
                 inspect(stream)
                 qmp(stream, 'screendump', filename=str(folder/'firmware.ppm'))
@@ -115,6 +126,7 @@ def boot(folder, tools):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('tools', type=Path, help='Read-only Fileply test ISO')
+    parser.add_argument('--windows', type=Path, help='Verified Microsoft x64 evaluation DVD')
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='fileply-') as directory:
-        boot(Path(directory), options.tools.resolve(strict=True))
+        boot(Path(directory), options.tools.resolve(strict=True), options.windows)

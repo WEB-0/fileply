@@ -1,13 +1,13 @@
 """Create a read-only Fileply test disc, excluding the OS and host environment."""
+import argparse
 import hashlib
 from pathlib import Path
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
-def pack(kit, image):
+def pack(kit, image, approved):
     files = ('Fileply.exe', 'node/node.exe', 'python/python.exe',
              'source/tests/windows-preview.cjs', 'source/node_modules/playwright-core/cli.js')
     if not all((kit / name).is_file() for name in files):
@@ -29,11 +29,20 @@ def pack(kit, image):
         with package.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         (root / 'Fileply.sha256').write_text(digest, encoding='ascii')
+        if approved:
+            template = Path(__file__).with_name('setup.xml.in').read_text()
+            (root / 'Autounattend.xml').write_text(template.replace(
+                '<AcceptEula>false</AcceptEula>', '<AcceptEula>true</AcceptEula>'), encoding='utf-8')
+            (root / 'Start.ps1').write_bytes(Path(__file__).with_name('start.ps1').read_bytes())
         subprocess.run(['xorriso', '-as', 'mkisofs', '-quiet', '-J', '-R',
                         '-V', 'FILEPLY', '-o', image, root], check=True)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
-        raise SystemExit('Usage: python3 media.py STAGED_KIT OUTPUT_ISO')
-    pack(Path(sys.argv[1]), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('kit', type=Path)
+    parser.add_argument('image', type=Path)
+    parser.add_argument('--approved-evaluation', action='store_true',
+                        help='Generate an answer file accepting the terms for this approved evaluation only')
+    args = parser.parse_args()
+    pack(args.kit, args.image, args.approved_evaluation)
