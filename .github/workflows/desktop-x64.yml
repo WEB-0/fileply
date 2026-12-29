@@ -12,7 +12,7 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 12
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -44,7 +44,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the preview and assemble test media without Windows
+        run: |
+          python3 scripts/desktop-x64/prepare.py "$RUNNER_TEMP/kit"
+          python3 scripts/desktop-x64/media.py "$RUNNER_TEMP/kit" "$RUNNER_TEMP/Fileply.iso"
       - name: Boot isolated UEFI guest and verify resources
         run: |
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          python3 scripts/desktop-x64/machine.py
+          python3 scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso"
+
+      - name: Record test readiness
+        run: |
+          echo 'x64 guest firmware and Fileply test media verified.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No Windows installation or application test was performed.' >> "$GITHUB_STEP_SUMMARY"

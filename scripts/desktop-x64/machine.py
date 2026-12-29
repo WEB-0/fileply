@@ -1,4 +1,5 @@
 """Boot a disposable, headless x64 desktop test VM with no exposed management ports."""
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -45,13 +46,17 @@ def qmp(stream, command, **arguments):
 
 
 def inspect(stream):
-    print('Firmware running:', qmp(stream, 'query-status')['status'])
+    if not qmp(stream, 'query-status')['running']:
+        raise RuntimeError('Guest firmware not running')
     kvm = qmp(stream, 'query-kvm')
     cpu = qmp(stream, 'query-cpus-fast')
     tpm = qmp(stream, 'query-tpm')
     ram = qmp(stream, 'query-memory-size-summary')['base-memory']
     disks = qmp(stream, 'query-block')
     capacity = next(d['inserted']['image']['virtual-size'] for d in disks if d['device'] == 'osdisk')
+    if not any(d['device'] == 'tools' and d.get('inserted', {}).get('ro') for d in disks):
+        raise RuntimeError('Read-only test image was not attached')
+    print('Fileply test media mounted read-only.')
     if not kvm['enabled'] or len(cpu) != 4 or ram != 8 * 1024**3 or capacity < 64 * 1024**3:
         raise RuntimeError('Guest resources are insufficient')
     if len(tpm) != 1 or tpm[0]['model'] != 'tpm-crb':
@@ -60,7 +65,7 @@ def inspect(stream):
     print('Firmware: OVMF secure boot build and Microsoft key template.')
 
 
-def boot(folder):
+def boot(folder, tools):
     fw = Path('/usr/share/OVMF')
     nvram = folder/'nvram.fd'
     shutil.copyfile(fw/'OVMF_VARS_4M.ms.fd', nvram)
@@ -81,6 +86,8 @@ def boot(folder):
         '-tpmdev', 'emulator,id=tpm0,chardev=vtpm', '-device', 'tpm-crb,tpmdev=tpm0',
         '-drive', f'if=none,id=osdisk,format=qcow2,file={disk},discard=unmap',
         '-device', 'nvme,drive=osdisk,serial=FileplyPreview,bootindex=1',
+        '-drive', f'if=none,id=tools,media=cdrom,format=raw,readonly=on,file={tools}',
+        '-device', 'ide-cd,bus=ide.1,drive=tools',
         '-device', 'qemu-xhci', '-device', 'usb-tablet',
         '-qmp', f'unix:{monitor},server=on,wait=off',
         '-serial', f'file:{folder}/progress.log',
@@ -106,5 +113,8 @@ def boot(folder):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('tools', type=Path, help='Read-only Fileply test ISO')
+    options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='fileply-') as directory:
-        boot(Path(directory))
+        boot(Path(directory), options.tools.resolve(strict=True))
