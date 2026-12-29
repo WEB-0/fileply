@@ -18,7 +18,7 @@ if ($Test) {
     if ($IdentityName -or $Publisher -or $PublisherDisplayName -or $DisplayName) {
         throw 'Do not provide a Store identity with -Test'
     }
-    if (!$Version) { $Version = '2.3.0.0' }
+    if (!$Version) { $Version = '2.3.1.0' }
 } else {
     if (!$IdentityName -or !$Publisher -or !$PublisherDisplayName -or !$Version) {
         throw 'Store build requires -IdentityName, -Publisher, -PublisherDisplayName and -Version'

@@ -119,7 +119,7 @@ function windowsChoices(button, step, checksum) {
     'エクスプローラーのショートカットで HOX・ODT ファイルを読み込み、名前を変更できます。',
     '可用文件资源管理器快捷键导入 HOX 和 ODT 文件并重命名。',
     '可用檔案總管快速鍵匯入 HOX 和 ODT 檔案並重新命名。')),
-    h('small',{class:'setup-note'},'Fileply.exe 2.3.0 · ',checksum)];
+    h('small',{class:'setup-note'},'Fileply.exe 2.3.1 · ',checksum)];
   return h('div',{class:'setup-windows'},
     !storeUrl && h('div',{class:'setup-notice'},
       h('strong',null,t('Microsoft Store 설치 링크를 사용할 수 없습니다.',
@@ -137,7 +137,7 @@ function windowsChoices(button, step, checksum) {
 function desktop(os) {
   const mac = os === 'mac';
   const file = mac ? 'Fileply.dmg' : 'Fileply.exe';
-  const build = 230;
+  const build = mac ? 230 : 231;
   const button = h('a',{class:'btn setup-download',
     href:'./downloads/'+file+'?v='+build,download:file},
     icon('download'),mac ? t('Mac 앱 다운로드','Download Mac app','Mac 版をダウンロード','下载 Mac 版','下載 Mac 版')
