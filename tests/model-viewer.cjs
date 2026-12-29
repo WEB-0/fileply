@@ -83,11 +83,11 @@ async function checkCAD(page, pick) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ channel:process.argv[3] || 'chrome', args:['--enable-unsafe-swiftshader'] });
   try {
     const p = await browser.newPage({ serviceWorkers:'block' });
     if (desktop) await p.addInitScript(() => { window.fileplyDesktop = true; });
-    p.setDefaultTimeout(9000);
+    p.setDefaultTimeout(desktop ? 60000 : 9000);
     const errors = [], requests = [];
     p.on('pageerror', error => errors.push(error.message));
     p.on('console', msg => { if (/WebGL: INVALID/.test(msg.text())) errors.push(msg.text()); });
@@ -178,7 +178,10 @@ async function checkCAD(page, pick) {
         [...document.querySelectorAll('.mv-bar,.mv-dock,.mv-footer')].every(el => el.scrollWidth <= el.clientWidth + 1)));
     }
     assert.ok(await btn('모델 변환').isHidden());
-    if (process.env.FILEPLY_CAD === '1') await checkCAD(p, pick);
+    if (process.env.FILEPLY_CAD === '1') {
+      await checkCAD(p, pick);
+      console.log('FCStd, STEP, STL, 3DM and 3MF dimensions and CAD exports passed.');
+    }
     await pick('convert.obj', triangle);
     await btn('모델 변환').click();
     await p.locator('.fi-name', { hasText:'convert.obj' }).waitFor();
@@ -187,7 +190,7 @@ async function checkCAD(page, pick) {
     await p.locator('.mv-name strong', { hasText:'Classic camera' }).waitFor();
     // The same viewer module and local files should work in the other workspace too.
     const other = await browser.newPage({ serviceWorkers:'block' });
-    other.setDefaultTimeout(12000);
+    other.setDefaultTimeout(desktop ? 60000 : 12000);
     other.on('pageerror', error => errors.push(error.message));
     await other.route(/^https?:/, r => r.request().url().startsWith(base) ? r.continue() : r.abort());
     if (!desktop) await other.addInitScript(() => { window.fileplyDesktop = true; });

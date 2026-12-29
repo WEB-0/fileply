@@ -62,9 +62,9 @@ async function checkGif(page, bytes) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({channel:process.argv[3] || 'chrome',args:['--enable-unsafe-swiftshader']});
   const p = await browser.newPage({viewport:{width:1280,height:860},serviceWorkers:'block'});
-  p.setDefaultTimeout(16000);
+  p.setDefaultTimeout(desktop ? 60000 : 16000);
   const errors = [], external = [], downloads = [];
   p.on('download', file => downloads.push(file.suggestedFilename()));
   p.on('pageerror', e => errors.push(e.message));
@@ -89,7 +89,8 @@ async function checkGif(page, bytes) {
     if (output) await p.screenshot({path:path.join(output,'ai-'+name+'.png')});
   };
   async function save(ext) {
-    const [file] = await Promise.all([p.waitForEvent('download',{timeout:45000}), dialog.locator('.mv-accent').click()]);
+    // Software rendering on a desktop CI runner can take longer than a hardware GPU.
+    const [file] = await Promise.all([p.waitForEvent('download',{timeout:desktop ? 120000 : 45000}), dialog.locator('.mv-accent').click()]);
     assert.ok(file.suggestedFilename().endsWith(ext), file.suggestedFilename());
     assert.doesNotMatch(file.suggestedFilename(), /tripo|meshy/i);
     if (output) await file.saveAs(path.join(output,file.suggestedFilename()));

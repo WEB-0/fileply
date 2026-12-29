@@ -93,11 +93,11 @@ foreach ($check in '--self-test', '--windows-test') {
 아래 명령은 저장소 루트의 PowerShell에서 실행합니다. Visual Studio 2022 빌드 도구, Python 3, Node.js, Edge와 WebView2가 필요합니다. 단축키 충돌을 피하려면 다른 Fileply를 먼저 종료하세요.
 
 ```powershell
-npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1 jszip@3.10.1
+npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1 jszip@3.10.1 occt-import-js@0.0.23 rhino3dm@8.4.0
 ./scripts/test-windows-preview.ps1
 ```
 
-[시험 스크립트](../../scripts/test-windows-preview.ps1)는 `build.ps1 -Preview`로 빌드하고 자체 검사와 Windows 검사를 실행합니다. 이어서 EXE에 포함된 화면을 임시 로컬 서버에서 열고 Edge로 한글·오피스·PDF·ZIP·미디어·3D 등을 확인합니다. 일부 변환에는 인터넷 연결이 필요합니다. 이미 빌드한 시험판을 검사하려면 `-Exe .\Fileply.exe`를 추가합니다. [자동 검사](../../.github/workflows/windows-preview.yml)는 읽기 권한만 사용하며 배포 단계가 없습니다.
+[시험 스크립트](../../scripts/test-windows-preview.ps1)는 `build.ps1 -Preview`로 빌드하고 자체 검사와 Windows 검사를 실행합니다. 이어서 EXE에 포함된 화면을 임시 로컬 서버에서 열고 Edge로 한글·오피스·PDF·ZIP과 사진·동영상·3D의 GIF 저장, CAD 모델 치수 및 내보내기 등을 확인합니다. 일부 변환에는 인터넷 연결이 필요합니다. 이미 빌드한 시험판을 검사하려면 `-Exe .\Fileply.exe`를 추가합니다. [자동 검사](../../.github/workflows/windows-preview.yml)는 읽기 권한만 사용하며 배포 단계가 없습니다.
 
 시험판은 `%LOCALAPPDATA%\Fileply.Preview`를 이용합니다. 앱과 작업 화면의 업데이트, 로그인 시 시작 및 우클릭 메뉴 등록은 꺼져 있습니다. 일반 EXE는 같은 위치에서 교체해도 기존에 사용자가 켠 Fileply 우클릭 메뉴의 파일 형식 필터를 갱신합니다. 다른 경로의 실행 파일에 연결된 메뉴는 유지합니다.
 

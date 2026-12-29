@@ -14,6 +14,7 @@ const failures = [];
 async function run(name, ...args) {
   console.log('\nTesting ' + name);
   const child = spawn(process.execPath, [path.join(__dirname, name + '.cjs'), ...args], {
+    env:{...process.env, FILEPLY_DESKTOP:'1', FILEPLY_CAD:'1'},
     stdio:'inherit', timeout:300000,
   });
   const [code, signal] = await once(child, 'exit');
@@ -58,7 +59,8 @@ async function run(name, ...args) {
     await run('windows-workspace', browser, exe);
     for (const test of ['hwp-quality','hwp-search','hwp-manage','word-roundtrip','report-merge',
       'document-regressions','pdf-operations','zip-names','image-ai','media-regressions',
-      'model-regressions','viewer-tools','game-viewer','device-link-regressions','conversion']) {
+      'image-gif','video-gif','model-viewer','model-regressions','viewer-tools','ai-viewer',
+      'game-viewer','device-link-regressions','conversion']) {
       await run(test, base, browser);
     }
     if (failures.length) throw Error('Failed checks: ' + failures.join(', '));

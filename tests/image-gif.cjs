@@ -54,7 +54,7 @@ async function decode(page,bytes) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await chromium.launch({channel:process.argv[3] || 'chrome'});
   const p = await browser.newPage({viewport:{width:1280,height:860},serviceWorkers:'block'});
   p.setDefaultTimeout(16000);
   const errors = [], uploads = [];
