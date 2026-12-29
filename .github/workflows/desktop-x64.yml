@@ -41,3 +41,8 @@ jobs:
           ls -lh /usr/share/OVMF/
           swtpm --version
           df -h /mnt "$RUNNER_TEMP"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Boot isolated UEFI guest and verify resources
+        run: sudo -u "$(id -un)" -g kvm python3 scripts/desktop-x64/machine.py
