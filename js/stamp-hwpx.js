@@ -1,3 +1,5 @@
+import { stampImage } from './stamp-image.js';
+
 // One floating picture on a blank A4 page. Only the PNG contains user input.
 // The static XML keeps the default paragraph and page settings of a document
 // saved in Hangul for Mac, without its text, author, thumbnail or file paths.
@@ -239,13 +241,8 @@ async function binaryHwp(png, w, h, pixelWidth, pixelHeight) {
 }
 
 export async function stampDocument(canvas, isSeal, format) {
-  const { width, height } = canvas;
-  const scale = (isSeal ? 18 : 25) * 7200 / 25.4 / Math.max(width, height);
-  const units = n => Math.max(1, Math.round(n * scale));
-  const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!png) throw new Error('PNG encoding failed');
-  const w = units(width), h = units(height);
-  if (format === 'hwp') return binaryHwp(png, w, h, width, height);
+  const { png, w, h } = await stampImage(canvas, isSeal, 7200 / 25.4);
+  if (format === 'hwp') return binaryHwp(png, w, h, canvas.width, canvas.height);
   if (format !== 'hwpx') throw new Error('Unknown Hangul format');
 
   // HWPX requires the uncompressed mimetype first. Never reuse another
