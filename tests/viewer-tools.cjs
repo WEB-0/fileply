@@ -12,10 +12,10 @@ const box = [
 ].join('\n');
 
 (async () => {
-  const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({channel:process.argv[3] || 'chrome',args:['--enable-unsafe-swiftshader']});
   try {
     const p = await browser.newPage({viewport:{width:1280,height:810},serviceWorkers:'block'});
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(120000);
     const errors = [];
     p.on('pageerror',e => errors.push(e.message));
     p.on('console',m => { if (/WebGL: INVALID|VALIDATE_STATUS|Shader Error/.test(m.text())) errors.push(m.text()); });

@@ -4,6 +4,8 @@
 param([string] $Exe)
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required for the Explorer and WebView2 tests.' }
+# Resolve paths against the caller's directory, before entering the project.
+if ($Exe) { $Exe = (Resolve-Path -LiteralPath $Exe).Path }
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     if (!$Exe) {
@@ -12,9 +14,8 @@ try {
             Select-Object -First 1
         if (!$compiler) { throw 'Roslyn C# compiler not found' }
         & ./desktop/windows/build.ps1 -Preview -Compiler $compiler
-        $Exe = 'desktop/build/preview/Fileply.exe'
+        $Exe = (Resolve-Path -LiteralPath 'desktop/build/preview/Fileply.exe').Path
     }
-    $Exe = (Resolve-Path -LiteralPath $Exe).Path
     Get-FileHash -LiteralPath $Exe -Algorithm SHA256
     foreach ($check in '--self-test', '--windows-test') {
         $process = Start-Process -FilePath $Exe -ArgumentList $check -PassThru -Wait -NoNewWindow

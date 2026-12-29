@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
-const { readFileSync } = require('node:fs');
+const { readFileSync, appendFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const path = require('node:path');
 const Zip = require('jszip');
@@ -16,8 +16,14 @@ async function run(name, ...args) {
   const child = spawn(process.execPath, [path.join(__dirname, name + '.cjs'), ...args], {
     stdio:'inherit', timeout:300000,
   });
-  const [code] = await once(child, 'exit');
-  if (code !== 0) failures.push(name);
+  const [code, signal] = await once(child, 'exit');
+  const outcome = code === 0 ? 'Passed' : 'Failed (' + (signal || code) + ')';
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, '| ' + name + ' | ' + outcome + ' |\n');
+  if (code !== 0) {
+    console.error(name + ' ' + outcome);
+    failures.push(name);
+  }
 }
 
 (async () => {
@@ -46,9 +52,13 @@ async function run(name, ...args) {
   await once(server, 'listening');
   try {
     const base = 'http://127.0.0.1:' + server.address().port + '/';
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Embedded workspace tests in ' + browser +
+        '\n\n| Test | Result |\n| --- | --- |\n');
     await run('windows-workspace', browser, exe);
-    for (const test of ['hwp-quality','hwp-manage','report-merge','document-regressions','pdf-operations',
-      'zip-names','media-regressions','model-regressions','device-link-regressions','conversion']) {
+    for (const test of ['hwp-quality','hwp-search','hwp-manage','word-roundtrip','report-merge',
+      'document-regressions','pdf-operations','zip-names','image-ai','media-regressions',
+      'model-regressions','viewer-tools','game-viewer','device-link-regressions','conversion']) {
       await run(test, base, browser);
     }
     if (failures.length) throw Error('Failed checks: ' + failures.join(', '));

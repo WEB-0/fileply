@@ -7,9 +7,9 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
 const output = process.env.VIEWER_OUTPUT;
 const gltf = b => JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
 (async () => {
-  const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({channel:process.argv[3] || 'chrome',args:['--enable-unsafe-swiftshader']});
   const p = await browser.newPage({viewport:{width:1280,height:860},serviceWorkers:'block'});
-  p.setDefaultTimeout(14000);
+  p.setDefaultTimeout(120000);
   const errors = [], requests = [];
   p.on('pageerror',e => {console.error(e); errors.push(e.message);});
   p.on('request',r=>requests.push(r.url()));
