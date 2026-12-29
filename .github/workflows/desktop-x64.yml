@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '1358f955ca319699851152a05d77ee3356132098' }}
+      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == 'd1653ad928a074aa659cfa7ada337e0a8db32c34' }}
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -66,13 +66,16 @@ jobs:
           if [[ "$EVALUATE" == true ]]; then opts+=(--approved-evaluation); fi
           python3 scripts/desktop-x64/media.py "$RUNNER_TEMP/kit" "$RUNNER_TEMP/Fileply.iso" "${opts[@]}"
       - name: Boot isolated UEFI guest and verify resources
+        if: env.EVALUATE != 'true'
         run: |
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           python3 scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso"
 
       - name: Install in a fresh VM and run Fileply desktop checks in Windows Audit Mode
         if: env.EVALUATE == 'true'
-        run: python3 -u scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso" --windows "$RUNNER_TEMP/Windows.iso"
+        run: |
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -u scripts/desktop-x64/machine.py "$RUNNER_TEMP/Fileply.iso" --windows "$RUNNER_TEMP/Windows.iso"
       - name: Record test readiness
         if: env.EVALUATE != 'true'
         run: |
