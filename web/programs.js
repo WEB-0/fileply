@@ -63,7 +63,7 @@ function printResult(check) {
   return results.join(' · ') || t.passed;
 }
 
-export function exportDialog({viewer,button,info,file,initial,view,axis,fraction,calculate,adjust,gameTools}) {
+export function exportDialog({viewer,button,info,file,initial,view,axis,fraction,calculate,adjust,gameTools,aiTools}) {
   const name = file ? baseName(file.name) : 'Fileply-camera';
   const ext = file ? extOf(file.name) : '';
   const apps = destinations(info,ext);
@@ -215,6 +215,11 @@ export function exportDialog({viewer,button,info,file,initial,view,axis,fraction
   }
   for (const [id,title] of [['unity','Unity'],['unreal','Unreal Engine'],['godot','Godot']]) {
     const pick = button(title,'game',() => { close(); gameTools(id); },title);
+    pick.dataset.app = id;
+    choices.append(pick);
+  }
+  for (const [id,title] of [['tripo','Tripo'],['meshy','Meshy AI']]) {
+    const pick = button(title,'ai',() => { close(); aiTools(id); },title);
     pick.dataset.app = id;
     choices.append(pick);
   }

@@ -119,5 +119,5 @@ export function animationPlayer({button, request, locale, beforePlay}) {
     choose();
     element.hidden = false;
   }
-  return {element, show, stop, dispose};
+  return {element, show, stop, dispose, play() { if (clip && frame === null) toggle(); }};
 }

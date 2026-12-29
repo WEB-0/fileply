@@ -1,0 +1,37 @@
+import {locale} from '../js/lang.js';
+
+const strings = {
+  title:['AI 3D · 애니메이션','AI 3D & animation','AI 3D・アニメーション','AI 3D 与动画','AI 3D 與動畫'],
+  model:['모델 준비','Prepare model','モデル準備','准备模型','準備模型'],
+  views:['참고 이미지','Reference images','参考画像','参考图','參考圖'],
+  motion:['애니메이션','Animation','アニメーション','动画','動畫'],
+  source:['작업할 서비스','Service','使用するサービス','选择服务','選擇服務'],
+  spin:['360° 회전','360° spin','360° 回転','360° 旋转','360° 旋轉'],
+  float:['위아래로 떠오르기','Float up and down','上下に浮かぶ','上下浮动','上下浮動'],
+  rock:['좌우로 기울기','Rock side to side','左右に傾く','左右倾斜','左右傾斜'],
+  duration:['반복 시간','Loop duration','ループ時間','循环时长','循環時間'],
+  effect:['동작','Motion','動き','动作','動作'],
+  seconds:['초','s','秒','秒','秒'],
+  modelTip:['뼈대와 기존 동작을 빼고 기본 자세의 메시를 하나로 합칩니다.','Merges the meshes in the rest pose and removes the rig and existing animations.','ボーンと既存のアニメーションを除き、基本姿勢のメッシュを一つにまとめます。','移除骨骼和现有动画，将默认姿势下的网格合并为一个。','移除骨架和現有動畫，將預設姿勢下的網格合併為一個。'],
+  tripo:['Tripo Studio에서 GLB를 올리고 Animate → Auto Rig를 선택하세요.','Upload the GLB to Tripo Studio and choose Animate → Auto Rig.','Tripo Studio に GLB をアップロードし、Animate → Auto Rig を選びます。','将 GLB 上传到 Tripo Studio，然后选择 Animate → Auto Rig。','將 GLB 上傳到 Tripo Studio，然後選取 Animate → Auto Rig。'],
+  meshy:['Meshy에서 모델을 업로드한 다음 Animate에서 뼈대를 설정하세요.','Upload the model to Meshy and set up the rig in Animate.','Meshy にモデルをアップロードし、Animate でリグを設定します。','将模型上传到 Meshy，然后在 Animate 中设置骨骼。','將模型上傳到 Meshy，然後在 Animate 中設定骨架。'],
+  rigTip:['캐릭터는 팔과 다리가 분리된 T자 또는 A자 자세가 좋습니다.','For characters, use a T-pose or A-pose with the arms and legs apart.','キャラクターは手足を離した T ポーズか A ポーズがおすすめです。','建议角色采用四肢分开的 T 字或 A 字姿势。','建議角色採用四肢分開的 T 字或 A 字姿勢。'],
+  viewsTip:['ZIP을 풀고 같은 모델의 사진 네 장을 다중 시점 입력에 넣으세요. 각 사진을 눌러 따로 저장할 수도 있습니다.','Unzip the file and add all four views of the same model to the multi-view input. Select an image to save it separately.','ZIP を展開し、同じモデルを撮影した画像 4 枚をマルチビュー入力に追加します。各画像を押すと個別に保存できます。','解压 ZIP，将同一模型的四张图片添加到多视图输入中。点按图片也可单独保存。','解壓縮 ZIP，將同一模型的四張圖片加入多視角輸入區。點選圖片也可單獨儲存。'],
+  motionTip:['기본 자세의 모델 전체에 새 동작 하나를 적용합니다. 원본은 그대로 유지됩니다.','Applies one new motion to the entire model from its rest pose. The original stays unchanged.','基本姿勢のモデル全体に新しい動きを一つ付けます。元のファイルは変更されません。','从默认姿势开始，给整个模型添加一个新动作。原文件保持不变。','從預設姿勢開始，為整個模型加入一個新動作。原始檔案保持不變。'],
+  privacy:['파일은 자동으로 전송되지 않습니다. 외부 서비스는 로그인이나 크레딧이 필요할 수 있습니다.','Files are never sent automatically. External services may require sign-in or credits.','ファイルは自動送信されません。外部サービスではログインやクレジットが必要な場合があります。','文件不会自动发送。外部服务可能需要登录或使用点数。','檔案不會自動傳送。外部服務可能需要登入或使用點數。'],
+  open:['결과 파일 열기','Open result','出力ファイルを開く','打开结果文件','開啟結果檔案'],
+  front:['정면','Front','正面','正面','正面'],
+  right:['오른쪽','Right','右側','右侧','右側'],
+  back:['뒷면','Back','背面','背面','背面'],
+  left:['왼쪽','Left','左側','左侧','左側'],
+  play:['재생','Play','再生','播放','播放'],
+  pause:['일시 정지','Pause','一時停止','暂停','暫停'],
+  timeline:['재생 위치','Playback position','再生位置','播放位置','播放位置'],
+  visit:['작업실 열기','studio','のスタジオを開く','工作室','工作室'],
+  limit:['업로드 크기 제한을 넘었습니다. 게임 에셋에서 모델을 줄인 후 다시 여세요.','The model exceeds the upload limit. Reduce it in Game assets and reopen it.','アップロード上限を超えています。ゲーム素材でモデルを軽量化し、開き直してください。','模型超出上传大小限制。请在游戏素材中精简模型后重新打开。','模型超出上傳大小限制。請在遊戲素材中精簡模型後重新開啟。'],
+  success:['저장했습니다.','Saved.','保存しました。','已保存。','已儲存。'],
+  noMesh:['표면이 있는 3D 파일을 열어 주세요.','Open a 3D file with mesh surfaces.','面のある 3D ファイルを開いてください。','请打开包含网格面的 3D 文件。','請開啟包含網格面的 3D 檔案。'],
+  multi:['원본 텍스처 보존에는 재질과 UV가 각각 하나여야 합니다.','Keeping the original textures requires one material and one UV set.','元のテクスチャを保つには、マテリアルと UV セットが一つずつ必要です。','要保留原始纹理，模型只能有一种材质和一套 UV。','要保留原始貼圖，模型只能有一種材質和一組 UV。'],
+};
+const i = ['ko','en','ja','zh-CN','zh-TW'].indexOf(locale);
+export const aiText = Object.fromEntries(Object.entries(strings).map(([k,row]) => [k,row[i] ?? row[1]]));

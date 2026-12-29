@@ -55,6 +55,7 @@ class WorkspaceTests(unittest.TestCase):
             'web/bambu.js', 'web/three-mf.js',
             'web/game.js', 'web/game-model.js', 'web/game-preview.js', 'web/game-files.js', 'web/game.css',
             'web/animation.js', 'web/meshopt.js', 'web/sprites.js', 'web/unity-helper.js', 'web/unreal.js',
+            'web/ai-studio.js', 'web/ai-studio.css', 'web/ai-text.js', 'web/ai-model.js',
         }))
 
     def test_incomplete_or_unsafe(self):

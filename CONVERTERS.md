@@ -57,6 +57,14 @@ Open **Game assets** to prepare a GLB or a ZIP for import. Everything runs local
 - Models with supported animation clips expose playback, speed, seeking and a rest pose. Game export can include supported tracks. Check the preview for skipped tracks. Measurements and geometry exports use the rest pose.
 - Sprites and icons render the resting model on a transparent background. Save an icon, a directional sheet or a ZIP of individual PNGs. The frames represent viewing directions around the model.
 
+### AI 3D and animation in the web viewer
+
+**AI 3D** prepares local files for [Tripo Studio](https://studio.tripo3d.ai/) and [Meshy](https://www.meshy.ai/workspace). Fileply never sends models, reference images or account details to either service. Save the file, open the chosen workspace and upload it there if you wish. Sign-in or credits may be required. Use **Open result** to inspect a downloaded GLB or FBX and play any supported clips.
+
+- **Prepare model** merges visible mesh surfaces in their rest pose into one centered, Y-up GLB in meters. It removes skeletons and clips, bakes morphs and limits texture edges to 2048 pixels. Check material and UV requirements before retexturing. See [Meshy upload requirements](https://help.meshy.ai/en/articles/9991884-what-3d-file-formats-does-meshy-support-full-export-list) and [Tripo rigging instructions](https://www.tripo3d.ai/help/features/is-it-possible-to-upload-my-existing-model-for-animation).
+- **Reference images** saves front, right, back and left orthographic views as four 1024 × 1024 PNGs at the same scale. Click an image to download it individually or unpack the ZIP for multi-view input.
+- **Animation** runs locally. Select a spin, vertical float or side-to-side tilt. Set a loop duration and export the whole-object motion as one GLB clip. Use Game assets to retain the original skeleton and animation clips.
+
 ## Optional models and network features
 
 AI background removal and 3× enlargement use the [bundled ONNX models and runtime](THIRD_PARTY_NOTICES.md#on-device-image-models). The web app loads them from the Fileply origin on demand. The desktop workspace includes the files in its payload. WebAssembly SIMD support is required. Single-subject masks and reconstructed detail need visual review.

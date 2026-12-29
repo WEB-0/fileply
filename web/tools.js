@@ -10,7 +10,7 @@ import { sectionAt } from './sections.js';
 export const mmText = value => value.toLocaleString(locale, { maximumSignificantDigits:6 }) + ' mm';
 const axes = ['x','y','z'];
 
-export function createTools({ viewer, canvas, button, stop, warn, refresh }) {
+export function createTools({ viewer, canvas, button, stop, warn, refresh, pick }) {
   let info, file, ruler, view, mode, busy, unmounted;
   let axis, sign, fraction, section, timer;
   const overlay = h('canvas', {class:'mv-annotation', hidden:true, 'aria-hidden':'true'});
@@ -27,11 +27,13 @@ export function createTools({ viewer, canvas, button, stop, warn, refresh }) {
   const measure = action(t.measure, 'ruler', () => choose('measure'));
   const slice = action(t.section, 'section', () => choose('section'));
   const paper = action(t.drawing, 'drawing', print);
+  const ai = action('AI 3D · Tripo / Meshy AI', 'ai', () => aiTools(), 'AI 3D');
+  ai.className = 'mv-ai-button';
   const game = action(t.game, 'game', () => gameTools());
   game.className = 'mv-game-button';
   const save = action(t.title, 'download', () => programs(), t.export);
   save.className = 'mv-accent';
-  const buttons = [measure,slice,paper,game,save];
+  const buttons = [measure,slice,paper,ai,game,save];
   buttons.forEach(btn => { btn.disabled = true; });
   const message = h('output', {class:'mv-readout','aria-live':'polite'});
   const again = action(t.reset,'undo',() => ruler.reset(info));
@@ -142,6 +144,17 @@ export function createTools({ viewer, canvas, button, stop, warn, refresh }) {
       paper.removeAttribute('aria-busy');
     }
   }
+  async function aiTools(provider) {
+    const job = info;
+    stop();
+    try {
+      const { aiDialog } = await import('./ai-studio.js');
+      if (unmounted || info !== job || viewer.querySelector('dialog[open]')) return;
+      aiDialog({viewer,button,info,view,provider,pick,name:file ? baseName(file.name) : 'Fileply-camera'});
+    } catch {
+      if (!unmounted && info === job) warn(t.failed);
+    }
+  }
   async function gameTools(engine) {
     const job = info;
     stop();
@@ -159,14 +172,14 @@ export function createTools({ viewer, canvas, button, stop, warn, refresh }) {
     try {
       const { exportDialog } = await import('./programs.js');
       if (unmounted || info !== job || viewer.querySelector('dialog')) return;
-      exportDialog({viewer, button, info, file, initial, view, axis, fraction, calculate, gameTools,
+      exportDialog({viewer, button, info, file, initial, view, axis, fraction, calculate, gameTools, aiTools,
         adjust() { setMode('section'); slider.focus(); }});
     } catch {
       if (!unmounted && info === job) warn(t.failed);
     }
   }
   return {
-    measure, slice, paper, game, save, overlay, settings, measureRow, sectionRow,
+    measure, slice, paper, ai, game, save, overlay, settings, measureRow, sectionRow,
     start(scene) {
       view = scene;
       ruler = createRuler(canvas,overlay,view.camera,(n,label,miss) => {
@@ -187,7 +200,7 @@ export function createTools({ viewer, canvas, button, stop, warn, refresh }) {
       unit.value = '';
       unit.hidden = !info.assumed;
       settings.hidden = !file;
-      save.disabled = measure.disabled = game.disabled = false;
+      save.disabled = measure.disabled = ai.disabled = game.disabled = false;
       paper.disabled = !!busy;
       slice.disabled = !info.triangles;
     },

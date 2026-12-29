@@ -140,7 +140,7 @@ export const TOOLS = [
     id: 'model-viewer', module: '../web/model-viewer.js', cat: 'make', also: ['formats'], icon: 'cube',
     title: t('3D 뷰어', '3D viewer'),
     desc: t('거리 측정·단면 보기·3면도 PDF와 프로그램별 내보내기', 'Measure distances, view sections and export three-view PDFs'),
-    kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation',
+    kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation ai 3d tripo 트리포 meshy 메쉬 메쉬AI 메시AI 리깅 rigging 모션',
   }] : []),
   { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },

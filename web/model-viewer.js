@@ -14,6 +14,7 @@ import { animationPlayer } from './animation.js';
 
 const formats = 'STL · OBJ · PLY · GLB · glTF · DAE · FBX · 3DS · 3MF · STEP · IGES · BREP · FCStd · 3DM · BIM';
 const customIcons = {
+  ai:'<path d="M10 4c.7 5.3 2.7 7.3 8 8-5.3.7-7.3 2.7-8 8-.7-5.3-2.7-7.3-8-8 5.3-.7 7.3-2.7 8-8ZM19 2v5m-2.5-2.5h5M19 17v5m-2.5-2.5h5"/>',
   game:'<path d="M8 6h8c3 0 4 2 5 6l1 5c.4 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.4 1-4-2l1-5c1-4 2-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.3m2-2h.3"/>',
   ruler:'<path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2"/>',
   section:'<path d="m2 12 10-5 10 5-10 5zM5 8V5l7-3 7 3v3M5 16v3l7 3 7-3v-3"/>',
@@ -64,7 +65,8 @@ function mount(root, ctx) {
   const viewer = h('section', { class:'mv', 'aria-label':ctx.info.title });
   const player = animationPlayer({button, locale, request:() => view?.request(),
     beforePlay() { stopSpin(); tools.escape(); }});
-  const tools = createTools({viewer,canvas,button,warn,stop() { stopSpin(); player.stop(); },
+  const tools = createTools({viewer,canvas,button,warn,pick:() => picker.querySelector('input[type=file]').click(),
+    stop() { stopSpin(); player.stop(); },
     refresh: info => meta.querySelector('.mv-metrics').replaceWith(details(info))});
   const status = h('div', { class:'mv-status', role:'status', hidden:true });
   const stage = h('div', { class:'mv-stage' }, canvas, tools.overlay, meta, compass, controls, status,
@@ -73,7 +75,7 @@ function mount(root, ctx) {
     h('span', { class:'mv-hint' }, matchMedia('(pointer: coarse)').matches ? l.touch : l.drag));
   save.className = convert.className = 'mv-secondary';
   const bar = h('div', { class:'mv-bar' }, picker,tools.measure,tools.slice,
-    h('i'),convert,save,tools.paper,tools.game,tools.save,full);
+    h('i'),convert,save,tools.paper,tools.ai,tools.game,tools.save,full);
   viewer.append(bar,tools.measureRow,tools.sectionRow,stage,player.element,footer);
   root.append(css, viewer);
 

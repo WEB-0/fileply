@@ -146,16 +146,16 @@ body:has(.mv-expanded) { overflow: hidden }
 .mv-empty { color: #905308; font-size: 12px; width: 100% }
 .mv-empty:empty { display: none }
 .mv :is(.mv-row, .mv-settings, .mv-annotation, select)[hidden] { display: none }
-@container (max-width: 1050px) {
+@container (max-width: 1140px) {
   .mv-bar .mv-secondary span, .mv-footer:has(.mv-settings:not([hidden])) .mv-hint { display:none }
 }
-@container (max-width: 915px) {
+@container (max-width: 1000px) {
   .mv-bar { padding-inline:10px; gap: 3px }
   .mv-bar > button { padding-inline: 6px; gap: 4px; font-size: 12px }
   .mv-bar > button.mv-accent { padding-inline: 10px }
   .mv-bar .dropzone:not(.compact) { padding-inline: 11px }
 }
-@container (max-width: 795px) {
+@container (max-width: 880px) {
   .mv-bar button:not(.mv-accent) span { display:none }
   .mv-bar { justify-content: space-between }
   .mv-row { padding: 6px 9px; gap: 5px }
@@ -166,13 +166,13 @@ body:has(.mv-expanded) { overflow: hidden }
   .mv-measure label { margin-right:auto }
 }
 @container (max-width: 520px) {
-  .mv-bar { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; padding: 6px 8px }
+  .mv-bar { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px; padding: 6px 8px }
   .mv-bar > i { display: none }
-  .mv-bar .dropzone:not(.compact) { grid-column: span 3; padding-inline: 4px }
-  .mv-bar > button:last-child { grid-row: 1; grid-column: 5; margin: 0; justify-self: end }
-  .mv-bar > button.mv-secondary:not([hidden]) { grid-row: 1; grid-column: 4 }
-  .mv-bar:has(.mv-secondary:not([hidden]) + .mv-secondary) .dropzone:not(.compact) { grid-column: span 2 }
-  .mv-bar .mv-secondary:not([hidden]):has(+ .mv-secondary) { grid-column: 3 }
+  .mv-bar .dropzone:not(.compact) { grid-column: span 4; padding-inline: 4px }
+  .mv-bar > button:last-child { grid-row: 1; grid-column: 6; margin: 0; justify-self: end }
+  .mv-bar > button.mv-secondary:not([hidden]) { grid-row: 1; grid-column: 5 }
+  .mv-bar:has(.mv-secondary:not([hidden]) + .mv-secondary) .dropzone:not(.compact) { grid-column: span 3 }
+  .mv-bar .mv-secondary:not([hidden]):has(+ .mv-secondary) { grid-column: 4 }
   .mv-bar > button:not(.mv-secondary) { flex-direction:column; gap: 3px; font-size: 11px; padding: 5px 1px }
   .mv-bar button:not(.mv-secondary) span { display:inline; max-width: 100%; white-space:normal; line-height: 1.15 }
   .mv-bar button.mv-accent { padding-inline: 1px }
@@ -257,8 +257,9 @@ body:has(.mv-expanded) { overflow: hidden }
   .mv-machine span { font-size: 11px }
 }
 .mv-bar .mv-game-button { color: #165b9f; background: #edf5ff }
-@container (min-width:521px) and (max-width:640px) {
-  .mv-bar .mv-game-button span { display:inline }
+.mv-bar .mv-ai-button { color:#5344a2; background:#f2efff }
+@container (min-width:595px) and (max-width:880px) {
+  .mv-bar .mv-game-button span, .mv-bar .mv-ai-button span { display:inline }
 }
 @container (max-width:380px) {
   .mv-bar button:not(.mv-secondary) { font-size:10.5px }
