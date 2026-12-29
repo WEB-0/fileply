@@ -36,7 +36,7 @@ jobs:
       - name: Check UEFI, TPM and disk image utilities
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso wimtools mtools
+          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso wimtools mtools acl
           qemu-system-x86_64 --version
           ls -lh /usr/share/OVMF/
           swtpm --version
@@ -45,4 +45,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Boot isolated UEFI guest and verify resources
-        run: sudo -u "$(id -un)" -g kvm python3 scripts/desktop-x64/machine.py
+        run: |
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 scripts/desktop-x64/machine.py
