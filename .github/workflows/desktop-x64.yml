@@ -1,0 +1,43 @@
+name: Fileply desktop x64 VM readiness
+on:
+  push:
+    branches: [ci/fileply-win11-x64]
+    paths:
+      - .github/workflows/desktop-x64.yml
+      - scripts/desktop-x64/**
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Check CPU, memory and storage for desktop tests
+        run: |
+          uname -m
+          nproc
+          lscpu | grep -E 'Model name:|Virtualization:|Hypervisor vendor:'
+          free -h
+          df -h / "$RUNNER_TEMP" /mnt
+          ls -l /dev/kvm
+      - name: Verify an empty x64 KVM guest can be created
+        run: |
+          sudo python3 - <<'PY'
+          import fcntl, os
+          assert os.uname().machine == 'x86_64'
+          with open('/dev/kvm','r+b',buffering=0) as kvm:
+              assert fcntl.ioctl(kvm,0xae00,0) == 12
+              guest = fcntl.ioctl(kvm,0xae01,0)
+              os.close(guest)
+          print('KVM x64 guest creation passed')
+          PY
+      - name: Check UEFI, TPM and disk image utilities
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso wimtools mtools
+          qemu-system-x86_64 --version
+          ls -lh /usr/share/OVMF/
+          swtpm --version
+          df -h /mnt "$RUNNER_TEMP"
