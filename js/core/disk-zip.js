@@ -87,12 +87,25 @@ function updateCRC(crc, bytes) {
 
 // Renamed copies can reuse the original Blob slices. Read only one chunk
 // at a time for the checksum, then let the browser assemble a STORE archive.
-export async function zipCopies(outputs, { signal, progress = () => {} } = {}) {
+export function zipCopies(outputs, options) {
+  return storeZip(outputs, options);
+}
+
+// Package members have fixed internal paths. Keep user-supplied file names
+// on the flat, sanitized zipCopies path above.
+export function zipPackage(members) {
+  const names = Object.keys(members);
+  if (names.some(name => !/^[\w-]+(?:\/[\w-]+)*(?:\.[\w-]+)?$/.test(name)))
+    throw new Error('Invalid package path');
+  return storeZip(names.map(name => ({ blob: new Blob([members[name]]) })), {}, names);
+}
+
+async function storeZip(outputs, { signal, progress = () => {} } = {}, paths) {
   signal?.throwIfAborted();
   if (!outputs.length || outputs.length > 10000)
     throw new UserError(t('파일을 1개에서 10,000개까지 선택하세요.', 'Select up to 10,000 files.'));
   const parts = [], directory = [];
-  const names = outputNames(outputs).map(name => utf8.encode(name));
+  const names = (paths || outputNames(outputs)).map(name => utf8.encode(name));
   if (names.some(name => name.length > 255))
     throw new UserError(t('파일 이름을 각각 255바이트 이하로 줄이세요.', 'Each file name must fit within 255 bytes.'));
   const total = outputs.reduce((n, item) => n + item.blob.size, 0);
