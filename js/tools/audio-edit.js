@@ -150,7 +150,7 @@ export default {
     if (o.fadeOut > 0) filters.push('afade=t=out:st=' + o.fadeStart + ':d=' + o.fadeOut);
     filters.push('volume=' + o.gain / 100);
     const { bytes } = await workerTask(
-      new URL('./media-worker.js', import.meta.url),
+      new URL('./media-worker.js?v=2', import.meta.url),
       { file, opts: { ...o, rate: 192, studio: true, filters: filters.join(','), video: video(o) } },
       ctx,
       1200000,

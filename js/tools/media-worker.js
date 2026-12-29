@@ -97,11 +97,20 @@ function editing(ff, o, input) {
 }
 
 self.onmessage = async ({ data: { file, opts } }) => {
+  let ff;
   try {
     const { default: create } = await import(base + 'ffmpeg-core.js');
-    const ff = await create({
+    ff = await create({
       mainScriptUrlOrBlob: base + 'ffmpeg-core.js#' + btoa(JSON.stringify({ wasmURL: base + 'ffmpeg-core.wasm' })),
     });
+  } catch {
+    self.postMessage({ error: [
+      '미디어 변환 엔진을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+      'Could not load the media engine. Check your internet connection and try again.',
+    ] });
+    return;
+  }
+  try {
     ff.setTimeout(600000);
     ff.setProgress(({ progress }) => {
       if (Number.isFinite(progress)) self.postMessage({ progress });

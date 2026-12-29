@@ -1,6 +1,7 @@
 import { h, fill, icon, bindSaveShortcut } from '../core/dom.js';
 import { dropzone } from '../core/ui.js';
-import { ACCEPT, baseName, download, fmtBytes } from '../core/files.js';
+import { ACCEPT, baseName } from '../core/files.js';
+import { requestDownload } from './download.js';
 import { imageGifLimit } from '../core/file-actions.js';
 import { fileToCanvas } from '../core/image.js';
 import { imagePainter, imageSequence } from './image-frames.js';
@@ -211,8 +212,7 @@ function mount(root,ctx) {
       const gif=await encodeFrames({width,height,signal,delays:frames.map(f=>f.delay),draw:paint,
         progress(done,total) { status.textContent='GIF · '+Math.round(done/total*100)+'%'; }});
       if (!ctx.active || signal.aborted) return;
-      download(gif,baseName(sources[0].file.name)+'-Fileply.gif');
-      status.textContent=t.saved+' · '+fmtBytes(gif.size);
+      requestDownload(gif,baseName(sources[0].file.name)+'-Fileply.gif',status);
     } catch {
       status.textContent=signal.aborted?'':t.retry;
     } finally {

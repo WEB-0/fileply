@@ -10,12 +10,20 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.3.1.0")]
+[assembly: AssemblyVersion("2.3.2.0")]
+#if FILEPLY_PREVIEW
+[assembly: AssemblyInformationalVersion("2.3.2-preview")]
+#endif
 
 namespace Fileply
 {
     static class Program
     {
+#if FILEPLY_PREVIEW
+        internal static readonly bool Preview = true;
+#else
+        internal static readonly bool Preview = false;
+#endif
         [STAThread]
         static int Main(string[] args)
         {
@@ -28,6 +36,7 @@ namespace Fileply
             if (!test && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal)) return 1;
             const bool startup = false;
 #else
+            if (Preview && !test && args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal)) return 1;
             if (args.Length == 1 && args[0] == "--store-test") return 1;
             bool startup = args.Length == 1 && args[0] == "--tray";
             if (args.Length > 0 && args[0] == "--verify-app-update") return AppRelease.Verify(args);
@@ -81,7 +90,7 @@ namespace Fileply
             if (!Workspace.Configure(bundle, test)) return 3;
             if (test) return TestWindows.Run(bundle);
             bool first;
-            using (var instance = new Mutex(true, @"Local\Fileply.KR.Desktop", out first))
+            using (var instance = new Mutex(true, @"Local\Fileply.KR.Desktop" + (Preview ? ".Preview" : ""), out first))
             {
                 // A second invocation opens its own window, without forwarding
                 // a path through IPC or registering another shortcut.
@@ -94,7 +103,8 @@ namespace Fileply
 #if FILEPLY_STORE
                 using (var tray = new Tray(bundle, false))
 #else
-                using (var updates = new AppUpdates())
+                if (!Preview) Integration.RefreshFilter();
+                using (var updates = Preview ? null : new AppUpdates())
                 using (var tray = new Tray(bundle, false, updates))
 #endif
                 {
@@ -117,8 +127,13 @@ namespace Fileply
             foreach (string path in new[] { "relative.png", @"C:\a.exe", @"C:\a.hox.exe", @"C:\b.odt.lnk", @"C:\file.lnk", "--arg.webp", "C:\\foo\".pdf",
                 @"C:\test:ads.pdf", @"\\?\GLOBALROOT\etc\x.jpg", @"C:\sub\..\a.pdf" })
                 if (Browser.Supported(path)) return 4;
-            foreach (var path in new[] { @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
+            foreach (var path in new[] { @"C:\도면.DWG", @"D:\그림.psd", @"D:\발표.PPSX", @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
                 if (!Browser.Supported(path)) return 5;
+            try { Browser.ValidateFile(@"C:\비공개\서식.BAD"); return 14; }
+            catch (ArgumentException e)
+            {
+                if (!e.Message.Contains(".BAD") || e.Message.Contains("비공개")) return 15;
+            }
             if (!Browser.WorkspaceUrl(Browser.Home + "?lang=ko#/merge")) return 6;
             foreach (var url in new[] { "http://fileply.invalid/index.html", "https://fileply.invalid.attacker.test/index.html",
                 "https://fileply.invalid:8080/index.html", "https://fileply.invalid/about/ko.html",
@@ -233,7 +248,8 @@ namespace Fileply
 #if FILEPLY_STORE
             const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Store";
 #else
-            const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Desktop";
+            var preference = Program.Preview ? @"HKEY_CURRENT_USER\Software\Fileply\Preview"
+                : @"HKEY_CURRENT_USER\Software\Fileply\Desktop";
 #endif
             if (!test)
             {
@@ -268,9 +284,12 @@ namespace Fileply
                 }
             });
 #else
-            menu.Items.Add(Integration.Option(true));
-            menu.Items.Add(Integration.Option(false));
-            if (!test)
+            if (!Program.Preview)
+            {
+                menu.Items.Add(Integration.Option(true));
+                menu.Items.Add(Integration.Option(false));
+            }
+            if (updater != null)
             {
                 appUpdates = updater;
                 var automatic = new ToolStripMenuItem("앱 자동 업데이트") { Checked = appUpdates.Automatic,
@@ -290,7 +309,7 @@ namespace Fileply
                 appUpdates.Check(false);
             }
 #endif
-            if (!test)
+            if (bundle.Updates != null)
             {
                 updateCheck = new ToolStripMenuItem("작업 화면 업데이트 확인", null, delegate { bundle.Updates.Check(); });
                 updateInfo = new ToolStripMenuItem(bundle.Updates.Status) { Enabled = false };
@@ -386,7 +405,8 @@ namespace Fileply
                 }
                 else if (enabled) conflict = false;
                 var message = paused ? "일시 정지" : conflict ? "단축키 충돌" : "파일 선택 후 " + keyName;
-                if (tray.Text != "Fileply · " + message) tray.Text = status.Text = "Fileply · " + message;
+                var title = (Program.Preview ? "Fileply Preview · " : "Fileply · ") + message;
+                if (tray.Text != title) tray.Text = status.Text = title;
             }
             catch (Exception)
             {

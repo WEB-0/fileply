@@ -77,7 +77,7 @@ export default {
     if (largeVideo(file)) await warnLarge(file);
     progress(null, english ? 'Loading media engine…' : '미디어 엔진을 불러오는 중…');
     const { bytes } = await workerTask(
-      new URL('./media-worker.js', import.meta.url),
+      new URL('./media-worker.js?v=2', import.meta.url),
       { file, opts },
       ctx,
       620000,

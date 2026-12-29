@@ -25,7 +25,6 @@ const strings = {
   right:['오른쪽','Right','右側','右侧','右側'],
   back:['뒷면','Back','背面','背面','背面'],
   left:['왼쪽','Left','左側','左侧','左側'],
-  success:['저장했습니다.','Saved.','保存しました。','已保存。','已儲存。'],
   noMesh:['표면이 있는 3D 파일을 열어 주세요.','Open a 3D file with mesh surfaces.','面のある 3D ファイルを開いてください。','请打开包含网格面的 3D 文件。','請開啟包含網格面的 3D 檔案。'],
 };
 const i = ['ko','en','ja','zh-CN','zh-TW'].indexOf(locale);

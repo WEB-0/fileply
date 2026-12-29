@@ -29,6 +29,26 @@ namespace Fileply
             return startup ? Read(Run, Name) == Start : Read(Command, "") == Open;
         }
 
+        static readonly string Filter = String.Join(" OR ", Array.ConvertAll(Browser.Extensions.Split(' '),
+            ext => "System.FileExtension:=\"" + ext + "\""));
+
+        // An in-place upgrade keeps the command but may add more file types.
+        // Never create a verb on startup or take over a different executable's verb.
+        internal static void RefreshFilter()
+        {
+            try
+            {
+                if (!Registered(false) || Read(Verb, "AppliesTo") == Filter) return;
+                using (var key = Registry.CurrentUser.OpenSubKey(Verb, true))
+                {
+                    if (key == null || !Registered(false)) return;
+                    key.SetValue("AppliesTo", Filter);
+                }
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+            }
+            catch (Exception) { } // Policy restrictions must not stop the app starting.
+        }
+
         static void Set(bool startup, bool enable)
         {
             if (startup)
@@ -47,8 +67,7 @@ namespace Fileply
                     key.SetValue("", "Fileply로 열기");
                     key.SetValue("Icon", Exe + ",0");
                     key.SetValue("MultiSelectModel", "Single");
-                    key.SetValue("AppliesTo", String.Join(" OR ", Array.ConvertAll(Browser.Extensions.Split(' '),
-                        ext => "System.FileExtension:=\"" + ext + "\"")));
+                    key.SetValue("AppliesTo", Filter);
                     using (var command = key.CreateSubKey("command")) command.SetValue("", Open);
                 }
             }

@@ -1,19 +1,20 @@
 // Run with playwright-core and Chrome after starting the development server.
 const { chromium } = require('playwright-core');
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await chromium.launch({ channel: process.argv[3] || 'chrome' });
   try {
     const page = await browser.newPage();
     page.on('console', (m) => console.log(m.text()));
     await page.goto((process.argv[2] || 'http://localhost:4173/') + '?dev&lang=ko');
     await page.waitForFunction(() => window.PS?.run);
-    await page.evaluate(async () => {
+    const checks = await page.evaluate(() => PS.checkAll());
+    console.log('Tool metadata', checks);
+    if (checks.bad.length) process.exitCode = 1; // Still exercise conversions and report both failures.
+    await page.evaluate(async allowNoIce => {
       function ok(condition, label) {
         if (!condition) throw Error(label);
         console.log('✓', label);
       }
-      const checks = await PS.checkAll();
-      ok(checks.bad.length === 0, 'All tools have help and an entry point');
       const file = (o) => new File([o.blob], o.name, { type: o.blob.type });
       const triangle = new File(['v 0 0 0\nv 3 0 0\nv 0 3 0\nf 1 2 3\n'], 'p.obj');
       let model = triangle;
@@ -560,7 +561,7 @@ const { chromium } = require('playwright-core');
         close();
       }
 
-      {
+      pairing: {
         const tool = (await import('./js/tools/device-link.js')).default;
         const cleanup = [];
         const mount = () => {
@@ -590,7 +591,15 @@ const { chromium } = require('playwright-core');
           ok(scanned === a.fields[0].value, 'QR round trip');
           b.fields[1].value = scanned;
           b.click(/코드 적용|Apply peer/);
-          await until(() => b.fields[0].value);
+          const noRoute = () => /연결 경로를 찾지 못|No connection path/.test(
+            b.root.querySelector('[role=status]')?.textContent || '');
+          await until(() => b.fields[0].value || noRoute());
+          if (noRoute()) {
+            if (!allowNoIce) throw Error('WebRTC could not gather ICE candidates');
+            ok(!b.fields[0].value && b.root.querySelector('fieldset').disabled, 'Unavailable WebRTC route reported');
+            console.log('SKIP WebRTC text and file transfer (no ICE candidates)');
+            break pairing;
+          }
           a.fields[1].value = b.fields[0].value;
           a.click(/코드 적용|Apply peer/);
           await until(() => !a.root.querySelector('fieldset').disabled);
@@ -659,16 +668,19 @@ const { chromium } = require('playwright-core');
         zip.file('base/manifest/AndroidManifest.xml', 'stub');
         zip.file('base/dex/classes.dex', dex);
         zip.file('base/lib/arm64-v8a/libsample.so', 'test');
-        const [report, helper] = await PS.run(
-          'android-package',
-          [new File([await zip.generateAsync({ type: 'blob' })], 'test.aab')],
-          { helper: true },
-        );
+        const aab = new File([await zip.generateAsync({ type: 'blob' })], 'test.aab');
+        const [report, helper] = await PS.run('android-package', [aab], { helper: true });
         const info = JSON.parse(report.text);
         ok(
           info.abis[0] === 'arm64-v8a' && info.dex[0].methods === 8 && helper.text.includes('build-apks'),
           'AAB package and helper',
         );
+        const originalFetch = window.fetch;
+        try {
+          window.fetch = () => Promise.resolve(new Response('Not found', { status: 404 }));
+          const [fallback, missing] = await PS.run('android-package', [aab], { helper: true });
+          ok(fallback.text === report.text && fallback.note && !missing, 'AAB report without optional helper');
+        } finally { window.fetch = originalFetch; }
         const { measure } = await import('./js/tools/network-check.js');
         const stats = await measure(
           new AbortController().signal,
@@ -840,7 +852,7 @@ const { chromium } = require('playwright-core');
           hooks.forEach((f) => f());
         }
       }
-    });
+    }, process.env.FILEPLY_ALLOW_NO_ICE === '1');
   } finally {
     await browser.close();
   }

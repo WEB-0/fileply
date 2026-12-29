@@ -21,13 +21,20 @@ export async function read3MF(file) {
   const objects = new Map(elements(xml, 'object').map((obj) => [obj.getAttribute('id'), obj]));
   const results = [];
   let budget = 1000000;
-  function visit(item, parents) {
+  function visit(item, parents, mirrored = false) {
     const object = objects.get(item.getAttribute('objectid'));
     if (!object || parents.length > 24 || --budget < 0) throw unsupported();
     const m = item.getAttribute('transform')?.trim().split(/\s+/).map(Number);
     if (m && (m.length !== 12 || !m.every(Number.isFinite))) throw unsupported();
+    // Each reflection reverses winding. Two nested reflections cancel.
+    if (m) {
+      const [a, b, c, d, e, f, g, h, i] = m;
+      const determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+      if (determinant < 0) mirrored = !mirrored;
+    }
     const transforms = [m, ...parents];
-    for (const component of elements(object, 'component')) visit(component, transforms);
+    for (const component of elements(object, 'component')) visit(component, transforms, mirrored);
+    const order = mirrored ? ['v1', 'v3', 'v2'] : ['v1', 'v2', 'v3'];
     for (const mesh of elements(object, 'mesh')) {
       const vertices = elements(mesh, 'vertex'),
         triangles = elements(mesh, 'triangle');
@@ -43,7 +50,7 @@ export async function read3MF(file) {
           i * 3,
         );
       });
-      const indices = triangles.flatMap((t) => ['v1', 'v2', 'v3'].map((k) => parseFloat(t.getAttribute(k))));
+      const indices = triangles.flatMap((t) => order.map((k) => parseFloat(t.getAttribute(k))));
       results.push({ positions, indices });
     }
   }

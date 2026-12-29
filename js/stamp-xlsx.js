@@ -47,8 +47,7 @@ function picture(w, h, isSeal) {
   </xdr:wsDr>`;
 }
 
-export async function stampDocument(canvas, isSeal) {
-  const { png, w, h } = await stampImage(canvas, isSeal, 36000);
+function stampWorkbook(png, w, h, isSeal) {
   return officePackage(MIME.xlsx, 'xl/workbook.xml', {
     'xl/workbook.xml': 'spreadsheetml.sheet.main',
     'xl/worksheets/sheet1.xml': 'spreadsheetml.worksheet',
@@ -62,4 +61,40 @@ export async function stampDocument(canvas, isSeal) {
     'xl/drawings/_rels/drawing1.xml.rels': relationships({ image: '../media/image1.png' }),
     'xl/media/image1.png': png,
   });
+}
+
+export async function stampDocument(canvas, isSeal) {
+  const { png, w, h } = await stampImage(canvas, isSeal, 36000);
+  return stampWorkbook(png, w, h, isSeal);
+}
+
+// Only the unedited, single-picture workbook produced above can be printed
+// without interpreting Excel's drawing visibility, crop and relationship rules.
+// Fileply writes a deterministic ZIP, so compare the complete package before
+// displaying any pixels. Never scan arbitrary sheets for an embedded image.
+export async function stampPreview(bytes, files) {
+  const drawing = files?.['xl/drawings/drawing1.xml']?.content;
+  const png = files?.['xl/media/image1.png']?.content;
+  if (!drawing || drawing.length > 2048 || !png || png.length < 24 || png.length > 16 * 1024 ** 2) return null;
+  const xml = new TextDecoder().decode(drawing);
+  const size = xml.match(/<xdr:ext cx="(\d{1,6})" cy="(\d{1,6})"\/>/);
+  if (!size) return null;
+  const w = Number(size[1]), h = Number(size[2]), seal = xml.includes('name="Stamp"');
+  if (!w || !h || Math.max(w, h) !== (seal ? 18 : 25) * 36000) return null;
+  const expected = await stampWorkbook(png, w, h, seal);
+  if (expected.size !== bytes.length) return null;
+  const original = new Uint8Array(await expected.arrayBuffer());
+  if (!original.every((byte, i) => byte === bytes[i])) return null;
+  const header = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
+      header.getUint32(16) * header.getUint32(20) > 16_000_000) return null;
+  const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' })).catch(() => null);
+  if (!bitmap) return null;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    return { src: canvas.toDataURL('image/png'), width: w / 36000, height: h / 36000 };
+  } finally { bitmap.close(); }
 }

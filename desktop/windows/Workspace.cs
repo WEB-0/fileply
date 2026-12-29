@@ -174,14 +174,23 @@ namespace Fileply
             var result = await view.CoreWebView2.ExecuteScriptAsync(@"(() => {
               if (!window.fileplyDesktop) return 21;
               if (window.testMessageCount === -1) return 22;
-              if (window.testMessageCount !== 3) return 23;
+              const picker = document.querySelector('#home-files');
+              if (!picker) return 22;
+              const expected = [
+                '교육지원청_안내 (여의도중-123 (정보)).HOX',
+                '신청서(서식) [여의도중-124 (첨부)].odt',
+                '교육지원청_수업 자료 (여의도중-125 (본문)).txt',
+                ...picker.accept.split(',').filter(ext => ext.startsWith('.') && !['.hox','.odt','.txt'].includes(ext))
+                  .map(ext => '교육지원청_형식 확인 (여의도중-126 (본문))' + ext.toUpperCase()),
+              ];
+              if (window.testMessageCount !== expected.length) return 23;
               if (window.testError) return 24;
               if (window.testRead >= 30) return window.testRead;
               if (document.querySelector('.toast.warn')) return 25;
               if (window.testRead !== 1) return 20;
               if (!document.querySelector('.start-row')) return 26;
               const names = Array.from(document.querySelectorAll('.start-row span'), i => i.textContent);
-              if (names.join('|') !== '교육지원청_안내 (여의도중-123 (정보)).HOX|신청서(서식) [여의도중-124 (첨부)].odt|교육지원청_수업 자료 (여의도중-125 (본문)).txt') return 27;
+              if (names.join('|') !== expected.join('|')) return 27;
               return document.querySelector('.start-grid [data-tool]')?.dataset.tool === 'official-rename' ? 0 : 40;
             })()");
             int code;

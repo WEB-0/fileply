@@ -1,0 +1,24 @@
+name: Windows preview tests
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/windows-compatibility]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.62.1 jszip@3.10.1
+      - name: Run Windows, WebView2 and Edge tests without publishing
+        shell: pwsh
+        run: ./scripts/test-windows-preview.ps1

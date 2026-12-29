@@ -86,6 +86,15 @@ export async function readBytes(file) {
 }
 export const readText = (file, enc = 'utf-8') => file.arrayBuffer().then(b => new TextDecoder(enc).decode(b));
 
+// Windows에서 저장한 텍스트와 CSV는 UTF-16 BOM이 있거나 CP949일 수 있습니다.
+// 브라우저의 EUC-KR 디코더는 CP949 확장 문자도 읽습니다.
+export function decodeText(bytes, { fatal = false } = {}) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le', { fatal }).decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be', { fatal }).decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('euc-kr', { fatal }).decode(bytes); }
+}
+
 // 대소문자나 한글 자모 표현만 다른 파일도 압축 해제할 때 겹칠 수 있습니다.
 const nameKey = name => name.normalize('NFC').toLowerCase();
 export const archiveSuffix = /\.tar\.(?:gz|bz2|xz|zst)$/i;

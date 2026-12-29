@@ -161,7 +161,7 @@ namespace Fileply
             // loader leases and verified update caches independent.
             var root = Path.Combine(user, "Fileply.Store");
 #else
-            var root = Path.Combine(user, "Fileply");
+            var root = Path.Combine(user, Program.Preview ? "Fileply.Preview" : "Fileply");
 #endif
             Loader = LoaderDirectory(root, out loaderLease);
             scratch = Path.Combine(root, "Sessions", Guid.NewGuid().ToString("N"));
@@ -171,7 +171,7 @@ namespace Fileply
             {
                 // A verified cache already contains the complete workspace.
                 // Unpack the embedded copy only for tests or as a fallback.
-                if (!test) Updates = new WebUpdates(root, scratch, Site);
+                if (!test && !Program.Preview) Updates = new WebUpdates(root, scratch, Site);
                 ShiftShortcut = Updates == null || Updates.Site == Site
                     ? SiteFiles(Site) : Updates.ShiftShortcut;
             }

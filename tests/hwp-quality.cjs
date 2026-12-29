@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright-core');
 const base = process.argv[2] || 'http://127.0.0.1:19743/';
 (async()=>{
-  const b = await chromium.launch({channel:'chrome'});
+  const b = await chromium.launch({channel:process.argv[3] || 'chrome'});
   try {
     const p = await b.newPage({viewport:{width:390,height:840}});
     await p.goto(base+'?dev&lang=ko');

@@ -8,6 +8,19 @@ import { uiText } from '../lang.js';
 import { transferLimit, canTransfer } from './_video-size.js';
 
 const sharingNotice = uiText('직접 선택한 상대와만 공유하세요. 신체 노출 콘텐츠 공유는 금지됩니다.');
+const noRoute = t(
+  '두 기기 사이의 연결 경로를 찾지 못했어요. 같은 네트워크에서 기기 간 연결이 허용되는지 확인하고 A에서 새 코드로 다시 시도하세요.',
+  'No connection path was found. Check that both devices are on the same network and can reach each other, then retry with a new code from A.',
+);
+const retryPairing = t(
+  '연결하지 못했어요. 두 기기가 같은 네트워크에 있는지 확인하고 A에서 새 코드로 다시 시도하세요.',
+  'Could not connect. Check that both devices are on the same network, then retry with a new code from A.',
+);
+const pairingTimeout = t(
+  '연결 시간이 초과됐어요. 두 기기에서 이 화면을 열어 두고 A에서 새 코드로 다시 시도하세요.',
+  'Connection timed out. Keep this screen open on both devices and retry with a new code from A.',
+);
+const hasCandidate = description => /^a=candidate:\S/m.test(description?.sdp || '');
 
 function confirmVideo(name, size, sending) {
   return confirmBox(sending ? t('큰 영상 보내기', 'Send large video') : t('큰 영상 받기', 'Receive large video'),
@@ -80,7 +93,7 @@ export default {
     sharingNotice,
   ],
   mount(root, ctx) {
-    let pc, channel, recv, url, recognition, pending, offer;
+    let pc, channel, recv, url, recognition, pending, offer, pairingTimer;
     const state = hint(t('연결 전', 'Disconnected')),
       notice = hint(sharingNotice),
       code = h('textarea', { class: 'inp', rows: 3, readOnly: true }),
@@ -95,6 +108,7 @@ export default {
       text = h('textarea', { class: 'inp', rows: 3, maxLength: 8000 }),
       file = h('input', { type: 'file', 'aria-label':t('보낼 파일','File to send'), style: { width: '100%' } }),
       view = canvasVideo();
+    state.setAttribute('role', 'status');
     const remote = check('상대 기기의 재생 제어 허용', 'Allow peer playback controls');
     view.controls = true;
     view.muted = false;
@@ -112,12 +126,16 @@ export default {
       }
     };
     function close() {
+      clearTimeout(pairingTimer);
       recognition?.abort();
       if (channel) {
-        channel.onclose = null;
+        channel.onopen = channel.onclose = channel.onmessage = null;
         channel.close();
       }
-      pc?.close();
+      if (pc) {
+        pc.ondatachannel = pc.onconnectionstatechange = null;
+        pc.close();
+      }
       pending?.(false);
       pc = channel = recv = offer = null;
       code.value = input.value = '';
@@ -128,6 +146,25 @@ export default {
       state.textContent = t('연결 종료', 'Disconnected');
       create.disabled = false;
       apply.disabled = false;
+    }
+    function retry(link, message = retryPairing) {
+      if (pc !== link) return;
+      close();
+      state.textContent = message;
+    }
+    function waitForPeer(link, answerApplied = false) {
+      clearTimeout(pairingTimer);
+      // One peer with a candidate can still initiate connectivity checks.
+      // Without a candidate on either side, neither can start the exchange.
+      const local = hasCandidate(link.localDescription);
+      if (link.remoteDescription && !local && !hasCandidate(link.remoteDescription)) {
+        retry(link, noRoute);
+        return false;
+      }
+      // Leave extra time to manually copy or scan a reply on A.
+      if (link.remoteDescription || !local)
+        pairingTimer = setTimeout(() => retry(link, pairingTimeout), answerApplied ? 30000 : 120000);
+      return true;
     }
     function send(msg) {
       channel.send(JSON.stringify(msg));
@@ -207,7 +244,11 @@ export default {
     function bind(c) {
       channel = c;
       c.binaryType = 'arraybuffer';
-      c.onclose = close;
+      c.onclose = () => {
+        if (channel !== c) return;
+        if (sendbox.disabled) retry(pc);
+        else close();
+      };
       c.onmessage = (e) => {
         try {
           receive(e);
@@ -216,6 +257,7 @@ export default {
         }
       };
       c.onopen = () => {
+        clearTimeout(pairingTimer);
         state.textContent = t('두 기기가 연결됐습니다.', 'Connected.');
         sendbox.before(notice);
         sendbox.disabled = false;
@@ -225,17 +267,22 @@ export default {
       };
     }
     function init() {
+      const link = new RTCPeerConnection({ iceServers: [] });
+      pc = link;
+      state.textContent = t('연결 코드를 준비하는 중…', 'Preparing a pairing code…');
       create.disabled = true;
-      pc = new RTCPeerConnection({ iceServers: [] });
+      apply.disabled = true;
       pc.ondatachannel = (e) => bind(e.channel);
       pc.onconnectionstatechange = () => {
-        if (pc?.connectionState === 'failed') close();
+        if (link.connectionState === 'failed') retry(link);
       };
-      return pc;
+      return link;
     }
     async function display(link) {
       const s = await localCode(link);
       if (link !== pc || channel?.readyState === 'open') return;
+      if (!waitForPeer(link)) return;
+      apply.disabled = !!link.remoteDescription;
       code.value = s;
       state.textContent = t('이 코드를 상대 기기에 입력하세요.', 'Enter this code on the other device.');
       try {
@@ -247,21 +294,34 @@ export default {
       t('A · 연결 코드 만들기', 'A · Create code'),
       async () => {
         const link = init();
-        bind(link.createDataChannel('transfer'));
-        await display(link);
+        try {
+          bind(link.createDataChannel('transfer'));
+          await display(link);
+        } catch { retry(link); }
       },
       true,
     );
     const apply = btn(
       t('상대 코드 적용', 'Apply peer code'),
       async () => {
-        const d = await decode(input.value.trim());
+        const current = pc, entered = input.value.trim();
+        const d = await decode(entered);
+        if (current !== pc || apply.disabled || input.value.trim() !== entered) return;
         if ((pc ? 'answer' : 'offer') !== d.type)
           throw Error(t('기기 순서를 확인하세요.', 'Check which device created the code.'));
         const link = pc || init();
-        await link.setRemoteDescription(d);
-        input.value = '';
-        if (d.type === 'offer') await display(link);
+        apply.disabled = true;
+        try {
+          await link.setRemoteDescription(d);
+          if (pc !== link || channel?.readyState === 'open') return;
+          input.value = '';
+          if (d.type === 'offer') await display(link);
+          else if (waitForPeer(link, true)) {
+            code.value = '';
+            fill(qrbox);
+            state.textContent = t('상대 기기에 연결하는 중…', 'Connecting to the other device…');
+          }
+        } catch { retry(link); }
       },
       true,
     );

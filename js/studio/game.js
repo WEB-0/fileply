@@ -73,6 +73,7 @@ export function gameDialog({viewer,button,info,view,engine,name}) {
   const tip = h('p',{class:'ga-tip'});
   const up = list('up',t.up,[['y','Y ↑'],['z','Z ↑']]);
   const unit = list('unit',t.unit,[[1,'mm'],[10,'cm'],[1000,'m'],[25.4,'in']]);
+  unit.value = info.mm;
   unit.disabled = !info.assumed;
   const scale = h('input',{type:'number',name:'scale',min:.01,max:100000,step:'any',required:true,'aria-label':g.scale});
   const pivot = list('pivot',g.pivot,['bottom','center','origin','custom'].map(key => [key,g[key]]));
@@ -97,7 +98,9 @@ export function gameDialog({viewer,button,info,view,engine,name}) {
   dialog.showModal();
   let preview, pending, timer, prepared, shape, target, sprites, spriteMode = false;
   let saving = false, ready = false, disposed = false, session = new AbortController();
-  const inputs = [...options.querySelectorAll('select,input')];
+  // A source unit set in the viewer belongs to the model. Never restore or
+  // remember an override for a locked field when reopening this dialog.
+  const inputs = [...options.querySelectorAll('select:enabled,input:enabled')];
   dialog.addEventListener('close',dispose,{once:true});
   dialog.addEventListener('click',e => {
     if (e.target !== dialog || saving) return;

@@ -5,6 +5,9 @@ import { english, localize } from '../lang.js';
 import { autoFit, holdButton, loadItem, imageShell } from './_ix-common.js';
 
 const t = (ko,en) => english ? localize(en) : ko;
+const cutoutTip = t('인물이나 사물이 배경과 뚜렷하게 구분되는 사진을 써 보세요.', 'Use a photo whose subject stands out from the background.');
+const enhanceTip = t('작은 사진을 확대하고 윤곽을 보정합니다. 글자나 얼굴의 세부 모습은 원본과 다를 수 있어요.', 'Enlarge a small image and refine edges. Text and facial details may differ.');
+const compareTip = t('원본과 비교한 뒤 저장하세요.','Compare with the original before saving.');
 
 // Prefer a disposable worker. A custom desktop URL scheme need not support
 // module workers, so keep an in-page path with cancellable tile boundaries.
@@ -123,9 +126,7 @@ async function open([file], api) {
       h('div',{class:'ix-bar'},label,h('span',{class:'spacer'}),compare),wrap)),
     h('aside',{class:'work-side ix-side'},h('div',{class:'panel'},
       h('h2',{class:'panel-h'},t('결과 설정','Output settings')),
-      h('p',{class:'note'},cutout
-        ? t('인물이나 사물이 배경과 뚜렷하게 구분되는 사진을 써 보세요.', 'Use a photo whose subject stands out from the background.')
-        : t('작은 사진을 확대하고 윤곽을 보정합니다. 글자나 얼굴의 세부 모습은 원본과 다를 수 있어요.', 'Enlarge a small image and refine edges. Text and facial details may differ.')),
+      h('p',{class:'note'},cutout ? cutoutTip : enhanceTip),
       cutout ? tuning : h('label',{class:'field'},h('span',null,noise,' ',t('노이즈 줄이기','Reduce noise'))),
       h('p',{class:'small muted',style:{margin:'12px 0'}}, t('첫 실행 시 AI 파일을 받습니다. 사진은 전송하지 않습니다.', 'First use downloads AI files. Photos are not uploaded.')),
       status,meter,action,stop,save,reset)));
@@ -176,7 +177,7 @@ async function open([file], api) {
       if (cutout) { mask=data; result=prev; }
       else result=enhance(src,data);
       paint();
-      status.textContent=t('원본과 비교한 뒤 저장하세요.','Compare with the original before saving.');
+      status.textContent=compareTip;
     } catch (e) {
       if (!signal.aborted && !closed) toast(e.message==='No subject'
         ? t('피사체를 찾지 못했습니다. 다른 사진을 선택해 주세요.', 'No clear subject found. Choose another photo.')
@@ -212,5 +213,10 @@ async function open([file], api) {
 }
 
 export default {
+  help: [
+    t('AI 배경 제거','AI background removal')+' · '+cutoutTip,
+    t('AI 화질 개선','AI image enhancement')+' · '+enhanceTip,
+    compareTip,
+  ],
   mount(root,ctx) { imageShell(root,ctx,{open}); },
 };

@@ -1,6 +1,6 @@
-import { uiText } from '../lang.js';
+import { english, localize, uiText } from '../lang.js';
 // 문서를 PDF로 — Word·Excel·CSV·텍스트·마크다운·HTML 을 문서 모양으로 보여 주고 인쇄 기능으로 PDF를 만듭니다
-import { baseName, extOf, readBytes, UserError, describeError } from '../core/files.js';
+import { baseName, decodeText, extOf, readBytes, UserError, describeError } from '../core/files.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast, debounce } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress } from '../core/ui.js';
@@ -12,12 +12,43 @@ const ELSE = ['doc', 'ppt', 'pptx', 'ppsx'];
 const ACCEPT = [...OK, ...HWP, ...ELSE].map(e => '.' + e).join(',');
 const PAPER_MM = { A4: [210, 297], B5: [182, 257], A3: [297, 420] };
 
-/** 글자 파일을 읽습니다. UTF-8 이 아니면 옛 한글 방식(EUC-KR)으로 읽습니다. */
-function decodeText(bytes) {
-  if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
-  if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-  catch { return new TextDecoder('euc-kr').decode(bytes); }
+// Count visible rows or columns before each boundary. A merged range then
+// shrinks by exactly the number of hidden rows and columns inside it.
+function visibleOffsets(first, last, metadata) {
+  const offsets = [0];
+  for (let i = first; i <= last; i++) offsets.push(offsets.at(-1) + (metadata?.[i]?.hidden ? 0 : 1));
+  return i => offsets[Math.max(0, Math.min(i - first, offsets.length - 1))];
+}
+
+// SheetJS sheet_to_html includes hidden cells and raw values in data attributes.
+// Build the printable worksheet from visible display strings only.
+function visibleSheet(ws, range, utils) {
+  const row = visibleOffsets(range.s.r, range.e.r, ws['!rows']);
+  const col = visibleOffsets(range.s.c, range.e.c, ws['!cols']);
+  const height = row(range.e.r + 1), width = col(range.e.c + 1);
+  if (!height || !width) return null;
+  const out = {};
+  for (const address of Object.keys(ws)) {
+    if (address.startsWith('!')) continue;
+    const { r, c } = utils.decode_cell(address);
+    if (row(r) === row(r + 1) || col(c) === col(c + 1)) continue;
+    const text = utils.format_cell(ws[address]);
+    if (text) out[utils.encode_cell({ r: row(r), c: col(c) })] = { t: 's', v: text };
+  }
+  const merges = [];
+  for (const { s, e } of ws['!merges'] || []) {
+    const start = { r: row(s.r), c: col(s.c) };
+    const end = { r: row(e.r + 1) - 1, c: col(e.c + 1) - 1 };
+    if (start.r > end.r || start.c > end.c) continue;
+    // A hidden anchor leaves the visible part of the merge blank. Never
+    // promote the value of a previously covered cell to the new anchor.
+    if (row(s.r) === row(s.r + 1) || col(s.c) === col(s.c + 1)) delete out[utils.encode_cell(start)];
+    if (start.r !== end.r || start.c !== end.c) merges.push({ s: start, e: end });
+  }
+  if (!Object.keys(out).length) return null;
+  out['!ref'] = utils.encode_range({ r: 0, c: 0 }, { r: height - 1, c: width - 1 });
+  out['!merges'] = merges;
+  return out;
 }
 
 const sanitize = async html => (await lib.purify()).sanitize(html, { FORBID_TAGS: ['style', 'link', 'form', 'input', 'button', 'iframe', 'object', 'embed', 'video', 'audio'], FORBID_ATTR: ['id', 'srcset'] });
@@ -36,19 +67,37 @@ export async function toHtml(file) {
   }
   if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
     const XLSX = await lib.xlsx();
+    const csv = ext === 'csv';
     let wb;
-    try { wb = ext === 'csv' ? XLSX.read(decodeText(bytes), { type: 'string', raw: true }) : XLSX.read(bytes, { type: 'array' }); }
-    catch { throw new UserError(uiText('표 파일을 읽지 못했습니다. 암호가 걸려 있거나 손상된 파일일 수 있습니다.')); }
+    try {
+      // cellStyles makes SheetJS retain row and column visibility.
+      wb = csv ? XLSX.read(decodeText(bytes), { type: 'string', raw: true })
+        : XLSX.read(bytes, { type: 'array', cellStyles: true, cellHTML: false, bookFiles: ext === 'xlsx' });
+    } catch { throw new UserError(uiText('표 파일을 읽지 못했습니다. 암호가 걸려 있거나 손상된 파일일 수 있습니다.')); }
     const parts = [];
-    for (const name of wb.SheetNames) {
+    for (const [i, name] of wb.SheetNames.entries()) {
+      if (wb.Workbook?.Sheets?.[i]?.Hidden) continue;
       const ws = wb.Sheets[name];
       if (!ws || !ws['!ref']) continue;
       const range = XLSX.utils.decode_range(ws['!ref']);
       if (range.e.r - range.s.r > 3000) throw new UserError(uiText`“${name}” 시트가 너무 깁니다(3,000행 초과). Excel의 ‘PDF로 내보내기’를 써 주세요.`);
-      const table = XLSX.utils.sheet_to_html(ws, { header: '', footer: '' });
+      const printable = csv ? ws : visibleSheet(ws, range, XLSX.utils);
+      if (!printable) continue;
+      const table = XLSX.utils.sheet_to_html(printable, { header: '', footer: '' });
       parts.push((wb.SheetNames.length > 1 ? `<h2>${esc(name)}</h2>` : '') + table);
     }
-    if (!parts.length) throw new UserError(uiText('내용이 있는 시트가 없습니다.'));
+    if (!parts.length && ext === 'xlsx' && wb.SheetNames.length === 1 &&
+        wb.SheetNames[0] === 'Fileply' && !wb.Workbook?.Sheets?.[0]?.Hidden) {
+      const { stampPreview } = await import('../stamp-xlsx.js');
+      const image = await stampPreview(bytes, wb.files);
+      if (image) return { html: `<img src="${image.src}" style="width:${image.width}mm;height:${image.height}mm" alt="">` };
+    }
+    if (!parts.length) {
+      if (csv) throw new UserError(uiText('내용이 있는 시트가 없습니다.'));
+      throw new UserError(english
+        ? localize('No visible cell values to print. To include pictures and charts, export the workbook as a PDF in Excel.')
+        : '인쇄할 수 있는 셀 값이 없습니다. 그림과 차트를 포함하려면 Excel에서 PDF로 내보내세요.');
+    }
     return { html: await sanitize(parts.join('\n')), note: uiText('칸의 색·테두리·열 너비·차트는 옮겨지지 않고, 값만 표로 옮깁니다.') };
   }
   const text = decodeText(bytes);

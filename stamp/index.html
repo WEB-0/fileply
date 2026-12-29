@@ -1581,7 +1581,7 @@ async function saveDocument({button, it, isSeal, canvas}, format){
     const base = Array.from(fileBase()).slice(0,48).join("").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
     const label = it ? it.file : stampText("직접그린서명");
     if(format === "hwp") toast(stampText("HWP 파일을 준비하고 있습니다…"));
-    const { stampDocument } = format === "xlsx" ? await import("../js/stamp-xlsx.js")
+    const { stampDocument } = format === "xlsx" ? await import("../js/stamp-xlsx.js?v=2")
       : format === "docx" ? await import("../js/stamp-docx.js")
       : await import("../js/stamp-hwpx.js");
     const blob = await stampDocument(canvas, isSeal, format);

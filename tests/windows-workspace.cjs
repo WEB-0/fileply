@@ -49,6 +49,39 @@ const mime = {js:'application/javascript',html:'text/html',css:'text/css',webman
     assert.equal(await page.locator('#desktop-install').isVisible(),false);
     assert.equal(await page.locator('#install-app').isVisible(),false);
     assert.equal(await page.evaluate(()=>window.fileplyDesktop),true);
+    if (process.argv[3]) {
+      const native = readFileSync(path.join(__dirname,'../desktop/windows/Browser.cs'),'utf8');
+      const types = native.match(/const string Extensions = "([^"]+)"/)[1];
+      assert.ok(bytes.includes(Buffer.from(types, 'utf16le')), 'candidate must match the current native extension list');
+      const picker = await page.locator('#home-files').getAttribute('accept');
+      assert.deepEqual(types.split(' ').sort(), picker.split(',').filter(x => x.startsWith('.')).sort());
+      assert.equal(Buffer.from(resources['assets/universal_apk.txt'], 'base64').compare(
+        readFileSync(path.join(__dirname, '../scripts/universal_apk.py'))), 0);
+      const models = await page.evaluate(async extensions => {
+        const { shelf } = await import('./js/core/shelf.js');
+        const { acceptFor } = await import('./js/core/file-actions.js');
+        const root = await navigator.storage.getDirectory();
+        let count = 0;
+        for (const ext of extensions) {
+          shelf.select([]);
+          const name = '테스트 (모음) ' + ext.toUpperCase();
+          const handle = await root.getFileHandle(name, { create:true });
+          window.chrome.webview.dispatchEvent(Object.assign(new Event('message'), {
+            data:{ type:'Fileply.selection', count:1 }, additionalObjects:[handle],
+          }));
+          for (let i=0; i<200 && !shelf.selection.length; ++i) await new Promise(r=>setTimeout(r,10));
+          if (document.querySelector('.start-row span')?.textContent !== name) throw Error('Lost file ' + ext);
+          if (acceptFor('model-viewer').split(',').includes(ext)) {
+            if (document.querySelector('.start-grid [data-tool]')?.dataset.tool !== 'model-viewer') throw Error(ext);
+            count++;
+          }
+        }
+        shelf.select([]);
+        return count;
+      }, types.split(' '));
+      assert.ok(models >= 17);
+      console.log('Korean filenames with uppercase extensions passed:', types.split(' ').length, 'including', models, '3D types.');
+    }
     // Real FileSystemFileHandles backed by synthetic files in a disposable profile.
     const names = ['그림 둘.png','첫 번째.png'];
     await page.evaluate(async names=>{

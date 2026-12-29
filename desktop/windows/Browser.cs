@@ -12,7 +12,7 @@ namespace Fileply
         internal const string Host = "fileply.invalid";
         internal const string Home = "https://" + Host + "/index.html";
         internal const string Download = "https://developer.microsoft.com/microsoft-edge/webview2/#download";
-        internal const string Extensions = ".pdf .hwp .hwpx .hox .odt .docx .xlsx .pptx .xls .ppt .csv .txt .md .jpg .jpeg .png .webp .gif .svg .tif .tiff .heic .heif .avif .mp4 .m4v .mov .webm .mkv .ogv .glb .gltf .obj .stl .3mf .step .stp .iges .igs .dae .3dm .3ds .fbx .fcstd .brep .ply .bim .mp3 .wav .m4a .zip";
+        internal const string Extensions = ".pdf .heic .heif .jpeg .svg .tif .jpg .png .webp .tiff .bmp .avif .gif .ico .psd .jxl .jp2 .tga .qoi .ppm .pbm .dds .pcx .exr .hdr .dng .arw .nef .nrw .cr2 .cr3 .raf .rw2 .orf .pef .srw .hwp .hwpx .hox .odt .apk .aab .cbz .dwg .zip .7z .rar .tar .epub .fb2 .mobi .ttf .otf .woff .woff2 .mp4 .m4v .mov .avi .mkv .webm .wmv .mpg .mpeg .ogv .mp3 .wav .ogg .m4a .aac .flac .opus .aiff .ppt .pptx .ppsx .dxf .step .stp .iges .igs .brep .stl .obj .ply .glb .3mf .gltf .dae .fbx .fcstd .bim .3dm .3ds .docx .xlsx .xls .csv .txt .md .markdown .html .htm";
         static readonly HashSet<string> Types = new HashSet<string>(Extensions.Split(' '), StringComparer.OrdinalIgnoreCase);
 
         internal static bool Supported(string file)
@@ -28,9 +28,20 @@ namespace Fileply
         internal static void Validate(string[] files)
         {
             if (files.Length > 4096) throw new ArgumentException("선택한 파일이 너무 많아요. 여러 번 나누어 열어 주세요.");
-            foreach (var file in files)
-                if (!Supported(file) || !File.Exists(file))
-                    throw new ArgumentException("선택한 파일을 모두 열 수 없어요. 파일 형식과 접근 권한을 확인하세요.");
+            foreach (var file in files) ValidateFile(file);
+        }
+
+        internal static void ValidateFile(string file)
+        {
+            if (!Supported(file))
+            {
+                // Report only a short extension. Never show a selected path in a tray notification.
+                var match = Regex.Match(file ?? "", @"\.[a-zA-Z0-9]{1,16}\z");
+                if (match.Success && !Types.Contains(match.Value))
+                    throw new ArgumentException(match.Value + " 파일은 탐색기에서 열 수 없어요. 선택에서 제외하고 다시 시도하세요.");
+            }
+            else if (File.Exists(file)) return;
+            throw new ArgumentException("선택한 파일을 모두 열 수 없어요. 폴더나 가상 항목을 제외하고 접근 권한을 확인하세요.");
         }
 
         static bool Local(Uri uri)

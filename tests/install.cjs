@@ -19,6 +19,8 @@ function isolatePrompt() {
 }
 
 async function checkStore(page, id) {
+  const formats = await page.locator('.setup-formats').textContent();
+  assert.match(formats, /3D.*M4V.*MKV.*OGV.*2\.3\.1.*2\.2\.2/);
   const store = page.locator('a.setup-store');
   assert.equal(await store.count(),1,'Expected one Microsoft Store link');
   assert.equal(await page.locator('.setup-windows a[href^="https://apps.microsoft.com/"]').count(),1);
@@ -232,7 +234,7 @@ async function storeChoices(browser) {
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     assert.match(await page.innerText('.setup-steps'), /탐색기 단축키.*HOX.*ODT.*이름/);
-    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.3\.1/);
+    assert.match(await page.innerText('small.setup-note'), /Fileply\.exe 2\.3\.1/);
     await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});

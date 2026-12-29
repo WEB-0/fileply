@@ -2,13 +2,18 @@
 param(
     [string] $Output = (Join-Path $PSScriptRoot '..\build\windows\Fileply.exe'),
     [string] $Compiler = 'csc.exe',
-    [switch] $Store
+    [switch] $Store,
+    [switch] $Preview
 )
 $ErrorActionPreference = 'Stop'
 $version = '1.0.2903.40'
 $hash = 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("Fileply-" + [guid]::NewGuid().ToString('N'))
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if ($Store -and $Preview) { throw 'Choose Store or Preview, not both.' }
+if ($Preview -and !$PSBoundParameters.ContainsKey('Output')) {
+    $Output = Join-Path $PSScriptRoot '..\build\preview\Fileply.exe'
+}
 if ($Store -and !$PSBoundParameters.ContainsKey('Output')) {
     $Output = Join-Path $PSScriptRoot '..\build\store\Fileply.exe'
 }
@@ -36,6 +41,7 @@ try {
     # Never ship the portable installer, publisher key, or registry-based
     # startup and Explorer registrations in an MSIX. Both flavors autoupdate
     # the isolated WebView workspace using its separate public key.
+    if ($Preview) { $flags += '/define:FILEPLY_PREVIEW' }
     if ($Store) {
         $flags += '/define:FILEPLY_STORE'
     } else {

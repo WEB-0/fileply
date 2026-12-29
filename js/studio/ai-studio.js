@@ -1,5 +1,5 @@
 import { h, fill, icon } from '../core/dom.js';
-import { download, fmtBytes } from '../core/files.js';
+import { requestDownload } from './download.js';
 import { locale } from '../lang.js';
 import { tools as t } from './tool-labels.js';
 import { labels as l } from './messages.js';
@@ -162,7 +162,7 @@ export function animationDialog({viewer,button,info,view,pick,name}) {
       const b = button(a[key]+' PNG',null,async()=>{
         try {
           const file = await png(c);
-          if (!signal.aborted) download(file,name+'-'+key+'.png');
+          if (!signal.aborted) requestDownload(file,name+'-'+key+'.png',message);
         } catch { error.textContent = t.failed; }
       },[c,h('span',null,a[key],icon('download'))]);
       return b;
@@ -234,8 +234,7 @@ export function animationDialog({viewer,button,info,view,pick,name}) {
         suffix = (mode==='model' ? 'model' : motion.value)+'.glb';
       }
       if (dialog.open && !signal.aborted) {
-        download(file,name+'-'+suffix);
-        message.textContent = a.success+' '+fmtBytes(file.size);
+        requestDownload(file,name+'-'+suffix,message);
       }
     } catch {
       message.textContent = '';

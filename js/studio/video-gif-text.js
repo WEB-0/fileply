@@ -24,7 +24,11 @@ const strings={
   fps:['초당 프레임','Frame rate','フレームレート','帧率','影格率'],
   cancel:['저장 취소','Cancel export','書き出しを中止','取消导出','取消匯出'],
   save:['GIF 저장','Save GIF','GIF を保存','保存 GIF','儲存 GIF'],
-  saved:['저장 완료','Saved','保存しました','已保存','已儲存'],
+  ogv:['이 OGV 영상을 열 수 없어요. 코덱이 지원되지 않으면 ‘동영상·오디오 변환’에서 MP4(H.264)로 변환한 뒤 다시 열어 주세요.',
+    'Could not open this OGV video. If the codec is unsupported, use Video & audio to convert it to MP4 (H.264) and try again.',
+    'この OGV 動画を開けません。コーデックが対応していない場合は「動画・音声」で MP4（H.264）に変換してから再度開いてください。',
+    '无法打开此 OGV 视频。如果不支持该编解码器，请在“视频与音频”中转换为 MP4 (H.264) 后再试。',
+    '無法開啟此 OGV 影片。如果不支援該編解碼器，請在「影片與音訊」中轉換為 MP4 (H.264) 後再試。'],
   failed:['구간을 읽지 못했어요. 다른 구간이나 브라우저에서 다시 시도하세요.','Could not read this clip. Try another range or browser.','選択範囲を読み込めません。範囲またはブラウザを変更してください。','无法读取片段，请尝试其他范围或浏览器。','無法讀取片段，請嘗試其他範圍或瀏覽器。'],
 };
 const index=['ko','en','ja','zh-CN','zh-TW'].indexOf(locale);

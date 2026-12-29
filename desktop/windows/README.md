@@ -10,6 +10,16 @@
 
 HOX·ODT 파일은 작업창에서 **파일 선택**을 누르거나 파일을 끌어 놓아 [이름을 정리](../../docs/guide.ko.md#파일-이름-정리하기)할 수 있습니다. 탐색기에서 `/`로 열려면 아래의 설치 경로별 지원 버전을 확인하세요.
 
+## 탐색기에서 열 수 있는 형식
+
+| 앱 버전 | 탐색기 단축키로 열 수 있는 파일 |
+| --- | --- |
+| 2.2.2 | HOX·ODT를 포함한 31종 |
+| 2.3.1 | 기존 형식과 3D 17종, M4V·MKV·OGV 등 총 51종 |
+| 2.3.2 시험판 | 작업창 파일 선택 목록에 확장자가 표시된 103종. DWG·DXF·PSD·PPSX 등 포함 |
+
+확장자 목록은 [Windows 앱](Browser.cs)과 [작업창](../../js/core/file-actions.js)에서 함께 검사합니다. 파일을 전달한 뒤의 작업은 도구, 코덱과 파일 내용에 따라 달라집니다. 여러 파일을 함께 열 때 지원하지 않는 형식이 섞여 있으면 해당 파일을 선택에서 제외하고 다시 시도하세요. 이전 본체를 사용 중이면 **작업 화면 업데이트 확인**을 누른 뒤 새 작업창에 파일을 끌어 놓으세요.
+
 ## Microsoft Store 앱
 
 앱 자체는 Microsoft Store 설정에 따라 업데이트되며, 새 작업 화면은 서명을 확인한 뒤 새 창부터 적용됩니다. [패키지 검증과 제출](../store/README.md)
@@ -69,7 +79,7 @@ Visual Studio 2022 개발자 PowerShell에서 .NET Framework 4.8 대상 도구�
 
 `--verify-update <폴더> [이미 적용한 버전 번호]`는 테스트 폴더의 `manifest.txt`와 `site.bin`을 읽어 앱과 같은 기준으로 검증합니다. 버전 번호를 지정하면 그보다 큰 업데이트만 통과합니다. 이 검사는 네트워크에 접속하거나 실제 앱 캐시를 바꾸지 않습니다.
 
-`--self-test`는 포함된 리소스, 서명과 허용 파일 검사, 단축키 활성화 조건, 허용 경로와 출처를 확인합니다. `--windows-test`는 격리된 Windows 데스크톱에서만 실행하세요. 이 검사는 탐색기 COM 객체, 단축키 등록·해제, 알림 아이콘과 실제 WebView2 작업창에서 한글 이름의 HOX·ODT·TXT 예시 파일이 순서대로 열리고 공문 파일명 정리가 먼저 추천되는지 확인합니다. 사용자 파일을 열거나 자동 실행 설정을 바꾸지 않습니다.
+`--self-test`는 포함된 리소스, 서명과 허용 파일 검사, 단축키 활성화 조건, 허용 경로와 출처를 확인합니다. `--windows-test`는 격리된 Windows 데스크톱에서만 실행하세요. 이 검사는 탐색기 COM 객체, 단축키 등록·해제, 알림 아이콘과 실제 WebView2 작업창에서 한글 파일명으로 만든 103개 확장자별 시험 파일이 순서대로 열리고 공문 파일명 정리가 먼저 추천되는지 확인합니다. 사용자 파일을 열거나 자동 실행 설정을 바꾸지 않습니다.
 
 ```powershell
 foreach ($check in '--self-test', '--windows-test') {
@@ -77,6 +87,21 @@ foreach ($check in '--self-test', '--windows-test') {
   if ($result.ExitCode -ne 0) { throw "$check failed ($($result.ExitCode))" }
 }
 ```
+
+### 2.3.2 시험판 검사
+
+아래 명령은 저장소 루트의 PowerShell에서 실행합니다. Visual Studio 2022 빌드 도구, Python 3, Node.js, Edge와 WebView2가 필요합니다. 단축키 충돌을 피하려면 다른 Fileply를 먼저 종료하세요.
+
+```powershell
+npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1 jszip@3.10.1
+./scripts/test-windows-preview.ps1
+```
+
+[시험 스크립트](../../scripts/test-windows-preview.ps1)는 `build.ps1 -Preview`로 빌드하고 자체 검사와 Windows 검사를 실행합니다. 이어서 EXE에 포함된 화면을 임시 로컬 서버에서 열고 Edge로 한글·오피스·PDF·ZIP·미디어·3D 등을 확인합니다. 일부 변환에는 인터넷 연결이 필요합니다. 이미 빌드한 시험판을 검사하려면 `-Exe .\Fileply.exe`를 추가합니다. [자동 검사](../../.github/workflows/windows-preview.yml)는 읽기 권한만 사용하며 배포 단계가 없습니다.
+
+시험판은 `%LOCALAPPDATA%\Fileply.Preview`를 이용합니다. 앱과 작업 화면의 업데이트, 로그인 시 시작 및 우클릭 메뉴 등록은 꺼져 있습니다. 일반 EXE는 같은 위치에서 교체해도 기존에 사용자가 켠 Fileply 우클릭 메뉴의 파일 형식 필터를 갱신합니다. 다른 경로의 실행 파일에 연결된 메뉴는 유지합니다.
+
+### 정식 빌드 검사
 
 앱 릴리스 시 `AppRelease.Build`를 증가시키고, 어셈블리 버전도 갱신하세요. 저장소 루트에서 [Windows 검사 스크립트](../../scripts/check-desktop.ps1)를 실행하면 `--verify-app-update`가 새 앱 서명과 EXE 데이터, 구버전 거부를 검사합니다. `--app-health`는 지정한 빌드 번호와 구동에 필요한 항목을 확인합니다.
 

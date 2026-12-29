@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const base=process.argv[2]||'http://127.0.0.1:19743/';
 (async()=>{
-  const b=await chromium.launch({channel:'chrome'});
+  const b=await chromium.launch({channel:process.argv[3] || 'chrome'});
   try {
     for(const [lang,width] of [['ko',320],['en',1366]]){
       const p=await b.newPage({viewport:{width,height:800}});

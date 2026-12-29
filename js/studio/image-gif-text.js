@@ -35,7 +35,6 @@ const words = {
   bg:['배경색','Background','背景色','背景色','背景色'],
   save:['GIF 저장','Save GIF','GIF を保存','保存 GIF','儲存 GIF'],
   cancel:['취소','Cancel','キャンセル','取消','取消'],
-  saved:['저장 완료','Saved','保存しました','已保存','已儲存'],
   limit:['최대 40장까지 넣을 수 있어요.','Choose up to 40 images.','40枚まで選択できます。','最多选择 40 张。','最多選擇 40 張。'],
   reading:['이미지를 여는 중','Opening images','画像を読み込み中','正在打开图片','正在開啟圖片'],
   failed:['열 수 없는 파일','Could not open','読み込めないファイル','无法打开','無法開啟'],

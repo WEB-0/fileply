@@ -127,6 +127,12 @@ function windowsChoices(button, step, checksum) {
         'Microsoft Store 链接暂不可用。','Microsoft Store 連結目前無法使用。')),
       caution),
     h('div',{class:'setup-choices'},...(storeUrl ? [desktopChoice,web] : [web,desktopChoice])),
+    h('p',{class:'setup-note setup-formats'},t(
+      '탐색기에서 3D·M4V·MKV·OGV 파일을 열려면 Fileply 2.3.1 이상이 필요합니다. Store 2.2.2에서는 작업 화면 업데이트를 확인한 뒤 새 작업창에 파일을 끌어 놓으세요.',
+      'Explorer support for 3D, M4V, MKV and OGV requires Fileply 2.3.1 or later. On Store 2.2.2, check for workspace updates, then drag files into a new window.',
+      '3D・M4V・MKV・OGV のショートカットには 2.3.1 以降が必要です。Store 2.2.2 では作業画面の更新を確認し、新しいウィンドウにファイルをドロップしてください。',
+      '资源管理器快捷键打开 3D、M4V、MKV 和 OGV 需要 2.3.1 或更高版本。商店版 2.2.2 请检查工作区更新后将文件拖入新窗口。',
+      '檔案總管快速鍵開啟 3D、M4V、MKV 和 OGV 需要 2.3.1 以上版本。商店版 2.2.2 請檢查工作區更新後將檔案拖入新視窗。')),
     webInstallHelp(),
     storeUrl ? h('details',{class:'setup-help setup-portable'},
       h('summary',null,t('직접 다운로드 (Fileply.exe)','Direct download (Fileply.exe)','直接ダウンロード（Fileply.exe）',
