@@ -232,7 +232,7 @@ async function storeChoices(browser) {
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     assert.match(await page.innerText('.setup-steps'), /탐색기 단축키.*HOX.*ODT.*이름/);
-    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.3\.1/);
+    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.4\.0/);
     await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});
