@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampDocument } from '../js/stamp-hwpx.js';
 import { stampDocument as stampDocx } from '../js/stamp-docx.js';
+import { stampDocument as stampXlsx } from '../js/stamp-xlsx.js';
 import { zipPackage } from '../js/core/disk-zip.js';
 
 // Read local STORE entries without relying on a network or a browser.
@@ -73,9 +74,44 @@ test('Word packages display an unlocked transparent PNG in front of text, at the
   }
 });
 
+test('Excel packages place one floating picture at B2 and preserve its print size and aspect ratio', async () => {
+  const mime = 'application/vnd.openxmlformats-officedocument.';
+  for (const [seal, width, height, cx, cy] of [[false, 600, 200, 900000, 300000], [true, 200, 400, 324000, 648000]]) {
+    const canvas = { width, height, toBlob(callback, type) {
+      assert.equal(type, 'image/png');
+      callback(new Blob(['image']));
+    }};
+    const blob = await stampXlsx(canvas, seal);
+    assert.equal(blob.type, mime + 'spreadsheetml.sheet');
+    const files = unpack(Buffer.from(await blob.arrayBuffer()));
+    const types = files.get('[Content_Types].xml').toString();
+    for (const [part, type] of [
+      ['xl/workbook.xml', 'spreadsheetml.sheet.main'],
+      ['xl/worksheets/sheet1.xml', 'spreadsheetml.worksheet'],
+      ['xl/drawings/drawing1.xml', 'drawing'],
+    ]) {
+      assert.ok(files.has(part));
+      assert.ok(types.includes(`PartName="/${part}" ContentType="${mime}${type}+xml"`));
+    }
+    assert.match(files.get('_rels/.rels').toString(), /Target="xl\/workbook.xml"/);
+    const drawing = files.get('xl/drawings/drawing1.xml').toString();
+    assert.equal(drawing.match(/<xdr:oneCellAnchor>/g).length, 1);
+    const origin = drawing.match(/<xdr:from>([\s\S]*?)<\/xdr:from>/)[1];
+    for (const axis of ['col', 'row']) {
+      assert.ok(origin.includes(`<xdr:${axis}>1</xdr:${axis}>`));
+      assert.ok(origin.includes(`<xdr:${axis}Off>0</xdr:${axis}Off>`));
+    }
+    const size = `cx="${cx}" cy="${cy}"`;
+    assert.ok(drawing.includes('<xdr:ext ' + size) && drawing.includes('<a:ext ' + size));
+    assert.match(drawing, /<xdr:pic>/);
+    assert.match(drawing, /<a:picLocks noChangeAspect="1"/);
+  }
+});
+
 test('Package paths cannot escape the document or use absolute names', () => {
   for (const name of ['../evil.png', '/evil', 'a/../b', 'a//b', 'C:/evil', 'a\\b', './file',
-    '../[Content_Types].xml', 'word/../_rels/.rels', 'x/.rels', 'word/_rels/../../document.xml.rels']) {
+    '../[Content_Types].xml', 'word/../_rels/.rels', 'x/.rels', 'word/_rels/../../document.xml.rels',
+    '/xl/_rels/workbook.xml.rels', 'xl/worksheets/../_rels/sheet1.xml.rels', 'xl/drawings/_rels/../drawing1.xml.rels']) {
     assert.throws(() => zipPackage({ [name]: '' }), /Invalid package path/);
   }
 });

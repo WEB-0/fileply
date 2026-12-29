@@ -1,31 +1,13 @@
-import { zipPackage } from './core/disk-zip.js?v=2';
+import { xml, office, drawing, relationships, officePackage } from './stamp-office.js';
 import { MIME } from './core/files.js';
 import { stampImage } from './stamp-image.js';
 
-const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const drawing = 'http://schemas.openxmlformats.org/drawingml/2006';
 const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-const types = xml + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Default Extension="png" ContentType="image/png"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
-</Types>`;
-
 // Use Word's modern layout and keep the original resolution on subsequent saves.
 const settings = xml + `<w:settings xmlns:w="${word}">
   <w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>
   <w:doNotAutoCompressPictures/>
 </w:settings>`;
-
-function relationships(parts) {
-  return xml + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-    ${Object.entries(parts).map(([type, target]) =>
-      `<Relationship Id="rId${type}" Type="${office}/${type}" Target="${target}"/>`).join('')}
-  </Relationships>`;
-}
 
 // Word's "In Front of Text" is a floating anchor with no text wrapping
 // and behindDoc off. Anchor to the paragraph so a paste follows the cursor.
@@ -76,13 +58,13 @@ function documentXml(w, h, isSeal) {
 
 export async function stampDocument(canvas, isSeal) {
   const { png, w, h } = await stampImage(canvas, isSeal, 36000); // EMUs per mm
-  const zip = await zipPackage({
-    '[Content_Types].xml': types,
-    '_rels/.rels': relationships({ officeDocument: 'word/document.xml' }),
+  return officePackage(MIME.docx, 'word/document.xml', {
+    'word/document.xml': 'wordprocessingml.document.main',
+    'word/settings.xml': 'wordprocessingml.settings',
+  }, {
     'word/document.xml': documentXml(w, h, isSeal),
     'word/settings.xml': settings,
     'word/_rels/document.xml.rels': relationships({ image: 'media/image1.png', settings: 'settings.xml' }),
     'word/media/image1.png': png,
   });
-  return zip.slice(0, zip.size, MIME.docx);
 }

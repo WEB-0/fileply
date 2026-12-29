@@ -9,15 +9,7 @@ const path = require('node:path');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:4173/');
 const output = process.env.STAMP_OUTPUT;
 const testHwp = process.env.STAMP_HWP === '1';
-
-async function download(page, selector, extension) {
-  const [file] = await Promise.all([
-    page.waitForEvent('download', {timeout:extension === 'hwp' ? 60000 : 12000}),
-    page.click(selector)
-  ]);
-  assert.ok(file.suggestedFilename().endsWith('.' + extension), file.suggestedFilename());
-  return fs.readFile(await file.path());
-}
+const {cardButton, drawButton, download, chooseDocument, checkBlankDrawing} = require('./stamp-dialog.cjs');
 
 async function verifyHwp(page, kind, button, expected) {
   const data = await download(page, button, 'hwp');
@@ -139,34 +131,27 @@ async function verify(page, kind, button, pngButton, keep) {
     for (const [lang,width] of [['ko',1280], ['en',320]]) {
       await page.setViewportSize({width,height:810});
       await page.goto(new URL('stamp/?lang='+lang,base).href);
-      assert.equal(await page.locator('.card [data-act^=hwp]:visible').count(), 0);
+      assert.equal(await page.locator('.card '+cardButton+':visible').count(), 0);
       await page.fill('#fName', lang === 'ko' ? '홍길동' : 'SampleName');
       await page.fill('#fOrg','PrivateOrg');
       await page.click('#inkSw [data-c="#1D4ED8"]');
       await page.click('#bgSeg [data-bg=dark]');
       assert.equal(await page.inputValue('#copyBg'), 'white');
       for (const [group,count,id,kind] of [['sign',12,'pen','signature'],['stamp',7,'s_circle','stamp']]) {
-        for (const format of ['hwpx','hwp']) {
-          assert.equal(await page.locator('.card[data-group='+group+'] [data-act='+format+']:visible').count(), count);
-        }
+        assert.equal(await page.locator('.card[data-group='+group+'] '+cardButton+':visible').count(), count);
         const card = '.card[data-id='+id+'] ';
-        const expected = await verify(page,kind,card+'[data-act=hwpx]',card+'[data-act=save]',lang==='ko');
-        if (testHwp && lang === 'ko') await verifyHwp(page,kind,card+'[data-act=hwp]',expected);
+        const expected = await verify(page,kind,card+cardButton,card+'[data-act=save]',lang==='ko');
+        if (testHwp && lang === 'ko') await verifyHwp(page,kind,card+cardButton,expected);
         if (!testHwp && kind === 'signature') {
-          await page.click(card+'[data-act=hwp]');
+          await chooseDocument(page,card+cardButton,'hwp');
           await page.locator('#toast.on').filter({hasText:/HWP를 만들지 못|Could not create the HWP/}).waitFor();
-          assert.ok(await page.isEnabled(card+'[data-act=hwp]'));
+          assert.ok(await page.isEnabled(card+cardButton));
         }
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.fill('#fName','');
       await page.click('.tab[data-tab=draw]');
-      for (const button of ['#padHwpx','#padHwp']) {
-        assert.ok(await page.isVisible(button));
-        if (!await page.isEnabled(button)) continue;
-        await page.click(button);
-        await page.locator('#toast.on').filter({hasText:/먼저 서명|Draw a signature first/i}).waitFor();
-      }
+      await checkBlankDrawing(page);
       await page.locator('#penPick').evaluate(el => { el.value='#1d4ed8'; el.dispatchEvent(new Event('input')); });
       const pad = page.locator('#pad');
       await pad.scrollIntoViewIfNeeded();
@@ -176,8 +161,8 @@ async function verify(page, kind, button, pngButton, keep) {
       for (const [dx,dy] of [[.38,42],[.29,150],[.54,82],[.48,130],[.85,100]])
         await page.mouse.move(x+w*dx,y+dy,{steps:12});
       await page.mouse.up();
-      const drawn = await verify(page,'drawn','#padHwpx','#padSave',lang==='ko');
-      if (testHwp && lang === 'ko') await verifyHwp(page,'drawn','#padHwp',drawn);
+      const drawn = await verify(page,'drawn',drawButton,'#padSave',lang==='ko');
+      if (testHwp && lang === 'ko') await verifyHwp(page,'drawn',drawButton,drawn);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.equal(downloads.length,testHwp ? 15 : 12,'Blank input must not download a file');

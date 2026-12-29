@@ -6,13 +6,13 @@
 <link rel="icon" href="../favicon.svg?v=7" type="image/svg+xml">
 <meta name="theme-color" content="#fff">
 <title>서명·도장 만들기 — Fileply</title>
-<meta name="description" content="서명과 도장을 투명 PNG, 한글용 HWPX·HWP, 워드용 DOCX로 저장하세요. 한글과 워드 문서에서 본문 위에 바로 올릴 수 있습니다.">
+<meta name="description" content="서명과 도장을 투명 PNG, 한글용 HWPX·HWP, 워드용 DOCX, 엑셀용 XLSX로 저장하세요. 본문이나 셀 위에 바로 올릴 수 있습니다.">
 <link rel="canonical" href="https://fileply.kr/stamp/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fileply">
 <meta property="og:url" content="https://fileply.kr/stamp/">
 <meta property="og:title" content="서명·도장 만들기 — Fileply">
-<meta property="og:description" content="내 이름으로 서명과 도장을 만들고 투명 PNG, 한글용 HWPX·HWP, 워드용 DOCX로 저장하세요.">
+<meta property="og:description" content="내 이름으로 서명과 도장을 만들고 투명 PNG, 한글용 HWPX·HWP, 워드용 DOCX, 엑셀용 XLSX로 저장하세요.">
 <meta property="og:image" content="https://fileply.kr/assets/icon-512.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -180,23 +180,26 @@ input[type=range]{width:100%;accent-color:var(--seal);height:20px}
   min-height:158px;padding:14px;overflow:hidden;
 }
 .pv canvas{display:block;max-width:100%}
-.card-act{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;border-top:1px solid var(--rule-soft);background:var(--rule-soft)}
+.card-act{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:1px;border-top:1px solid var(--rule-soft);background:var(--rule-soft)}
 .card-act button{
   min-height:42px;padding:9px 3px;border:none;background:var(--panel);cursor:pointer;
   font-size:12px;color:var(--ink-2);transition:background .13s,color .13s;
 }
-.card-act [data-act^=hwp],.card-act [data-act=docx]{color:var(--ink);font-weight:600}
+.card-act [data-act=document]{color:var(--ink);font-weight:600;white-space:nowrap}
+.card-act [data-act=document]::after{
+  content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:7px;
+}
 .card-act button:focus-visible{outline-offset:-3px}
-@container (max-width:239px){
-  .card-act{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .card-act button{grid-column:span 2;padding-inline:1px}
-  .card-act [data-act=copy],.card-act [data-act=save]{grid-column:span 3}
+@container (max-width:199px){
+  .card-act button{padding-inline:1px}
+  .card-act [data-act=document]::after{margin-left:4px}
 }
 .card-act button:disabled,.pad-bot button:disabled{opacity:.55;cursor:wait}
 .card-act button:hover{background:var(--wash);color:var(--ink)}
 
 /* preview backgrounds */
-.bg-grid .pv{
+.bg-grid .pv,.doc-preview{
   background-image:
     linear-gradient(45deg,#EDECE7 25%,transparent 25%),
     linear-gradient(-45deg,#EDECE7 25%,transparent 25%),
@@ -210,6 +213,30 @@ input[type=range]{width:100%;accent-color:var(--seal);height:20px}
   background-image:repeating-linear-gradient(0deg,transparent 0 25px,#EFEFEA 25px 26px);
 }
 .bg-dark .pv{background:#24262B}
+
+/* Document formats */
+#documentDialog{
+  width:min(360px,calc(100% - 28px));max-height:calc(100% - 32px);padding:0;margin:auto;
+  border:1px solid var(--rule);border-radius:16px;background:var(--panel);color:var(--ink);
+  box-shadow:0 16px 64px #14182030;
+}
+#documentDialog::backdrop{background:rgba(20,22,30,.36)}
+.doc-options{padding:20px}
+.doc-options header,.doc-selection{display:flex;align-items:center;gap:14px}
+.doc-options h2{font-size:18px;margin:0;flex:1}
+.doc-close{border:0;border-radius:50%;background:var(--wash);width:34px;height:34px;cursor:pointer;font-size:20px}
+.doc-selection{margin:16px 0}
+.doc-preview{display:grid;place-items:center;width:94px;height:64px;border:1px solid var(--rule);border-radius:8px}
+.doc-preview canvas{display:block;max-width:84px;max-height:54px}
+.doc-selection p{margin:2px 0 0;color:var(--ink-2);font-size:12px}
+.doc-options [data-format]{
+  display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;
+  width:100%;padding:12px 14px;margin-top:7px;font-weight:600;
+  border:1px solid var(--rule);border-radius:9px;background:var(--panel);
+}
+.doc-options [data-format] span{margin-left:auto;font:12px var(--mono);color:var(--ink-2)}
+.doc-options [data-format] svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
+.doc-options [data-format]:hover,.doc-close:hover{background:var(--wash);border-color:var(--ink-3)}
 
 /* ─────────── Draw pad ─────────── */
 .pad-wrap{container-type:inline-size;border:1px solid var(--rule);border-radius:var(--radius);background:var(--panel);overflow:hidden;max-width:720px}
@@ -230,9 +257,8 @@ input[type=range]{width:100%;accent-color:var(--seal);height:20px}
   background:repeating-linear-gradient(90deg,#C9C7C0 0 6px,transparent 6px 12px);pointer-events:none;
 }
 .pad-bot{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--rule-soft);flex-wrap:wrap}
-.pad-saves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex-basis:100%}
+.pad-saves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex-basis:100%}
 @container (max-width:400px){
-  .pad-saves{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pad-bot .btn{min-height:40px}
 }
 
@@ -374,7 +400,7 @@ input[type=range]{accent-color:var(--action)}
   <div class="masthead-in">
     <div>
       <h1>서명 · 도장 스튜디오<span class="dot">.</span></h1>
-      <p class="lede">성함을 입력하고 서명 12종과 도장 7종 중에서 골라 보세요. <b>한글용 HWPX·HWP, 워드용 DOCX</b>로 저장하면 투명한 서명과 도장이 본문 앞에 놓여요. 저장한 문서에서 그림을 복사해 결재란에 붙여넣으세요.</p>
+      <p class="lede">성함을 입력하고 서명 12종과 도장 7종 중에서 골라 보세요. <b>문서 저장</b>에서 한글·Word·Excel을 선택하면 투명한 그림을 본문이나 셀 위에 바로 놓을 수 있어요.</p>
     </div>
     <div class="hero-seal">
       <div class="cap">원형 결재인 미리보기</div>
@@ -563,7 +589,7 @@ input[type=range]{accent-color:var(--action)}
 
       <div class="note">
         <span class="mk">印</span>
-        <div>붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. PNG, HWPX, HWP, DOCX는 항상 투명 배경으로 저장됩니다.</div>
+        <div>붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. PNG와 문서 파일은 항상 투명 배경으로 저장됩니다.</div>
       </div>
 
       <details class="help">
@@ -578,6 +604,11 @@ input[type=range]{accent-color:var(--action)}
           <h4>워드(DOCX)</h4>
           <ul>
             <li>DOCX를 Word에서 열면 그림에 ‘텍스트 앞’이 적용돼 있어요. 그림을 선택해 복사한 뒤 다른 Word 문서에 붙여넣고 원하는 위치로 끌어 놓으세요.</li>
+            <li>긴 변은 서명 25mm, 도장 18mm입니다. 그림 모서리를 끌어 크기를 조절하세요.</li>
+          </ul>
+          <h4>엑셀(XLSX)</h4>
+          <ul>
+            <li>Excel에서 B2 셀 위의 그림을 선택해 복사하세요. 다른 시트에 붙여넣고 결재란 위로 끌어 놓아도 셀의 글자가 그대로 보여요.</li>
             <li>긴 변은 서명 25mm, 도장 18mm입니다. 그림 모서리를 끌어 크기를 조절하세요.</li>
           </ul>
           <h4>전자결재 포털</h4>
@@ -619,9 +650,7 @@ input[type=range]{accent-color:var(--action)}
           <button class="btn btn-sm" id="padCopy">복사</button>
           <div class="pad-saves">
             <button class="btn btn-sm" id="padSave">PNG 저장</button>
-            <button class="btn btn-sm" id="padHwpx" data-format="hwpx">HWPX 저장</button>
-            <button class="btn btn-sm" id="padHwp" data-format="hwp">HWP 저장</button>
-            <button class="btn btn-sm" id="padDocx" data-format="docx">DOCX 저장</button>
+            <button class="btn btn-sm" id="padDocuments" aria-haspopup="dialog" aria-controls="documentDialog">문서 저장</button>
           </div>
         </div>
       </div>
@@ -678,6 +707,26 @@ input[type=range]{accent-color:var(--action)}
       <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
       <a href="https://github.com/WEB-0/fileply" target="_blank" rel="noopener noreferrer">GitHub</a>
 </footer>
+
+<dialog id="documentDialog" aria-labelledby="documentTitle">
+  <div class="doc-options">
+    <header>
+      <h2 id="documentTitle">문서 저장</h2>
+      <button class="doc-close" autofocus aria-label="닫기">×</button>
+    </header>
+    <div class="doc-selection">
+      <div class="doc-preview"><canvas aria-hidden="true"></canvas></div>
+      <div><strong id="documentName"></strong><p id="documentSize"></p></div>
+    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <path id="downloadIcon" d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/>
+    </svg>
+    <button data-format="hwpx">한글 <span>HWPX</span><svg aria-hidden="true"><use href="#downloadIcon"/></svg></button>
+    <button data-format="hwp">한글 <span>HWP</span><svg aria-hidden="true"><use href="#downloadIcon"/></svg></button>
+    <button data-format="docx">Word <span>DOCX</span><svg aria-hidden="true"><use href="#downloadIcon"/></svg></button>
+    <button data-format="xlsx">Excel <span>XLSX</span><svg aria-hidden="true"><use href="#downloadIcon"/></svg></button>
+  </div>
+</dialog>
 
 <div id="toast" role="status"></div>
 
@@ -764,8 +813,12 @@ const stampWords = {
   "만들기·보기": "Create & view",
   "서명 · 도장 스튜디오": "Signature & stamp studio",
   "성함을 입력하고 서명 12종과 도장 7종 중에서 골라 보세요.": "Enter a name to choose from 12 signatures and 7 stamps.",
-  "한글용 HWPX·HWP, 워드용 DOCX": "HWPX and HWP for Hangul, or DOCX for Word",
-  "로 저장하면 투명한 서명과 도장이 본문 앞에 놓여요. 저장한 문서에서 그림을 복사해 결재란에 붙여넣으세요.": " — each file keeps the image transparent and in front of text. Open it and copy the image into your document.",
+  "문서 저장": "Save as",
+  "에서 한글·Word·Excel을 선택하면 투명한 그림을 본문이나 셀 위에 바로 놓을 수 있어요.": " lets you save a transparent picture over text or cells in Hangul, Word or Excel.",
+  "한글": "Hangul",
+  "닫기": "Close",
+  "직접 그린 서명": "Drawn signature",
+  "투명 배경 · 긴 변 @1 mm": "Transparent · @1 mm long edge",
   "원형 결재인 미리보기": "Round seal preview",
   "이름과 소속": "Your details",
   "성함": "Name",
@@ -825,24 +878,24 @@ const stampWords = {
   "다시 찍기": "Restamp",
   "왼쪽에 성함을 적어 주세요": "Enter a name",
   "적는 즉시 서명 12종과 도장 7종이 여기에 나타납니다.": "12 signatures and 7 stamps will appear here.",
-  "붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. PNG, HWPX, HWP, DOCX는 항상 투명 배경으로 저장됩니다.": "If the background turns black when you paste, choose White under Copy background. PNG, HWPX, HWP and DOCX files always have a transparent background.",
+  "붙여넣을 때 배경이 검게 보이면 복사 배경을 흰색으로 선택하세요. PNG와 문서 파일은 항상 투명 배경으로 저장됩니다.": "If the background turns black when you paste, choose White under Copy background. Saved PNGs and documents always have a transparent background.",
   "복사": "Copy",
   "문서에 넣는 방법과 알아둘 점": "How to use your images",
   "한글(HWPX·HWP)": "Hancom (HWPX and HWP)",
   "저장한 파일을 한글에서 열고 그림을 선택해 복사하세요. 다른 한글 문서에 붙여넣어도 ‘글 앞으로’가 유지됩니다.": "Open the file in Hancom Hangul and copy the image. It stays in front of text when pasted into another Hangul document.",
   "긴 변은 서명 25mm, 도장 18mm입니다. 그림 모서리를 끌어 크기를 조절하세요.": "The longer side is 25 mm for signatures and 18 mm for stamps. Drag a corner to resize.",
   "HWP로 처음 저장할 때는 변환 도구를 내려받아 시간이 걸릴 수 있습니다.": "The first HWP export may take a moment while the converter downloads.",
-  "한글용 HWP 저장": "Save HWP for Hancom",
-  "한글용 HWPX 저장": "Save HWPX for Hancom",
   "직접그린서명": "Signature",
   "HWP 파일을 준비하고 있습니다…": "Preparing your HWP file…",
   "투명 배경과 ‘글 앞으로’를 적용해 @1로 저장했습니다.": "Saved @1 with a transparent background and the image in front of text.",
   "HWP를 만들지 못했습니다. 인터넷 연결을 확인하거나 HWPX로 저장하세요.": "Could not create the HWP. Check your connection or save as HWPX.",
   "HWPX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요.": "Could not create the HWPX. Try again or save a PNG.",
+  "엑셀(XLSX)": "Excel (XLSX)",
+  "Excel에서 B2 셀 위의 그림을 선택해 복사하세요. 다른 시트에 붙여넣고 결재란 위로 끌어 놓아도 셀의 글자가 그대로 보여요.": "In Excel, select the picture over B2 and copy it. Paste it into another sheet and drag it over the signature field. The cell text stays visible.",
+  "투명한 그림을 셀 위에 배치해 XLSX로 저장했습니다.": "Saved XLSX with a transparent picture over the cells.",
+  "XLSX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요.": "Could not create the XLSX. Try again or save a PNG.",
   "워드(DOCX)": "Word (DOCX)",
   "DOCX를 Word에서 열면 그림에 ‘텍스트 앞’이 적용돼 있어요. 그림을 선택해 복사한 뒤 다른 Word 문서에 붙여넣고 원하는 위치로 끌어 놓으세요.": "Open the DOCX in Word. The picture is set to In Front of Text. Select and copy it, paste it into another Word document and drag it into place.",
-  "워드용 DOCX 저장": "Save DOCX for Word",
-  "DOCX 저장": "Save DOCX",
   "투명 배경과 ‘텍스트 앞’을 적용해 DOCX로 저장했습니다.": "Saved DOCX with a transparent background and the picture in front of text.",
   "DOCX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요.": "Could not create the DOCX. Try again or save a PNG.",
   "전자결재 포털": "Approval portals",
@@ -861,8 +914,6 @@ const stampWords = {
   "한 획 지우기": "Undo stroke",
   "모두 지우기": "Clear all",
   "PNG 저장": "Save PNG",
-  "HWPX 저장": "Save HWPX",
-  "HWP 저장": "Save HWP",
   "저장할 때": "On export, ",
   "빈 여백은 자동으로 잘라냅니다.": "blank margins are trimmed.",
   "태블릿이나 휴대폰에서 그리면 훨씬 자연스러운 선이 나옵니다.": "Try a phone or tablet for smoother strokes.",
@@ -1402,15 +1453,12 @@ function buildCards(){
       <div class="card-act">
         <button data-act="copy">${stampText("복사")}</button>
         <button data-act="save" title="${stampText("PNG 저장")}">PNG</button>
-        <button data-act="hwpx" title="${stampText("한글용 HWPX 저장")}" aria-label="${it.label} · ${stampText("한글용 HWPX 저장")}">HWPX</button>
-        <button data-act="hwp" title="${stampText("한글용 HWP 저장")}" aria-label="${it.label} · ${stampText("한글용 HWP 저장")}">HWP</button>
-        <button data-act="docx" title="${stampText("워드용 DOCX 저장")}" aria-label="${it.label} · ${stampText("워드용 DOCX 저장")}">DOCX</button>
+        <button data-act="document" aria-haspopup="dialog" aria-controls="documentDialog"
+          title="HWPX · HWP · DOCX · XLSX" aria-label="${it.label} · ${stampText("문서 저장")}">${stampText("문서 저장")}</button>
       </div>`;
     card.querySelector('[data-act="copy"]').addEventListener("click", ()=>copyItem(it));
     card.querySelector('[data-act="save"]').addEventListener("click", ()=>saveItem(it));
-    for(const button of card.querySelectorAll('[data-act^="hwp"],[data-act="docx"]')){
-      button.addEventListener("click", ()=>saveDocument(button, button.dataset.act, it));
-    }
+    card.querySelector('[data-act="document"]').addEventListener("click", e=>openDocuments(e.currentTarget, it));
     card.querySelector("input").addEventListener("change", e=>{
       e.target.checked ? picked.add(it.id) : picked.delete(it.id);
     });
@@ -1480,50 +1528,77 @@ function saveBlob(blob, filename){
   a.href = url; a.download = filename; a.click();
   setTimeout(()=>URL.revokeObjectURL(url), 4000);
 }
-function specToBlob(spec, scale){
-  return new Promise(res=>renderSpec(spec, scale).toBlob(res, "image/png"));
+function exportCanvas(it){
+  // Preserve the exact preview ink at the default scale, even as fonts load.
+  // The copy background and the gallery's CSS background stay out of exports.
+  const spec = specCache.get(it.id);
+  if(!spec || !S.name.trim()) return null;
+  const preview = S.scale === PREVIEW_SCALE && $(`.card[data-id="${it.id}"] .pv canvas`);
+  return preview || renderSpec(spec, S.scale);
+}
+function canvasPng(canvas){
+  return new Promise(resolve=>canvas.toBlob(resolve, "image/png"));
 }
 async function saveItem(it){
-  const spec = specCache.get(it.id);
-  if(!spec) return toast(stampText("성함을 먼저 적어 주세요."));
-  const blob = await specToBlob(spec, S.scale);
+  const canvas = exportCanvas(it);
+  if(!canvas) return toast(stampText("성함을 먼저 적어 주세요."));
+  const blob = await canvasPng(canvas);
   saveBlob(blob, `${fileBase()}_${it.file}.png`);
   toast(stampText`${it.label} 저장했습니다.`);
 }
-async function saveDocument(button, format, it){
-  const spec = it && specCache.get(it.id);
-  if(it && (!spec || !S.name.trim())) return toast(stampText("성함을 먼저 적어 주세요."));
-  const caption = button.textContent;
+const documentDialog = $("#documentDialog");
+const documentPreview = documentDialog.querySelector("canvas");
+let selectedDocument;
+
+function openDocuments(button, it){
+  const canvas = it ? exportCanvas(it) : renderDrawn();
+  if(!canvas) return toast(it ? stampText("성함을 먼저 적어 주세요.") : stampText("먼저 서명을 그려 주세요."));
+  const isSeal = it?.group === "stamp";
+  $("#documentName").textContent = it ? it.label : stampText("직접 그린 서명");
+  $("#documentSize").textContent = stampText`투명 배경 · 긴 변 ${isSeal ? 18 : 25} mm`;
+  documentPreview.width = canvas.width;
+  documentPreview.height = canvas.height;
+  documentPreview.getContext("2d").drawImage(canvas, 0, 0);
+  selectedDocument = {button, it, isSeal, canvas};
+  documentDialog.showModal();
+}
+
+documentDialog.addEventListener("close", ()=>{
+  if(documentDialog.open) return;
+  selectedDocument = null;
+  documentPreview.width = 0;
+});
+documentDialog.addEventListener("click", e=>{
+  if(e.target === documentDialog || e.target.closest(".doc-close")) return documentDialog.close();
+  const option = e.target.closest("[data-format]");
+  if(!option || !selectedDocument) return;
+  const selection = selectedDocument;
+  documentDialog.close();
+  saveDocument(selection, option.dataset.format);
+});
+
+async function saveDocument({button, it, isSeal, canvas}, format){
   button.disabled = true;
   try {
-    // Capture the current ink before loading the writer. The white clipboard
-    // background and the gallery's preview background must never enter the saved file.
-    // At the default resolution the preview already has the exact pixels.
-    // Reuse it so a font finishing mid-click cannot change the drawing.
-    const preview = it && S.scale === PREVIEW_SCALE && button.closest(".card").querySelector(".pv canvas");
-    const canvas = preview || (it ? renderSpec(it.build(), S.scale) : renderDrawn());
-    if(!canvas) return toast(stampText("먼저 서명을 그려 주세요."));
     const base = Array.from(fileBase()).slice(0,48).join("").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
     const label = it ? it.file : stampText("직접그린서명");
-    if(format === "hwp"){
-      button.textContent = "…";
-      toast(stampText("HWP 파일을 준비하고 있습니다…"));
-    }
-    const { stampDocument } = format === "docx"
-      ? await import("../js/stamp-docx.js")
+    if(format === "hwp") toast(stampText("HWP 파일을 준비하고 있습니다…"));
+    const { stampDocument } = format === "xlsx" ? await import("../js/stamp-xlsx.js")
+      : format === "docx" ? await import("../js/stamp-docx.js")
       : await import("../js/stamp-hwpx.js");
-    const blob = await stampDocument(canvas, it?.group === "stamp", format);
+    const blob = await stampDocument(canvas, isSeal, format);
     saveBlob(blob, `${base}_${label}.${format}`);
+    if(format === "xlsx") return toast(stampText("투명한 그림을 셀 위에 배치해 XLSX로 저장했습니다."));
     toast(format === "docx"
       ? stampText("투명 배경과 ‘텍스트 앞’을 적용해 DOCX로 저장했습니다.")
       : stampText`투명 배경과 ‘글 앞으로’를 적용해 ${format.toUpperCase()}로 저장했습니다.`);
   } catch {
+    if(format === "xlsx") return toast(stampText("XLSX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요."));
     if(format === "docx") return toast(stampText("DOCX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요."));
     toast(format === "hwp"
       ? stampText("HWP를 만들지 못했습니다. 인터넷 연결을 확인하거나 HWPX로 저장하세요.")
       : stampText("HWPX를 만들지 못했습니다. 다시 시도하거나 PNG로 저장하세요."));
   } finally {
-    button.textContent = caption;
     button.disabled = false;
   }
 }
@@ -1577,9 +1652,9 @@ async function zipItems(list, tag){
   toast(stampText`${list.length}개를 압축하는 중…`);
   const zip = new JSZip();
   for(const it of list){
-    const spec = specCache.get(it.id);
-    if(!spec) continue;
-    const blob = await specToBlob(spec, S.scale);
+    const canvas = exportCanvas(it);
+    if(!canvas) continue;
+    const blob = await canvasPng(canvas);
     zip.file(`${fileBase()}_${it.file}.png`, blob);
   }
   const out = await zip.generateAsync({type:"blob"});
@@ -1738,9 +1813,7 @@ $("#padSave").addEventListener("click", async ()=>{
   toast(stampText("직접 그린 서명을 저장했습니다."));
 });
 $("#padCopy").addEventListener("click", ()=>copyPng(renderDrawn));
-for(const button of $$(".pad-bot [data-format]")){
-  button.addEventListener("click", ()=>saveDocument(button, button.dataset.format));
-}
+$("#padDocuments").addEventListener("click", e=>openDocuments(e.currentTarget));
 $("#rPen").addEventListener("input", e=>{ penW = +e.target.value; $("#vPen").textContent = penW; });
 $("#penPick").addEventListener("input", e=>{ penColor = e.target.value; });
 $("#penGuide").addEventListener("change", e=>{
@@ -1908,7 +1981,7 @@ function resetOptions(){
 
 /* 단축키 */
 document.addEventListener("keydown", e=>{
-  if(e.target.matches("input, select, textarea")) return;
+  if(documentDialog.open || e.target.matches("input, select, textarea")) return;
   if(e.key === "s" && (e.metaKey || e.ctrlKey)){ e.preventDefault(); zipItems(ITEMS, stampText("서명도장모음")); }
 });
 

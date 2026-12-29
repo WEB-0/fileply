@@ -93,10 +93,13 @@ export function zipCopies(outputs, options) {
 
 // Package members have fixed internal paths. Keep user-supplied file names
 // on the flat, sanitized zipCopies path above.
-const wordParts = new Set(['[Content_Types].xml', '_rels/.rels', 'word/_rels/document.xml.rels']);
+const officeParts = new Set([
+  '[Content_Types].xml', '_rels/.rels', 'word/_rels/document.xml.rels',
+  'xl/_rels/workbook.xml.rels', 'xl/worksheets/_rels/sheet1.xml.rels', 'xl/drawings/_rels/drawing1.xml.rels',
+]);
 export function zipPackage(members) {
   const names = Object.keys(members);
-  if (names.some(name => !wordParts.has(name) && !/^[\w-]+(?:\/[\w-]+)*(?:\.[\w-]+)?$/.test(name)))
+  if (names.some(name => !officeParts.has(name) && !/^[\w-]+(?:\/[\w-]+)*(?:\.[\w-]+)?$/.test(name)))
     throw new Error('Invalid package path');
   return storeZip(names.map(name => ({ blob: new Blob([members[name]]) })), {}, names);
 }
