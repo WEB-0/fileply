@@ -98,7 +98,11 @@ def observe(folder, vm, stream, qmp):
             stats = qmp(stream,'query-blockstats')
             written = next(d['stats']['wr_bytes'] for d in stats if d.get('device') == 'osdisk')
             print('Setup at',elapsed,'seconds, MB written',written//1000000)
-            screen(stream,qmp,folder)
+            # An optional status snapshot must never take down the installer.
+            try:
+                screen(stream, qmp, folder)
+            except (OSError, subprocess.SubprocessError, UnicodeError, RuntimeError) as err:
+                print('Setup screen unavailable:', type(err).__name__)
             unchanged = unchanged+1 if prior == written else 0
             if unchanged >= 5:
                 raise RuntimeError('Windows setup stopped writing to the virtual disk')

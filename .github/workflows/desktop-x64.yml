@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == 'd1653ad928a074aa659cfa7ada337e0a8db32c34' }}
+      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '2bdbc052cd7ea3d2befcabfd0e9b5ed3622c72ef' }}
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -41,7 +41,7 @@ jobs:
       - name: Install QEMU, UEFI, TPM and disk image utilities
         timeout-minutes: 5
         run: |
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 install --no-install-recommends -y qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl aria2 tesseract-ocr-kor tesseract-ocr-eng
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 install --no-install-recommends -y qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl aria2 tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng
           qemu-system-x86_64 --version
           ls -lh /usr/share/OVMF/
           swtpm --version
