@@ -1,6 +1,6 @@
-import { h,fill,icon } from '../js/core/dom.js';
-import { download } from '../js/core/files.js';
-import { locale } from '../js/lang.js';
+import { h,fill,icon } from '../core/dom.js';
+import { download } from '../core/files.js';
+import { locale } from '../lang.js';
 import { labels as l } from './messages.js';
 import { tools as t } from './tool-labels.js';
 import { gameText as g } from './game-text.js';

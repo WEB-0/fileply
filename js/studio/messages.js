@@ -1,4 +1,4 @@
-import { locale } from '../js/lang.js';
+import { locale } from '../lang.js';
 
 const messages = {
   ko: {

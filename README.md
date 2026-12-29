@@ -47,7 +47,8 @@ Fileply에 파일을 놓으면 **선택한 파일에 맞는 도구**가 먼저 �
 | 스캔한 PDF에서 글자를 검색하고 복사하기 | [글자 인식(OCR)](https://fileply.kr/?lang=ko#/ocr) |
 | 한 장당 500KB를 목표로 사진 여러 장 압축하기 | [이미지 용량 줄이기](https://fileply.kr/?lang=ko#/image-compress) |
 | 동영상에서 필요한 구간만 잘라 저장하기 | [동영상 편집·압축](https://fileply.kr/?lang=ko#/video-edit) |
-| 3D 거리 측정, 단면·3면도 PDF와 게임 에셋 저장하기 | [3D 뷰어](https://fileply.kr/?lang=ko#/model-viewer) (웹 전용) |
+| 3D 거리 측정, 단면·3면도 PDF와 게임 에셋 저장하기 | [3D 뷰어](https://fileply.kr/?lang=ko#/model-viewer) |
+| 사진, 동영상 구간, 3D 모델을 반복 GIF로 저장하기 | [이미지](https://fileply.kr/?lang=ko#/image-gif) · [동영상](https://fileply.kr/?lang=ko#/video-gif) · [3D 뷰어](https://fileply.kr/?lang=ko#/model-viewer) |
 | 한글은 PDF로, PDF는 PNG로, 사진은 JPG로 한 번에 바꾸기 | [파일별 일괄 변환](https://fileply.kr/?lang=ko#/batch-convert) |
 | 공문 제목은 남기고 발신부서와 문서번호 지우기 | [공문 파일명 정리](https://fileply.kr/?lang=ko#/official-rename) |
 | 파일 여러 개의 이름에서 같은 부분을 지우거나 바꾸기 | [파일 이름 일괄 변경](https://fileply.kr/?lang=ko#/batch-rename) |

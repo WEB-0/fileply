@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readDotBim } from '../web/dotbim.js';
-import { inspect } from '../web/scene.js';
+import { readDotBim } from '../js/studio/dotbim.js';
+import { inspect } from '../js/studio/scene.js';
 
 const panel = {
   mesh_id:17, coordinates:[0,0,0, 2,0,0, 2,0,1, 0,0,1], indices:[0,1,2, 0,2,3],

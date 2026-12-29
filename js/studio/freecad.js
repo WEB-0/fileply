@@ -1,4 +1,4 @@
-import { lib } from '../js/core/libs.js';
+import { lib } from '../core/libs.js';
 import { decodeInWorker } from './decode-worker.js';
 import { Group } from './three.js';
 

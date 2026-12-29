@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { readModel } from '../web/read-model.js';
-import { AnimationMixer } from '../web/three.js';
+import { readModel } from '../js/studio/read-model.js';
+import { AnimationMixer } from '../js/studio/three.js';
 
 const sample = await readFile(new URL('./animated.gltf', import.meta.url), 'utf8');
 async function load(t, json) {

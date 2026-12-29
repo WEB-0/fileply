@@ -1,0 +1,59 @@
+.ig { container-type:inline-size; min-width:0; font-size:13px }
+.ig-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(295px,34%); gap:18px; align-items:start }
+.ig-left,.ig-settings { min-width:0; padding:18px; background:#fff; border:1px solid var(--silver-line); border-radius:16px; box-shadow:0 6px 22px -12px #14355316 }
+.ig-preview { height:clamp(245px,41dvh,415px); padding:12px; display:grid; place-items:center; grid-template:minmax(0,1fr)/minmax(0,1fr); background:#eff2f6; border-radius:10px }
+.ig-preview canvas { width:100%; height:100%; object-fit:contain; min-height:0; min-width:0 }
+.ig-header,.ig-player,.ig-frame>div,.ig-result { display:flex; align-items:center; gap:10px }
+.ig-player { margin-block:10px 16px; font-variant-numeric:tabular-nums; color:var(--ink-2) }
+.ig-player input { min-width:0; flex:1; accent-color:var(--silver-accent) }
+.ig-player span { font-size:12px; white-space:nowrap }
+.ig-player button,.ig-frame button,.ig-header button { display:grid; place-items:center; border:none; color:inherit; background:transparent; border-radius:7px; padding:0; cursor:pointer }
+.ig-player button { width:34px; height:34px; border-radius:50%; background:var(--silver-accent); color:#fff; font-size:13px; font-weight:bold }
+.ig-header { padding-block:12px 7px; border-top:1px solid var(--silver-line) }
+.ig-header strong { margin-right:auto }
+.ig-header button { font-size:12px; color:var(--muted); min-height:34px }
+.ig-header button:hover { color:var(--ink) }
+.ig .dropzone.compact { width:auto; min-height:34px; padding:6px 11px; gap:4px; margin:0; border:1px solid var(--silver-line); border-radius:9px; background:#fff }
+.ig .compact :is(.dz-hint,.dz-pick,.dz-icon) { display:none }
+.ig .compact::before { content:'+'; font-size:16px; font-weight:500; color:var(--silver-accent) }
+.ig .compact:hover,.ig .compact.over { background:#eef5ff }
+.ig-strip { display:flex; gap:8px; overflow-x:auto; padding:3px 2px 5px; scrollbar-width:thin }
+.ig-frame { flex:0 0 110px; min-width:0; padding:3px; border-radius:11px; border:1px solid var(--silver-line); background:#fff }
+.ig-frame.ig-current { border-color:var(--silver-accent); box-shadow:0 0 0 1px var(--silver-accent) }
+.ig-frame.ig-over { outline:2px dashed var(--silver-accent); outline-offset:-4px }
+.ig-frame>button { width:100%; position:relative; background:#f1f3f8; cursor:grab }
+.ig-frame canvas { width:100%; pointer-events:none }
+.ig-frame span { position:absolute; top:3px; left:3px; font:600 11px/18px system-ui; min-width:18px; border-radius:5px; background:#17253bba; color:white }
+.ig-frame>div { gap:1px; margin-top:3px }
+.ig-frame>div button { flex:1; height:30px }
+.ig-frame button:hover:enabled { background:#eef3fb }
+.ig-frame .ui-icon { width:15px; height:15px }
+.ig-frame button:disabled { opacity:.25; cursor:default }
+.ig-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 10px }
+.ig-options label { display:grid; gap:6px; font-weight:600; min-width:0; color:var(--ink-2) }
+.ig-options label:nth-child(-n+2) { grid-column:1/-1 }
+.ig-options select.inp,.ig-options input { width:100%; height:41px; min-width:0; background-color:#fff; font-size:13px; font-weight:450 }
+.ig-options input { border:1px solid var(--silver-line); border-radius:10px; padding:4px 7px; cursor:pointer }
+.ig-options input::-webkit-color-swatch { border-radius:4px; border-color:#d2d8e1 }
+.ig-result { margin-top:18px; border-top:1px solid var(--silver-line); padding-top:14px; flex-direction:column }
+.ig-summary,.ig-status { font-size:12.5px; font-variant-numeric:tabular-nums; color:var(--muted); text-align:center }
+.ig-status:not(:empty) { padding:10px; color:var(--ink-2) }
+.ig-result .btn { width:100%; min-height:44px }
+@container (max-width:740px) {
+  .ig-editor { grid-template-columns:minmax(0,1fr); gap:12px }
+  .ig-left,.ig-settings { padding:12px }
+  .ig-preview { height:clamp(180px,29dvh,320px); padding:8px }
+  .ig-player { margin-block:8px; gap:6px }
+  .ig-header { padding-block:8px 3px }
+  .ig-options { gap:10px 8px }
+  .ig-options label:nth-child(-n+2) { grid-column:auto }
+  .ig-options select.inp { font-size:12px; padding-inline:7px 21px; background-position:right 5px center }
+  .ig-frame { flex-basis:103px }
+  .ig-frame>div button { height:32px }
+  .ig-result { margin-top:12px; padding-top:12px }
+}
+@container (max-width:305px) {
+  .ig-options label:nth-child(-n+2) { grid-column:1/-1 }
+  .ig-header { gap:7px }
+  .ig-options select.inp { padding-right:17px; background-size:13px; background-position:right 2px center }
+}

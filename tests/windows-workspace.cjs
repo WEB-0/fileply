@@ -21,7 +21,7 @@ size = int.from_bytes(data[pos-4:pos], "little")
 with zipfile.ZipFile(io.BytesIO(data[pos:pos+size])) as z:
     assert z.testzip() is None
     print(json.dumps({name:base64.b64encode(z.read(name)).decode() for name in z.namelist()}))
-`,exe],{maxBuffer:32*1024*1024}));
+`,exe],{maxBuffer:48*1024*1024})); // JSON contains the uncompressed site in base64.
 const mime = {js:'application/javascript',html:'text/html',css:'text/css',webmanifest:'application/manifest+json',
   png:'image/png',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 
@@ -78,7 +78,21 @@ const mime = {js:'application/javascript',html:'text/html',css:'text/css',webman
       return Promise.all(outputs.map(async item=>[item.blob.type,(await createImageBitmap(item.blob)).width]));
     });
     assert.deepEqual(sizes,[['image/jpeg',512],['image/jpeg',192]]);
+    for (const filename of ['model-viewer.js','video-gif.js','image-gif.js','gif-worker.js','gif-encoder.js'])
+      assert.ok(Object.hasOwn(resources,'js/studio/'+filename),filename);
+    await page.evaluate(()=>{location.hash='/image-gif';});
+    await page.locator('.ig input[type=file]').first().waitFor({state:'attached'});
+    const result = await page.evaluate(async()=>{
+      const {encodeFrames}=await import('./js/studio/gif-export.js');
+      const blob=await encodeFrames({width:16,height:16,delays:[25,25],
+        signal:new AbortController().signal,draw(ctx,i){
+          ctx.fillStyle=i?'red':'blue';
+          ctx.fillRect(0,0,16,16);
+        }});
+      return [blob.type,await blob.slice(0,6).text()];
+    });
+    assert.deepEqual(result,['image/gif','GIF89a']);
     assert.deepEqual(errors,[]);
-    console.log('Packaged workspace, handle handoff, partial batch rejection, offline PNG to JPEG and order passed.');
+    console.log('Packaged workspace, file handoff, offline PNG to JPEG and GIF export passed.');
   } finally { await browser.close(); }
 })().catch(e=>{ console.error(e); process.exitCode=1; });

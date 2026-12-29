@@ -28,7 +28,8 @@ Web 版の[すべてのツール](https://fileply.kr/?lang=ja#/tools)では、11
 - [HWP 差し込み印刷](https://fileply.kr/?lang=ja#/hwp-mailmerge)で Excel 名簿の内容をひな形に差し込み、1人ずつ HWPX や PDF に保存できます。全員分をまとめた PDF を個別に送らないよう、共有前に内容を確認してください。
 - [PDFのページ整理](https://fileply.kr/?lang=ja#/organize)で白紙や重複の候補を確認して削除し、[PDFを分割](https://fileply.kr/?lang=ja#/split)で氏名や学籍番号ごとに保存できます。[PDF 本文を編集](https://fileply.kr/?lang=ja#/pdf-text-edit)ではスキャン画像内の文字は変更できません。置換後はフォントが変わる場合があります。
 - [写真台帳](https://fileply.kr/?lang=ja#/photo-report)で写真と説明を並べて HWPX や PDF に保存できます。[AI 背景削除](https://fileply.kr/?lang=ja#/ai-cutout)と[AI 画質改善](https://fileply.kr/?lang=ja#/ai-enhance)で、背景の透明化や縦横3倍の拡大ができます。Web 版では初回にモデルをダウンロードし、端末内で写真を処理します。
-- [3D ビューア](https://fileply.kr/?lang=ja#/model-viewer)（Web 版限定）でモデルの距離を測り、断面や三面図 PDF、ゲーム用素材を保存できます。
+- [3D ビューア](https://fileply.kr/?lang=ja#/model-viewer)でモデルの距離を測り、断面や三面図 PDF、ゲーム用素材を保存できます。
+- ループ GIF を作成 · [画像](https://fileply.kr/?lang=ja#/image-gif) · [動画](https://fileply.kr/?lang=ja#/video-gif)
 
 ## 変換と文字認識
 

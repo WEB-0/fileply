@@ -1,4 +1,4 @@
-import { workerTask } from '../js/core/task.js';
+import { workerTask } from '../core/task.js';
 
 // CAD and Rhino decoders allocate a WASM heap per worker. Release it both
 // when leaving the viewer and when replacing a model that is still opening.

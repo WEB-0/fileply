@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3, Mesh, BufferGeometry, BufferAttribute } from '../web/three.js';
-import { inspect } from '../web/scene.js';
-import { plateLayout } from '../web/bambu.js';
-import { exportModel } from '../web/exports.js';
-import { readModel } from '../web/read-model.js';
+import { Vector3, Mesh, BufferGeometry, BufferAttribute } from '../js/studio/three.js';
+import { inspect } from '../js/studio/scene.js';
+import { plateLayout } from '../js/studio/bambu.js';
+import { exportModel } from '../js/studio/exports.js';
+import { readModel } from '../js/studio/read-model.js';
 
 test('Bambu P2S and P3C share XY limits but have different height limits', () => {
   const info = {size:new Vector3(.1,.258,.2), center:new Vector3(), zUp:false, mm:1000};

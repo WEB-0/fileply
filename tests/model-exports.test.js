@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
-import { BufferGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial } from '../web/three.js';
-import { inspect } from '../web/scene.js';
-import { checkPrint, exportModel } from '../web/exports.js';
-import { readModel } from '../web/read-model.js';
+import { BufferGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial } from '../js/studio/three.js';
+import { inspect } from '../js/studio/scene.js';
+import { checkPrint, exportModel } from '../js/studio/exports.js';
+import { readModel } from '../js/studio/read-model.js';
 
 const shell = [0,2,1, 0,1,3, 1,2,3, 2,0,3];
 function example(faces = shell, zUp = true, mm = 1) {

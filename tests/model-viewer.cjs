@@ -1,4 +1,5 @@
 // Run against the static site with playwright-core and Chrome. No network assets needed.
+// Set FILEPLY_DESKTOP=1 to run the full suite with the desktop workspace flag.
 // For all decoders install jszip@3.10.1, occt-import-js@0.0.23 and rhino3dm@8.4.0
 // and run FILEPLY_CAD=1 node tests/model-viewer.cjs http://127.0.0.1:4173/
 const { chromium } = require('playwright-core');
@@ -6,6 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const fixtures = require('./viewer-fixtures.cjs');
 const base = process.argv[2] || 'http://127.0.0.1:4173/';
+const desktop = process.env.FILEPLY_DESKTOP === '1';
+const viewerScript = new URL('js/studio/model-viewer.js',base).href;
 const triangle = 'v 0 0 0\nv 10 0 0\nv 0 8 2\nf 1 2 3\n';
 
 async function checkCAD(page, pick) {
@@ -83,6 +86,7 @@ async function checkCAD(page, pick) {
   const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] });
   try {
     const p = await browser.newPage({ serviceWorkers:'block' });
+    if (desktop) await p.addInitScript(() => { window.fileplyDesktop = true; });
     p.setDefaultTimeout(9000);
     const errors = [], requests = [];
     p.on('pageerror', error => errors.push(error.message));
@@ -90,9 +94,10 @@ async function checkCAD(page, pick) {
     p.on('request', r => requests.push(r.url()));
     await p.route(/^https?:/, r => r.request().url().startsWith(base) ? r.continue() : r.abort());
     await p.goto(base + '?lang=ko');
-    const viewerLoaded = () => requests.some(url => url.startsWith(base + 'web/'));
+    const studioLoaded = () => requests.some(url => url.startsWith(base + 'js/studio/'));
     await p.locator('.studio-hero').waitFor();
-    assert.ok(!viewerLoaded());
+    assert.equal(await p.evaluate(() => window.fileplyDesktop === true),desktop);
+    assert.ok(!studioLoaded());
     const drop = (selector, name, contents) => p.evaluate(([selector, name, contents]) => {
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(new File([contents], name));
@@ -101,10 +106,10 @@ async function checkCAD(page, pick) {
     await drop('.studio-hero', 'shape.obj', triangle);
     const first = p.locator('.start-grid [data-tool]').first();
     assert.equal(await first.getAttribute('data-tool'), 'model-viewer');
-    assert.ok(!viewerLoaded());
+    assert.ok(!studioLoaded());
     await first.click();
     await p.locator('.mv-name strong', { hasText:'shape.obj' }).waitFor();
-    assert.ok(viewerLoaded());
+    assert.ok(requests.some(url => url.startsWith(viewerScript)));
     assert.match(await p.innerText('.mv-metrics'), /10 × 8 × 2 mm 가정\s*삼각형 1/);
     const btn = title => p.locator('.mv button[title="' + title + '"]');
     const zoom = p.locator('.mv-zoom');
@@ -180,18 +185,26 @@ async function checkCAD(page, pick) {
     assert.equal(await p.locator('.mv').count(), 0);
     await p.goto(base + '?lang=en#/model-viewer');
     await p.locator('.mv-name strong', { hasText:'Classic camera' }).waitFor();
-    // Isolate desktop traffic from late CSS requests on the web preview.
-    const desktop = await browser.newPage({ serviceWorkers:'block' });
-    const desktopAssets = [];
-    desktop.on('request', r => { if (r.url().startsWith(base + 'web/')) desktopAssets.push(r.url()); });
-    desktop.on('pageerror', error => errors.push(error.message));
-    await desktop.route(/^https?:/, r => r.request().url().startsWith(base) ? r.continue() : r.abort());
-    await desktop.addInitScript(() => { window.fileplyDesktop = true; });
-    await desktop.goto(base + '?lang=en&desktop=1#/model-viewer');
-    await desktop.locator('.studio-hero').waitFor();
-    assert.deepEqual(desktopAssets, []);
+    // The same viewer module and local files should work in the other workspace too.
+    const other = await browser.newPage({ serviceWorkers:'block' });
+    other.setDefaultTimeout(12000);
+    other.on('pageerror', error => errors.push(error.message));
+    await other.route(/^https?:/, r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    if (!desktop) await other.addInitScript(() => { window.fileplyDesktop = true; });
+    const script = other.waitForResponse(r => r.url().startsWith(viewerScript) && r.ok());
+    await other.goto(base + '?lang=en#/model-viewer');
+    await script;
+    assert.equal(await other.evaluate(() => window.fileplyDesktop === true),!desktop);
+    await other.locator('.mv-name strong', { hasText:'Classic camera' }).waitFor();
+    await other.locator('.mv input[type=file]').setInputFiles({
+      name:'parity.obj', mimeType:'application/octet-stream', buffer:Buffer.from(triangle),
+    });
+    await other.locator('.mv-name strong', {hasText:'parity.obj'}).waitFor();
+    assert.match(await other.innerText('.mv-metrics'),/10 × 8 × 2 Assumed mm/);
+    await other.locator('.mv-ai-button:enabled').click();
+    await other.locator('.mv-ai select[name=format]').waitFor();
     assert.deepEqual(errors, []);
-    console.log('Web-only 3D viewing, local intake, controls, PNG, recovery, layout and conversion handoff passed.');
+    console.log('Web and desktop 3D viewing, local intake, controls, PNG, recovery, layout and conversion handoff passed.');
   } finally {
     await browser.close();
   }

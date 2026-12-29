@@ -3,7 +3,7 @@ import {
   LineBasicMaterial, PerspectiveCamera, OrbitControls, Raycaster, DoubleSide,
 } from './three.js';
 import { cloneModel, EdgesGeometry } from './gltf-exporter.js';
-import { lightStudio } from './scene.js';
+import { lightStudio, observeCanvas } from './scene.js';
 
 // A separate camera allows side-by-side preparation without altering the
 // main viewer, its cut plane, zoom, measurement or material assignments.
@@ -64,8 +64,7 @@ export function gamePreview(canvas,marker,info,onPoint) {
     camera.updateProjectionMatrix();
     request();
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  const unobserve = observeCanvas(canvas,resize);
   controls.addEventListener('change', request);
   function visibility() {
     for (const mat of originals.values()) mat.wireframe = wire;
@@ -130,7 +129,7 @@ export function gamePreview(canvas,marker,info,onPoint) {
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      unobserve();
       controls.dispose();
       clear();
       for (const mat of originals.values()) mat.dispose();

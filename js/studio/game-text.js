@@ -1,4 +1,4 @@
-import {locale} from '../js/lang.js';
+import {locale} from '../lang.js';
 
 const strings = {
   model:['게임용 모델','Game model','ゲームモデル','游戏模型','遊戲模型'],

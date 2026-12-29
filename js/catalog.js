@@ -1,6 +1,6 @@
 import { goalResults } from './goals.js';
 import { english, localize } from './lang.js';
-import { CATEGORIES, TOOLS, webMake } from './registry.js';
+import { CATEGORIES, TOOLS, makeCategory } from './registry.js';
 import { categoryOrder, groupFor } from './groups.js';
 import { catalogMatcher, searchWords } from './search.js';
 
@@ -18,8 +18,7 @@ const sections = [
     t('압축 파일, 전자책, CAD, 글꼴', 'Archives, ebooks, CAD and fonts')],
   [t('보안·최적화', 'Privacy & optimization'), ['security','optimize'],
     t('개인정보 가리기, PDF 용량 줄이기, 복구', 'Redact, compress and repair PDFs')],
-  webMake ? [webMake.title, ['make'], webMake.desc] : [t('만들기·보기·기타', 'Create, view & more'), ['make'],
-    t('QR 코드, 파일 비교, 메모장, 기기 연결', 'QR codes, comparison, notes and sharing')],
+  [makeCategory.title, [makeCategory.id], makeCategory.desc],
 ];
 
 // Use just one home for each entry in All tools, even for multi-category tools.

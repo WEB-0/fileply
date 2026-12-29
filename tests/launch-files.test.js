@@ -14,7 +14,7 @@ test('Open with Fileply registers supported formats together and starts a new wi
   assert.equal(handler.action, manifest.start_url);
   assert.equal(handler.launch_type, 'single-client');
   const extensions = Object.values(handler.accept).flat();
-  for (const ext of ['.pdf','.hwp','.hwpx','.hox','.odt','.docx','.xlsx','.pptx','.jpg','.png','.mp4','.zip']) {
+  for (const ext of ['.pdf','.hwp','.hwpx','.hox','.odt','.docx','.xlsx','.pptx','.jpg','.png','.mp4','.mkv','.3mf','.stl','.glb','.fbx','.zip']) {
     assert.ok(extensions.includes(ext), ext);
   }
   for (const ext of extensions) {

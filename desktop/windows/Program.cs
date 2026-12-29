@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Fileply")]
 [assembly: AssemblyDescription("Fileply for Windows")]
 [assembly: AssemblyProduct("Fileply")]
-[assembly: AssemblyVersion("2.2.2.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 
 namespace Fileply
 {
@@ -117,7 +117,7 @@ namespace Fileply
             foreach (string path in new[] { "relative.png", @"C:\a.exe", @"C:\a.hox.exe", @"C:\b.odt.lnk", @"C:\file.lnk", "--arg.webp", "C:\\foo\".pdf",
                 @"C:\test:ads.pdf", @"\\?\GLOBALROOT\etc\x.jpg", @"C:\sub\..\a.pdf" })
                 if (Browser.Supported(path)) return 4;
-            foreach (var path in new[] { @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
+            foreach (var path in new[] { @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
                 if (!Browser.Supported(path)) return 5;
             if (!Browser.WorkspaceUrl(Browser.Home + "?lang=ko#/merge")) return 6;
             foreach (var url in new[] { "http://fileply.invalid/index.html", "https://fileply.invalid.attacker.test/index.html",

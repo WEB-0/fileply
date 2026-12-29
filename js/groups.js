@@ -1,5 +1,5 @@
 import { english, localize } from './lang.js';
-import { getTool, TOOLS, webMake } from './registry.js';
+import { getTool, TOOLS } from './registry.js';
 
 // A menu entry can have several addressable modes. IDs remain stable in URLs,
 // favorites, recent items and shortcuts. The first mode is the default.
@@ -98,7 +98,7 @@ export const groupFor = id => byId.get(id);
 // Apply the same order to the category and its All tools section after grouping.
 const makeRank = new Map(['model-viewer', 'qr', 'stamp', 'network-check'].map((id, i) => [id, i]));
 export function categoryOrder(category, entries) {
-  if (!webMake || category !== 'make') return entries;
+  if (category !== 'make') return entries;
   return entries.sort((a, b) => (makeRank.get(a.id) ?? makeRank.size) - (makeRank.get(b.id) ?? makeRank.size));
 }
 

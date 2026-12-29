@@ -47,7 +47,8 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | Search and copy text from a scanned PDF | [PDF OCR](https://fileply.kr/?lang=en#/ocr) |
 | Aim for 500 KB per photo in a batch | [Compress images](https://fileply.kr/?lang=en#/image-compress) |
 | Save just the part of a video you need | [Video editor](https://fileply.kr/?lang=en#/video-edit) |
-| Measure a 3D model and export sections, three-view PDFs or game assets | [3D viewer](https://fileply.kr/?lang=en#/model-viewer) (web only) |
+| Measure a 3D model and export sections, three-view PDFs or game assets | [3D viewer](https://fileply.kr/?lang=en#/model-viewer) |
+| Make looping GIFs from photos, video clips or 3D models | [Images](https://fileply.kr/?lang=en#/image-gif) · [Videos](https://fileply.kr/?lang=en#/video-gif) · [3D viewer](https://fileply.kr/?lang=en#/model-viewer) |
 | Convert HWP to PDF, PDF to PNG and photos to JPG in one batch | [Batch converter](https://fileply.kr/?lang=en#/batch-convert) |
 | Remove the sender and document number from Korean filenames | [Clean up official document names](https://fileply.kr/?lang=en#/official-rename) |
 | Remove or replace text across multiple filenames | [Batch rename files](https://fileply.kr/?lang=en#/batch-rename) |

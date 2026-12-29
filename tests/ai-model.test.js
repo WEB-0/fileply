@@ -3,11 +3,11 @@ import test from 'node:test';
 import {
   AnimationClip, AnimationMixer, Box3, DirectionalLight, Group, Mesh, MeshStandardMaterial,
   Line, LineBasicMaterial, PerspectiveCamera, Vector3, VectorKeyframeTrack,
-} from '../web/three.js';
-import { BoxGeometry } from '../web/gltf-exporter.js';
-import { inspect } from '../web/scene.js';
-import { readModel } from '../web/read-model.js';
-import { prepareAI } from '../web/ai-model.js';
+} from '../js/studio/three.js';
+import { BoxGeometry } from '../js/studio/gltf-exporter.js';
+import { inspect } from '../js/studio/scene.js';
+import { readModel } from '../js/studio/read-model.js';
+import { prepareAI } from '../js/studio/ai-model.js';
 
 function reader(t) {
   if (globalThis.FileReader) return;

@@ -11,7 +11,7 @@ test('all menus appear in one section each', () => {
   assert.deepEqual(listed.map(t => t.id).sort(), entries.map(t => t.id).sort());
 });
 
-test('the web creation category and All tools share their first four cards without broadening 3D search', () => {
+test('the creation category and All tools share their first four cards without broadening 3D search', () => {
   const category = CATEGORIES.find(c => c.id === 'make');
   const section = sectionsFor(directory()).find(s => s.id === 'make');
   assert.equal(category.title, '3D·제작 도구');

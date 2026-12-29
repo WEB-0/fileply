@@ -25,7 +25,7 @@ const targets = new Map([
 const tasks = [
   ['convert', t('변환','Convert'), [
     'pdf-to-docx','pdf-to-hwpx','pdf-to-image','pdf-to-xlsx','pdf-to-pptx','pdf-to-text','extract-images',
-    'image-to-pdf','image-to-hwpx','image-convert','image-ocr','ocr','batch-convert','word-batch','media-convert',
+    'image-to-pdf','image-to-hwpx','image-convert','image-gif','image-ocr','ocr','batch-convert','word-batch','media-convert','video-gif',
     'hwp-to-pdf','hwp-batch','hwp-extract','hwp-mailmerge','photo-report',
   ]],
   ['edit', t('편집','Edit'), [

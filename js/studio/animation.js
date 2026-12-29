@@ -1,4 +1,4 @@
-import { h } from '../js/core/dom.js';
+import { h } from '../core/dom.js';
 import { AnimationMixer } from './three.js';
 
 const labels = {
@@ -102,6 +102,26 @@ export function animationPlayer({button, request, locale, beforePlay}) {
     display();
     request();
   };
+  // Sample a loop without advancing the live timeline. Preserve a paused
+  // preview (including its exact frame) after exporting.
+  async function capture(render) {
+    const playing = frame !== null, time = action?.time ?? 0;
+    pause();
+    start();
+    const seek = seconds => {
+      action.time = seconds;
+      mixer.update(0);
+    };
+    try {
+      return await render(seek);
+    } finally {
+      if (action) {
+        seek(time);
+        if (playing) toggle();
+        request();
+      }
+    }
+  }
   function dispose() {
     stop();
     mixer?.uncacheRoot(model);
@@ -119,5 +139,5 @@ export function animationPlayer({button, request, locale, beforePlay}) {
     choose();
     element.hidden = false;
   }
-  return {element, show, stop, dispose, play() { if (clip && frame === null) toggle(); }};
+  return {element, show, stop, dispose, capture, play() { if (clip && frame === null) toggle(); }};
 }

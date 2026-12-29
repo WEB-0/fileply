@@ -38,7 +38,7 @@ git archive HEAD -- 404.html CNAME LICENSE THIRD_PARTY_NOTICES.md CONVERTERS.md 
   about app-updates/v1/mac.txt app-updates/v1/windows.txt assets css desktop/windows/webview2 \
   downloads/Fileply.exe downloads/Fileply.exe.sha256 downloads/Fileply.dmg downloads/Fileply.dmg.sha256 \
   favicon.svg index.html js manifest.webmanifest \
-  robots.txt sitemap.xml stamp sw.js vendor web | tar -xf - -C "$dest"
+  robots.txt sitemap.xml stamp sw.js vendor | tar -xf - -C "$dest"
 test -z "$(find "$dest" -type l -print -quit)"
 (cd "$dest/downloads" && shasum -a 256 -c Fileply.exe.sha256 Fileply.dmg.sha256)
 python3 scripts/app-release.py --root "$dest"

@@ -1,4 +1,4 @@
-import { extOf } from '../js/core/files.js';
+import { extOf } from '../core/files.js';
 import { decodeInWorker } from './decode-worker.js';
 import {
   BufferGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial, Points, PointsMaterial,

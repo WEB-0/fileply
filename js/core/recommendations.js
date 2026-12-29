@@ -32,14 +32,14 @@ function priorities(files) {
         hints.push('photo-form','id-photo');
       return one
         ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','ai-cutout','image-ocr','share-check']
-        : [...hints,'image-to-pdf','image-merge','photo-report','image-compress','batch-convert','share-check','image-crop'];
+        : [...hints,'image-to-pdf','image-merge','photo-report','image-gif','image-compress','batch-convert','share-check','image-crop'];
     }
     case 'hangul':
       return one ? ['hwp-to-pdf','hwp-manage','hwp-copies','merge'] : ['hwp-batch','hwp-manage','merge','batch-convert'];
     case 'document':
       return ['doc-to-pdf','word-batch'];
     case 'media-convert':
-      return ['video-edit','audio-edit','media-convert','subtitles','media-player'];
+      return ['video-edit','video-gif','audio-edit','media-convert','subtitles','media-player'];
     default:
       return [kindOf(first)];
   }

@@ -3,12 +3,12 @@ import test from 'node:test';
 import {
   AnimationClip, AnimationMixer, Box3, CanvasTexture, Group, Mesh, MeshStandardMaterial,
   SphereGeometry, Vector3, VectorKeyframeTrack,
-} from '../web/three.js';
-import { BoxGeometry } from '../web/gltf-exporter.js';
-import { inspect } from '../web/scene.js';
-import { readModel } from '../web/read-model.js';
-import { prepareGame, encodeGame, disposeGame } from '../web/game-model.js';
-import { unrealStatic } from '../web/unreal.js';
+} from '../js/studio/three.js';
+import { BoxGeometry } from '../js/studio/gltf-exporter.js';
+import { inspect } from '../js/studio/scene.js';
+import { readModel } from '../js/studio/read-model.js';
+import { prepareGame, encodeGame, disposeGame } from '../js/studio/game-model.js';
+import { unrealStatic } from '../js/studio/unreal.js';
 
 function source(geometry = new BoxGeometry(10,20,30)) {
   const model = new Mesh(geometry, new MeshStandardMaterial({color:0x248b86, wireframe:true}));

@@ -9,6 +9,6 @@
     "test": "node --test",
     "deploy": "bash scripts/deploy.sh",
     "start": "python3 -m http.server 4173",
-    "check": "for f in js/*.js js/core/*.js js/tools/*.js web/*.js; do node --check \"$f\" || exit 1; done; echo 문법 이상 없음 && python3 -B tests/desktop-update.py && python3 -B desktop/store/check.py"
+    "check": "for f in js/*.js js/core/*.js js/tools/*.js js/studio/*.js; do node --check \"$f\" || exit 1; done; echo 문법 이상 없음 && python3 -B tests/desktop-update.py && python3 -B desktop/store/check.py"
   }
 }

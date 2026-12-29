@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { BufferGeometry, BufferAttribute, Mesh, Vector3 } from '../web/three.js';
-import { inspect } from '../web/scene.js';
-import { facetedStep, canFacet } from '../web/faceted-step.js';
+import { BufferGeometry, BufferAttribute, Mesh, Vector3 } from '../js/studio/three.js';
+import { inspect } from '../js/studio/scene.js';
+import { facetedStep, canFacet } from '../js/studio/faceted-step.js';
 
 const points = [0,0,0, 2,0,0, 0,3,0, 0,0,4];
 const faces = [0,2,1, 0,1,3, 1,2,3, 2,0,3];

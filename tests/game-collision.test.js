@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, Mesh, PlaneGeometry, SphereGeometry, Vector3 } from '../web/three.js';
-import { BoxGeometry } from '../web/gltf-exporter.js';
-import { colliderGeometry } from '../web/game-collision.js';
-import { inspect } from '../web/scene.js';
-import { readModel } from '../web/read-model.js';
-import { prepareGame, disposeGame } from '../web/game-model.js';
+import { Group, Mesh, PlaneGeometry, SphereGeometry, Vector3 } from '../js/studio/three.js';
+import { BoxGeometry } from '../js/studio/gltf-exporter.js';
+import { colliderGeometry } from '../js/studio/game-collision.js';
+import { inspect } from '../js/studio/scene.js';
+import { readModel } from '../js/studio/read-model.js';
+import { prepareGame, disposeGame } from '../js/studio/game-model.js';
 
 const kinds = ['box','sphere','capsule','hull'];
 

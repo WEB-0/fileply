@@ -1,21 +1,16 @@
-import { h, fill, icon } from '../js/core/dom.js';
-import { download, fmtBytes } from '../js/core/files.js';
-import { locale } from '../js/lang.js';
+import { h, fill, icon } from '../core/dom.js';
+import { download, fmtBytes } from '../core/files.js';
+import { locale } from '../lang.js';
 import { tools as t } from './tool-labels.js';
 import { labels as l } from './messages.js';
 import { aiText as a } from './ai-text.js';
 import { prepareAI } from './ai-model.js';
-import { lightStudio } from './scene.js';
+import { lightStudio, observeCanvas } from './scene.js';
 import { animationPlayer } from './animation.js';
 import { zipSync } from './gltf-exporter.js';
 import { Scene, Group, WebGLRenderer, PerspectiveCamera, OrbitControls } from './three.js';
+import { renderGif, fps } from './gif-export.js';
 
-// No provider SDK, credentials, upload URLs or prefetches. The two studios
-// receive only ordinary user-initiated navigation without a referrer.
-const services = {
-  tripo:{name:'Tripo',url:'https://studio.tripo3d.ai/',mb:150},
-  meshy:{name:'Meshy AI',url:'https://www.meshy.ai/workspace',mb:100},
-};
 const sides = ['front','right','back','left'];
 const png = canvas => new Promise((resolve,reject) => canvas.toBlob(
   blob => blob ? resolve(blob) : reject(Error('png')), 'image/png'));
@@ -31,14 +26,15 @@ function preview(canvas, asset) {
   const controls = new OrbitControls(camera,canvas);
   controls.minDistance = 1.3;
   controls.maxDistance = 20;
-  let frame;
+  let frame, capturing = false, disposed = false;
   function request() {
-    if (!frame) frame = requestAnimationFrame(() => {
+    if (!capturing && !disposed && !frame) frame = requestAnimationFrame(() => {
       frame = null;
       renderer.render(scene,camera);
     });
   }
   function resize() {
+    if (capturing || disposed) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     camera.aspect = w/h;
@@ -53,13 +49,33 @@ function preview(canvas, asset) {
     controls.update();
     request();
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  const unobserve = observeCanvas(canvas,resize);
   controls.addEventListener('change',request);
   resize();
   reset();
-  return {request,reset,dispose(){
-    observer.disconnect();
+  async function capture(player, options) {
+    capturing = true;
+    cancelAnimationFrame(frame);
+    frame = null;
+    try {
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(1);
+      renderer.setSize(options.size,options.size,false);
+      return await player.capture(seek=>renderGif({...options,draw(time){
+        seek(time);
+        renderer.render(scene,camera);
+        if (renderer.getContext().isContextLost()) throw Error('WebGL');
+        return canvas;
+      }}));
+    } finally {
+      capturing = false;
+      resize();
+    }
+  }
+  return {request,reset,capture,dispose(){
+    disposed = true;
+    unobserve();
     controls.dispose();
     cancelAnimationFrame(frame);
     holder.remove(asset.root);
@@ -69,17 +85,17 @@ function preview(canvas, asset) {
   }};
 }
 
-export function aiDialog({viewer,button,info,view,provider='tripo',pick,name}) {
+export function animationDialog({viewer,button,info,view,pick,name}) {
   const dialog = h('dialog',{class:'mv-ai', 'aria-label':a.title});
   const style = h('link',{rel:'stylesheet',href:new URL('./ai-studio.css',import.meta.url).href});
   const controller = new AbortController();
   const {signal} = controller;
-  let mode = info.triangles ? 'model' : 'views', asset, scene, saving = false;
+  let mode = info.triangles ? 'motion' : 'views', asset, scene, saving = false;
   const close = () => dialog.close();
   const header = h('div',{class:'mv-head'},icon('cube'),h('strong',null,a.title),
     h('span',{title:name},name),button(t.close,'close',close));
   const tabs = h('div',{class:'ai-tabs'});
-  for (const key of ['model','views','motion']) {
+  for (const key of ['motion','model','views']) {
     const b = button(a[key],null,() => {mode=key; update();},a[key]);
     b.dataset.mode = key;
     if (!info.triangles && key !== 'views') {
@@ -88,30 +104,29 @@ export function aiDialog({viewer,button,info,view,provider='tripo',pick,name}) {
     }
     tabs.append(b);
   }
-  const providers = h('div',{class:'ai-providers',role:'group','aria-label':a.source});
-  for (const [key,{name:brand}] of Object.entries(services)) {
-    const b = button(brand,null,() => {provider=key; service();},brand);
-    b.dataset.provider = key;
-    providers.append(b);
-  }
-  const guide = h('p'), detail = h('p'), tip = h('p',{class:'ai-tip'});
-  const link = h('a',{class:'ai-visit',target:'_blank',rel:'noopener noreferrer'});
-  const external = h('div',{class:'ai-options'},providers,detail,guide,tip,link,h('small',null,a.privacy));
   function select(name,rows) {
     return h('select',{name,onchange:update},rows.map(([value,title])=>h('option',{value},title)));
   }
   const motion = select('motion',['spin','float','rock'].map(key=>[key,a[key]]));
   const seconds = select('seconds',[2,4,6,8].map(s=>[s,s+a.seconds]));
   seconds.value = '4';
-  const local = h('div',{class:'ai-options'},h('label',null,a.effect,motion),
-    h('label',null,a.duration,seconds),h('p',{class:'ai-tip'},a.motionTip));
+  const format = select('format',[['gif','GIF'],['glb','GLB']]);
+  const size = select('size',[256,384,512].map(n=>[n,n+' × '+n+' px']));
+  size.value = '384';
+  const background = select('background',[['#ffffff',a.white],['#f1f3f7',a.gray],['#282d38',a.dark]]);
+  const gifOptions = h('div',{class:'ai-pair'},h('label',null,a.size,size),h('label',null,a.background,background));
+  const tip = h('p',{class:'ai-tip'});
+  const controls = h('div',{class:'ai-options'},
+    h('label',null,t.format,format),
+    h('div',{class:'ai-pair'},h('label',null,a.effect,motion),h('label',null,a.duration,seconds)),gifOptions,tip);
+  const detail = h('p',{class:'ai-tip'});
   const canvas = h('canvas',{'aria-label':t.show});
   const player = animationPlayer({button,locale,request:()=>scene?.request()});
   const loading = h('div',{class:'spinner',role:'status','aria-label':t.busy});
   const stage = h('div',{class:'ai-stage'},canvas,loading,button(l.reset,'fit',()=>scene?.reset()));
   const images = h('div',{class:'ai-views'});
   const caption = h('div',{class:'ai-caption'});
-  const main = h('div',{class:'ai-body'},h('div',{class:'ai-left'},stage,player.element,images,caption),external,local);
+  const main = h('div',{class:'ai-body'},h('div',{class:'ai-left'},stage,player.element,images,caption),detail,controls);
   const message = h('span',{class:'ai-status',role:'status'});
   const error = h('div',{class:'mv-error',role:'alert'});
   const open = button(a.open,'plus',()=>{close();pick();},a.open);
@@ -134,17 +149,9 @@ export function aiDialog({viewer,button,info,view,provider='tripo',pick,name}) {
   });
   dialog.showModal();
 
-  function service() {
-    const item = services[provider];
-    for (const b of providers.children) b.setAttribute('aria-pressed',b.dataset.provider===provider);
-    link.href = item.url;
-    link.textContent = item.name+' '+a.visit+' ↗';
-    message.textContent = '';
-    detail.textContent = mode==='views' ? a.viewsTip : a.modelTip;
-    guide.hidden = tip.hidden = mode==='views';
-    guide.textContent = a[provider];
-    tip.textContent = provider==='meshy' ? a.multi : a.rigTip;
-    if (mode==='model') caption.textContent = 'GLB  ·  Y ↑  ·  m  ·  '+item.name+' ≤ '+item.mb+' MB';
+  function outputType() {
+    if (mode==='views') return 'zip';
+    return mode==='motion' ? format.value : 'glb';
   }
   function makeViews() {
     if (images.childElementCount===4) return;
@@ -163,30 +170,39 @@ export function aiDialog({viewer,button,info,view,provider='tripo',pick,name}) {
     fill(images,tiles);
   }
   function action() {
-    const label = (mode==='views' ? 'ZIP' : 'GLB')+' '+t.download;
+    const label = outputType().toUpperCase()+' '+t.download;
     submit.disabled = saving || (mode==='views' ? !images.childElementCount : !asset);
     submit.setAttribute('aria-label',label);
     fill(submit,saving ? h('div',{class:'spinner'}) : icon('download'),saving ? t.busy : label);
   }
-  function update() {
-    player.dispose();
-    const refs = mode==='views', moving = mode==='motion';
+  function update(event) {
+    // Changing the output, resolution or background should not restart playback.
+    const restart = !event || event.target === motion || event.target === seconds;
+    if (restart) player.dispose();
+    const refs = mode==='views', moving = mode==='motion', gif = outputType()==='gif';
     for (const b of tabs.children) b.setAttribute('aria-pressed',b.dataset.mode===mode);
     images.hidden = !refs;
-    local.hidden = !moving;
+    controls.hidden = !moving;
+    detail.hidden = moving;
+    detail.textContent = refs ? a.viewsTip : a.modelTip;
+    gifOptions.hidden = !gif;
+    tip.textContent = gif ? a.gifTip : a.motionTip;
     stage.hidden = refs;
-    external.hidden = moving;
+    stage.style.background = gif ? background.value : '';
     message.textContent = error.textContent = '';
-    service();
     if (refs) {
       try { makeViews(); } catch { error.textContent = t.failed; }
       caption.textContent = '4 PNG  ·  1024 × 1024 px';
     } else if (asset) {
-      asset.setMotion(moving ? motion.value : 'none',+seconds.value);
+      if (restart) asset.setMotion(moving ? motion.value : 'none',+seconds.value);
+      caption.textContent = 'GLB  ·  Y ↑  ·  m';
       if (moving) {
-        caption.textContent = 'GLB  ·  '+a[motion.value]+'  ·  '+seconds.value+a.seconds;
-        player.show({model:asset.root});
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) player.play();
+        const type = gif ? 'GIF  ·  '+fps+' fps' : 'GLB';
+        caption.textContent = type+'  ·  '+a[motion.value]+'  ·  '+seconds.value+a.seconds;
+        if (restart) {
+          player.show({model:asset.root});
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) player.play();
+        }
       }
       scene.request();
     } else if (loading.hidden) error.textContent = a.noMesh;
@@ -206,20 +222,23 @@ export function aiDialog({viewer,button,info,view,provider='tripo',pick,name}) {
           signal.throwIfAborted();
         }
         file = new Blob([zipSync(files,{level:0})],{type:'application/zip'});
-        suffix = provider+'-views.zip';
+        suffix = 'views.zip';
+      } else if (outputType()==='gif') {
+        file = await scene.capture(player,{
+          size:+size.value,seconds:+seconds.value,background:background.value,signal,
+          progress(done,total) { message.textContent = 'GIF · '+Math.round(done/total*100)+'%'; },
+        });
+        suffix = motion.value+'.gif';
       } else {
         file = await asset.encode();
-        if (mode==='model' && file.size>services[provider].mb*1e6) {
-          error.textContent = fmtBytes(file.size)+' · '+a.limit;
-          return;
-        }
-        suffix = (mode==='model' ? provider : motion.value)+'.glb';
+        suffix = (mode==='model' ? 'model' : motion.value)+'.glb';
       }
-      if (!signal.aborted) {
+      if (dialog.open && !signal.aborted) {
         download(file,name+'-'+suffix);
         message.textContent = a.success+' '+fmtBytes(file.size);
       }
     } catch {
+      message.textContent = '';
       if (!signal.aborted) error.textContent = t.failed;
     } finally {
       saving = main.inert = tabs.inert = open.disabled = false;

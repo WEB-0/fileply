@@ -7,8 +7,8 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Fileply</string>
 <key>CFBundleDevelopmentRegion</key><string>ko</string>
-<key>CFBundleShortVersionString</key><string>2.2.0</string>
-<key>CFBundleVersion</key><string>220</string>
+<key>CFBundleShortVersionString</key><string>2.3.0</string>
+<key>CFBundleVersion</key><string>230</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAccessibilityUsageDescription</key><string>Finder에서 파일을 선택하고 / 키를 누르면 Fileply 작업창이 열립니다. 키 입력을 기록하지 않습니다.</string>
@@ -20,6 +20,7 @@
 <key>CFBundleTypeRole</key><string>Viewer</string>
 <key>LSHandlerRank</key><string>Alternate</string>
 <key>LSItemContentTypes</key><array>
+<string>public.3d-content</string>
 <string>public.image</string><string>public.movie</string><string>public.audio</string>
 <string>com.adobe.pdf</string><string>public.plain-text</string><string>public.zip-archive</string>
 <string>public.comma-separated-values-text</string><string>net.daringfireball.markdown</string>

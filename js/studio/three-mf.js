@@ -1,4 +1,4 @@
-import { lib } from '../js/core/libs.js';
+import { lib } from '../core/libs.js';
 import { Matrix4, Vector3 } from './three.js';
 
 const MiB = 1024 ** 2;

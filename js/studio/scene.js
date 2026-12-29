@@ -5,6 +5,21 @@ import {
 } from './three.js';
 import { sourceAxis } from './geometry.js';
 
+// Changing the drawing buffer during layout can trigger another resize in
+// WebKit, especially before the viewer stylesheet has finished loading.
+export function observeCanvas(canvas,resize) {
+  let pending;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(resize);
+  });
+  observer.observe(canvas);
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(pending);
+  };
+}
+
 // Measurements stay in the source axes. Only the display group is centred and
 // scaled, so the same clipping planes work for tiny parts and large buildings.
 export function inspect(model) {
@@ -312,8 +327,7 @@ export function createScene(canvas, compass, onView) {
       request();
     }
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
+  const unobserve = observeCanvas(canvas,resize);
   resize();
   controls.addEventListener('change', request);
   canvas.addEventListener('webglcontextrestored', request);
@@ -366,7 +380,7 @@ export function createScene(canvas, compass, onView) {
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      unobserve();
       canvas.removeEventListener('webglcontextrestored', request);
       controls.dispose();
       release(scene);

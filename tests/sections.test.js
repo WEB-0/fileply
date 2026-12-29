@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BufferGeometry, BufferAttribute, Group, Mesh } from '../web/three.js';
-import { inspect } from '../web/scene.js';
-import { sectionAt, sectionDXF, sectionSVG } from '../web/sections.js';
+import { BufferGeometry, BufferAttribute, Group, Mesh } from '../js/studio/three.js';
+import { inspect } from '../js/studio/scene.js';
+import { sectionAt, sectionDXF, sectionSVG } from '../js/studio/sections.js';
 
 function mesh(vertices, indices) {
   const geometry = new BufferGeometry();

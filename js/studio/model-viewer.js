@@ -1,8 +1,8 @@
-import { h, fill, icon } from '../js/core/dom.js';
-import { baseName, download, extOf, filterAccept, fmtBytes } from '../js/core/files.js';
-import { acceptFor } from '../js/core/file-actions.js';
-import { dropzone } from '../js/core/ui.js';
-import { locale } from '../js/lang.js';
+import { h, fill, icon } from '../core/dom.js';
+import { baseName, download, extOf, filterAccept, fmtBytes } from '../core/files.js';
+import { acceptFor } from '../core/file-actions.js';
+import { dropzone } from '../core/ui.js';
+import { locale } from '../lang.js';
 import { labels as l } from './messages.js';
 import { readModel } from './read-model.js';
 import { createScene, inspect, release } from './scene.js';
@@ -14,7 +14,7 @@ import { animationPlayer } from './animation.js';
 
 const formats = 'STL · OBJ · PLY · GLB · glTF · DAE · FBX · 3DS · 3MF · STEP · IGES · BREP · FCStd · 3DM · BIM';
 const customIcons = {
-  ai:'<path d="M10 4c.7 5.3 2.7 7.3 8 8-5.3.7-7.3 2.7-8 8-.7-5.3-2.7-7.3-8-8 5.3-.7 7.3-2.7 8-8ZM19 2v5m-2.5-2.5h5M19 17v5m-2.5-2.5h5"/>',
+  gif:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4Z" fill="currentColor"/><path d="M5 4v2m0 12v2m14-16v2m0 12v2"/>',
   game:'<path d="M8 6h8c3 0 4 2 5 6l1 5c.4 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.4 1-4-2l1-5c1-4 2-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.3m2-2h.3"/>',
   ruler:'<path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2"/>',
   section:'<path d="m2 12 10-5 10 5-10 5zM5 8V5l7-3 7 3v3M5 16v3l7 3 7-3v-3"/>',
@@ -75,7 +75,7 @@ function mount(root, ctx) {
     h('span', { class:'mv-hint' }, matchMedia('(pointer: coarse)').matches ? l.touch : l.drag));
   save.className = convert.className = 'mv-secondary';
   const bar = h('div', { class:'mv-bar' }, picker,tools.measure,tools.slice,
-    h('i'),convert,save,tools.paper,tools.ai,tools.game,tools.save,full);
+    h('i'),convert,save,tools.paper,tools.gif,tools.game,tools.save,full);
   viewer.append(bar,tools.measureRow,tools.sectionRow,stage,player.element,footer);
   root.append(css, viewer);
 

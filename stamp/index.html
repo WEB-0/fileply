@@ -394,7 +394,7 @@ input[type=range]{accent-color:var(--action)}
     <a href="../#/tools" class="ps-link">전체 도구</a>
   </div>
 </div></div>
-<div class="ps-crumbs"><a href="../#/tools">← 전체 도구</a><span>만들기·보기</span></div>
+<div class="ps-crumbs"><a href="../#/tools">← 전체 도구</a><span>3D·제작 도구</span></div>
 
 <header class="masthead">
   <div class="masthead-in">
@@ -733,8 +733,6 @@ input[type=range]{accent-color:var(--action)}
 <script>
 "use strict";
 const stampEnglish = new URLSearchParams(location.search).get("lang")==="en";
-if (globalThis.fileplyDesktop !== true)
-  document.querySelector(".ps-crumbs span").textContent = stampEnglish ? "3D & creation" : "3D·제작 도구";
 const stampWords = {
   "기획팀": "Planning team",
   "매니저": "Manager",
@@ -810,7 +808,7 @@ const stampWords = {
   "도장 사진 배경 지우기": "Remove stamp background",
   "전체 도구": "All tools",
   "← 전체 도구": "← All tools",
-  "만들기·보기": "Create & view",
+  "3D·제작 도구": "3D & creation",
   "서명 · 도장 스튜디오": "Signature & stamp studio",
   "성함을 입력하고 서명 12종과 도장 7종 중에서 골라 보세요.": "Enter a name to choose from 12 signatures and 7 stamps.",
   "문서 저장": "Save as",

@@ -38,7 +38,7 @@ const gltf = b => JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
     await p.goto(base+'?lang=ko#/model-viewer');
     await p.locator('.mv-game-button:enabled').waitFor();
     await shot('game-viewer');
-    assert.ok(!requests.some(s=>s.endsWith('/web/game.js')));
+    assert.ok(!requests.some(s=>s.endsWith('/js/studio/game.js')));
     await open();
     await ready();
     assert.ok(!requests.some(s=>s.endsWith('/meshopt.js')));

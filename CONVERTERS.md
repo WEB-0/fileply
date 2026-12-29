@@ -19,7 +19,7 @@ Use [File conversions](https://fileply.kr/?lang=en#/tools/formats) to find the c
 
 The Hangul document reader and Word writer use the same rhwp and docx versions as the other tools in [libs.js](js/core/libs.js). Whole-document Word export reads tables and pictures from normalized HWPX. Ranged text export omits them. Page-image mode renders each selected page. PDF to Word can infer tables from gaps and append embedded images, but column boundaries need review. Named presets keep options in browser storage and omit input names, free text and files. Choose a non-sensitive preset name on shared devices.
 
-## 3D viewer (web only)
+## 3D viewer
 
 The [3D viewer](https://fileply.kr/?lang=en#/model-viewer) opens one file at a time, up to 64 MiB and 1 million triangles. It renders locally with the bundled Three.js 0.180.0 and leaves the original file unchanged.
 
@@ -46,7 +46,7 @@ Choose an X, Y or Z section and enter an offset in mm from the minimum coordinat
 - A basic edge and degeneracy check covers models up to 150,000 triangles. It does not detect self-intersections or repair the model. Select the correct machine, plate and filament in Bambu Studio and check clearances for supports, brims and purge towers before slicing. These files contain only model geometry. The uncompressed 3MF model XML is limited to 48 MiB on export.
 - Use the downloaded files in the target application. Fileply does not connect to a CAD account or send the model to another service.
 
-### Game assets in the web viewer
+### Game assets in the 3D viewer
 
 Open **Game assets** to prepare a GLB or a ZIP for import. Everything runs locally. Models use meters and Y up in GLB. The Unreal preview displays dimensions in centimeters. Verify the source units, up axis and scale first. The orange dot marks the pivot. Choose a preset or pick a point on the model.
 
@@ -57,13 +57,25 @@ Open **Game assets** to prepare a GLB or a ZIP for import. Everything runs local
 - Models with supported animation clips expose playback, speed, seeking and a rest pose. Game export can include supported tracks. Check the preview for skipped tracks. Measurements and geometry exports use the rest pose.
 - Sprites and icons render the resting model on a transparent background. Save an icon, a directional sheet or a ZIP of individual PNGs. The frames represent viewing directions around the model.
 
-### AI 3D and animation in the web viewer
+### Create a GIF from images
 
-**AI 3D** prepares local files for [Tripo Studio](https://studio.tripo3d.ai/) and [Meshy](https://www.meshy.ai/workspace). Fileply never sends models, reference images or account details to either service. Save the file, open the chosen workspace and upload it there if you wish. Sign-in or credits may be required. Use **Open result** to inspect a downloaded GLB or FBX and play any supported clips.
+Choose **Images → Create a GIF from images**. One image can zoom or pan. With two to forty images, drag thumbnails or use the arrows to arrange the slides, then choose cuts or crossfades. Each slide includes its transition in the selected duration. Animated inputs contribute only their first frame.
 
-- **Prepare model** merges visible mesh surfaces in their rest pose into one centered, Y-up GLB in meters. It removes skeletons and clips, bakes morphs and limits texture edges to 2048 pixels. Check material and UV requirements before retexturing. See [Meshy upload requirements](https://help.meshy.ai/en/articles/9991884-what-3d-file-formats-does-meshy-support-full-export-list) and [Tripo rigging instructions](https://www.tripo3d.ai/help/features/is-it-possible-to-upload-my-existing-model-for-animation).
-- **Reference images** saves front, right, back and left orthographic views as four 1024 × 1024 PNGs at the same scale. Click an image to download it individually or unpack the ZIP for multi-view input.
-- **Animation** runs locally. Select a spin, vertical float or side-to-side tilt. Set a loop duration and export the whole-object motion as one GLB clip. Use Game assets to retain the original skeleton and animation clips.
+The preview and exported loop use the same timing, aspect ratio and background color. The first image sets the default aspect ratio. Use **Fit entire image** to show the whole picture or **Fill frame** to crop its edges. GIFs have a solid background and a long edge of 320 to 960 pixels. Encoding runs locally.
+
+### Create a GIF from a video
+
+Choose **Media → Create a GIF from a video**. Use a file your browser can play. Drag the timeline handles, enter seconds to two decimal places or pause the video and mark either endpoint. **Loop selection** previews the chosen interval. You can also send a range from the video editor with **Make GIF from clip** when captions, masking and splitting are off.
+
+The initial selection covers up to five seconds. Choose a long edge of 240 to 960 pixels and a frame rate of 1 to 24 fps. The tool displays the maximum clip length when the selection exceeds 400 frames or 96 million pixels across all frames. Video decoding and GIF encoding run locally. The GIF loops without sound.
+
+### GIF and animation in the 3D viewer
+
+**GIF** opens a local preview. Choose a spin, vertical float or side-to-side tilt, then set the loop duration and adjust the camera. The viewer renders a seamless loop at 12 fps in the browser. Choose 256, 384 or 512 pixels per side and a background color. Closing the window cancels an in-progress export.
+
+- **Animation** can also save a GLB with a single whole-object motion. Use Game assets to retain the original skeleton and animation clips.
+- **Prepare model** merges visible surfaces in their rest pose into a centered, Y-up GLB in meters. It removes skeletons and clips, bakes morphs and limits texture edges to 2048 pixels.
+- **Reference images** saves front, right, back and left orthographic views at the same scale as four 1024 × 1024 PNGs. Select an image to save it individually or download all four as a ZIP.
 
 ## Optional models and network features
 

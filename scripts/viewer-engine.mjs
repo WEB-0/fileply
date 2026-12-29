@@ -1,4 +1,4 @@
-// Rebuild the web-only Three.js subset from the repository root with
+// Rebuild the shared Three.js subset from the repository root with
 // npm install --no-save --package-lock=false three@0.180.0 esbuild@0.28.2 fflate@0.8.2 meshoptimizer@0.25.0
 // node scripts/viewer-engine.mjs
 import { build } from 'esbuild';
@@ -44,7 +44,7 @@ function replace(source, before, after) {
 
 await build({
   entryPoints: Object.fromEntries(Object.keys(entries).map(name => [name, 'viewer:' + name])),
-  outdir:'web', chunkNames:'three-shared', splitting:true,
+  outdir:'js/studio', chunkNames:'three-shared', splitting:true,
   bundle:true, minify:true, format:'esm', target:'es2022',
   banner: { js: '/*! Three.js 0.180.0 | MIT | Copyright 2010-2025 three.js authors | see three-LICENSE.txt */' },
   plugins:[{
@@ -76,7 +76,7 @@ await build({
     },
   }],
 });
-await copyFile('node_modules/three/LICENSE', 'web/three-LICENSE.txt');
-await copyFile('node_modules/fflate/LICENSE', 'web/fflate-LICENSE.txt');
-await copyFile('node_modules/meshoptimizer/meshopt_simplifier.module.js', 'web/meshopt.js');
-await copyFile('node_modules/meshoptimizer/LICENSE.md', 'web/meshopt-LICENSE.txt');
+await copyFile('node_modules/three/LICENSE', 'js/studio/three-LICENSE.txt');
+await copyFile('node_modules/fflate/LICENSE', 'js/studio/fflate-LICENSE.txt');
+await copyFile('node_modules/meshoptimizer/meshopt_simplifier.module.js', 'js/studio/meshopt.js');
+await copyFile('node_modules/meshoptimizer/LICENSE.md', 'js/studio/meshopt-LICENSE.txt');

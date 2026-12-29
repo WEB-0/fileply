@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawingPDF } from '../web/drawing.js';
+import { drawingPDF } from '../js/studio/drawing.js';
 
 // Record projection requests and page placement independently of browser fonts
 // and JPEG encoders. The binary payload also exercises byte-based PDF offsets.

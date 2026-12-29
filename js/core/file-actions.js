@@ -5,6 +5,8 @@ import { parseOfficial } from './official-names.js';
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
 export const bookAccept = '.txt,.docx,.hwp,.hwpx,.pdf';
 export const batchAccept = [ACCEPT.pdf, ACCEPT.image, '.hwp', '.hwpx'].join(',');
+export const imageGifLimit = 40;
+export const videoGifAccept = '.mp4,.mov,.webm,.m4v,.mkv,.ogv';
 const modelAccept = '.step,.stp,.iges,.igs,.brep,.stl,.obj,.ply,.glb,.3mf';
 const formats = {
   'android-package': { accept: '.apk,.aab', multiple: false },
@@ -17,9 +19,7 @@ const formats = {
   'slides-export': { accept: '.ppt,.pptx,.ppsx', multiple: false },
   'drawing-convert': { accept: '.dxf', multiple: false },
   // The first match leads the suggestions. Keep viewer-only formats out of the converter.
-  ...(globalThis.fileplyDesktop !== true ? {
-    'model-viewer': { accept: modelAccept + ',.gltf,.dae,.fbx,.fcstd,.bim,.3dm,.3ds', multiple: false },
-  } : {}),
+  'model-viewer': { accept: modelAccept + ',.gltf,.dae,.fbx,.fcstd,.bim,.3dm,.3ds', multiple: false },
   'model-convert': { accept: modelAccept, multiple: false },
 };
 export const acceptFor = id => formats[id].accept;
@@ -81,15 +81,15 @@ export function actionsFor(files) {
   if (kinds.size === 1 && kinds.has('image')) {
     if (one) choices.push('photo-form','id-photo','social-grid','image-remove-bg','ai-cutout','ai-enhance');
     else choices.push('image-merge');
+    if (files.length <= imageGifLimit) choices.push('image-gif');
     choices.push('photo-report','image-ocr','image-adjust','image-scan','image-watermark','image-split','image-exif','qr-read');
   }
   if (only(acceptFor('media-convert'))) {
     choices.push('media-player');
     if (one) choices.push('audio-edit','subtitles');
   }
-  const video = '.mp4,.mov,.webm,.m4v,.mkv,.ogv';
-  if (one && only(video)) choices.push('video-edit');
-  if (files.length <= 16 && only(ACCEPT.image + ',' + video)) choices.push('collage');
+  if (one && only(videoGifAccept)) choices.push('video-edit','video-gif');
+  if (files.length <= 16 && only(ACCEPT.image + ',' + videoGifAccept)) choices.push('collage');
   if ([...kinds].every(kind => ['image', 'pdf', 'hangul', 'slides-export'].includes(kind))) {
     choices.push('workflow');
   }

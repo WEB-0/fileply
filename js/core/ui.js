@@ -902,7 +902,10 @@ export function mountSimpleTool(root, def, ctx) {
     const stageEl = previewBox.querySelector('.preview-stage');
     previewBox.classList.add('loading');
     try {
-      const out = await def.preview({ files: st.files, opts: { ...form.values }, ctx, setOption: form.set });
+      const out = await def.preview({
+        files: st.files, opts: { ...form.values }, ctx, setOption: form.set,
+        getOptions: () => ({ ...form.values }),
+      });
       if (my !== st.seq) return;
       if (out && stageEl.firstChild === out) return;
       fill(stageEl, out || h('div', { class: 'muted' }, uiText('미리 볼 내용이 없습니다.')));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readModel } from '../web/read-model.js';
+import { readModel } from '../js/studio/read-model.js';
 
 const read = (name, data) => readModel(new File([data], name), new AbortController().signal);
 const triangle = [0, 0, 0, 2, 0, 0, 0, 1, 0];

@@ -1,7 +1,8 @@
-import { locale } from '../js/lang.js';
+import { locale } from '../lang.js';
 
 const messages = {
   ko: {
+    gif:'GIF 만들기',
     game:'게임 에셋', howGame:'게임 에셋에서 원점, 크기, 충돌 범위와 폴리곤 수를 미리 확인하고 Unity·Unreal Engine·Godot용 파일 또는 스프라이트 시트를 저장하세요. 동작이 있는 파일은 화면 아래에서 재생할 수 있습니다.',
     facet:'삼각형을 평면으로 구성한 STEP입니다. 원래 곡면과 설계 이력은 복원되지 않습니다.',
     stepLimit:'STEP 생성은 삼각형 1만 개 이하의 닫힌 단일 메시에서 지원합니다.',
@@ -25,6 +26,7 @@ const messages = {
     howSection:'단면 보기에서 축과 위치를 정하면 절단선이 주황색으로 표시됩니다. 단면은 DXF·SVG로, 전체 모델은 3면도 PDF나 프로그램별 파일로 저장하세요.',
   },
   en: {
+    gif:'Create GIF',
     game:'Game assets', howGame:'Preview the pivot, scale, collision shape and triangle count in Game assets. Export for Unity, Unreal Engine or Godot, or make a sprite sheet. Use the playback bar for animated models.',
     facet:'Faceted STEP with planar triangles. Original curved surfaces and feature history are not reconstructed.',
     stepLimit:'STEP generation requires one closed mesh with at most 10,000 triangles.',
@@ -48,6 +50,7 @@ const messages = {
     howSection:'Pick the section axis and position to see the cut in orange. Export the section as DXF or SVG, or the whole model as a three-view PDF or an app-specific file.',
   },
   ja: {
+    gif:'GIFを作成',
     game:'ゲーム素材', howGame:'ゲーム素材で原点・倍率・衝突形状・三角形数を確認し、Unity・Unreal Engine・Godot 用のモデルやスプライトシートを保存できます。動きのあるモデルは画面下で再生できます。',
     facet:'三角形の平面で構成した STEP です。元の曲面や設計履歴は復元されません。',
     stepLimit:'STEP の生成には三角形が 1 万個以下の閉じた単一メッシュが必要です。',
@@ -71,6 +74,7 @@ const messages = {
     howSection:'「断面表示」で軸と位置を選ぶと、切断線がオレンジ色で表示されます。断面はDXFまたはSVGで、モデル全体は三面図PDFやアプリ別の形式で保存できます。',
   },
   'zh-CN': {
+    gif:'制作 GIF',
     game:'游戏素材', howGame:'在游戏素材中预览轴心、缩放、碰撞体和三角形数量，然后导出 Unity、Unreal Engine、Godot 模型或精灵图集。动画模型可在下方播放。',
     facet:'STEP 由三角平面组成，无法还原原始曲面与设计历史。',
     stepLimit:'生成 STEP 需要单个封闭网格，三角形数量不超过 1 万。',
@@ -94,6 +98,7 @@ const messages = {
     howSection:'在“查看剖面”中选择剖切轴和位置，剖切线会以橙色显示。可将剖面导出为 DXF 或 SVG，也可将整个模型保存为三视图 PDF 或目标应用支持的文件。',
   },
   'zh-TW': {
+    gif:'製作 GIF',
     game:'遊戲素材', howGame:'在遊戲素材中預覽軸心、縮放、碰撞形狀與三角形數量，並匯出 Unity、Unreal Engine、Godot 模型或精靈圖集。動畫模型可在下方播放。',
     facet:'STEP 由三角形平面組成，無法還原原始曲面與設計歷程。',
     stepLimit:'產生 STEP 需要單一封閉網格，三角形數量不超過 1 萬。',

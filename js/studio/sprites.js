@@ -1,4 +1,4 @@
-import { h, fill } from '../js/core/dom.js';
+import { h, fill } from '../core/dom.js';
 
 const labels = {
   ko: {

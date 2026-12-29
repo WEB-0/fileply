@@ -11,7 +11,8 @@ export const SITE = {
   tagline: english ? localize('Document, image and media tools') : 'PDF 편집, 한글 문서 변환, 사진 용량 줄이기',
 };
 
-export const webMake = globalThis.fileplyDesktop === true ? null : {
+export const makeCategory = {
+  id: 'make', hue: 'slate',
   title: t('3D·제작 도구', '3D & creation'),
   desc: t('3D 뷰어, QR 코드, 서명·도장, 인터넷 속도 측정', '3D viewer, QR codes, signatures and speed test'),
   // Include the original category keywords without matching every tool to “3D”.
@@ -29,7 +30,7 @@ export const CATEGORIES = [
   { id: 'to-pdf', title: uiText('PDF로 변환'), desc: uiText('이미지·한글·문서를 PDF로'), hue: 'amber' },
   { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로'), hue: 'green' },
   { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다'), hue: 'pink' },
-  { id: 'make', hue: 'slate', ...(webMake ?? { title: uiText('만들기·보기'), desc: uiText('QR 코드, 서명·도장, 보기·비교') }) },
+  makeCategory,
 ];
 
 export const TOOLS = [
@@ -120,6 +121,12 @@ export const TOOLS = [
   { id: 'image-scan', cat: 'image', icon: 'scan', title: uiText('문서 사진 보정'), desc: uiText('휴대폰으로 찍은 문서를 스캔본처럼'), kw: '스캔 보정 기울기 문서 사진 흑백 선명 그림자 제거 deskew' },
   { id: 'image-watermark', cat: 'image', icon: 'image-watermark', title: uiText('이미지 워터마크'), desc: uiText('기관명·로고를 사진에 한꺼번에'), kw: '워터마크 로고 글자 넣기 watermark 출처' },
   { id: 'image-merge', cat: 'image', icon: 'stitch', title: uiText('이미지 이어 붙이기'), desc: uiText('가로·세로·바둑판으로 한 장에'), kw: '이미지 합치기 이어붙이기 콜라주 캡처 붙이기 collage' },
+  {
+    id: 'image-gif', module: '../js/studio/image-gif.js', cat: 'image', icon: 'badge:GIF',
+    title: t('이미지로 GIF 만들기', 'Create a GIF from images'),
+    desc: t('사진 한 장에 확대 효과를 주거나 여러 장을 이어 재생', 'Zoom into one photo or animate a sequence of images'),
+    kw: '사진으로 움짤 만들기 이미지를 GIF로 변환 GIF생성기 애니메이션 슬라이드쇼 반복 재생 확대 이동 전환 jpg png webp animated gif maker images photos slideshow zoom pan fade loop',
+  },
   { id: 'image-split', cat: 'image', icon: 'scissors', title: uiText('이미지 나누기'), desc: uiText('긴 캡처나 큰 그림을 여러 조각으로'), kw: '이미지 분할 자르기 조각 긴 캡처 split' },
   { id: 'id-photo', cat: 'image', icon: 'idcard', title: uiText('증명사진 인쇄판'), desc: uiText('사진 한 장을 A4·4×6에 여러 장 배치'), kw: '증명사진 반명함 여권 사진 인화 배치 신분증' },
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
@@ -136,16 +143,22 @@ export const TOOLS = [
   { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
   { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
   { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('DWG·SVG·PNG·PDF로 내보내기'), kw: 'dxf cad 2d 선 도면' },
-  ...(webMake ? [{
-    id: 'model-viewer', module: '../web/model-viewer.js', cat: 'make', also: ['formats'], icon: 'cube',
+  {
+    id: 'model-viewer', module: '../js/studio/model-viewer.js', cat: 'make', also: ['formats'], icon: 'cube',
     title: t('3D 뷰어', '3D viewer'),
     desc: t('거리 측정·단면 보기·3면도 PDF와 프로그램별 내보내기', 'Measure distances, view sections and export three-view PDFs'),
-    kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation ai 3d tripo 트리포 meshy 메쉬 메쉬AI 메시AI 리깅 rigging 모션',
-  }] : []),
+    kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation gif 움짤 gif생성기 회전 모션',
+  },
   { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
 
   { id: 'video-edit', cat: 'media', icon: 'badge:▶', title: uiText('동영상 편집·압축'), desc: uiText('자르기·분할·자막·가리기·프레임 속도'), kw: ' WhatsApp status cutter resize video FPS 30초 동영상 로고 크기 용량' },
+  {
+    id: 'video-gif', module: '../js/studio/video-gif.js', cat: 'media', icon: 'badge:GIF',
+    title: t('동영상으로 GIF 만들기', 'Create a GIF from a video'),
+    desc: t('동영상에서 원하는 구간을 골라 반복 GIF로 저장', 'Trim a video clip and save it as a looping GIF'),
+    kw: '동영상을 GIF로 변환 동영상으로 움짤 만들기 영상 비디오 구간 클립 반복 재생 GIF생성기 mp4 mov webm m4v mkv ogv video to animated gif maker trim clip loop',
+  },
 
   { id: 'psd-layers', cat: 'image', icon: 'layers', title: uiText('PSD 레이어 추출'), desc: uiText('그룹을 유지한 OpenRaster 또는 개별 PNG'), kw: ' Photoshop psd ora' },
 

@@ -1,10 +1,13 @@
 import { h, btn, hint, row, t } from './_studio.js';
+import { localize } from '../lang.js';
+import { videoGifAccept } from '../core/file-actions.js';
+import { filterAccept } from '../core/files.js';
 
 const sessions = new WeakMap();
 const clock = (s) => Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0');
 
 // Keep one decoder while the user adjusts options. Never start playback implicitly.
-export function clipPreview({ files: [file], ctx, opts, setOption }, render) {
+export function clipPreview({ files: [file], ctx, opts, setOption, getOptions }, render) {
   const previous = sessions.get(ctx);
   if (previous?.file === file) {
     previous.update(opts, render);
@@ -36,6 +39,17 @@ export function clipPreview({ files: [file], ctx, opts, setOption }, render) {
     if (!Number.isFinite(media.duration)) return;
     setOption(key, Number(media.currentTime.toFixed(2)));
   }
+  // Only the original clip travels to the GIF tool. Never drop a visual edit.
+  const canTransfer = o => !o.mask && !o.caption && !o.split;
+  const gif = render && ctx.tool?.('video-gif') && filterAccept([file], videoGifAccept).length
+    ? btn(t('이 구간을 GIF로', localize('Make GIF from clip')), () => {
+        const options = getOptions();
+        if (!canTransfer(options)) return;
+        const range = { start: options.start, end: options.end };
+        ctx.go('video-gif', [file], new Map([['video-gif', range]]));
+      })
+    : null;
+  if (gif) gif.hidden = !canTransfer(current);
   const root = h(
     'div',
     { class: 'form', style: { width: '100%', minWidth: 0 } },
@@ -49,6 +63,7 @@ export function clipPreview({ files: [file], ctx, opts, setOption }, render) {
         setOption('start', 0);
         setOption('end', 0);
       }),
+      gif,
     ),
     picture,
     hint(
@@ -64,6 +79,7 @@ export function clipPreview({ files: [file], ctx, opts, setOption }, render) {
     ),
   );
   function refresh() {
+    if (gif) gif.hidden = !canTransfer(current) || !!media.error;
     if (closed || !Number.isFinite(media.duration)) return;
     seek.max = media.duration;
     seek.value = media.currentTime;
@@ -107,6 +123,7 @@ export function clipPreview({ files: [file], ctx, opts, setOption }, render) {
   ctx.onCleanup(stop);
   media.onloadedmetadata = media.onloadeddata = media.onseeked = media.ontimeupdate = refresh;
   media.onerror = () => {
+    if (gif) gif.hidden = true;
     if (!closed)
       info.textContent = t(
         '이 브라우저에서 원본 미리 보기를 지원하지 않습니다.',
