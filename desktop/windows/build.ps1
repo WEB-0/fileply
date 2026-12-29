@@ -3,7 +3,8 @@ param(
     [string] $Output = (Join-Path $PSScriptRoot '..\build\windows\Fileply.exe'),
     [string] $Compiler = 'csc.exe',
     [switch] $Store,
-    [switch] $Preview
+    [switch] $Preview,
+    [switch] $PreviewX64
 )
 $ErrorActionPreference = 'Stop'
 $version = '1.0.2903.40'
@@ -11,6 +12,8 @@ $hash = 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("Fileply-" + [guid]::NewGuid().ToString('N'))
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ($Store -and $Preview) { throw 'Choose Store or Preview, not both.' }
+if ($PreviewX64 -and !$Preview) { throw '-PreviewX64 is limited to preview builds.' }
+$platform = if ($PreviewX64) { 'x64' } else { 'anycpu' }
 if ($Preview -and !$PSBoundParameters.ContainsKey('Output')) {
     $Output = Join-Path $PSScriptRoot '..\build\preview\Fileply.exe'
 }
@@ -31,7 +34,7 @@ try {
     & py -3 (Join-Path $root 'scripts\desktop-site.py') $site
     if ($LASTEXITCODE -ne 0) { throw 'Website packaging failed' }
 
-    $flags = @('/nologo','/target:winexe','/platform:anycpu','/optimize+','/langversion:7.2',
+    $flags = @('/nologo','/target:winexe',"/platform:$platform",'/optimize+','/langversion:7.2',
         '/deterministic+','/codepage:65001',"/out:$exe","/win32icon:$PSScriptRoot\Fileply.ico",
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
         '/r:System.Net.Http.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',

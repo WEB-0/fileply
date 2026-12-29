@@ -94,6 +94,8 @@ foreach ($check in '--self-test', '--windows-test') {
 
 GitHub Actions는 `windows-latest`(Windows Server x64)와 `windows-11-arm`(Windows 11 ARM64)에서 같은 시험을 실행합니다. 실행 요약에 실제 Windows 에디션과 빌드, 아키텍처를 기록합니다. Windows 10·11 x64 호환성은 해당 운영체제를 설치한 별도 PC나 가상 머신에서 아래 명령으로 확인하세요.
 
+Windows 11 ARM64의 추가 검사 `x64-emulation`은 시험판만 x64로 빌드해 실행합니다. Fileply·Node·Chromium의 PE 헤더에서 x64를 확인한 뒤 WebView2와 내장 화면을 검사합니다. 이 결과는 ARM64에서 x64 앱을 실행하는 경우에만 해당합니다. 일반판과 Store 빌드는 AnyCPU를 유지합니다.
+
 ```powershell
 npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1 jszip@3.10.1 occt-import-js@0.0.23 rhino3dm@8.4.0
 ./scripts/test-windows-preview.ps1

@@ -11,10 +11,17 @@ permissions:
 
 jobs:
   preview:
+    name: preview (${{ matrix.os }}, ${{ matrix.mode }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-11-arm]
+        include:
+          - os: windows-latest
+            mode: native
+          - os: windows-11-arm
+            mode: native
+          - os: windows-11-arm
+            mode: x64-emulation
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -33,10 +40,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Select x64 Node for Windows on Arm
+        if: matrix.mode == 'x64-emulation'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          architecture: x64
+          package-manager-cache: false
       - name: Install test dependencies
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.62.1 jszip@3.10.1 occt-import-js@0.0.23 rhino3dm@8.4.0
+      - name: Install x64 Chromium for emulation
+        if: matrix.mode == 'x64-emulation'
+        run: node node_modules/playwright-core/cli.js install chromium --no-shell
       - name: Run Windows, WebView2 and Edge tests without publishing
+        if: matrix.mode == 'native'
         shell: pwsh
         run: ./scripts/test-windows-preview.ps1
+      - name: Run x64 Fileply and Chromium under Windows 11 Arm64 emulation
+        if: matrix.mode == 'x64-emulation'
+        shell: pwsh
+        run: ./scripts/test-windows-preview.ps1 -X64
       - name: Run unit tests on Windows
         run: npm test
