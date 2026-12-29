@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '9da871a9aff7a85eb4bfcd887496bba327ebdfe5' }}
+      EVALUATE: ${{ github.repository == 'WEB-0/fileply' && github.actor == 'WEB-0' && startsWith(github.event.head_commit.message, 'Run approved Fileply Windows 11 x64 evaluation') && github.run_attempt == '1' && github.event.before == '1358f955ca319699851152a05d77ee3356132098' }}
     steps:
       - name: Check CPU, memory and storage for desktop tests
         run: |
@@ -35,10 +35,13 @@ jobs:
               os.close(guest)
           print('KVM x64 guest creation passed')
           PY
-      - name: Check UEFI, TPM and disk image utilities
+      - name: Refresh runner package metadata
+        timeout-minutes: 4
+        run: sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 update
+      - name: Install QEMU, UEFI, TPM and disk image utilities
+        timeout-minutes: 5
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y -qq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl aria2 tesseract-ocr-kor tesseract-ocr-eng
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 install --no-install-recommends -y qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools xorriso acl aria2 tesseract-ocr-kor tesseract-ocr-eng
           qemu-system-x86_64 --version
           ls -lh /usr/share/OVMF/
           swtpm --version
