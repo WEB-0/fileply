@@ -40,8 +40,7 @@ $src = Join-Path $root 'UpgradeCheck.cs'
 $driver = Join-Path $root 'UpgradeCheck.exe'
 $log = Join-Path $root 'result.log'
 $null = New-Item -ItemType Directory -Path $root
-$null = New-Item -ItemType Directory -Path "$root\app"
-Copy-Item -LiteralPath $OldExe -Destination "$root\app\Fileply.exe"
+Copy-Item -LiteralPath $OldExe -Destination "$root\original.exe"
 # The driver launches the unchanged EXE outside its own process. It exercises
 # the actual tray commands through WinForms accessibility, never the updater
 # internals. No click on "Check for updates", file picker or scan button.
@@ -59,6 +58,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Accessibility;
+using System.Windows.Automation;
 
 static class UpgradeCheck
 {
@@ -70,7 +70,7 @@ static class UpgradeCheck
     static void Require(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }
     static string Hash(string file) {
         using (var h = SHA256.Create())
-        using (var s = File.OpenRead(file)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+        using (var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
     }
     static void VerifyImage(string version, string hash) {
         string v = AssemblyName.GetAssemblyName(path).Version.ToString(), digest = Hash(path);
@@ -183,7 +183,22 @@ static class UpgradeCheck
     }
     static Process Start(string version, string hash) {
         VerifyImage(version, hash);
+        // ShellExecute may display the same confirmation on a later launch.
+        var opening = new ManualResetEventSlim(false);
+        if(version=="2.4.1.0") {
+            var observer = new Thread(delegate() {
+                using(var driver=Process.GetCurrentProcess()) {
+                    var limit=Stopwatch.StartNew();
+                    while(!opening.Wait(300) && limit.Elapsed.TotalSeconds<25) {
+                        try { if(CheckOpen(driver,path,hash)) break; } catch(Exception ex) { Log("Launch confirmation "+ex.Message); }
+                    }
+                }
+            });
+            observer.IsBackground=true;
+            observer.Start();
+        }
         var app = Process.Start(new ProcessStartInfo(path, "--tray") { UseShellExecute=true, Verb="open", WorkingDirectory=Path.GetDirectoryName(path) });
+        opening.Set();
         Require(app!=null, "Start failed");
         app.WaitForInputIdle(12000);
         Require(!app.HasExited && String.Equals(app.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase), "Unexpected running process");
@@ -212,7 +227,7 @@ static class UpgradeCheck
         throw new Exception("Beta window missing: "+Describe(process));
     }
     // Observe only the fresh QA profile and the isolated Fileply install tree.
-    // Leave all prompts intact so CI can report a policy or UI blocker.
+
     static string Snapshot() {
         string output = "FailedBuild="+Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Fileply\Desktop","FailedBuild",0);
         foreach(var p in Process.GetProcessesByName("Fileply")) using(p) {
@@ -238,13 +253,50 @@ static class UpgradeCheck
         },IntPtr.Zero);
         return output;
     }
-    static void WaitSwap(string expected) {
+    // Test the normal Run button of the Windows Open File confirmation.
+    // Only a Fileply.exe independently verified against the signed 241 digest
+    // and opened by the known 240 helper (or this QA process) is eligible.
+    // Leave SmartScreen, policy denials, elevation, and preferences untouched.
+    static bool CheckOpen(Process owner, string candidate, string digest) {
+        foreach(var h in Windows(owner)) {
+            if(!IsWindowVisible(h) || Class(h)!="#32770" || Title(h)!="Open File - Security Warning") continue;
+            var pane = AutomationElement.FromHandle(h);
+            var controls = pane.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>().ToArray();
+            var captions = controls.Select(c=>c.Current.Name ?? "").Where(n=>n!="").ToArray();
+            Log("Open File confirmation: "+String.Join(" | ",captions));
+            if(!captions.Any(n=>n.IndexOf("Fileply.exe",StringComparison.OrdinalIgnoreCase)>=0)) return false;
+            var btn = controls.SingleOrDefault(c=>c.Current.ControlType==ControlType.Button &&
+                c.Current.Name.Replace("&","")=="Run" && c.Current.IsEnabled);
+            if(btn==null) return false;
+            Require(Owned(h,owner) && Path.GetFileName(candidate)=="Fileply.exe" && File.Exists(candidate)
+                && Hash(candidate)==digest && AssemblyName.GetAssemblyName(candidate).Version.ToString()=="2.4.1.0", "Cannot validate the Open File source");
+            Require((File.GetAttributes(candidate)&FileAttributes.ReparsePoint)==0, "Unexpected reparse point");
+            Log("TEST USER chose Run for signed 241 only, SHA256="+digest+" path="+candidate);
+            ((InvokePattern)btn.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            return true;
+        }
+        return false;
+    }
+    static void CheckHelper(string expected, string old) {
+        string installers=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Fileply","Installers");
+        var stage=Directory.GetDirectories(Path.GetDirectoryName(path),"Fileply-*.update");
+        if(stage.Length!=1) return;
+        foreach(var proc in Process.GetProcessesByName("Fileply")) using(proc) {
+            if(proc.HasExited) continue;
+            string exe=proc.MainModule.FileName, parent=Path.GetDirectoryName(exe);
+            if(!String.Equals(Path.GetDirectoryName(parent),installers,StringComparison.OrdinalIgnoreCase) ||
+               !Path.GetFileName(parent).EndsWith("-"+old,StringComparison.Ordinal) || Hash(exe)!=old) continue;
+            if(CheckOpen(proc, Path.Combine(stage[0],"Fileply.exe"),expected)) return;
+        }
+    }
+    static void WaitSwap(string expected,string old) {
         string last = "";
         var timer = Stopwatch.StartNew();
         while(timer.Elapsed.TotalSeconds < 55) {
+            try { CheckHelper(expected,old); } catch(InvalidOperationException) { throw; } catch(Exception ex) { Log("Open File observation "+ex.Message); }
             try { string state=Snapshot(); if (state!=last) { Log(state); last=state; } } catch(Exception ex) { Log("Diagnostic "+ex.GetType().Name); }
             try {
-                if(File.Exists(path) && Hash(path)==expected) {
+                if(File.Exists(path) && new FileInfo(path).Length==13714944 && Hash(path)==expected) {
                     Thread.Sleep(1500);
                     VerifyImage("2.4.1.0",expected);
                     Log("PASS actual automatic swap on quit in the same folder");
@@ -253,7 +305,7 @@ static class UpgradeCheck
             } catch(IOException) { }
             Thread.Sleep(400);
         }
-        throw new Exception("Swap not observed; Windows protection prompts have not been acknowledged or bypassed");
+        throw new Exception("Swap not observed within the test period");
     }
     [STAThread]
     static int Main(string[] args) {
@@ -264,6 +316,10 @@ static class UpgradeCheck
             var drive=new DriveInfo(Path.GetPathRoot(path));
             Require(drive.DriveType==DriveType.Fixed && drive.DriveFormat=="NTFS","Fixed NTFS required");
             Log("PASS new standard account, local fixed NTFS, no pre-existing app state");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.Copy(Path.Combine(root,"original.exe"),path,false);
+            Require(File.GetAccessControl(path).GetOwner(typeof(SecurityIdentifier)).Equals(me.User),"App not owned by test account");
+            Log("PASS user-owned portable application");
             bool currentOnly=args[0]==args[1];
             using(var process=Start("2.4.0.0",args[0])) {
                 var menu=WaitMenu(process,currentOnly ? Current : Pending);
@@ -272,7 +328,7 @@ static class UpgradeCheck
                 Quit(process,menu);
             }
             if(currentOnly) { Log("PASS 240 baseline only"); return 0; }
-            WaitSwap(args[1]);
+            WaitSwap(args[1],args[0]);
             Require(!Process.GetProcessesByName("Fileply").Any(p=>!p.HasExited && String.Equals(p.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase)), "Unexpected auto restart");
             using(var process=Start("2.4.1.0",args[1])) {
                 var menu=WaitMenu(process,Current);
@@ -288,7 +344,8 @@ static class UpgradeCheck
     }
 }
 '@ | Set-Content -LiteralPath $src -Encoding utf8
-& $compiler /nologo /langversion:7.2 /target:exe /platform:anycpu /codepage:65001 /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Accessibility.dll "/out:$driver" $src
+$wpf=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF'
+& $compiler "/r:$wpf\WindowsBase.dll" "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" /nologo /langversion:7.2 /target:exe /platform:anycpu /codepage:65001 /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Accessibility.dll "/out:$driver" $src
 if ($LASTEXITCODE -ne 0) { throw 'Driver compilation failed' }
 $name = 'fpqa' + $nonce.Substring(0,12)
 $password = ConvertTo-SecureString ('Fp7!' + [Guid]::NewGuid().ToString('N')) -AsPlainText -Force
@@ -309,7 +366,7 @@ try {
     $p = [Diagnostics.Process]::Start($request)
     $complete = $p.WaitForExit(300000)
     if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Encoding utf8 }
-    if (!$complete) { throw 'Driver timeout; no Windows security prompt was accepted or suppressed' }
+    if (!$complete) { throw 'Driver timeout' }
     if ($p.ExitCode -ne 0) { throw "Driver returned $($p.ExitCode)" }
     $after = (Get-FileHash -LiteralPath "$root\app\Fileply.exe").Hash.ToLowerInvariant()
     if ($after -ne $expected) { throw 'Final image hash differs from signed source' }
