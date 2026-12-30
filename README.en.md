@@ -25,6 +25,7 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | What you want to do | Open the tool |
 | --- | --- |
 | Check tables and page layout before saving an HWP or HWPX document | [HWP to PDF](https://fileply.kr/?lang=en#/hwp-to-pdf) |
+| Edit text, formatting and tables without Hangul installed | [Edit HWP & HWPX](https://fileply.kr/?lang=en#/hwp-edit) |
 | Compress Hangul documents, replace text, extract images and tables, or split a document | [Manage HWP & HWPX](https://fileply.kr/?lang=en#/hwp-manage) |
 | Arrange photos and captions in HWPX or PDF | [Photo report](https://fileply.kr/?lang=en#/photo-report) |
 | Check blank or duplicate pages and split by name or ID | [Organize PDF](https://fileply.kr/?lang=en#/organize) · [Split PDF](https://fileply.kr/?lang=en#/split) |

@@ -27,6 +27,7 @@
 | 하고 싶은 일 | 바로 열기 |
 | --- | --- |
 | 한글 문서의 표와 쪽 배치를 살펴보고 PDF로 저장하기 | [한글(HWP·HWPX)을 PDF로](https://fileply.kr/?lang=ko#/hwp-to-pdf) |
+| 한글 프로그램 없이 글자·서식·표 고치기 | [한글 문서 편집](https://fileply.kr/?lang=ko#/hwp-edit) |
 | 한글 용량 줄이기, 문구 교체, 그림·표 추출, 문서 나누기 | [한글 문서 관리](https://fileply.kr/?lang=ko#/hwp-manage) |
 | 선택한 폴더에서 오래된 임시 파일과 중복 파일 확인하기 | [저장 공간 정리 (베타)](https://fileply.kr/?lang=ko#/cleaner) |
 | 활동 사진과 설명을 한글 문서나 PDF에 배치하기 | [사진대지 만들기](https://fileply.kr/?lang=ko#/photo-report) |

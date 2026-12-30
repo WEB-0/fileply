@@ -168,7 +168,7 @@ function matchingTools(files, kinds) {
   }
   if (kinds.has('document')) return one ? ['doc-to-pdf'] : [];
   if (kinds.size > 1) return kinds.has('hangul') ? ['merge', 'batch-convert'] : ['merge', 'batch-convert', 'organize'];
-  if (kinds.has('hangul')) return one ? ['hwp-to-pdf', 'hwp-copies', 'hwp-batch', 'merge'] : ['hwp-batch', 'batch-convert', 'merge'];
+  if (kinds.has('hangul')) return one ? ['hwp-to-pdf', 'hwp-edit', 'hwp-copies', 'hwp-batch', 'merge'] : ['hwp-batch', 'batch-convert', 'merge'];
   if (kinds.has('pdf')) return one
     ? ['edit', 'organize', 'merge', 'split', 'compress', 'pdf-to-hwpx', 'pdf-to-image', 'viewer', 'page-numbers', 'watermark', 'protect']
     : ['merge', 'batch-convert', 'organize', 'compress'];

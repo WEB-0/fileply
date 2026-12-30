@@ -1,0 +1,130 @@
+diff --git a/rhwp-studio/index.html b/rhwp-studio/index.html
+index 5c6a710e..735193e8 100644
+--- a/rhwp-studio/index.html
++++ b/rhwp-studio/index.html
+@@ -14,6 +14,14 @@
+   <link rel="apple-touch-icon" href="/icons/icon-256.png" />
+   <title>rhwp-studio</title>
+   <link rel="stylesheet" href="/src/style.css" />
++  <meta name="robots" content="noindex" />
++  <style>
++    /* Hancom's fonts cannot be redistributed. Use an installed copy or a bundled substitute. */
++    @font-face{font-family:'함초롬바탕';font-weight:400;src:local('HCR Batang'),local('함초롬바탕'),url('./fonts/NotoSerifKR-Regular.woff2') format('woff2')}
++    @font-face{font-family:'함초롬바탕';font-weight:700;src:local('HCR Batang Bold'),local('함초롬바탕 Bold'),url('./fonts/NotoSerifKR-Bold.woff2') format('woff2')}
++    @font-face{font-family:'함초롬돋움';font-weight:400;src:local('HCR Dotum'),local('함초롬돋움'),url('./fonts/Pretendard-Regular.woff2') format('woff2')}
++    @font-face{font-family:'함초롬돋움';font-weight:700;src:local('HCR Dotum Bold'),local('함초롬돋움 Bold'),url('./fonts/Pretendard-Bold.woff2') format('woff2')}
++  </style>
+ </head>
+ <body>
+   <div id="studio-root">
+diff --git a/rhwp-studio/public/theme-init.js b/rhwp-studio/public/theme-init.js
+index f505cdcc..560807eb 100644
+--- a/rhwp-studio/public/theme-init.js
++++ b/rhwp-studio/public/theme-init.js
+@@ -7,7 +7,7 @@
+ (() => {
+   const root = document.documentElement;
+   const isThemeMode = (value) => value === 'system' || value === 'light' || value === 'dark';
+-  let mode = 'system';
++  let mode = 'light';
+   let skin = 'default';
+   try {
+     const settings = JSON.parse(localStorage.getItem('rhwp-settings') || '{}');
+@@ -17,7 +17,7 @@
+     // 스킨 목록은 core/user-settings.ts 의 THEME_SKINS 와 함께 갱신한다.
+     if (storedSkin === 'flat' || storedSkin === 'oldschool') skin = storedSkin;
+   } catch {
+-    mode = 'system';
++    mode = 'light';
+   }
+   if (skin !== 'default') root.dataset.themeSkin = skin;
+   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+diff --git a/rhwp-studio/src/core/user-settings.ts b/rhwp-studio/src/core/user-settings.ts
+index f68db209..fba0d983 100644
+--- a/rhwp-studio/src/core/user-settings.ts
++++ b/rhwp-studio/src/core/user-settings.ts
+@@ -169,7 +169,7 @@ function defaultSettings(): AppSettings {
+       recentFontCount: 3,
+     },
+     theme: {
+-      mode: 'system',
++      mode: 'light',
+       skin: 'default',
+       skinChosen: false,
+     },
+@@ -189,9 +189,9 @@ function defaultSettings(): AppSettings {
+       zoomFitMode: 'none',
+     },
+     autosave: {
+-      recoveryEnabled: true,
++      recoveryEnabled: false,
+       recoveryIntervalMinutes: 10,
+-      idleSaveEnabled: true,
++      idleSaveEnabled: false,
+       idleDelaySeconds: 10,
+     },
+     import: {
+diff --git a/rhwp-studio/src/main.ts b/rhwp-studio/src/main.ts
+index 14ac5265..1a2cb495 100644
+--- a/rhwp-studio/src/main.ts
++++ b/rhwp-studio/src/main.ts
+@@ -67,6 +67,7 @@ import {
+   EMBED_HIDDEN_EDIT_COMMAND_IDS,
+   EMBED_HIDDEN_FILE_COMMAND_IDS,
+   isEmbedSwallowedFileShortcut,
++  resolveChromeMode,
+   resolveChromeModeRequest,
+ } from '@/ui/chrome-mode';
+ import { initRhwpDev } from '@/core/rhwp-dev';
+@@ -491,7 +492,9 @@ let autosaveStatusRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+ let autosavePreviousMessage: string | null = null;
+ 
+ function autosaveScheduleFromUserSettings(): AutosaveScheduleSettings {
+-  const settings = userSettings.getAutosaveSettings();
++  const settings = { ...userSettings.getAutosaveSettings() };
++  // Embedded pages never offer recovery, so a stored draft would only be left behind.
++  if (resolveChromeMode(window.location.search) === 'embed') settings.recoveryEnabled = settings.idleSaveEnabled = false;
+   return {
+     recoveryEnabled: settings.recoveryEnabled,
+     recoveryIntervalMs: settings.recoveryIntervalMinutes * 60_000,
+@@ -2000,7 +2003,7 @@ async function loadBytes(
+       // 핸들이 있으면 라이브 재열기용으로 함께 기록하고, 없으면(드롭/input/URL 로드)
+       // 메타-only 로 기록한다 — 목록에는 남기되 자동 재열기는 핸들 있는 항목만 가능하다.
+       // 자동저장 복구본은 options.skipRecent 로 제외.
+-      if (!options.skipRecent) {
++      if (!options.skipRecent && chromeMode !== 'embed') {
+         recentSubmenuExpanded = false;
+         void addRecentDoc({
+           fileName: wasm.fileName,
+diff --git a/rhwp-studio/src/ui/chrome-mode.ts b/rhwp-studio/src/ui/chrome-mode.ts
+index 5fe3ae70..ea61c352 100644
+--- a/rhwp-studio/src/ui/chrome-mode.ts
++++ b/rhwp-studio/src/ui/chrome-mode.ts
+@@ -50,6 +50,7 @@ export const EMBED_HIDDEN_FILE_COMMAND_IDS: readonly string[] = [
+  */
+ export const EMBED_HIDDEN_EDIT_COMMAND_IDS: readonly string[] = [
+   'edit:compare-documents',
++  'edit:document-history',
+ ];
+ 
+ /** KeyboardEvent에서 단축키 판정에 쓰는 부분 — 순수 함수 테스트용 구조적 타입. */
+diff --git a/rhwp-studio/src/ui/options-dialog.ts b/rhwp-studio/src/ui/options-dialog.ts
+index 4321845d..67277018 100644
+--- a/rhwp-studio/src/ui/options-dialog.ts
++++ b/rhwp-studio/src/ui/options-dialog.ts
+@@ -3,6 +3,7 @@
+  *
+  * 탭 구조: [글꼴] (향후 [편집], [보기] 등 탭 추가 가능)
+  */
++import { resolveChromeMode } from './chrome-mode';
+ import { ModalDialog } from './dialog';
+ import { userSettings } from '@/core/user-settings';
+ import { FontSetDialog } from './font-set-dialog';
+@@ -258,6 +259,7 @@ export class OptionsDialog extends ModalDialog {
+ 
+     const saveSection = document.createElement('div');
+     saveSection.className = 'dialog-section';
++    saveSection.hidden = resolveChromeMode(window.location.search) === 'embed';
+ 
+     const saveTitle = document.createElement('div');
+     saveTitle.className = 'dialog-section-title';

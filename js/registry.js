@@ -83,6 +83,7 @@ export const TOOLS = [
 
   // ── PDF로 변환 ──
   { id: 'image-to-pdf', also: ['image'], cat: 'to-pdf', icon: 'image-to-pdf', title: uiText('이미지를 PDF로'), desc: uiText('JPG·PNG·HEIC 사진을 PDF로 묶기'), kw: 'JPG PNG HEIC WEBP SVG 사진 이미지 PDF로 변환 jpg를 pdf로' },
+  { id: 'hwp-edit', cat: 'hangul', icon: 'edit', badge: t('베타', 'Beta'), title: t('한글 문서 편집', 'Edit HWP & HWPX'), desc: t('설치 없이 글자·서식·표 고치기', 'Edit text, formatting and tables'), kw: '한글 에디터 편집기 수정 고치기 작성 새 문서 한컴 아래아한글 hwp hwpx hangul editor write' },
   { id: 'hwp-to-pdf', also: ['to-pdf'], cat: 'hangul', icon: 'hwp', title: uiText('한글(HWP)을 PDF로'), desc: uiText('HWP·HWPX 파일을 열어 PDF로'), kw: '한글 한컴 hwp hwpx 변환 보기 뷰어 아래아한글' },
   { id: 'hwp-copies', cat: 'hangul', icon: 'hwpx', title: uiText('한글 양식 채우기'), desc: uiText('문구를 바꿔 여러 사본 만들기'), kw: '한컴 이름 안내장 이름표 치환 찾기 바꾸기 메일 머지 hwp hwpx template fill copies replace mail merge' },
   { id: 'hwp-mailmerge', cat: 'hangul', icon: 'form', title: t('한글 메일머지', 'HWP mail merge'), desc: t('Excel·CSV 명단을 한글 양식에 채우기', 'Fill a Hangul template from Excel or CSV'), kw: '한컴 엑셀 양식 수료증 상장 이름표 개인별 일괄 생성 메일 머지 Excel xlsx xls csv hwp hwpx mail merge' },

@@ -35,7 +35,7 @@ function priorities(files) {
         : [...hints,'image-to-pdf','image-merge','photo-report','image-gif','image-compress','batch-convert','share-check','image-crop'];
     }
     case 'hangul':
-      return one ? ['hwp-to-pdf','hwp-manage','hwp-copies','merge'] : ['hwp-batch','hwp-manage','merge','batch-convert'];
+      return one ? ['hwp-to-pdf','hwp-edit','hwp-manage','hwp-copies','merge'] : ['hwp-batch','hwp-manage','merge','batch-convert'];
     case 'document':
       return ['doc-to-pdf','word-batch'];
     case 'media-convert':

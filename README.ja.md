@@ -20,6 +20,7 @@ Fileply にファイルをドラッグすると、そのファイルに使える
 
 Web 版の[すべてのツール](https://fileply.kr/?lang=ja#/tools)では、ファイル形式や作業内容からツールを探せます。
 
+- [HWP・HWPX を編集](https://fileply.kr/?lang=ja#/hwp-edit)で、Hangul をインストールせずに文字、書式、表を編集し、HWP または HWPX のコピーを保存できます。
 - [HWP・HWPX の整理](https://fileply.kr/?lang=ja#/hwp-manage)で、目標サイズを指定した圧縮、文字列の一括置換、画像と表の抽出、文書の分割ができます。HWP を編集すると HWPX に変換されるため、改ページや表の配置を確認してください。
 - [PDFのページ整理](https://fileply.kr/?lang=ja#/organize)で白紙や重複の候補を確認して削除し、[PDFを分割](https://fileply.kr/?lang=ja#/split)で氏名や学籍番号ごとに保存できます。[PDF 本文を編集](https://fileply.kr/?lang=ja#/pdf-text-edit)ではスキャン画像内の文字は変更できません。置換後はフォントが変わる場合があります。
 - [写真台帳](https://fileply.kr/?lang=ja#/photo-report)で写真と説明を並べて HWPX や PDF に保存できます。[AI 背景削除](https://fileply.kr/?lang=ja#/ai-cutout)と[AI 画質改善](https://fileply.kr/?lang=ja#/ai-enhance)で、背景の透明化や縦横3倍の拡大ができます。Web 版では初回にモデルをダウンロードし、端末内で写真を処理します。

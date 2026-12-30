@@ -1,0 +1,30 @@
+/* The embedded editor fills the window, like the PDF editor. */
+.he-new{display:flex;justify-content:center;margin-top:14px}
+.he .empty .btn{margin-top:14px}
+.he-credit{margin:14px 0 0;text-align:center;font-size:12px;line-height:1.6;color:var(--muted)}
+.he-credit a{text-decoration:underline;text-underline-offset:3px}
+body:has(.he-room){overflow:hidden}
+body:has(.he-room) :is(.rail,.bar,.foot,.tool-head,.tool-help,.privacy-note,.related,.tray){visibility:hidden}
+.he-room{
+  position:fixed;inset:0;z-index:110;display:flex;flex-direction:column;background:#fff;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+.he-bar{display:flex;align-items:center;gap:8px;min-height:52px;padding:7px 14px;border-bottom:1px solid var(--line)}
+.he-bar strong{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.he-bar .btn{flex:none}
+.he-state{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
+.he-state.dirty{color:#a4531c}
+.he-close{margin-left:auto}
+.he-save{flex:none;display:flex;gap:8px}
+.he-frame{flex:1;min-height:0}
+.he-frame iframe{display:block;border:0;width:100%;height:100%}
+.he-wait{position:absolute;inset:53px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:var(--muted);font-size:14px}
+.he-wait[hidden]{display:none}
+@media(max-width:640px){
+  .he-bar{flex-wrap:wrap;gap:6px;padding:6px 10px}
+  .he-bar strong{flex:1}
+  .he-bar .he-close{margin-left:0}
+  .he-save{flex:1 0 100%}
+  .he-save .btn{flex:1}
+  .he-wait{inset:98px 0 0}
+}

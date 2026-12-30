@@ -18,6 +18,7 @@
 
 [所有工具](https://fileply.kr/?lang=zh-TW#/tools)可依檔案格式或工作內容查找工具。
 
+- 用[編輯 HWP 和 HWPX](https://fileply.kr/?lang=zh-TW#/hwp-edit)，無需安裝 Hangul 即可編輯文字、格式與表格，並儲存 HWP 或 HWPX 副本。
 - 在[管理 HWP 和 HWPX](https://fileply.kr/?lang=zh-TW#/hwp-manage)中，可以依目標大小壓縮文件、批次取代文字、擷取圖片與表格、分割文件。編輯 HWP 時會轉為 HWPX，請檢查分頁與表格版面。
 - 用[整理 PDF 頁面](https://fileply.kr/?lang=zh-TW#/organize)檢查並刪除空白頁和重複頁，再用[拆分 PDF](https://fileply.kr/?lang=zh-TW#/split)依姓名或學號分別儲存。[編輯 PDF 原文](https://fileply.kr/?lang=zh-TW#/pdf-text-edit)無法直接修改掃描影像中的文字，取代後的字型可能會改變。
 - 用[相片報告](https://fileply.kr/?lang=zh-TW#/photo-report)將相片與說明排版後儲存為 HWPX 或 PDF。用 [AI 去背](https://fileply.kr/?lang=zh-TW#/ai-cutout)產生透明背景圖片，或用 [AI 畫質提升](https://fileply.kr/?lang=zh-TW#/ai-enhance)將圖片的長寬各放大為原來的 3 倍。網頁版首次使用時會下載模型，相片在本機處理。

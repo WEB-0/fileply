@@ -13,3 +13,6 @@ js/studio/gltf-exporter.js binary
 js/studio/meshopt.js binary
 scripts/universal_apk.py text eol=lf
 assets/universal_apk.txt text eol=lf
+hwp-editor/** -text
+hwp-editor/assets/** binary
+hwp-editor/fonts/** binary

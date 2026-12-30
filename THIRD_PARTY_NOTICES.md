@@ -12,6 +12,8 @@ Fileply가 직접 작성한 코드와 문서에 MIT 라이선스를 적용합니
 | Three.js 0.180.0 | [3D viewer engine](js/studio/three.js) · [Build script](scripts/viewer-engine.mjs) | [MIT, copyright three.js authors](js/studio/three-LICENSE.txt) · [Source](https://github.com/mrdoob/three.js/tree/r180) |
 | fflate 0.8.2 | [FBX decompression](js/studio/scene-loaders.js) and [3MF compression](js/studio/gltf-exporter.js) | [MIT, copyright Arjun Barrett](js/studio/fflate-LICENSE.txt) · [Source](https://github.com/101arrowz/fflate/tree/v0.8.2) |
 | meshoptimizer 0.25.0 | [3D game mesh simplification](js/studio/meshopt.js) | [MIT, copyright Arseny Kapoulkine](js/studio/meshopt-LICENSE.txt) · [Source](https://github.com/zeux/meshoptimizer/tree/v0.25) |
+| rhwp-studio and @rhwp/editor 0.9.3 | Hangul document editor in [hwp-editor](hwp-editor), with [Fileply's changes](hwp-editor/fileply.patch) | [MIT, copyright 2025-2026 Edward Kim](hwp-editor/licenses/rhwp-LICENSE.txt) · [Components it uses](hwp-editor/licenses/THIRD_PARTY_LICENSES.md) · [Source](https://github.com/edwardkim/rhwp/tree/v0.9.3) |
+| Fonts in the Hangul document editor | D2Coding, Gowun, Happiness Sans, Nanum, Noto, Pretendard, Spoqa Han Sans, RHWP Public Batang, RHWP Old Hangul and Latin Modern Math in [hwp-editor/fonts](hwp-editor/fonts) | SIL OFL 1.1. Latin Modern Math uses the GUST Font License. · [License texts](hwp-editor/fonts/licenses) · [Sources](hwp-editor/fonts/licenses/font-notices.json) |
 | GNU LibreDWG 0.15, dxf2dwg | Standalone WebAssembly command in [vendor/dxf2dwg](vendor/dxf2dwg) | [GPL-3.0-or-later](vendor/dxf2dwg/COPYING) · [Corresponding source and build instructions](vendor/dxf2dwg/README.md) |
 
 ## On-device image models
@@ -47,6 +49,7 @@ rhwp lists its own dependencies and references in [THIRD_PARTY_LICENSES.md](http
 | Component | Used for | License |
 | --- | --- | --- |
 | [rhwp 0.9.1](https://www.npmjs.com/package/@rhwp/core/v/0.9.1) | Reading, converting and saving HWP and HWPX documents | MIT, copyright 2025-2026 Edward Kim · [Source](https://github.com/edwardkim/rhwp) |
+| [rhwp 0.9.3](https://www.npmjs.com/package/@rhwp/core/v/0.9.3) | Engine of the Hangul document editor | MIT, copyright 2025-2026 Edward Kim · [Source](https://github.com/edwardkim/rhwp/tree/v0.9.3) |
 | [PDF.js 3.11.174](https://www.npmjs.com/package/pdfjs-dist/v/3.11.174) | PDF rendering and text extraction | Apache-2.0, Mozilla. Its Liberation and Foxit fonts and character maps have separate license files in the package. |
 | [pdf-lib 1.17.1](https://www.npmjs.com/package/pdf-lib/v/1.17.1) and [fontkit 1.1.1](https://www.npmjs.com/package/@pdf-lib/fontkit/v/1.1.1) | Creating and editing PDFs | MIT, Andrew Dillon |
 | [qpdf-wasm 0.3.1](https://www.npmjs.com/package/@neslinesli93/qpdf-wasm/v/0.3.1) | PDF repair, passwords and web optimization | ISC, Tommaso Pifferi. Contains [qpdf](https://github.com/qpdf/qpdf) (Apache-2.0). |

@@ -111,6 +111,12 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 
 ## Hangul and Word documents
 
+[Edit HWP & HWPX](https://fileply.kr/?lang=en#/hwp-edit) opens a Hangul document or a blank page so you can change text, formatting and tables without Hangul installed. The first visit downloads about 10 MB and needs a connection. The PC apps open it in your browser.
+
+Press <kbd>Ctrl</kbd> + <kbd>S</kbd> or choose **Save as HWP** or **Save as HWPX** to download a copy. The original stays unchanged. There is no autosave, so save before closing. Saved copies stay in your work files for other tools, such as HWP to PDF.
+
+The editor is in beta. Missing fonts are replaced with similar ones, which can move line breaks. Check the layout in Hangul before submitting a document. Password-protected documents cannot be saved.
+
 [Manage HWP & HWPX](https://fileply.kr/?lang=en#/hwp-manage) compresses embedded photos, replaces phrases across documents, extracts images or collects tables into one Excel workbook. Merge documents in the order shown or save pages as editable HWPX copies. Check pagination after HWP conversion. Keep pages with spanning objects together. Complex structures may prevent a safe export.
 
 For a per-file limit, choose **By size**. Enter 0.5 MB for 500 KB. Fileply keeps files already within the target and shows the excess if a document is still too large after compression.

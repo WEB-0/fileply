@@ -30,7 +30,7 @@ const tasks = [
   ]],
   ['edit', t('편집','Edit'), [
     'edit','pdf-text-edit','sign','fill','annotate','organize','extract-pages','delete-pages','rotate-pages','split','crop',
-    'hwp-manage','hwp-replace','hwp-merge','hwp-split','hwp-mailmerge','photo-report','ai-cutout','ai-enhance',
+    'hwp-edit','hwp-manage','hwp-replace','hwp-merge','hwp-split','hwp-mailmerge','photo-report','ai-cutout','ai-enhance',
     'page-numbers','header-footer','watermark','resize','image-crop','image-rotate','image-resize','image-adjust',
     'image-scan','image-remove-bg','image-watermark','image-merge','image-split','collage','video-edit','audio-edit','batch-rename','official-rename',
   ]],
