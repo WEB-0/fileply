@@ -11,7 +11,7 @@ const launch=()=>activeNative ? h('a',{class:'btn btn-primary cl-native',href:'/
   icon('eraseDisk'),t('컴퓨터 정리 창 열기','Open desktop cleanup')):null;
 const families={
   system:[t('시스템','System'),'eraseDisk','#506cb2'],
-  browser:[t('브라우저','Browsers'),'globe','#138273'],
+  browser:[t('브라우저','Browsers'),'globe','#5f67ba'],
   work:[t('업무·메신저','Work & chat'),'grid','#9066b0'],
   dev:[t('개발 도구','Development'),'layers','#ba7426'],
   custom:[t('직접 추가','Custom'),'plus','#4183b8'],
@@ -62,8 +62,8 @@ export function appStart(profile,pick,demo,options,readonly) {
         h('span',null,active.map(title).join(' · ')),h('b',null,active.length));
     })),
     h('div',{class:'cl-note'},icon('info'),h('span',null,
-      t('로그인 정보와 문서는 검사 대상에서 제외합니다. 브라우저에서 허용하지 않는 위치는 데스크톱 앱의 저장 공간 정리 메뉴를 이용하세요.',
-        'Login data and documents are excluded. Use Storage cleanup in the desktop app for locations blocked by the browser.'))),
+      t('로그인 정보와 문서는 검사 대상에서 제외합니다. 브라우저에서 허용하지 않는 위치는 데스크톱 앱의 저장 공간 정리 (베타) 메뉴를 이용하세요.',
+        'Login data and documents are excluded. Use Storage cleanup (Beta) in the desktop app for locations blocked by the browser.'))),
   ];
 }
 
@@ -81,8 +81,8 @@ export function diskStart(pick,demo) {
       h('div',{class:'cl-visual','aria-hidden':'true'},h('i'),h('i'),h('div',null,icon('eraseDisk')))),
     h('div',{class:'cl-intro-head'},h('h3',null,t('데스크톱 앱에서 시작하기','Start in the desktop app'))),
     h('div',{class:'cl-intro'},
-      card('layers','macOS',t('파일 → 저장 공간 정리 → 이 Mac 전체','File → Storage cleanup → This Mac')),
-      card('grid','Windows',t('작업 표시줄의 Fileply 우클릭 → 저장 공간 정리 → PC 전체 분석','Right-click the tray icon → Storage cleanup → Analyze PC')),
+      card('layers','macOS',t('파일 → 저장 공간 정리 (베타) → 이 Mac 전체','File → Storage cleanup (Beta) → This Mac')),
+      card('grid','Windows',t('작업 표시줄의 Fileply 우클릭 → 저장 공간 정리 (베타) → PC 전체 분석','Right-click the tray icon → Storage cleanup (Beta) → Analyze PC')),
       card('shield',t('보호된 위치','Protected locations'),t('시스템 정리 화면에서 운영체제의 저장 공간 설정을 열어 확인하세요.',
         'Review protected system files in the storage settings provided by your OS.'))),
   ];
@@ -289,7 +289,7 @@ export function usageView(state,back,rescan,review) {
           icon(row.folder?'layers':'files'),h('div',null,text(row.name),
             row.folder || offer ? h('small',null,row.folder?count(row.count):'',
               offer?h('b',{class:'cl-offer'},row.folder?'  /  ':'',detail):null):null),
-          h('div',{class:'cl-meter'},h('i',{style:{background:row.folder?'#197d70':'#7392bd',width:(ratio*100)+'%'}})),
+          h('div',{class:'cl-meter'},h('i',{style:{background:row.folder?'#44699c':'#7392bd',width:(ratio*100)+'%'}})),
           h('span',null,(100*ratio).toFixed(1)+'%'),h('strong',null,fmtBytes(row.size)),row.folder?icon('arrowR'):null);
       }):h('span',{class:'cl-empty'},t('검사할 파일이 없습니다.','No files to measure.'))),
       h('div',{class:'cl-paging'},pages>1?[page?button(t('이전','Previous'),()=>show(prefix,page-1)):null,

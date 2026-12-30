@@ -13,7 +13,7 @@ final class CleanupPreview: NSObject, NSApplicationDelegate {
     if CommandLine.arguments.dropFirst().first == "--layout-check" {
       let cleaner = CleanupWindow()
       withExtendedLifetime(cleaner) {
-        guard let window = app.windows.first(where: { $0.title == "Fileply · 저장 공간 정리" }),
+        guard let window = app.windows.first(where: { $0.title == "Fileply · 저장 공간 정리 (베타)" }),
           let content = window.contentView else { fatalError("Missing cleanup view") }
         content.layoutSubtreeIfNeeded()
         precondition(!window.isVisible && !content.hasAmbiguousLayout)

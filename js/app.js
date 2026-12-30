@@ -2,7 +2,7 @@ import './offline.js';
 import { markInstalled } from './install.js';
 import { english, uiText, localize, locale } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
-import { SITE, CATEGORIES, getTool, moduleOf } from './registry.js';
+import { SITE, CATEGORIES, getTool, toolTitle, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { directory, groupFor } from './groups.js';
@@ -139,7 +139,7 @@ function route() {
 
 // ── 도구 화면 ──────────────────────────────────────────────────────────
 async function renderTool(tool) {
-  document.title = `${tool.title} — ${SITE.name}`;
+  document.title = `${toolTitle(tool)} — ${SITE.name}`;
   saveRecent([tool.id, ...recentTools().map(t => t.id).filter(id => id !== tool.id)].slice(0, 8));
   const c = catOf(tool.cat);
   const root = h('div', { class: 'tool-body' }, h('div', { class: 'tool-loading' }, h('div', { class: 'spinner' }), uiText('도구를 불러오는 중…')));
@@ -163,13 +163,13 @@ async function renderTool(tool) {
     h('div', { class: 'tool-page hue-' + c.hue },
       h('header', { class: 'tool-head' },
         h('span', { class: 'card-icon lg' }, toolArt(tool.icon)),
-        h('div', { class: 'tool-head-text' }, h('h1', null, tool.title), h('p', null, tool.desc)),
+        h('div', { class: 'tool-head-text' }, h('h1', null, tool.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('p', null, tool.desc)),
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
       helpBox,
       root,
       h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, tool.id==='device-link' ? uiText('직접 보낸 파일과 글은 연결된 기기로 전달됩니다.') : tool.id==='network-check' ? uiText('측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.') : uiText('변환과 편집은 사용자의 기기에서 처리하며 원본을 서버에 올리지 않습니다.'))),
       related.length ? h('section', { class: 'related' }, h('h2', null, uiText`‘${c.title}’의 다른 도구`),
-        h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, t.title)))) : null));
+        h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, toolTitle(t))))) : null));
   window.scrollTo({ top: 0, behavior: 'instant' });
 
   const myCleanups = cleanups;

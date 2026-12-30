@@ -56,12 +56,12 @@ import AppKit
 
   override init() {
     super.init()
-    window.title = "Fileply · 저장 공간 정리"
+    window.title = "Fileply · 저장 공간 정리 (베타)"
     window.delegate = self
     window.isReleasedWhenClosed = false
     window.contentMinSize = NSSize(width: 780, height: 490)
     date.dateFormat = "yyyy-MM-dd"
-    let title = NSTextField(labelWithString: "저장 공간 정리")
+    let title = NSTextField(labelWithString: "저장 공간 정리 (베타)")
     title.font = .systemFont(ofSize: 22, weight: .semibold)
     mode.selectedSegment = 0
     mode.target = self

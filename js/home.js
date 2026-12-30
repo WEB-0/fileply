@@ -1,7 +1,7 @@
 import { searchCatalog, sectionsFor } from './catalog.js';
 import { english, uiText, localize } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
-import { TOOLS, SHORTCUTS, getTool } from './registry.js';
+import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
 import { directory, groupFor } from './groups.js';
@@ -195,7 +195,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
 
   function tile(tool) {
     const mark = h('button', {
-      type: 'button', class: 'save-tool', dataset: { tool: tool.id }, 'aria-label': tool.title + uiText(' 즐겨찾기'),
+      type: 'button', class: 'save-tool', dataset: { tool: tool.id }, 'aria-label': toolTitle(tool) + uiText(' 즐겨찾기'),
       title: isFav(tool.id) ? (english ? localize('Remove from favorites') : '즐겨찾기에서 빼기')
         : (english ? localize('Add to favorites') : '즐겨찾기에 추가'), 'aria-pressed': String(isFav(tool.id)),
       onclick() { toggleFav(tool.id); refresh(); },
@@ -218,7 +218,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         go(tool.id, files);
       } },
         h('span', { class: 'card-icon' }, toolArt(tool.icon)),
-        h('span', { class: 'tile-text' }, h('strong', null, tool.title), h('small', null, tool.desc))),
+        h('span', { class: 'tile-text' }, h('strong', null, tool.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('small', null, tool.desc))),
       mark);
   }
 
@@ -236,7 +236,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         return h('button', { type:'button', class:'saved-task', disabled:!ready,
           onclick() { go(id, files.slice(), new Map([['presetName',name]])); } },
           icon('bookmark'), h('span', null, h('strong', null, name),
-            h('small', null, tool.title, ready ? '' : english ? ' · Check file types' : ' · 파일 형식 확인')),
+            h('small', null, toolTitle(tool), ready ? '' : english ? ' · Check file types' : ' · 파일 형식 확인')),
           icon('arrowR'));
       })));
   }

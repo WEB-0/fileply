@@ -10,8 +10,8 @@ export const button = (label,fn,cls='',symbol)=>h('button',{type:'button',class:
 export const text = value=>h('bdi',{dir:'auto'},value);
 export const count = n=>n.toLocaleString()+t('개',n===1?' file':' files');
 export const groups = {
-  all:[t('정리 후보','Candidates'),'list','#156658'],
-  cache:[t('캐시·미리보기','Caches & previews'),'image','#17877a'],
+  all:[t('정리 후보','Candidates'),'list','#34577c'],
+  cache:[t('캐시·미리보기','Caches & previews'),'image','#5563be'],
   temp:[t('임시 파일','Temporary files'),'files','#307ad4'],
   partial:[t('미완료 다운로드','Partial downloads'),'download','#b96e24'],
   log:[t('로그·오류 기록','Logs & crashes'),'list','#7a66ca'],

@@ -191,7 +191,7 @@ import ServiceManagement
       "파일",
       [
         ("새 작업창", #selector(newWorkspace), "n"),
-        ("저장 공간 정리…", #selector(showCleanup), ""),
+        ("저장 공간 정리 (베타)…", #selector(showCleanup), ""),
         ("창 닫기", #selector(NSWindow.performClose(_:)), "w"),
       ])
     menu(
@@ -208,7 +208,7 @@ import ServiceManagement
     indicator = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let tray = NSMenu()
     let create = NSMenuItem(title: "새 작업창", action: #selector(newWorkspace), keyEquivalent: "")
-    let cleanup = NSMenuItem(title: "저장 공간 정리…", action: #selector(showCleanup), keyEquivalent: "")
+    let cleanup = NSMenuItem(title: "저장 공간 정리 (베타)…", action: #selector(showCleanup), keyEquivalent: "")
     let settings = NSMenuItem(title: "단축키 설정…", action: #selector(showGuide), keyEquivalent: "")
     let quit = NSMenuItem(title: "Fileply 종료", action: #selector(quitApp), keyEquivalent: "")
     tray.autoenablesItems = false

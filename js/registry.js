@@ -188,7 +188,7 @@ export const TOOLS = [
 
   { id: 'android-package', cat: 'formats', icon: 'badge:APK', title: uiText('안드로이드 앱 검사'), desc: uiText('APK·AAB 용량과 DEX·ABI 확인'), kw: 'apk aab android bundletool convert 변환' },
 
-  { id: 'cleaner', cat: 'optimize', also: ['formats','make'], icon: 'eraseDisk', title: t('저장 공간 정리','Storage cleanup'), desc: t('컴퓨터 전체 또는 폴더별 사용량을 분석하고 시스템 임시 파일과 앱 캐시 정리', 'Analyze a folder or local disks and clean system temporary files and app caches'), kw: '저장공간 디스크 용량 폴더 다운로드 컴퓨터 정리 클리너 청소 임시 파일 캐시 로그 중복 대용량 보관함 휴지통 정리하기 시스템 윈도우 맥 브라우저 크롬 프로그램 앱별 컴퓨터 전체 드라이브 분석 system browser mac windows apps storage disk clean cleanup cleaner files temp cache logs duplicate large folder' },
+  { id: 'cleaner', cat: 'optimize', also: ['formats','make'], icon: 'eraseDisk', title: t('저장 공간 정리','Storage cleanup'), badge: t('베타','Beta'), desc: t('웹에서는 선택한 폴더를, PC 앱에서는 컴퓨터 전체를 검사할 수 있습니다.', 'Scan a selected folder on the web or your entire computer in the desktop app.'), kw: '베타 beta 저장공간 디스크 용량 폴더 다운로드 컴퓨터 정리 클리너 청소 임시 파일 캐시 로그 중복 대용량 보관함 휴지통 정리하기 시스템 윈도우 맥 브라우저 크롬 프로그램 앱별 컴퓨터 전체 드라이브 분석 system browser mac windows apps storage disk clean cleanup cleaner files temp cache logs duplicate large folder' },
   { id: 'network-check', cat: 'make', icon: 'globe', title: uiText('인터넷 속도 측정'), desc: uiText('다운로드·업로드·응답 시간·지터'), kw: ' ping speedtest' },
 
   { id: 'notebook', cat: 'make', icon: 'pen', title: uiText('로컬 메모장'), desc: uiText('서식·그림·녹음·파일을 브라우저에 저장'), kw: ' notes memo 첨부 노트 필기' },
@@ -213,4 +213,5 @@ export const SHORTCUTS = [
 
 const byId = new Map(TOOLS.map(t => [t.id, t]));
 export const getTool = id => byId.get(id);
+export const toolTitle = tool => tool.badge ? `${tool.title} (${tool.badge})` : tool.title;
 export const moduleOf = t => t.module || `./tools/${t.mod || t.id}.js`;

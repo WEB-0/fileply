@@ -2,28 +2,23 @@
 
 [打开简体中文版](https://fileply.kr/?lang=zh-CN) · [繁體中文](README.zh-TW.md) · [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-用 Fileply 可以在浏览器中合并 PDF、转换韩文文档（HWP、HWPX）、压缩照片和编辑视频，无需安装或注册。简体中文版目前为测试版，部分高级设置和帮助仍以英文显示。
+把文件拖入 Fileply，就能看到适用的工具。你可以直接在浏览器中编辑 PDF、转换韩文文档（HWP、HWPX）、处理照片和视频，无需安装或注册。简体中文版目前为测试版，部分高级设置和帮助仍以英文显示。
 
 ## 观看操作演示（英文）
 
-[快捷键](https://fileply.kr/about/#shortcut) · [遮盖个人信息](https://fileply.kr/about/#redact) · [拆分 PDF](https://fileply.kr/about/#pdf-split) · [编辑 PDF](https://fileply.kr/about/#pdf-edit) · [压缩照片](https://fileply.kr/about/#compress)
+以下视频都使用示例文件。点击步骤编号，视频就会跳到对应画面并暂停。拖动进度条可以回看任意片段。
 
-点击步骤编号即可跳到相应画面并暂停。在拆分 PDF 的示例中，我们用[提取页面](https://fileply.kr/?lang=zh-CN#/extract-pages)从 60 页中选出第 12、15、28、43、57 页，将这 5 页另存为一份 PDF。
-
-## 合并两份 PDF
-
-[打开两份示例 PDF](https://fileply.kr/?lang=zh-CN&demo=orbit#/merge)，就能从第 2 步开始试用。
-
-1. 在[工作区](https://fileply.kr/?lang=zh-CN)点击「试用示例」，再选「合并为一份 PDF」。要用自己的 PDF 或照片，可点击「选择文件」或直接拖入至少两个文件。
-2. 用箭头调整顺序，再点击「合并文件」。
-3. 点击「下载」保存结果。要为合并后的 PDF 添加页码，在「继续处理此结果」下选择「页码」。
+- **[用快捷键打开文件](https://fileply.kr/about/#shortcut)**　启动桌面应用，在文件资源管理器或访达中选中 `Report.pdf`，按 <kbd>/</kbd>，再选择「编辑 PDF」。
+- **[遮盖电话号码](https://fileply.kr/about/#redact)**　打开[遮盖敏感信息](https://fileply.kr/?lang=zh-CN#/redact)，在报名表上拖出黑框，盖住整个电话号码。保存 PDF 后与原件对照，检查是否有遗漏。
+- **[从 60 页中选出 5 页](https://fileply.kr/about/#pdf-split)**　在[提取页面](https://fileply.kr/?lang=zh-CN#/extract-pages)中选中第 12、15、28、43、57 页，将这 5 页另存为一份 PDF。
+- **[修改通知中的出发时间](https://fileply.kr/about/#pdf-edit)**　打开[编辑 PDF 原文](https://fileply.kr/?lang=zh-CN#/pdf-text-edit)，选中蓝框内的 **14:00**，输入 **15:00** 并点击「应用」。核对时间后，点击「保存副本」。
+- **[批量压缩 3 张照片](https://fileply.kr/about/#compress)**　在[压缩图片](https://fileply.kr/?lang=zh-CN#/image-compress)中将每张照片的目标大小设为 **500 KB**。压缩后逐一检查文件大小，再下载 ZIP 压缩包。
 
 ## 整理文档和处理照片
 
-[全部工具](https://fileply.kr/?lang=zh-CN#/tools)将网页版的 115 项功能归入 74 个菜单。
+[全部工具](https://fileply.kr/?lang=zh-CN#/tools)支持按文件类型或任务查找工具。
 
-- 在[管理 HWP 和 HWPX](https://fileply.kr/?lang=zh-CN#/hwp-manage)中，可以按目标大小压缩文档、批量替换文字、提取图片和表格、合并或拆分文档。编辑 HWP 时会转换为 HWPX，请检查分页和表格布局。
-- 用 [HWP 邮件合并](https://fileply.kr/?lang=zh-CN#/hwp-mailmerge)把 Excel 名单填入模板，为每个人生成单独的 HWPX 或 PDF。发送前请核对文件，避免误发包含所有人信息的合并版 PDF。
+- 在[管理 HWP 和 HWPX](https://fileply.kr/?lang=zh-CN#/hwp-manage)中，可以按目标大小压缩文档、批量替换文字、提取图片和表格、拆分文档。编辑 HWP 时会转换为 HWPX，请检查分页和表格布局。
 - 用[整理 PDF 页面](https://fileply.kr/?lang=zh-CN#/organize)检查并删除空白页和重复页，再用[拆分 PDF](https://fileply.kr/?lang=zh-CN#/split)按姓名或学号分别保存。[编辑 PDF 原文](https://fileply.kr/?lang=zh-CN#/pdf-text-edit)无法直接修改扫描图像中的文字，替换后的字体可能有变化。
 - 用[照片报告](https://fileply.kr/?lang=zh-CN#/photo-report)将照片和说明排版后保存为 HWPX 或 PDF。用 [AI 去背景](https://fileply.kr/?lang=zh-CN#/ai-cutout)生成透明背景图片，或用 [AI 画质增强](https://fileply.kr/?lang=zh-CN#/ai-enhance)将图片的宽和高各放大至原来的 3 倍。网页版首次使用时会下载模型，照片在本机处理。
 - 用 [3D 查看器](https://fileply.kr/?lang=zh-CN#/model-viewer)测量模型上的距离，导出截面、三视图 PDF 或游戏素材。

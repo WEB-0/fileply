@@ -3,7 +3,7 @@ import { h, fill, icon } from './core/dom.js';
 import { goalResults } from './goals.js';
 import { actionsFor, commonActions, selectionActions, fileGroups } from './core/file-actions.js';
 import { fileChoices } from './core/file-choices.js';
-import { getTool } from './registry.js';
+import { getTool, toolTitle } from './registry.js';
 import { searchCatalog } from './catalog.js';
 import { groupFor } from './groups.js';
 import { toolArt } from './core/tool-art.js';
@@ -105,7 +105,7 @@ export function selectionPanel(files, go, clearQuery) {
           event.preventDefault();
           if (tool.settings) go(tool.id, files.slice(), new Map([[tool.id, tool.settings]]));
           else run(tool.id);
-        } }, taskContent(tool.icon, search ? tool.title : targets.get(tool.id) || tool.title, description(tool)))));
+        } }, taskContent(tool.icon, search ? toolTitle(tool) : targets.get(tool.id) || toolTitle(tool), description(tool)))));
   }
 
   function showTab(key) {

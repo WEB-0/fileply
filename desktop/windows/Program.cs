@@ -244,7 +244,7 @@ namespace Fileply
             status = new ToolStripMenuItem("Fileply") { Enabled = false };
             menu.Items.Add(status);
             menu.Items.Add("새 작업창", null, delegate { Open(new string[0]); });
-            menu.Items.Add("저장 공간 정리…", null, delegate { if (!test) ShowCleanup(); });
+            menu.Items.Add("저장 공간 정리 (베타)…", null, delegate { if (!test) ShowCleanup(); });
 #if FILEPLY_STORE
             const string preference = @"HKEY_CURRENT_USER\Software\Fileply\Store";
 #else

@@ -53,7 +53,7 @@ namespace Fileply
         internal CleanupWindow()
         {
             engine = Cleanup.CurrentUser();
-            Text = "Fileply  ·  저장 공간 정리";
+            Text = "Fileply  ·  저장 공간 정리 (베타)";
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1060, 710);
             MinimumSize = new Size(790, 520);

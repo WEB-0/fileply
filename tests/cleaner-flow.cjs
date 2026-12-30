@@ -150,6 +150,13 @@ if (base.hostname !== '127.0.0.1') throw new Error('This test requires a loopbac
     assert.equal(await get('.cl-group[data-kind=cache]').count(),0);
     for (const lang of ['ko','en']) {
       await page.goto(new URL('?lang='+lang+'&mobile=1#/cleaner',base).href);
+      await wait('.cl-choose');
+      const [title,badge] = lang==='ko' ? ['저장 공간 정리','베타'] : ['Storage cleanup','Beta'];
+      const heading = get('.tool-head h1');
+      assert.ok((await heading.textContent()).startsWith(title));
+      assert.equal(await heading.locator('.tool-badge').textContent(),badge);
+      assert.equal(await page.title(),title+' ('+badge+') — Fileply');
+      assert.match(await get('.cl-front-copy p').textContent(),lang==='ko' ? /30일 이상/ : /30 days/);
       for (const width of [390,320]) {
         await page.setViewportSize({width,height:820});
         const fits=async()=>{
@@ -157,6 +164,7 @@ if (base.hostname !== '127.0.0.1') throw new Error('This test requires a loopbac
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),lang+' overflow '+width);
         };
         await fits();
+        assert.ok(await heading.locator('.tool-badge').isVisible(),lang+' badge '+width);
         await click('.cl-demo');
         await wait('.cl-row');
         await fits();
