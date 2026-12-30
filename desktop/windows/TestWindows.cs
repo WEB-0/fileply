@@ -61,7 +61,8 @@ namespace Fileply
             if (count == 0 || count >= full.Capacity || !LocalFolder(full.ToString())) throw new IOException();
             using (var guard = new FolderLease(full.ToString(), false))
             {
-                string path = Path.Combine(full.ToString(), "Fileply-" + Guid.NewGuid().ToString("N"));
+                // Leave space under MAX_PATH for the Store package family and cache folders.
+                string path = Path.Combine(full.ToString(), "fp-" + Path.GetRandomFileName());
                 if (Directory.Exists(path)) throw new IOException();
                 return Directory.CreateDirectory(path, FixtureSecurity<DirectorySecurity>());
             }
@@ -77,16 +78,26 @@ namespace Fileply
             }
         }
 
+        // The Store holding path has extra components. Stop before the shared fixture root.
+        static IEnumerable<string> FixtureParents(string scratch, string file)
+        {
+            string prefix = scratch + @"\";
+            for (string folder = Path.GetDirectoryName(Path.GetFullPath(file));
+                 folder != null && folder.StartsWith(prefix, StringComparison.Ordinal);
+                 folder = Path.GetDirectoryName(folder))
+                yield return folder;
+        }
+
         // Exercise profile discovery and system statistics using synthetic paths only.
         internal static void CheckCoverage(string scratch, ref int stage)
         {
             var token = System.Threading.CancellationToken.None;
-            var account = Path.Combine(scratch, "MockAccount");
+            var account = Path.Combine(scratch, "A");
             var holding = Path.Combine(account, Holding);
             var files = new[] {
                 @"Google\Chrome\User Data\Default\Cache\Cache_Data\f_1234ab",
                 @"Google\Chrome\User Data\Profile 2\Code Cache\js\1122334455667788_0",
-                @"Mozilla\Firefox\Profiles\ab12cdef.default-release\cache2\entries\" + new string('A', 40),
+                @"Mozilla\Firefox\Profiles\ab12cdef.test\cache2\entries\" + new string('A', 40),
                 @"Roaming\Code\GPUCache\f_99abcd",
                 @"Roaming\Slack\Cache\Cache_Data\f_ff0000",
                 @"Microsoft\Windows\Explorer\thumbcache_256.db",
@@ -110,8 +121,7 @@ namespace Fileply
             {
                 foreach (string path in files)
                 {
-                    for (string folder = Path.GetDirectoryName(path); folder != scratch; folder = Path.GetDirectoryName(folder))
-                        folders.Add(folder);
+                    folders.UnionWith(FixtureParents(scratch, path));
                     Directory.CreateDirectory(Path.GetDirectoryName(path), FixtureSecurity<DirectorySecurity>());
                     FixtureFile(path, "synthetic");
                 }
@@ -282,8 +292,8 @@ namespace Fileply
             {
                 engine.Dispose();
                 foreach (var path in new[] { original, recent, doc, stored, conflict, displaced, linked, direct }) File.Delete(path);
-                foreach (var path in new[] { temp, Path.Combine(holding, shader.Folder), holding, Path.GetDirectoryName(holding) })
-                    if (Directory.Exists(path)) Directory.Delete(path);
+                foreach (var folder in FixtureParents(scratch, original).Concat(FixtureParents(scratch, stored)))
+                    if (Directory.Exists(folder)) Directory.Delete(folder);
             }
         }
     }

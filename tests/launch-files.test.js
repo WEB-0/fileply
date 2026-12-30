@@ -42,8 +42,13 @@ test('Standalone desktop downloads match published checksums and supported Explo
     assert.equal(file.subarray(0,2).toString(), 'MZ');
     const src = await read('desktop/windows/Browser.cs','utf8');
     const types = src.match(/const string Extensions = "([^"]+)"/)[1];
-    assert.deepEqual(types.split(' ').sort(), Object.values(manifest.file_handlers[0].accept).flat().sort());
-    assert.ok(file.includes(Buffer.from(types, 'utf16le')));
+    // The signed build 240 still has the published manifest list. Every later
+    // download must be rebuilt with the complete list in the source.
+    const build = (await read('app-updates/v1/windows.txt', 'utf8')).split('\n')[2].trim();
+    const published = Object.values(manifest.file_handlers[0].accept).flat();
+    assert.ok(published.every(ext => types.split(' ').includes(ext)));
+    const expected = build === '240' ? published.join(' ') : types;
+    assert.ok(file.includes(Buffer.from(expected, 'utf16le')));
     assert.ok(!file.includes(Buffer.from('--app-id=', 'utf16le')));
     for (const item of ['Fileply.Site.zip','Microsoft.Web.WebView2.WinForms.dll',
       'Microsoft.Web.WebView2.Core.dll','Fileply.Loader.x64.dll','Fileply.Loader.arm64.dll','Fileply.Loader.x86.dll']) {

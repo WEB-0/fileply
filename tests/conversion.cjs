@@ -1,7 +1,12 @@
 // Run with playwright-core and Chrome after starting the development server.
 const { chromium } = require('playwright-core');
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  // Headless capture can produce header-only WebM files on Windows.
+  // Use software video encoding for the synthetic capture tests.
+  const browser = await chromium.launch({
+    channel: process.argv[3] || 'chrome',
+    args: process.platform === 'win32' ? ['--disable-accelerated-video-encode'] : [],
+  });
   try {
     const page = await browser.newPage();
     page.on('console', (m) => console.log(m.text()));

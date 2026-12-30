@@ -1,6 +1,6 @@
 import { english, localize } from '../lang.js';
 import { lib } from '../core/libs.js';
-import { baseName, extOf, outputNames, readBytes, safeName, UserError } from '../core/files.js';
+import { baseName, decodeText, extOf, outputNames, readBytes, readVisibleWorkbook, safeName, UserError } from '../core/files.js';
 import { readPackage, savePackage, tooLarge } from './_hm-package.js';
 import { replaceText, textGroups } from './_hm-text.js';
 
@@ -15,13 +15,6 @@ const rosterCache = new WeakMap();
 function cached(map, file, read) {
   if (!map.has(file)) map.set(file, read(file).catch(error => { map.delete(file); throw error; }));
   return map.get(file);
-}
-
-function csvText(bytes) {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-  catch { return new TextDecoder('euc-kr').decode(bytes); }
 }
 
 async function workbook(file) {
@@ -45,8 +38,8 @@ async function workbook(file) {
   const options = { sheetRows: 1024, cellHTML: false, cellStyles: true, cellText: true };
   let book;
   try {
-    book = csv ? XLSX.read(csvText(bytes), { ...options, type: 'string', raw: true })
-      : XLSX.read(bytes, { ...options, type: 'array' });
+    book = csv ? XLSX.read(decodeText(bytes), { ...options, type: 'string', raw: true })
+      : readVisibleWorkbook(XLSX, bytes, options);
   } catch {
     throw new UserError(t('명단 파일을 열 수 없습니다. 암호를 해제하거나 CSV로 저장해 보세요.', 'Cannot open the roster. Remove its password or save it as CSV.'));
   }

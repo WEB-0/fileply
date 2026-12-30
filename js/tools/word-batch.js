@@ -1,7 +1,7 @@
 import { t } from './_studio.js';
 import { newPdf, koreanFont, savePdf } from '../core/pdf.js';
 import { baseName, UserError } from '../core/files.js';
-import { toHtml } from './doc-to-pdf.js';
+import { toHtml, visibleWord } from './doc-to-pdf.js';
 import { fileToCanvas, encode } from '../core/image.js';
 
 async function append(pdf, file) {
@@ -84,7 +84,7 @@ async function append(pdf, file) {
 // number of inline/floating pictures. Word stores distances in EMUs.
 async function pictureSizes(file, count) {
   const { lib } = await import('../core/libs.js');
-  const zip = await (await lib.jszip()).loadAsync(file);
+  const zip = await (await lib.jszip()).loadAsync(await visibleWord(file));
   const entry = zip.file('word/document.xml');
   if (!entry || entry._data.uncompressedSize > 16 * 1024 ** 2) return [];
   const xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');

@@ -319,6 +319,14 @@ namespace Fileply
             });
         }
 
+#if FILEPLY_STORE
+        // Windows deletes the package's own folder together with the app.
+        const string HoldingNote = "\r\n보관함에서도 디스크 공간을 사용합니다." +
+            "\r\nFileply를 제거하거나 초기화하면 보관한 파일도 삭제됩니다. 필요한 파일은 먼저 복원하세요.";
+#else
+        const string HoldingNote = "\r\n보관함에서도 디스크 공간을 사용합니다.";
+#endif
+
         async Task Transfer()
         {
             var selected = Selected();
@@ -328,7 +336,7 @@ namespace Fileply
                 "\r\n\r\n" + String.Join("\r\n", selected.Take(3).Select(item => item.Original)) +
                 (selected.Length > 3 ? "\r\n외 " + (selected.Length-3) + "개" : "") +
                 "\r\n\r\n사용 중이거나 변경된 파일, 같은 이름의 파일이 있는 경우는 건너뜁니다." +
-                (restoring ? "" : "\r\n보관함에서도 디스크 공간을 사용합니다.");
+                (restoring ? "" : HoldingNote);
             if (MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             var downloads = selected.Where(item => item.Group.Kind == Cleanup.Area.Downloads).ToArray();

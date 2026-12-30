@@ -1,6 +1,6 @@
 import { t, h, fill, panel, row, layout, btn, check, field, hint } from './_studio.js';
 import { lib } from '../core/libs.js';
-import { download, extOf, UserError, isImageFile } from '../core/files.js';
+import { decodeText, download, extOf, readBytes, readWorkbook, UserError, isImageFile } from '../core/files.js';
 import { newCanvas, fileToCanvas, canvasBlob } from '../core/image.js';
 
 async function textOf(file) {
@@ -15,10 +15,15 @@ async function textOf(file) {
     return (await (await lib.mammoth()).extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
   if (['xls', 'xlsx'].includes(ext)) {
     const XLSX = await lib.xlsx(),
-      wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      wb = readWorkbook(XLSX, await readBytes(file));
     return wb.SheetNames.map((s) => s + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n');
   }
-  return file.text();
+  const bytes = await readBytes(file);
+  try { return decodeText(bytes, { fatal: true }); }
+  catch {
+    throw new UserError(t('문자 인코딩을 확인할 수 없어요. UTF-8로 저장한 뒤 다시 비교하세요.',
+      'Could not decode the text. Save the files as UTF-8 and compare again.'));
+  }
 }
 export async function compareText(a, b, trim) {
   if (a.length + b.length > 2000000)

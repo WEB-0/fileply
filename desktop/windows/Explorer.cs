@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -219,8 +218,7 @@ namespace Fileply
                     {
                         items.GetItemAt(i, out item);
                         item.GetDisplayName(0x80058000u, out files[i]); // SIGDN_FILESYSPATH
-                        if (!Browser.Supported(files[i]) || !File.Exists(files[i]))
-                            throw new ArgumentException("PDF, 한글, 사진 등 지원하는 파일만 선택하세요. 폴더나 가상 항목은 열 수 없어요.");
+                        Browser.ValidateFile(files[i]);
                     }
                     finally { Release(item); }
                 }

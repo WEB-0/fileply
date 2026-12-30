@@ -94,6 +94,7 @@ namespace Fileply
 #if FILEPLY_STORE
                 using (var tray = new Tray(bundle, false))
 #else
+                Integration.RefreshFilter();
                 using (var updates = new AppUpdates())
                 using (var tray = new Tray(bundle, false, updates))
 #endif
@@ -118,8 +119,13 @@ namespace Fileply
             foreach (string path in new[] { "relative.png", @"C:\a.exe", @"C:\a.hox.exe", @"C:\b.odt.lnk", @"C:\file.lnk", "--arg.webp", "C:\\foo\".pdf",
                 @"C:\test:ads.pdf", @"\\?\GLOBALROOT\etc\x.jpg", @"C:\sub\..\a.pdf" })
                 if (Browser.Supported(path)) return 4;
-            foreach (var path in new[] { @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
+            foreach (var path in new[] { @"C:\도면.DWG", @"D:\그림.psd", @"D:\발표.PPSX", @"C:\모델.STL", @"D:\단편.mkv", @"C:\문서\원본 (1).HWPX", @"C:\문서\안내.HOX", @"D:\자료\연수.OdT", @"D:\a & b %s.png", @"\\shared\dir\one.PDF" })
                 if (!Browser.Supported(path)) return 5;
+            try { Browser.ValidateFile(@"C:\비공개\서식.BAD"); return 15; }
+            catch (ArgumentException e)
+            {
+                if (!e.Message.Contains(".BAD") || e.Message.Contains("비공개")) return 16;
+            }
             var source = Browser.Home + "?lang=ko#/cleaner";
             if (!Browser.CleanupLink(source, Browser.Cleaner, true) ||
                 Browser.CleanupLink(source, Browser.Cleaner + "?path=.", true) ||

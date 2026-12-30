@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionsFor } from '../js/core/file-actions.js';
+import { readFileSync } from 'node:fs';
+import { actionsFor, pickAccept } from '../js/core/file-actions.js';
 import { getTool } from '../js/registry.js';
+
+test('Explorer accepts every explicit extension in the home picker', () => {
+  const source = readFileSync(new URL('../desktop/windows/Browser.cs', import.meta.url), 'utf8');
+  const extensions = source.match(/const string Extensions = "([^"]+)"/)[1].split(' ');
+  assert.deepEqual(extensions, pickAccept.split(',').filter(x => x.startsWith('.')));
+  assert.ok(!extensions.some(x => ['.exe', '.lnk', '.cmd', '.bat', '.ps1'].includes(x)));
+});
 
 const suggest = (...names) => actionsFor(names.map(name => ({ name })));
 

@@ -11,3 +11,5 @@ js/studio/three-shared.js binary
 js/studio/scene-loaders.js binary
 js/studio/gltf-exporter.js binary
 js/studio/meshopt.js binary
+scripts/universal_apk.py text eol=lf
+assets/universal_apk.txt text eol=lf

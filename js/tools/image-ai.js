@@ -212,5 +212,9 @@ async function open([file], api) {
 }
 
 export default {
+  help: [
+    t('첫 실행 시 AI 파일을 받습니다. 사진은 전송하지 않습니다.', 'First use downloads AI files. Photos are not uploaded.'),
+    t('원본과 비교한 뒤 저장하세요.', 'Compare with the original before saving.'),
+  ],
   mount(root,ctx) { imageShell(root,ctx,{open}); },
 };
