@@ -29,19 +29,20 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.fill('.search-inp', lang==='ko' ? 'PDF 편집' : 'Edit PDF');
       await p.click('.tool-link[href="#/edit"]');
       await p.waitForSelector('.ed-canvas');
-      await p.locator('.ed-tool').last().click(); // stamp today's date
+      await p.locator('[data-ed-tool="date"]').click(); // stamp today's date
       await p.waitForSelector('.ed-svg [data-id]');
       for (const w of [320,390,660,768,1024,1280]) {
         await p.setViewportSize({width:w,height:810});
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),lang+' editor '+w);
       }
       await p.setViewportSize({width,height:810});
-      await p.click('.tool-back');
+      await p.click('.ed-exit');
       await p.waitForSelector('.modal-foot .btn-danger');
       await p.keyboard.press('Escape');
       assert.ok(await p.locator('.ed-svg [data-id]').count());
-      await p.click('.tool-back');
+      await p.click('.ed-exit');
       await p.click('.modal-foot .btn-danger');
+      await p.click('.tool-back');
       await p.waitForSelector('.start-row');
       assert.equal(await p.inputValue('.search-inp'),'');
       assert.equal(await p.evaluate(() => scrollY),0);
