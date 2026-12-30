@@ -203,6 +203,8 @@ static class UpgradeCheck
             }
         } else app=Process.Start(new ProcessStartInfo(path,"--tray") {UseShellExecute=true, Verb="open",WorkingDirectory=Path.GetDirectoryName(path)});
         Require(app!=null, "Start failed");
+        // Keep a real process handle alive for ExitCode after GetProcessById.
+        Require(app.Handle!=IntPtr.Zero, "Could not retain tray handle");
         app.WaitForInputIdle(12000);
         Require(!app.HasExited && String.Equals(app.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase), "Unexpected running process");
         Log("Started --tray at "+app.MainModule.FileName+" PID="+app.Id);
