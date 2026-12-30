@@ -40,6 +40,72 @@ $src = Join-Path $root 'UpgradeCheck.cs'
 $driver = Join-Path $root 'UpgradeCheck.exe'
 $log = Join-Path $root 'result.log'
 $null = New-Item -ItemType Directory -Path $root
+$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
+if ([int](& $node -p 'process.versions.node.split(".")[0]') -lt 22) { throw 'Node 22+ required for the fixture' }
+[IO.File]::WriteAllText("$root\node.txt",$node)
+@'
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const log=msg=>fs.appendFileSync('webview.log',msg+'\n');
+const deadline=setTimeout(()=>{log('Timeout in WebView2 demo');process.exit(1)},42000);
+async function main(){
+  const port=Number(process.argv[2]);
+  assert.ok(Number.isInteger(port)&&port>1024&&port<65536);
+  let page;
+  for(let i=0;i<90;i++){
+    try{
+      const info=await fetch('http://127.0.0.1:'+port+'/json/list',{redirect:'error',signal:AbortSignal.timeout(1500)});
+      const list=await info.json();
+      page=list.find(x=>x.type==='page'&&x.url.startsWith('https://fileply.invalid/index.html'));
+      if(page)break;
+    }catch{}
+    await sleep(250);
+  }
+  assert.ok(page,'Isolated Fileply workspace did not load');
+  const u = new URL(page.webSocketDebuggerUrl);
+  assert.ok(u.origin==='ws://127.0.0.1:'+port&&u.pathname.startsWith('/devtools/page/'));
+  const socket=new WebSocket(u.href);
+  await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=no});
+  let id=0;
+  async function evaluate(expression){
+    return new Promise((ok,no)=>{
+      const rid=++id;
+      socket.onmessage=({data})=>{
+        const m=JSON.parse(data);if(m.id!==rid)return;
+        if(m.error||m.result.exceptionDetails) return no(Error('Workspace operation failed at step '+rid));
+        ok(m.result.result.value)
+      };
+      socket.send(JSON.stringify({id:rid,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));
+    });
+  }
+  try{
+    let ready=false;
+    for(let i=0;i<48;i++){
+      if(await evaluate("location.origin==='https://fileply.invalid' && location.pathname==='/index.html' && !!window.fileplyDesktop && !!window.fileplyCleanupWindow && document.readyState==='complete'")) {ready=true;break}
+      await sleep(150);
+    }
+    assert.ok(ready,'Not the installed Fileply workspace');
+    await evaluate("location.hash='#/cleaner'");
+    for(let i=0;i<55;i++){
+      if(await evaluate("!!document.querySelector('.cl-demo')"))break;
+      await sleep(150);
+    }
+    assert.ok(await evaluate("/베타|beta/i.test(document.querySelector('.tool-head .tool-badge')?.textContent)"),'Beta badge');
+    assert.ok(await evaluate("/30(일 이상| days)/.test(document.querySelector('.cl-front-copy p')?.textContent)"),'30 day default');
+    await evaluate("document.querySelector('.cl-demo').click()");
+    let count;
+    for(let i=0;i<30;i++){
+      count=await evaluate("document.querySelectorAll('.cl-row').length");
+      if(count===8)break;
+      await sleep(150);
+    }
+    assert.equal(count,8);
+    log('PASS post-upgrade native 241 WebView2 demo, beta badge, 30 days, 8 candidates, example only');
+  }finally{socket.close()}
+}
+main().then(()=>{clearTimeout(deadline);process.exit(0)}).catch(e=>{log(String(e).slice(0,145));process.exit(1)});
+'@ | Set-Content -LiteralPath "$root\webview.cjs" -Encoding utf8
 Copy-Item -LiteralPath $OldExe -Destination "$root\original.exe"
 # The driver launches the unchanged EXE outside its own process. It exercises
 # the actual tray commands through WinForms accessibility, never the updater
@@ -215,6 +281,29 @@ static class UpgradeCheck
         Require(process.WaitForExit(35000) && process.ExitCode==0,"Tray quit failed: "+Describe(process));
         Log("PASS normal tray quit, exit 0");
     }
+    // Inspect only the new WebView2 workspace in this disposable QA account.
+    static void CheckExample(Process process, List<Item> menu) {
+        menu.Single(item=>item.Name=="새 작업창").Invoke();
+        var timer = Stopwatch.StartNew();
+        IntPtr window=IntPtr.Zero;
+        while(timer.Elapsed.TotalSeconds<12 && window==IntPtr.Zero){
+            Thread.Sleep(200);
+            window=Windows(process).FirstOrDefault(h=>IsWindowVisible(h) && Title(h)=="Fileply" && Owned(h,process) && Class(h).StartsWith("WindowsForms",StringComparison.Ordinal));
+        }
+        Require(window!=IntPtr.Zero,"New workspace did not appear");
+        int port=Int32.Parse(File.ReadAllText(Path.Combine(root,"port.txt")));
+        string node=File.ReadAllText(Path.Combine(root,"node.txt"));
+        using(var probe=Process.Start(new ProcessStartInfo(node,"webview.cjs "+port) {UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=root})) {
+            bool done=probe.WaitForExit(46000);
+            string result=Path.Combine(root,"webview.log");
+            if(File.Exists(result)) Log(File.ReadAllText(result).Trim());
+            Require(done && probe.ExitCode==0 && File.ReadAllText(result).StartsWith("PASS post-upgrade"),"WebView2 demo not verified");
+        }
+        Require(Owned(window,process) && PostMessage(window,0x0010,IntPtr.Zero,IntPtr.Zero),"Close workspace failed");
+        timer.Restart();
+        while(Owned(window,process) && IsWindowVisible(window) && timer.Elapsed.TotalSeconds<8) Thread.Sleep(100);
+        Require(!Owned(window,process) || !IsWindowVisible(window),"Workspace did not close");
+    }
     static void CheckBeta(Process process, List<Item> menu) {
         menu.Single(item=>item.Name==BetaItem).Invoke();
         var timer=Stopwatch.StartNew();
@@ -324,6 +413,12 @@ static class UpgradeCheck
             if(args.Length==2 && args[0]=="--launch-241") {
                 Require(args[1]=="00d482fd40942a53395373346cec9d7bf2a515491dcf0924e0095f9164aa72db","Unknown candidate");
                 VerifyImage("2.4.1.0",args[1]);
+                var listener=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
+                listener.Start();
+                int port=((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+                listener.Stop();
+                File.WriteAllText(Path.Combine(root,"port.txt"),port.ToString());
+                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS","--remote-debugging-address=127.0.0.1 --remote-debugging-port="+port);
                 using(var renewed=Process.Start(new ProcessStartInfo(path,"--tray") {UseShellExecute=true,Verb="open",WorkingDirectory=Path.GetDirectoryName(path)})) {
                     Require(renewed!=null,"Could not reopen application");
                     File.WriteAllText(Path.Combine(root,"started.txt"),renewed.Id.ToString());
@@ -353,7 +448,10 @@ static class UpgradeCheck
                 CheckBeta(process,menu);
                 var reopened=WaitMenu(process,Current);
                 Require(!reopened.Any(item=>item.Name==Pending), "Unexpected repeat download");
-                Quit(process,reopened);
+                CheckExample(process,reopened);
+                var final=WaitMenu(process,Current);
+                Require(!final.Any(item=>item.Name==Pending), "Unexpected repeat download after demo");
+                Quit(process,final);
             }
             VerifyImage("2.4.1.0",args[1]);
             Log("PASS automatic 240 to 241 and native 241 restart");
