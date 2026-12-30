@@ -8,7 +8,7 @@ const scope = new URL('../', import.meta.url);
 const assets = (list) => list.map((path) => new URL(path, scope).href);
 const modules = (list) => list.split(' ').map((id) => URLS[id]);
 
-function bundles() {
+export function bundles() {
   return [
     {
       id: 'pdf',
@@ -20,7 +20,7 @@ function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text',
+          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
