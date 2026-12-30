@@ -183,22 +183,25 @@ static class UpgradeCheck
     }
     static Process Start(string version, string hash) {
         VerifyImage(version, hash);
-        // ShellExecute may display the same confirmation on a later launch.
-        var opening = new ManualResetEventSlim(false);
+        Process app;
         if(version=="2.4.1.0") {
-            var observer = new Thread(delegate() {
-                using(var driver=Process.GetCurrentProcess()) {
-                    var limit=Stopwatch.StartNew();
-                    while(!opening.Wait(300) && limit.Elapsed.TotalSeconds<25) {
-                        try { if(CheckOpen(driver,path,hash)) break; } catch(Exception ex) { Log("Launch confirmation "+ex.Message); }
-                    }
+            // Observe the normal shell confirmation from a different process.
+            // UI Automation should not interact with its own modal dialog.
+            var self=Assembly.GetExecutingAssembly().Location;
+            using(var launcher=Process.Start(new ProcessStartInfo(self, "--launch-241 "+hash) {UseShellExecute=false, WorkingDirectory=root})) {
+                var timer=Stopwatch.StartNew();
+                while(!launcher.WaitForExit(550) && timer.Elapsed.TotalSeconds < 40) {
+                    try {
+                        if(CheckOpen(launcher,path,hash)) {
+                            Log("Requested normal launch of updated image");
+                            if(launcher.WaitForExit(5000)) break;
+                        }
+                    } catch(Exception ex) { Log("Launch confirmation: "+ex.Message); }
                 }
-            });
-            observer.IsBackground=true;
-            observer.Start();
-        }
-        var app = Process.Start(new ProcessStartInfo(path, "--tray") { UseShellExecute=true, Verb="open", WorkingDirectory=Path.GetDirectoryName(path) });
-        opening.Set();
+                Require(launcher.HasExited && launcher.ExitCode==0,"Launch not confirmed");
+                app=Process.GetProcessById(Int32.Parse(File.ReadAllText(Path.Combine(root,"started.txt"))));
+            }
+        } else app=Process.Start(new ProcessStartInfo(path,"--tray") {UseShellExecute=true, Verb="open",WorkingDirectory=Path.GetDirectoryName(path)});
         Require(app!=null, "Start failed");
         app.WaitForInputIdle(12000);
         Require(!app.HasExited && String.Equals(app.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase), "Unexpected running process");
@@ -260,11 +263,14 @@ static class UpgradeCheck
     static bool CheckOpen(Process owner, string candidate, string digest) {
         foreach(var h in Windows(owner)) {
             if(!IsWindowVisible(h) || Class(h)!="#32770" || Title(h)!="Open File - Security Warning") continue;
+            Thread.Sleep(1800);
+            if(!IsWindowVisible(h) || !Owned(h,owner) || Title(h)!="Open File - Security Warning") continue;
             var pane = AutomationElement.FromHandle(h);
             var controls = pane.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>().ToArray();
             var captions = controls.Select(c=>c.Current.Name ?? "").Where(n=>n!="").ToArray();
             Log("Open File confirmation: "+String.Join(" | ",captions));
-            if(!captions.Any(n=>n.IndexOf("Fileply.exe",StringComparison.OrdinalIgnoreCase)>=0)) return false;
+            string suffix=candidate.Substring(candidate.Length-22);
+            if(!captions.Any(n=>n.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))) return false;
             var btn = controls.SingleOrDefault(c=>c.Current.ControlType==ControlType.Button &&
                 c.Current.Name.Replace("&","")=="Run" && c.Current.IsEnabled);
             if(btn==null) return false;
@@ -273,6 +279,7 @@ static class UpgradeCheck
             Require((File.GetAttributes(candidate)&FileAttributes.ReparsePoint)==0, "Unexpected reparse point");
             Log("TEST USER chose Run for signed 241 only, SHA256="+digest+" path="+candidate);
             ((InvokePattern)btn.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            Thread.Sleep(1200);
             return true;
         }
         return false;
@@ -312,6 +319,15 @@ static class UpgradeCheck
         try {
             var me = WindowsIdentity.GetCurrent();
             Require(!new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator),"Must be a standard profile");
+            if(args.Length==2 && args[0]=="--launch-241") {
+                Require(args[1]=="00d482fd40942a53395373346cec9d7bf2a515491dcf0924e0095f9164aa72db","Unknown candidate");
+                VerifyImage("2.4.1.0",args[1]);
+                using(var renewed=Process.Start(new ProcessStartInfo(path,"--tray") {UseShellExecute=true,Verb="open",WorkingDirectory=Path.GetDirectoryName(path)})) {
+                    Require(renewed!=null,"Could not reopen application");
+                    File.WriteAllText(Path.Combine(root,"started.txt"),renewed.Id.ToString());
+                }
+                return 0;
+            }
             Require(me.User.Value == args[2],"Wrong profile");
             var drive=new DriveInfo(Path.GetPathRoot(path));
             Require(drive.DriveType==DriveType.Fixed && drive.DriveFormat=="NTFS","Fixed NTFS required");
@@ -364,7 +380,7 @@ try {
     $request.UserName = $name
     $request.Password = $password
     $p = [Diagnostics.Process]::Start($request)
-    $complete = $p.WaitForExit(300000)
+    $complete = $p.WaitForExit(170000)
     if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Encoding utf8 }
     if (!$complete) { throw 'Driver timeout' }
     if ($p.ExitCode -ne 0) { throw "Driver returned $($p.ExitCode)" }
