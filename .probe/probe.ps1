@@ -15,24 +15,38 @@ Copy-Item downloads\Fileply.exe "$base\Fileply.exe"
 $secret = ConvertTo-SecureString ('Fp1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
 New-LocalUser -Name fpuser -Password $secret -PasswordNeverExpires | Out-Null
 Add-LocalGroupMember -SID 'S-1-5-32-545' -Member fpuser
-function Invoke-User([string]$File, [string]$Arguments, [int]$Seconds) {
+function Invoke-User([string]$File, [string]$Arguments, [int]$Seconds, [string]$User = 'fpuser') {
     $start = [Diagnostics.ProcessStartInfo]::new($File, $Arguments)
     $start.UseShellExecute = $false; $start.LoadUserProfile = $true; $start.WorkingDirectory = $base
-    $start.UserName = 'fpuser'; $start.Domain = $env:COMPUTERNAME; $start.Password = $secret
+    $start.UserName = $User; $start.Domain = $env:COMPUTERNAME; $start.Password = $secret
     $p = [Diagnostics.Process]::Start($start)
     if (!$p.WaitForExit($Seconds * 1000)) { return 'timeout' }
     return $p.ExitCode
 }
 function Show([string]$Name) { if (Test-Path "$out\$Name") { Get-Content "$out\$Name" -Encoding utf8 | ForEach-Object { "  $_" } } else { "  (no $Name)" } }
 
-Write-Output '=== A. portable build, standard user: hold, erase two, restore three'
-Write-Output "exit $(Invoke-User "$base\Probe.exe" "cycle $out\cycle.txt" 60)"; Show 'cycle.txt'
+Write-Output '=== A. administrator account with a UAC-filtered token'
+New-LocalUser -Name fpadmin -Password $secret -PasswordNeverExpires | Out-Null
+Add-LocalGroupMember -SID 'S-1-5-32-544' -Member fpadmin
+Write-Output "EnableLUA $((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
+Write-Output "exit $(Invoke-User "$base\Probe.exe" "admin $out\admin.txt" 60 'fpadmin')"; Show 'admin.txt'
 
-Write-Output '=== B. shipped Fileply.exe as a standard user'
-Set-Content "$base\wt.cmd" "@echo off`r`nset RUNNER_TEMP=$base\tmp`r`n$base\Fileply.exe %* 2>$out\stderr.txt`r`nexit /b %ERRORLEVEL%" -Encoding ascii
-foreach ($a in '--self-test', '--app-health 240', '--windows-test') {
-    Write-Output "$a exit $(Invoke-User "$env:SystemRoot\System32\cmd.exe" "/c $base\wt.cmd $a" 120)"; Show 'stderr.txt'
+Write-Output '=== B. right-click filter in Explorer'
+$dir = "$base\types"; New-Item -ItemType Directory -Force $dir | Out-Null
+$new = [regex]::Match((Get-Content desktop\windows\Browser.cs -Raw), 'const string Extensions = "([^"]+)"').Groups[1].Value -split ' '
+$old = '.pdf .hwp .zip' -split ' '
+$files = @($new | ForEach-Object { "sample$_" }) + 'sample.exe','sample.ps1','sample.xyz'
+$files | ForEach-Object { Set-Content "$dir\$_" 'x' }
+$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\*\shell\Fileply.Probe')
+$key.SetValue('', 'Fileply probe'); $command = $key.CreateSubKey('command'); $command.SetValue('', 'notepad.exe "%1"'); $command.Dispose()
+foreach ($set in @(,$old), @(,$new)) {
+    $list = $set[0]; $filter = ($list | ForEach-Object { 'System.FileExtension:="' + $_ + '"' }) -join ' OR '
+    $key.SetValue('AppliesTo', $filter)
+    $folder = (New-Object -ComObject Shell.Application).NameSpace($dir)
+    $hit = @($files | Where-Object { @($folder.ParseName($_).Verbs() | Where-Object Name -eq 'Fileply probe').Count -gt 0 } | ForEach-Object { [IO.Path]::GetExtension($_) })
+    Write-Output "types $($list.Count), filter $($filter.Length) characters, menu shown for $($hit.Count): missing [$(@($list | Where-Object { $_ -notin $hit }) -join ' ')] unexpected [$(@($hit | Where-Object { $_ -notin $list }) -join ' ')]"
 }
+$key.Dispose(); [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\Classes\*\shell\Fileply.Probe')
 
 Write-Output '=== C. Store build inside its MSIX container, checked from outside the package'
 reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f | Out-Null
@@ -63,6 +77,13 @@ try {
     Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Fileply -Command "$base\pkg\Fileply.exe" -Args "store $out\store.txt $out"
     Step 'held'; Step 'restored'
     for ($i = 0; $i -lt 100 -and !((Get-Content "$out\store.txt" -ErrorAction SilentlyContinue) -contains 'done'); $i++) { Start-Sleep -Milliseconds 200 }
+    & "$base\Probe.exe" seed "$out\seed.txt" | Out-Null
+    Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Fileply -Command "$base\pkg\Fileply.exe" -Args "hold $out\hold.txt"
+    for ($i = 0; $i -lt 100 -and !((Get-Content "$out\hold.txt" -ErrorAction SilentlyContinue) -contains 'done'); $i++) { Start-Sleep -Milliseconds 200 }
+    Look 'holding again, before removing the app'
+    Start-Sleep 1; Remove-AppxPackage $p.PackageFullName
+    Look 'removing the app'
+    Say ("  package data folder exists: " + (Test-Path "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)"))
 } catch { Say ($_ | Out-String) }
 '@
 Write-Output "exit $(Invoke-User "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File $base\pkg.ps1" 150)"

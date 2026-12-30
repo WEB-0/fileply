@@ -232,7 +232,12 @@ namespace Fileply
                             case "owners": Owners(); return 0;
                             case "seed": Seed(); return 0;
                             case "cycle": return Cycle(true, null);
-                            case "store": Vfs(); return Cycle(false, args[2]);
+                            case "admin": Owners(); return Cycle(true, null);
+                            case "store": return Cycle(false, args[2]);
+                            case "hold":
+                                using (var engine = CurrentUser())
+                                    foreach (var item in engine.Scan(false, None).Items) Say("hold " + engine.Transfer(new[] { item }, None, true).Count + " " + item.Path);
+                                return 0;
                             case "vfs": Vfs(); return 0;
                             case "windows": Windows(args[2]); return 0;
                             default: return 2;
