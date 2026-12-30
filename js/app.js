@@ -137,6 +137,17 @@ function route() {
   }
 }
 
+// 한컴이 공개한 HWP 형식 문서의 고지 조건에 따라 한글 문서를 다루는 도구의 사용법에 표시합니다.
+// 본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
+const NOTICES = 'https://github.com/WEB-0/fileply/blob/main/THIRD_PARTY_NOTICES.md';
+const hwpTools = ['pdf-to-hwpx', 'image-to-hwpx'];
+const hwpCredit = () => h('p', { class: 'help-credit' },
+  english ? localize('This product was developed with reference to Hancom’s public documentation of the Hangul document file format (.hwp).')
+    : '본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.', ' ',
+  h('span', null, english ? localize('HWP engine: ') : '한글 문서 엔진: ',
+    h('a', { href: 'https://github.com/edwardkim/rhwp', target: '_blank', rel: 'noopener noreferrer' }, 'rhwp'), ' (MIT) · ',
+    h('a', { href: NOTICES, target: '_blank', rel: 'noopener noreferrer' }, english ? localize('Open-source licenses') : '오픈소스 라이선스')));
+
 // ── 도구 화면 ──────────────────────────────────────────────────────────
 async function renderTool(tool) {
   document.title = `${toolTitle(tool)} — ${SITE.name}`;
@@ -218,7 +229,8 @@ async function renderTool(tool) {
   }
   if (def.help && def.help.length) {
     helpBtn.hidden = false;
-    fill(helpBox, h('ol', null, def.help.map(s => h('li', null, s))));
+    fill(helpBox, h('ol', null, def.help.map(s => h('li', null, s))),
+      tool.cat === 'hangul' || hwpTools.includes(tool.id) ? hwpCredit() : null);
   }
   fill(root);
   try {
