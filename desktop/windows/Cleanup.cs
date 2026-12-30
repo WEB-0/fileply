@@ -24,7 +24,19 @@ namespace Fileply
         readonly ConditionalWeakTable<Item, Review> reviews = new ConditionalWeakTable<Item, Review>();
         const string Suffix = ".fphold";
 #if FILEPLY_STORE
-        const string Holding = @"Fileply.Store\CleanupHold";
+        // Windows redirects new AppData folders of a packaged app to the package's own
+        // LocalCache. Every opened path is verified, so name that real folder instead.
+        static readonly string Holding = Path.Combine(PackageCache(), @"Fileply.Store\CleanupHold");
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode)]
+        static extern int GetCurrentPackageFamilyName(ref uint length, StringBuilder name);
+        static string PackageCache()
+        {
+            var family = new StringBuilder(256);
+            uint length = (uint)family.Capacity;
+            // An unpacked copy, as run by the package tests, has no identity or redirection.
+            return GetCurrentPackageFamilyName(ref length, family) == 0
+                ? @"Packages\" + family + @"\LocalCache\Local" : "";
+        }
 #else
         const string Holding = @"Fileply\CleanupHold";
 #endif
