@@ -211,9 +211,38 @@ static class UpgradeCheck
         }
         throw new Exception("Beta window missing: "+Describe(process));
     }
+    // Observe only the fresh QA profile and the isolated Fileply install tree.
+    // Leave all prompts intact so CI can report a policy or UI blocker.
+    static string Snapshot() {
+        string output = "FailedBuild="+Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Fileply\Desktop","FailedBuild",0);
+        foreach(var p in Process.GetProcessesByName("Fileply")) using(p) {
+            try { output += " PID="+p.Id+" path="+p.MainModule.FileName+" "+Describe(p); }
+            catch(Exception ex) { output+=" "+ex.GetType().Name; }
+        }
+        foreach(var item in Directory.GetFileSystemEntries(Path.GetDirectoryName(path))) {
+            output += " file="+Path.GetFileName(item);
+            if(Directory.Exists(item) && item.EndsWith(".update")) {
+                var candidate=Path.Combine(item,"Fileply.exe");
+                if(File.Exists(candidate)) output += " staged candidate="+Hash(candidate);
+            }
+        }
+        EnumWindows(delegate(IntPtr h,IntPtr u){
+            if(!IsWindowVisible(h)) return true;
+            var title=Title(h);
+            if(Class(h)=="#32770" || title.Contains("Security") || title.Contains("Fileply") || title.Contains("SmartScreen")) {
+                uint pid;
+                GetWindowThreadProcessId(h,out pid);
+                output += " Dialog owner="+pid+" class="+Class(h)+" caption="+title;
+            }
+            return true;
+        },IntPtr.Zero);
+        return output;
+    }
     static void WaitSwap(string expected) {
+        string last = "";
         var timer = Stopwatch.StartNew();
-        while(timer.Elapsed.TotalSeconds < 65) {
+        while(timer.Elapsed.TotalSeconds < 55) {
+            try { string state=Snapshot(); if (state!=last) { Log(state); last=state; } } catch(Exception ex) { Log("Diagnostic "+ex.GetType().Name); }
             try {
                 if(File.Exists(path) && Hash(path)==expected) {
                     Thread.Sleep(1500);
