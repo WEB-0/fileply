@@ -6,6 +6,7 @@ const name = prefix + '1';
 const home = new URL('index.html', root).href;
 function asset(href) {
   if (!href.startsWith(root)) return false;
+  if (href === root + 'assets/universal_apk.txt?v=1') return true;
   // Cache each local inference asset only after the user has run that tool.
   if (/^vendor\/photo-ai\/(?:ort\.wasm\.min\.mjs|ort-wasm-simd-threaded\.(?:mjs|wasm)|(?:u2netp|sr)\.json)$/.test(href.slice(root.length))) return true;
   return /^(?:(?:js|css)\/[\w/-]+\.(?:js|css)|assets\/[\w/-]+\.(?:woff2|png|webp|svg)|about\/(?:about|shortcut|tours)\.(?:js|css)|favicon\.svg|manifest\.webmanifest)(?:\?v=\d+)?$/.test(

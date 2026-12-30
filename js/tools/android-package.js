@@ -118,10 +118,23 @@ export default {
     };
     const results = [{ name: baseName(f.name) + '-report.json', text: JSON.stringify(report, null, 2) }];
     if (bundle && opts.helper) {
-      const r = await fetch(new URL('../../scripts/universal_apk.py', import.meta.url));
-      if (!r.ok) throw Error('Helper unavailable');
+      // The signed workspace only carries static assets. Reject an HTML
+      // fallback or an unexpected script without losing the package report.
+      let text;
+      try {
+        const r = await fetch(new URL('../../assets/universal_apk.txt?v=1', import.meta.url), {
+          integrity: 'sha256-N0oDMaJGdu6dDdpMk2MtGVcpsUJiB8h8LzRB6ZSSnXc=',
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!r.ok) throw Error('Helper unavailable');
+        text = await r.text();
+      } catch {
+        results[0].note = t('변환 도우미를 불러오지 못해 보고서만 만들었습니다.',
+          'The helper was unavailable. Your report is ready.');
+        return results;
+      }
       results.push(
-        { name: 'universal_apk.py', text: await r.text() },
+        { name: 'universal_apk.py', text },
         {
           name: 'README.txt',
           text: 'Python 3 + JDK 17 + https://github.com/google/bundletool/releases/tag/1.18.3\npython3 universal_apk.py input.aab bundletool-all-1.18.3.jar test.apk\nLocal test only. Each build uses a new temporary test key.',

@@ -53,6 +53,15 @@ class WorkspaceTests(unittest.TestCase):
             'web/unlisted.js',
         }))
 
+    def test_android_helper(self):
+        root = Path(__file__).resolve().parents[1]
+        helper = (root / 'scripts/universal_apk.py').read_bytes()
+        asset = 'assets/universal_apk.txt'
+        self.assertEqual((root / asset).read_bytes(), helper)
+        self.assertIn(helper, pack(root, required | {asset}))
+        integrity = 'sha256-' + base64.b64encode(hashlib.sha256(helper).digest()).decode()
+        self.assertIn(integrity, (root / 'js/tools/android-package.js').read_text(encoding='utf8'))
+
     def test_shared_studio(self):
         root = Path(__file__).resolve().parents[1]
         studio = {p.relative_to(root).as_posix() for p in (root/'js/studio').rglob('*') if p.is_file()}
