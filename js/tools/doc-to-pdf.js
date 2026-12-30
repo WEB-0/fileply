@@ -20,6 +20,55 @@ function decodeText(bytes) {
   catch { return new TextDecoder('euc-kr').decode(bytes); }
 }
 
+/** 행이나 열마다 그 앞에 보이는 것이 몇 개인지 셉니다. 크기가 0이어도 Excel 화면에는 보이지 않습니다. */
+function visibleBefore(first, last, sizes) {
+  const count = [0];
+  for (let i = first; i <= last; i++) {
+    const { hidden, hpt, width } = sizes?.[i] || {};
+    count.push(count.at(-1) + (hidden || hpt === 0 || width === 0 ? 0 : 1));
+  }
+  return i => count[Math.max(0, Math.min(i - first, count.length - 1))];
+}
+
+/** 웹페이지 형식으로 저장된 .xls 는 라이브러리가 숨긴 행과 열을 알려 주지 않아 태그에서 찾습니다. */
+function webSizes(html, names) {
+  const tables = html.match(/<table\b[^<>]*>[\s\S]*?<\/table>/gi);
+  return { Sheets: Object.fromEntries(names.map((name, i) => {
+    const page = new DOMParser().parseFromString(tables[i], 'text/html');
+    const sizes = tag => [...page.querySelectorAll(tag)]
+      .flatMap(el => Array(el.span || 1).fill({ hidden: el.style.display === 'none' }));
+    return [name, { '!rows': sizes('tr'), '!cols': sizes('col') }];
+  })) };
+}
+
+/** 숨긴 행과 열을 뺀 시트를 만듭니다. 모두 숨겼으면 null 입니다. */
+function visibleSheet(ws, { '!rows': rows, '!cols': cols }, utils) {
+  const { s: first, e: last } = utils.decode_range(ws['!ref']);
+  const row = visibleBefore(first.r, last.r, rows), col = visibleBefore(first.c, last.c, cols);
+  const end = { r: row(last.r + 1) - 1, c: col(last.c + 1) - 1 };
+  if (end.r < 0 || end.c < 0) return null;
+  const out = { '!ref': utils.encode_range({ r: 0, c: 0 }, end), '!merges': [] };
+  // 화면에 표시되는 글자만 옮깁니다. 표시 형식(;;;)으로 가린 값은 빈칸이 됩니다.
+  const put = ({ r, c }, cell) => {
+    const text = utils.format_cell(cell);
+    out[utils.encode_cell({ r: row(r), c: col(c) })] = text
+      ? { t: 's', v: text, h: text === cell.v ? cell.h : undefined, l: cell.l } : undefined;
+  };
+  for (const [name, cell] of Object.entries(ws)) {
+    if (name.startsWith('!')) continue;
+    const at = utils.decode_cell(name);
+    if (row(at.r) < row(at.r + 1) && col(at.c) < col(at.c + 1)) put(at, cell);
+  }
+  for (const { s, e } of ws['!merges'] || []) {
+    const merge = { s: { r: row(s.r), c: col(s.c) }, e: { r: row(e.r + 1) - 1, c: col(e.c + 1) - 1 } };
+    if (merge.s.r > merge.e.r || merge.s.c > merge.e.c) continue;
+    // 병합한 칸은 첫 행이나 열을 숨겨도 남은 자리에 내용이 보입니다.
+    put(s, ws[utils.encode_cell(s)]);
+    out['!merges'].push(merge);
+  }
+  return out;
+}
+
 const sanitize = async html => (await lib.purify()).sanitize(html, { FORBID_TAGS: ['style', 'link', 'form', 'input', 'button', 'iframe', 'object', 'embed', 'video', 'audio'], FORBID_ATTR: ['id', 'srcset'] });
 
 /** 파일을 문서용 HTML 조각으로 바꿉니다. → { html, note } */
@@ -36,16 +85,23 @@ export async function toHtml(file) {
   }
   if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
     const XLSX = await lib.xlsx();
-    let wb;
-    try { wb = ext === 'csv' ? XLSX.read(decodeText(bytes), { type: 'string', raw: true }) : XLSX.read(bytes, { type: 'array' }); }
-    catch { throw new UserError(uiText('표 파일을 읽지 못했습니다. 암호가 걸려 있거나 손상된 파일일 수 있습니다.')); }
+    let wb, sizes;
+    try {
+      wb = sizes = ext === 'csv' ? XLSX.read(decodeText(bytes), { type: 'string', raw: true }) : XLSX.read(bytes, { type: 'array' });
+      // 숨긴 행과 열은 cellStyles 로 읽어야 나옵니다. 그러면 서식만 있는 빈칸까지 표 범위에 들어가므로 내용은 따로 읽은 것을 씁니다.
+      if (wb.bookType === 'html') sizes = webSizes(decodeText(bytes), wb.SheetNames);
+      else if (ext !== 'csv') sizes = XLSX.read(bytes, { type: 'array', cellStyles: true, cellText: false, cellFormula: false, cellHTML: false });
+    } catch { throw new UserError(uiText('표 파일을 읽지 못했습니다. 암호가 걸려 있거나 손상된 파일일 수 있습니다.')); }
     const parts = [];
-    for (const name of wb.SheetNames) {
+    for (const [i, name] of wb.SheetNames.entries()) {
       const ws = wb.Sheets[name];
-      if (!ws || !ws['!ref']) continue;
+      // 차트 시트에는 차트를 그린 값이 남아 있고, 숨긴 시트의 값일 수 있습니다.
+      if (!ws || !ws['!ref'] || ws['!type'] === 'chart' || wb.Workbook?.Sheets?.[i]?.Hidden) continue;
       const range = XLSX.utils.decode_range(ws['!ref']);
       if (range.e.r - range.s.r > 3000) throw new UserError(uiText`“${name}” 시트가 너무 깁니다(3,000행 초과). Excel의 ‘PDF로 내보내기’를 써 주세요.`);
-      const table = XLSX.utils.sheet_to_html(ws, { header: '', footer: '' });
+      const visible = visibleSheet(ws, sizes.Sheets[name], XLSX.utils);
+      if (!visible) continue;
+      const table = XLSX.utils.sheet_to_html(visible, { header: '', footer: '' });
       parts.push((wb.SheetNames.length > 1 ? `<h2>${esc(name)}</h2>` : '') + table);
     }
     if (!parts.length) throw new UserError(uiText('내용이 있는 시트가 없습니다.'));
