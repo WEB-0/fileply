@@ -97,7 +97,7 @@ async function storeChoices(browser) {
     };
     async function download(name) {
       const link = page.locator('.setup-download');
-      const build = 240;
+      const build = name.endsWith('.dmg') ? 240 : 241;
       assert.equal(await link.getAttribute('download'), name);
       assert.equal(await link.getAttribute('href'), './downloads/'+name+'?v='+build);
       assert.equal(await page.locator('.setup-note a').getAttribute('href'), './downloads/'+name+'.sha256?v='+build);
@@ -232,7 +232,7 @@ async function storeChoices(browser) {
     assert.match(await page.innerText('.setup-shortcut'), /탐색기/);
     assert.match(await page.innerText('.setup-steps'), /Fileply\.exe.*두 번 클릭/);
     assert.match(await page.innerText('.setup-steps'), /탐색기 단축키.*HOX.*ODT.*이름/);
-    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.4\.0/);
+    assert.match(await page.innerText('.setup-note'), /Fileply\.exe 2\.4\.1/);
     await download('Fileply.exe');
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({width,height:780});
