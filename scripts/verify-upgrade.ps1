@@ -185,7 +185,7 @@ static class UpgradeCheck
         internal int Id;
         internal string Name;
         internal void Invoke() {
-            Require(Name == "종료" || Name == BetaItem, "unapproved menu action");
+            Require(Name == "종료" || Name == BetaItem || Name == "새 작업창", "unapproved menu action");
             Require(Access.get_accName(Id) == Name, "menu changed");
             Log("Tray command: "+Name);
             Access.accDoDefaultAction(Id);
