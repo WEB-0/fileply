@@ -56,6 +56,18 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       d.free();
       const [word] = await PS.run('hwp-batch', [input], { format: 'docx', output: 'docx' });
       const [out] = await PS.run('word-batch', [new File([word.blob], 'test.docx')], { format: 'hwpx' });
+      // The Word pack must also load the updated EPUB converter offline.
+      const Zip = await PS.lib.jszip(), docx = await Zip.loadAsync(word.blob);
+      const path = 'word/document.xml';
+      const xml = await docx.file(path).async('string');
+      const hidden = '<w:r><w:rPr><w:vanish/></w:rPr><w:t>SECRET</w:t></w:r>';
+      docx.file(path, xml.replace('</w:p>', hidden + '</w:p>'));
+      if (!(await docx.file(path).async('string')).includes('SECRET')) throw Error('Missing test run');
+      const file = new File([await docx.generateAsync({ type: 'uint8array' })], 'test.docx');
+      const [book] = await PS.run('ebook-create', [file]);
+      const epub = await Zip.loadAsync(book.blob);
+      const text = (await Promise.all(epub.file(/\.xhtml$/).map(entry => entry.async('string')))).join('');
+      if (!text.includes('오프라인') || text.includes('SECRET')) throw Error('Unexpected EPUB text');
       const { openHwp } = await import('./js/tools/hwp-to-pdf.js');
       const reopened = await openHwp(new File([out.blob], 'out.hwpx'));
       try {

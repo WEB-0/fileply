@@ -1,6 +1,6 @@
 import { english, localize } from '../lang.js';
 import { lib } from '../core/libs.js';
-import { baseName, decodeText, extOf, outputNames, readBytes, readWorkbook, safeName, UserError } from '../core/files.js';
+import { baseName, decodeText, extOf, outputNames, readBytes, readVisibleWorkbook, safeName, UserError } from '../core/files.js';
 import { readPackage, savePackage, tooLarge } from './_hm-package.js';
 import { replaceText, textGroups } from './_hm-text.js';
 
@@ -39,7 +39,7 @@ async function workbook(file) {
   let book;
   try {
     book = csv ? XLSX.read(decodeText(bytes), { ...options, type: 'string', raw: true })
-      : readWorkbook(XLSX, bytes, options);
+      : readVisibleWorkbook(XLSX, bytes, options);
   } catch {
     throw new UserError(t('명단 파일을 열 수 없습니다. 암호를 해제하거나 CSV로 저장해 보세요.', 'Cannot open the roster. Remove its password or save it as CSV.'));
   }

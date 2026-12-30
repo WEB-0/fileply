@@ -1,6 +1,6 @@
 import { uiText } from '../lang.js';
 // 문서를 PDF로 — Word·Excel·CSV·텍스트·마크다운·HTML 을 문서 모양으로 보여 주고 인쇄 기능으로 PDF를 만듭니다
-import { baseName, decodeText, extOf, readBytes, readWorkbook, UserError, describeError } from '../core/files.js';
+import { baseName, decodeText, extOf, readBytes, readVisibleWorkbook, readWorkbook, UserError, describeError } from '../core/files.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast, debounce } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress } from '../core/ui.js';
@@ -18,18 +18,21 @@ export async function visibleWord(file) {
   const parts = await Promise.all(zip.file(/^word\/(?:document|footnotes|endnotes|styles)\d*\.xml$/i)
     .map(async entry => ({ name: entry.name, xml: await entry.async('string') })));
   let changed = false;
-  if (parts.some(({ xml }) => /vanish|hidden/.test(xml))) {
+  if (parts.some(({ xml }) => /vanish|hidden/i.test(xml))) {
     const all = (doc, name) => [...doc.getElementsByTagNameNS('*', name)];
     const child = (el, ...path) => path.reduce((at, name) => at && [...at.children].find(c => c.localName === name), el);
     const attr = (el, name) => el?.getAttributeNS(el.namespaceURI, name);
     const on = el => el && !/^(0|false|off)$/.test(attr(el, 'val'));
-    const styles = new Map();
+    const styles = new Map(), defaults = new Map();
+    let docHidden = false;
     for (const part of parts) {
       part.doc = new DOMParser().parseFromString(part.xml, 'application/xml');
       if (part.doc.querySelector('parsererror')) throw new Error(part.name);
+      docHidden ||= !!on(child(part.doc.documentElement, 'docDefaults', 'rPrDefault', 'rPr', 'vanish'));
       for (const style of all(part.doc, 'style')) {
-        const key = attr(style, 'type') + attr(style, 'styleId');
+        const type = attr(style, 'type'), id = attr(style, 'styleId'), key = type + id;
         if (!styles.has(key)) styles.set(key, style);
+        if (/^(1|true|on)$/.test(attr(style, 'default'))) defaults.set(type, id);
       }
     }
     // 스타일에 숨김이 없으면 바탕 스타일을 따릅니다.
@@ -37,15 +40,23 @@ export async function visibleWord(file) {
       ?? hides(styles.get(attr(style, 'type') + attr(child(style, 'basedOn'), 'val')), [...seen, style]) : false;
     const hiding = new Set([...styles.keys()].filter(key => hides(styles.get(key))));
     // 글자에 직접 지정한 값이 먼저입니다. 표·문단·글자 스타일에 숨김이 겹치면 Word 처럼 서로 상쇄합니다.
-    const styled = run => [['table', 'tbl'], ['paragraph', 'p'], ['character', 'r']].reduce((state, [type, name]) =>
-      state !== hiding.has(type + attr(child(run.closest(name), name + 'Pr', name + 'Style'), 'val')), false);
-    const hidden = run => on(child(run, 'rPr', 'vanish')) ?? (hiding.size > 0 && styled(run));
+    const styled = run => [['table', 'tbl'], ['paragraph', 'p'], ['character', 'r']].reduce((state, [type, name]) => {
+      const owner = run.closest(name);
+      if (!owner) return state;
+      // Word는 기본 스타일을 쓰는 문단 등에서 스타일 이름을 생략합니다.
+      const id = attr(child(owner, name + 'Pr', name + 'Style'), 'val') ?? defaults.get(type);
+      return state !== hiding.has(type + id);
+    }, docHidden);
+    const hidden = run => on(child(run, 'rPr', 'vanish')) ?? (hiding.size ? styled(run) : docHidden);
     // 필드의 시작과 끝이 없으면 뒤에 오는 글자까지 링크가 됩니다.
     const kept = 'rPr, fldChar, instrText';
     for (const { name, doc } of parts) {
       const gone = all(doc, 'r').filter(hidden).flatMap(run => [...run.children]).filter(el => !el.matches(kept));
       // 선택 창에서 숨긴 글상자와 그림
-      for (const el of doc.querySelectorAll('docPr[hidden="1"], docPr[hidden="true"], [style*="visibility:hidden"]')) gone.push(el.closest('drawing') || el);
+      for (const el of doc.querySelectorAll('docPr[hidden], [style]')) {
+        if ((el.localName === 'docPr' && /^(1|true)$/.test(el.getAttribute('hidden'))) ||
+          /(?:^|;)\s*visibility\s*:\s*hidden\s*(?:;|$)/i.test(el.getAttribute('style'))) gone.push(el.closest('drawing') || el);
+      }
       for (const el of gone) el.remove();
       // 행 전체를 숨겼으면 빈 행도 남기지 않습니다.
       const rows = all(doc, 'tr').filter(row => on(child(row, 'trPr', 'hidden')) && !row.querySelector(`r > :not(${kept})`));
@@ -70,17 +81,6 @@ function visibleBefore(first, last, sizes) {
     count.push(count.at(-1) + (hidden || hpt === 0 || width === 0 ? 0 : 1));
   }
   return i => count[Math.max(0, Math.min(i - first, count.length - 1))];
-}
-
-/** 웹페이지 형식으로 저장된 .xls 는 라이브러리가 숨긴 행과 열을 알려 주지 않아 태그에서 찾습니다. */
-function webSizes(html, names) {
-  const tables = html.match(/<table\b[^<>]*>[\s\S]*?<\/table>/gi);
-  return { Sheets: Object.fromEntries(names.map((name, i) => {
-    const page = new DOMParser().parseFromString(tables[i], 'text/html');
-    const sizes = tag => [...page.querySelectorAll(tag)]
-      .flatMap(el => Array(el.span || 1).fill({ hidden: el.style.display === 'none' }));
-    return [name, { '!rows': sizes('tr'), '!cols': sizes('col') }];
-  })) };
 }
 
 /** 숨긴 행과 열을 뺀 시트를 만듭니다. 모두 숨겼으면 null 입니다. */
@@ -129,10 +129,9 @@ export async function toHtml(file) {
     const XLSX = await lib.xlsx();
     let wb, sizes;
     try {
-      wb = sizes = ext === 'csv' ? XLSX.read(decodeText(bytes), { type: 'string', raw: true }) : readWorkbook(XLSX, bytes);
+      wb = sizes = ext === 'csv' ? XLSX.read(decodeText(bytes), { type: 'string', raw: true }) : readVisibleWorkbook(XLSX, bytes);
       // 숨긴 행과 열은 cellStyles 로 읽어야 나옵니다. 그러면 서식만 있는 빈칸까지 표 범위에 들어가므로 내용은 따로 읽은 것을 씁니다.
-      if (wb.bookType === 'html') sizes = webSizes(decodeText(bytes), wb.SheetNames);
-      else if (ext !== 'csv') sizes = readWorkbook(XLSX, bytes, { cellStyles: true, cellText: false, cellFormula: false, cellHTML: false });
+      if (ext !== 'csv' && wb.bookType !== 'html') sizes = readWorkbook(XLSX, bytes, { cellStyles: true, cellText: false, cellFormula: false, cellHTML: false });
     } catch { throw new UserError(uiText('표 파일을 읽지 못했습니다. 암호가 걸려 있거나 손상된 파일일 수 있습니다.')); }
     const parts = [];
     for (const [i, name] of wb.SheetNames.entries()) {

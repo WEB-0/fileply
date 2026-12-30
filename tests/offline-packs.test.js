@@ -29,3 +29,13 @@ test('tools saved for offline use include every file they import', () => {
     assert.deepEqual(missing.map(file => file.slice(root.length)), [], id);
   }
 });
+
+test('the Word pack replaces previously cached EPUB code when upgrading offline tools', () => {
+  const { imports } = JSON.parse(read(root + 'index.html').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  const word = bundles().find(pack => pack.id === 'word');
+  for (const id of ['ebook-create', 'doc-to-pdf']) {
+    const path = 'js/tools/' + id + '.js';
+    assert.ok(word.urls.includes(root + path));
+    assert.ok(imports['./' + path]?.startsWith('./' + path + '?v='));
+  }
+});

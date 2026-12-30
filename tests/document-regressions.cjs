@@ -131,7 +131,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
         p(`<w:hyperlink r:id="secret">${r('비공개', on)}</w:hyperlink><w:hyperlink r:id="link">${r('링크')}</w:hyperlink>`),
         p(field('begin') + `<w:r><w:instrText> HYPERLINK "https://example.com/field" </w:instrText></w:r>` + field('separate') + r('필드') + field('end') + r(' 뒤')),
         `<w:tbl>${row([r('표'), r('비공개', on)])}${row([r('비공개', on), r('비공개', on)], '<w:hidden/>')}</w:tbl>`,
-        p(r('글상자') + box('보이는 상자', 'visible') + box('비공개', 'hidden')),
+        p(r('글상자') + box('보이는 상자', 'visible') + box('비공개', 'hidden') + box('비공개 공백', ' hidden;')),
         p(`<w:r>${picture('seen', 80)}</w:r><w:r><w:rPr>${on}</w:rPr>${picture('비공개', 40)}</w:r><w:r>${picture('비공개', 40, ' hidden="1"')}</w:r>`),
         p(r('각주') + '<w:r><w:footnoteReference w:id="2"/></w:r>' + `<w:r><w:rPr>${on}</w:rPr><w:footnoteReference w:id="3"/></w:r>`),
       ].join('');
@@ -157,7 +157,26 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const book = await ebook.run({ files: [file], opts: { title: '책', lang: 'ko' }, progress() {} });
       const epub = await JSZip.loadAsync([book].flat()[0].bytes || [book].flat()[0].blob);
       const chapters = await Promise.all(epub.file(/html$/).map(entry => entry.async('string')));
-      return { html, lines: [...page.children].map(el => el.localName === 'table' ? [...el.rows].map(x => [...x.cells].map(c => c.textContent)) : el.textContent),
+      // Word omits pStyle for the default paragraph style. Direct run formatting wins over both defaults.
+      const preview = async (styles, body) => {
+        const doc = new JSZip();
+        doc.file('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+        doc.file('_rels/.rels', relations([['r1', 'officeDocument', 'word/document.xml']]));
+        doc.file('word/_rels/document.xml.rels', relations([['r2', 'styles', 'styles.xml']]));
+        doc.file('word/styles.xml', part('styles', styles));
+        doc.file('word/document.xml', part('document', `<w:body>${body}</w:body>`));
+        const el = document.createElement('div');
+        el.innerHTML = (await toHtml(new File([await doc.generateAsync({ type: 'uint8array' })], '기본.docx'))).html;
+        return [...el.children].map(node => node.textContent);
+      };
+      const implicit = `<w:p>${r('비공개')}${r('직접 표시', off)}${r('비공개', on)}</w:p>`;
+      const defaultStyle = await preview(
+        `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr>${on}</w:rPr></w:style>`
+          + style('paragraph', 'Plain', '') + style('character', 'Hidden', `<w:rPr>${on}</w:rPr>`),
+        implicit + p(r('다른 문단') + r('비공개', on), use('p', 'Plain')) + p(r('겹쳐서 상쇄', use('r', 'Hidden'))));
+      const docDefaults = await preview(
+        `<w:docDefaults><w:rPrDefault><w:rPr>${on}</w:rPr></w:rPrDefault></w:docDefaults>`, implicit);
+      return { html, defaultStyle, docDefaults, lines: [...page.children].map(el => el.localName === 'table' ? [...el.rows].map(x => [...x.cells].map(c => c.textContent)) : el.textContent),
         links: [...page.querySelectorAll('a[href^=http]')].map(a => [a.textContent, a.href]), pictures: [...page.querySelectorAll('img')].map(i => i.alt),
         section, pictureWidths: [...section.matchAll(/<hp:pic [\s\S]*?<hp:sz [^>]*width="(\d+)"/g)].map(m => m[1]), chapters: chapters.join('') };
     });
@@ -166,6 +185,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     assert.deepEqual(word.links, [['링크', 'https://example.com/link'], ['필드', 'https://example.com/field']]);
     assert.deepEqual(word.pictures, ['seen']);
     assert.deepEqual(word.pictureWidths, ['6000']); // 80 px, as set in Word
+    assert.deepEqual(word.defaultStyle, ['직접 표시', '다른 문단', '겹쳐서 상쇄']);
+    assert.deepEqual(word.docDefaults, ['직접 표시']);
     for (const output of [word.html, word.section, word.chapters]) {
       assert.match(output, /글자 스타일 해제/);
       assert.doesNotMatch(output, /비공개|secret/);
@@ -208,6 +229,11 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     }
     await page.getByRole('button', { name: '비교하기', exact: true }).click();
     assert.match(await page.locator('.tool-body pre').textContent(), /이름\n- 가\n\+ 나\n/);
+    const declared = Buffer.from('<html><head><meta charset="euc-kr"></head><body><table><tr><td>\xc7\xa5</td></tr><tr><td>\xc8\xab\xc3\xb6</td></tr></table></body></html>', 'latin1');
+    for (const [i, buffer] of [declared, web('표', '수정', {})].entries())
+      await inputs.nth(i).setInputFiles({ name: i + '.xls', mimeType: 'application/vnd.ms-excel', buffer });
+    await page.getByRole('button', { name: '비교하기', exact: true }).click();
+    assert.match(await page.locator('.tool-body pre').textContent(), /표\n- 홍철\n\+ 수정\n/);
     await inputs.first().setInputFiles({ name:'잘린.txt', mimeType:'text/plain', buffer:Buffer.from([0xb0]) });
     await page.getByRole('button', { name: '비교하기', exact: true }).click();
     await page.getByText(/문자 인코딩을 확인할 수 없어요/).waitFor();

@@ -38,7 +38,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'word-batch _studio doc-to-pdf _cv-print hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _text-export',
+          'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _text-export',
         ),
         ...modules('rhwp rhwpWasm mammoth purify jszip docx pdflib fontkit hbSubset fontRegular fontBold'),
       ],

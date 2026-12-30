@@ -100,10 +100,94 @@ export function decodeText(bytes, { fatal = false } = {}) {
   }
 }
 
+// '표', '홍철'처럼 CP949 바이트가 유효한 UTF-8이기도 한 경우가 있습니다.
+// BOM이 없으면 HTML 머리말의 한국어 문자셋 선언을 우선합니다.
+function decodeWorkbookText(bytes) {
+  if (bytes[0] !== 0xff && bytes[0] !== 0xfe &&
+      !(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)) {
+    const head = new TextDecoder().decode(bytes.subarray(0, 4096))
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, '').split(/<\/head\s*>|<body\b|<table\b/i, 1)[0];
+    const meta = head.match(/<meta\b[^>]*\bcharset\s*=\s*["']?([\w-]+)/i);
+    if (meta && /^(?:euc-?kr|(?:x-)?windows-949|cp949|ms949|ks_c_5601-1987)$/i.test(meta[1])) {
+      try { return new TextDecoder('euc-kr', { fatal: true }).decode(bytes); }
+      catch { /* 잘못된 선언이 있을 때는 원래 자동 판별을 사용합니다. */ }
+    }
+  }
+  return decodeText(bytes);
+}
+
 /** 엑셀 파일을 읽습니다. 웹페이지로 저장된 .xls 는 라이브러리가 늘 UTF-8 로 읽으므로, CP949 한글이 깨지지 않게 글자로 바꿔 넘깁니다. */
 export function readWorkbook(XLSX, bytes, options) {
   const web = /^\s*</.test(decodeText(bytes.subarray(0, 1024)));
-  return XLSX.read(web ? decodeText(bytes).trimStart() : bytes, { ...options, type: web ? 'string' : 'array' });
+  return XLSX.read(web ? decodeWorkbookText(bytes).trimStart() : bytes, { ...options, type: web ? 'string' : 'array' });
+}
+
+// HTML로 저장한 .xls에는 행·열의 숨김 정보가 태그와 스타일에만 있습니다.
+// 문서에 붙이지 않는 템플릿과 스타일시트로 읽어 그림·외부 CSS를 불러오지 않습니다.
+export function readVisibleWorkbook(XLSX, bytes, options) {
+  const book = readWorkbook(XLSX, bytes, options);
+  if (book.bookType !== 'html') return book;
+  const template = document.createElement('template');
+  template.innerHTML = decodeWorkbookText(bytes);
+  const root = template.content, tables = root.querySelectorAll('table');
+  if (tables.length !== book.SheetNames.length) throw new Error('Inconsistent HTML tables');
+
+  // 내보낸 표에서 쓰는 .클래스와 tr.클래스 같은 간단한 선택자만 읽습니다.
+  const classes = new Map();
+  for (const node of root.querySelectorAll('style')) {
+    const css = new CSSStyleSheet();
+    css.replaceSync(node.textContent);
+    for (const rule of css.cssRules) {
+      for (const selector of rule.selectorText?.split(',') || []) {
+        const match = /^(\w*)\.([\w-]+)$/u.exec(selector.trim());
+        if (!match) continue;
+        const [, tag, name] = match;
+        if (!classes.has(name)) classes.set(name, []);
+        classes.get(name).push({ tag: tag.toLowerCase(), style: rule.style });
+      }
+    }
+  }
+  const zero = value => /^0+(?:\.0+)?(?:[a-z]+|%)?$/i.test(value?.trim());
+  const hidden = (el, size) => {
+    const hides = style => style.display === 'none' || ['hidden', 'collapse'].includes(style.visibility) || zero(style[size]);
+    if (el.hidden || zero(el.getAttribute(size)) || hides(el.style)) return true;
+    return [...el.classList].some(name => classes.get(name)?.some(({ tag, style }) =>
+      (!tag || tag === el.localName) && hides(style)));
+  };
+  for (const [i, table] of tables.entries()) {
+    if (table.querySelector('table')) throw new Error('Nested HTML tables');
+    const hideTable = hidden(table, 'height') || hidden(table, 'width');
+    const rows = [...table.querySelectorAll('tr')].map(row => ({
+      hidden: hideTable || hidden(row.parentElement, 'height') || hidden(row, 'height'),
+    }));
+    const cols = [];
+    for (const group of table.querySelectorAll('colgroup')) {
+      const hideGroup = hidden(group, 'width');
+      const children = group.querySelectorAll('col');
+      for (const col of children.length ? children : [group]) {
+        if (cols.length + col.span > 16384) throw new Error('Too many HTML columns');
+        cols.push(...Array(col.span).fill({ hidden: hideGroup || hidden(col, 'width') }));
+      }
+    }
+    // 일부 업무 시스템은 열 대신 각 셀에 숨김을 지정합니다. 빈 셀로 바꿔
+    // 열 위치와 병합 범위만 남기고 원본 값(data-v), 링크 등은 넘기지 않습니다.
+    let cleared = false;
+    for (const cell of table.querySelectorAll(':is(td, th):is([hidden], [style], [class], [height], [width])')) {
+      if (!hidden(cell, 'height') && !hidden(cell, 'width')) continue;
+      const blank = cell.ownerDocument.createElement(cell.localName);
+      blank.colSpan = cell.colSpan;
+      blank.rowSpan = cell.rowSpan;
+      cell.replaceWith(blank);
+      cleared = true;
+    }
+    if (!cleared && !rows.some(row => row.hidden) && !cols.some(col => col.hidden)) continue;
+    // 문자열로 읽으면 빈 tr을 건너뛰어 숨김 위치가 달라집니다. 같은 DOM의 행 순서를 씁니다.
+    const sheet = XLSX.utils.table_to_sheet(table, options);
+    sheet['!rows'] = rows;
+    sheet['!cols'] = cols;
+    book.Sheets[book.SheetNames[i]] = sheet;
+  }
+  return book;
 }
 
 // 대소문자나 한글 자모 표현만 다른 파일도 압축 해제할 때 겹칠 수 있습니다.

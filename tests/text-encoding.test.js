@@ -21,6 +21,26 @@ test('one cut character does not change the encoding of the whole file', () => {
   assert.equal(decodeText(new Uint8Array(Buffer.concat([cp949, Buffer.from([0xb0]), Buffer.from('</td>'), cp949]))), '이름\ufffd</td>이름');
 });
 
+test('HTML workbook charset resolves ambiguous Korean bytes, with BOM taking precedence', () => {
+  const read = bytes => readWorkbook({ read: value => value }, bytes);
+  const cp949 = Buffer.from([0xc8, 0xab, 0xc3, 0xb6]); // 홍철 in CP949, also valid UTF-8
+  for (const meta of [
+    '<meta charset="euc-kr">',
+    '<META http-equiv="Content-Type" content="text/html; charset=ks_c_5601-1987">',
+    '<meta charset=CP949>',
+  ]) {
+    const head = '<html><head>' + meta + '</head><body><table><tr><td>';
+    const tail = '</td></tr></table></body></html>';
+    const html = Buffer.concat([Buffer.from(head), cp949, Buffer.from(tail)]);
+    assert.equal(read(html), head + '홍철' + tail);
+    assert.equal(read(Buffer.concat([Buffer.from('\ufeff'), html])), html.toString());
+    assert.equal(read(Buffer.from('\ufeff' + head + '표' + tail, 'utf16le')), head + '표' + tail);
+    assert.equal(read(Buffer.from(head + '표' + tail)), head + '표' + tail);
+  }
+  const sample = '<html><!--<meta charset=cp949>--><body><table><tr><td>ȫö</td></tr></table></body></html>';
+  assert.equal(read(Buffer.from(sample)), sample);
+});
+
 test('web pages named .xls reach the spreadsheet reader as text, real workbooks as bytes', () => {
   const XLSX = { read: (data, options) => ({ data, ...options }) };
   const page = '<table><tr><td>이름</td></tr></table>';
