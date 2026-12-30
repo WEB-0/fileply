@@ -71,22 +71,29 @@ namespace Fileply
                 long time = DateTime.UtcNow.AddDays(-45).ToFileTimeUtc();
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite))
                 {
-                    var info = new Basic { Creation = time, Access = time, Written = time, Changed = time, Attributes = 0x80 };
+                    var info = new Basic { Creation = time, Access = time, Written = time, Changed = time, Attributes = 0 };
                     if (!SetBasic(file.SafeFileHandle, 0, ref info, (uint)Marshal.SizeOf(typeof(Basic)))) throw new IOException("times");
                 }
                 return path;
             }
 
-            static List<string> Seed()
+            static List<string> Paths()
             {
                 string local = Folder(Environment.SpecialFolder.LocalApplicationData), roaming = Folder(Environment.SpecialFolder.ApplicationData);
                 return new List<string> {
-                    Old(Path.Combine(local, @"Temp\fileply-probe.tmp")),
-                    Old(Path.Combine(local, @"D3DSCache\probe.cache")),
-                    Old(Path.Combine(local, @"Google\Chrome\User Data\Default\Cache\Cache_Data\f_abc123")),
-                    Old(Path.Combine(roaming, @"Slack\Cache\Cache_Data\f_abc124")),
-                    Old(Path.Combine(Folder(Environment.SpecialFolder.UserProfile), @"Downloads\demo.zip.crdownload"))
+                    Path.Combine(local, @"Temp\fileply-probe.tmp"),
+                    Path.Combine(local, @"D3DSCache\probe.cache"),
+                    Path.Combine(local, @"Google\Chrome\User Data\Default\Cache\Cache_Data\f_abc123"),
+                    Path.Combine(roaming, @"Slack\Cache\Cache_Data\f_abc124"),
+                    Path.Combine(Folder(Environment.SpecialFolder.UserProfile), @"Downloads\demo.zip.crdownload")
                 };
+            }
+            static List<string> Seed()
+            {
+                var files = Paths();
+                foreach (var file in files) Old(file);
+                Say("seeded " + files.Count + " old files");
+                return files;
             }
 
             static void Print(string title, Result result)
@@ -96,13 +103,19 @@ namespace Fileply
                 foreach (var item in result.Items) Say("    " + item.Group.App + " / " + item.Group.Title + " / " + item.Path);
             }
 
-            static int Cycle(bool bypass)
+            static void Wait(string output, string step)
             {
-                var files = Seed();
-                Say("seeded " + files.Count + " old files");
-                using (var engine = bypass ? new Cleanup(Folder(Environment.SpecialFolder.LocalApplicationData), BuiltIn(),
-                    Folder(Environment.SpecialFolder.ApplicationData), true, Folder(Environment.SpecialFolder.UserProfile)) : CurrentUser())
+                if (output == null) return;
+                File.WriteAllText(Path.Combine(output, step + ".ready"), "");
+                for (int i = 0; i < 300 && !File.Exists(Path.Combine(output, step + ".go")); i++) Thread.Sleep(100);
+            }
+
+            static int Cycle(bool seed, string output)
+            {
+                var files = seed ? Seed() : Paths();
+                using (var engine = CurrentUser())
                 {
+                    Say("holding root " + engine.HoldingRoot(false));
                     var found = engine.Scan(false, None);
                     Print("SCAN", found);
                     int moved = 0;
@@ -112,27 +125,23 @@ namespace Fileply
                         moved += n;
                         Say("  hold " + (n == 1 ? "ok   " : "FAIL ") + item.Path);
                     }
+                    Wait(output, "held");
                     var held = engine.Scan(true, None);
                     Print("HELD", held);
                     int restored = 0, erased = 0;
                     foreach (var item in held.Items)
                     {
-                        if (engine.Eligible(item) && item.Group.Folder != "D3DSCache")
-                        {
-                            int n = engine.EraseSelected(new[] { item }, "삭제", None).Count;
-                            erased += n;
-                            Say("  erase " + (n == 1 ? "ok   " : "FAIL ") + item.Path);
-                        }
-                        else
-                        {
-                            int n = engine.Transfer(new[] { item }, None).Count;
-                            restored += n;
-                            Say("  restore " + (n == 1 ? "ok   " : "FAIL ") + item.Original);
-                        }
+                        bool erase = item.Group.Folder == "Temp" || item.Group.App == "Chrome";
+                        Say("  eligible to erase: " + engine.Eligible(item) + "   " + item.Path);
+                        int n = erase ? engine.EraseSelected(new[] { item }, "삭제", None).Count
+                            : engine.Transfer(new[] { item }, None).Count;
+                        if (erase) erased += n; else restored += n;
+                        Say("  " + (erase ? "erase " : "restore ") + (n == 1 ? "ok   " : "FAIL ") + item.Original);
                     }
+                    Wait(output, "restored");
                     Say(String.Format("RESULT seeded={0} candidates={1} held={2} restored={3} erased={4}", files.Count,
                         found.Items.Count(i => files.Contains(i.Path)), moved, restored, erased));
-                    return moved == files.Count ? 0 : 5;
+                    return moved == files.Count && restored == 3 && erased == 2 ? 0 : 5;
                 }
             }
 
@@ -221,8 +230,9 @@ namespace Fileply
                         switch (args[0])
                         {
                             case "owners": Owners(); return 0;
-                            case "cycle": Owners(); return Cycle(false);
-                            case "bypass": Vfs(); return Cycle(true);
+                            case "seed": Seed(); return 0;
+                            case "cycle": return Cycle(true, null);
+                            case "store": Vfs(); return Cycle(false, args[2]);
                             case "vfs": Vfs(); return 0;
                             case "windows": Windows(args[2]); return 0;
                             default: return 2;
