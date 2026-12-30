@@ -7,8 +7,10 @@ import { esc } from './_cv-print.js';
 async function textOf(file) {
   const kind = extOf(file.name);
   if (kind === 'txt') return file.text();
-  if (kind === 'docx')
-    return (await (await lib.mammoth()).extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+  if (kind === 'docx') {
+    const { visibleWord } = await import('./doc-to-pdf.js');
+    return (await (await lib.mammoth()).extractRawText({ arrayBuffer: await visibleWord(file) })).value;
+  }
   const { default: reader } = kind === 'pdf' ? await import('./pdf-to-text.js') : await import('./hwp-to-pdf.js');
   const out = await reader.run({ files: [file], opts: { output: 'txt' }, progress() {} });
   return out.text;

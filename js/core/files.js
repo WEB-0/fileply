@@ -92,7 +92,18 @@ export function decodeText(bytes, { fatal = false } = {}) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le', { fatal }).decode(bytes);
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be', { fatal }).decode(bytes);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
-  catch { return new TextDecoder('euc-kr', { fatal }).decode(bytes); }
+  catch {
+    // 중간에 잘린 글자가 있는 UTF-8 파일도 있으므로 깨진 글자가 더 적은 쪽을 고릅니다.
+    const korean = new TextDecoder('euc-kr', { fatal }).decode(bytes), utf8 = new TextDecoder().decode(bytes);
+    const broken = text => text.split('\ufffd').length;
+    return broken(utf8) < broken(korean) ? utf8 : korean;
+  }
+}
+
+/** 엑셀 파일을 읽습니다. 웹페이지로 저장된 .xls 는 라이브러리가 늘 UTF-8 로 읽으므로, CP949 한글이 깨지지 않게 글자로 바꿔 넘깁니다. */
+export function readWorkbook(XLSX, bytes, options) {
+  const web = /^\s*</.test(decodeText(bytes.subarray(0, 1024)));
+  return XLSX.read(web ? decodeText(bytes).trimStart() : bytes, { ...options, type: web ? 'string' : 'array' });
 }
 
 // 대소문자나 한글 자모 표현만 다른 파일도 압축 해제할 때 겹칠 수 있습니다.
