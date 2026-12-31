@@ -63,7 +63,8 @@ function inkOf(context, scale, { x0, x1, y, bottom }) {
 /**
  * Where some letters of a page are pictures, while the rest are text. Windows prints the letters of a font that it cannot
  * embed as one picture for each line. It reaches over the words between them, and shows nothing there. A few dots or
- * brackets are not worth it: → [] unless there are several letters in several lines.
+ * brackets are not worth it: → [] unless there are several letters in several lines. If a line has no other letters, its
+ * picture could be anything, so it only counts where there are more letters in such pictures than in the text.
  */
 export async function letterPictures(doc, n, { items, rotation }) {
   const { places } = await placesOf(await doc.getPage(n), rotation), least = 2, heightOf = ({ y, bottom }) => bottom - y;
@@ -71,19 +72,23 @@ export async function letterPictures(doc, n, { items, rotation }) {
   const over = place => items.filter(({ angled, size, x, x1, y }) => !angled && covers(place, { x, x1, y }) && shared(place, { x0: x, x1 }) > size / 2 &&
     heightOf(place) > size * .8 && heightOf(place) < size * 2.5);
   const lines = places.map(place => ({ place, words: over(place).flatMap(wordsOf) })).filter(({ words }) => words.length);
-  if (lines.length < least) return [];
+  const alone = joined(places).filter(place => heightOf(place) > 5 && heightOf(place) < 40 && widthOf(place) > heightOf(place) * 1.2 && !items.some(item => covers(place, item)));
+  if (lines.length < least && alone.length < 5) return [];
   const drawn = await renderPage(doc, n, { dpi: 150, rotation, omitText: true });
   try {
     const { scale } = drawn._pt, context = drawn.getContext('2d', { willReadFrequently: true });
+    // The end of a coloured label is wider than a letter, and the line of a table is thinner.
+    const inkIn = (place, size) => inkOf(context, scale, place).filter(run => widthOf(run) > size * .12 && widthOf(run) < size * 1.2);
     const found = lines.map(({ place, words }) => {
       const { size } = words[0], covered = words.map(({ x, x1 }) => ({ x0: x + size * .2, x1: x1 - size * .2 })).filter(({ x0, x1 }) => x1 > x0);
-      // The end of a coloured label is wider than a letter, and the line of a table is thinner.
-      const ink = inkOf(context, scale, place).filter(run => widthOf(run) > size * .12 && widthOf(run) < size * 1.2);
-      const under = sum(ink, run => sum(covered, word => shared(run, word)));
+      const ink = inkIn(place, size), under = sum(ink, run => sum(covered, word => shared(run, word)));
       return { place, count: ink.length, wide: (sum(ink, widthOf) - under) / size, isClear: under < sum(covered, widthOf) * .1 };
     }).filter(({ wide, isClear }) => isClear && wide > .25);
-    if (found.length < least || sum(found, ({ count }) => count) < 8 || sum(found, ({ wide }) => wide) < found.length / 2) return [];
-    const highest = Math.max(...found.map(({ place }) => heightOf(place))) * 1.1;
+    const isFilled = found.length >= least && sum(found, ({ count }) => count) >= 8 && sum(found, ({ wide }) => wide) >= found.length / 2;
+    const whole = alone.map(place => ({ place, count: inkIn(place, heightOf(place) * .7).length })).filter(({ count }) => count >= 3);
+    const isMost = whole.length >= 5 && sum(whole, ({ count }) => count) > sum(items, ({ str }) => str.replace(/\s/g, '').length);
+    if (!isFilled && !isMost) return [];
+    const highest = Math.max(...(isFilled ? found : whole).map(({ place }) => heightOf(place))) * 1.1;
     return places.filter(place => heightOf(place) < highest).map(place => ({ ...place, ink: inkOf(context, scale, place) }));
   } finally { drawn.width = drawn.height = 0; }
 }
@@ -93,7 +98,10 @@ export async function letterPictures(doc, n, { items, rotation }) {
  * what stands beside it is taken over.
  */
 export function fillIn(items, read, letters) {
-  const out = items.flatMap(item => item.angled ? [item] : wordsOf(item)), words = out.filter(item => !item.angled), body = median(words.map(({ size }) => size));
+  const out = items.flatMap(item => item.angled ? [item] : wordsOf(item)), words = out.filter(item => !item.angled);
+  // The text tells the size of the running text exactly, unless it is only a title above letters that are all pictures.
+  const usual = median(read.flatMap(({ size, str }) => Array(str.length).fill(size))), off = ({ size }) => Math.abs(size - usual);
+  const [near] = [...words].sort((a, b) => off(a) - off(b)), body = near && off(near) < usual * .3 ? near.size : usual;
   const rowAt = (y, size) => words.filter(word => Math.abs(word.y - y) < Math.min(word.size, size) * .5).sort((a, b) => a.x - b.x);
   for (const { str, x, x1, y, size, spaced } of read) {
     if (!letters.some(place => covers(place, { x, x1, y: y - size * .2 }))) continue;

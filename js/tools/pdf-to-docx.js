@@ -217,6 +217,9 @@ function sectionsOf(pages) {
 async function buildText(D, doc, idx, progress, rich, scans) {
   const { pages, body } = await readPdf(doc, idx, { progress: (f, m) => progress(f * 0.7, m), ...scans });
   if (!pages.some(p => p.blocks.length)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pages.some(p => p.letters));
+  // 화면을 찍은 그림이나 흐린 팩스처럼 제대로 읽히지 않는 쪽은 틀린 글자 대신 그 모습을 넣습니다.
+  const unsure = pages.filter(p => p.sure < 70);
+  if (unsure.length < pages.length) for (const p of unsure) p.blocks = [];
   const pitches = pages.flatMap(p => p.blocks).filter(p => p.pitch).map(p => p.pitch / p.size).sort((a, b) => a - b);
   const ratio = Math.min(2, Math.max(1.2, pitches[pitches.length >> 1] ?? 1.45));
   const sections = sectionsOf(pages), missing = unread(pages), pictures = Object.values(missing).flat().length;

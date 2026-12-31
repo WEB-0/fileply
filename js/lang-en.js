@@ -2238,6 +2238,7 @@ export default {
   "스캔한 그림에서 글자를 찾지 못했습니다.": "No text was found in the scan.",
   "@1쪽은 글자가 없어 그림으로 넣었습니다.": "Pages without text were added as images: @1.",
   "@1쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다.": "Some letters are pictures, so these pages were added as images: @1.",
+  "@1쪽은 글자를 제대로 읽지 못해 그림으로 넣었습니다.": "Could not read these pages well, so they were added as images: @1.",
   "쪽마다 그림으로 넣었습니다.": "Each page was added as an image.",
   "@1쪽에서는 글자를 찾지 못했습니다.": "No text was found on pages: @1.",
   "@1쪽은 글자가 없어 빠졌습니다.": "Pages without text were left out: @1.",

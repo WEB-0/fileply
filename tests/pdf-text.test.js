@@ -119,6 +119,10 @@ test('letters read from pictures only fill the gaps between the words of the tex
   assert.deepEqual(fillIn(text, read, [picture]).map(({ str }) => str), ['응시자', '1,204', '명이', '늘었다']);
   // Where the page has no such picture, the engine has nothing to add.
   assert.deepEqual(fillIn(text, read, [{ ...picture, y:300, bottom:312 }]).map(({ str }) => str), ['응시자', '명이', '늘었다']);
+  // Letters below a title are not as large as the title, even if all of them are pictures.
+  const title = { str:'과목별배점', x:50, x1:120, y:60, size:14 }, guessed = [{ ...read[2], y:60, size:14 }, { ...read[1], size:9.5 }, { ...read[2], y:130, size:11 }];
+  assert.deepEqual(fillIn([title], guessed, [picture, { ...picture, y:120, bottom:132 }]).map(({ size }) => size), [14, 9.5, 9.5]);
+  assert.deepEqual(fillIn([{ ...title, angled:true }], [guessed[1]], [picture]).map(({ str }) => str).sort(), ['1,204명이', '과목별배점']);
 });
 
 test('columns stay apart, and cells written column by column return to their rows', async () => {

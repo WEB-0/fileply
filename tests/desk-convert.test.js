@@ -44,6 +44,7 @@ test('pages without text are reported with what became of them', async () => {
   const run = (target, more) => convertAll([file('a.pdf'), file('b.pdf')], target, { ...values, ...more }, { transform });
   assert.deepEqual((await run('txt')).textless.map(({ file, ...rest }) => [file.name, rest]), [['a.pdf', { pages: '2-3, 5', left: 'out', read: false, partly: false }]]);
   assert.deepEqual((await run('docx', { read: true })).textless.map(({ left, read }) => [left, read]), [['picture', true]]);
+  assert.deepEqual((await run('hwpx', { read: true })).textless.map(({ left, read }) => [left, read]), [['picture', false]]);
   // Pages where only some letters are pictures are named apart from those without any text.
   const mixed = await convertAll([file('c.pdf')], 'txt', values, { transform: () => ({ ...made('c.txt'), textless: [0], pictured: [1, 2] }) });
   assert.deepEqual(mixed.textless.map(({ pages, partly }) => [pages, partly]), [['1', false], ['2-3', true]]);

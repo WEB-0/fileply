@@ -73,7 +73,7 @@ export async function convertAll(files, target, values, { signal, progress = () 
       for (const key of ['textless', 'pictured']) {
         const empty = made.flatMap(output => output[key] ?? []);
         // PowerPoint gets every page of a Hangul document as a picture, whether it holds text or not.
-        if (empty.length) silent.push({ file, pages: formatPages(empty), left: isPdf(file) ? textless[target] : 'drawn', read: !!values.read, partly: key === 'pictured' });
+        if (empty.length) silent.push({ file, pages: formatPages(empty), left: isPdf(file) ? textless[target] : 'drawn', read: !!values.read && readable.has(target), partly: key === 'pictured' });
       }
       // A single page needs no page number in the name of its picture.
       const plain = baseName(file.name) + '.' + target;

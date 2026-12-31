@@ -1185,6 +1185,7 @@ export default {
   "No text was found in the scan.": "スキャン画像から文字が見つかりませんでした。",
   "Pages without text were added as images: @1.": "文字のないページは画像として入れました: @1",
   "Some letters are pictures, so these pages were added as images: @1.": "文字の一部が画像のため、ページ全体を画像として入れました: @1",
+  "Could not read these pages well, so they were added as images: @1.": "文字を正しく読み取れなかったため、画像として入れたページ: @1",
   "Each page was added as an image.": "各ページを画像として入れました。",
   "No text was found on pages: @1.": "文字が見つからなかったページ: @1",
   "Pages without text were left out: @1.": "文字のないページは除きました: @1",

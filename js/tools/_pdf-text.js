@@ -388,8 +388,14 @@ function finishCells(blocks) {
   return blocks;
 }
 
+/** How sure the engine is about the letters of a page, up to 100. Below 70, half of them are wrong. */
+function sureOf(items) {
+  const sum = valueOf => items.reduce((total, item) => total + valueOf(item) * item.str.length, 0);
+  return sum(item => item.confidence) / Math.max(1, sum(() => 1));
+}
+
 /**
- * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned, letters }], body }.
+ * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned, sure, letters }], body }.
  * `body` is the size of the running text. `recognize` is the language of scanned pages, if they
  * are to be read as well, and `signal` stops the reading of one. `letters` are the places of those that are pictures.
  * Without them the text would lack its numbers, so such a page waits to be read like a scan.
@@ -421,7 +427,7 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
       for (const page of scans) {
         const { items, segments } = found.get(page.n);
         if (page.letters) page.items = fillIn(page.known, items, page.letters);
-        else Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true });
+        else Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true, sure: sureOf(items) });
       }
     } finally { await reader.close(); }
     evenSizes(scans.filter(page => page.scanned));

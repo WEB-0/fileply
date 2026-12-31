@@ -1185,6 +1185,7 @@ export default {
   "No text was found in the scan.": "未在扫描图像中找到文字。",
   "Pages without text were added as images: @1.": "没有文字的页面已作为图片放入：@1",
   "Some letters are pictures, so these pages were added as images: @1.": "部分文字是图片，以下页面已整页作为图片放入：@1",
+  "Could not read these pages well, so they were added as images: @1.": "以下页面的文字无法准确识别，已作为图片放入：@1",
   "Each page was added as an image.": "每一页都已作为图片放入。",
   "No text was found on pages: @1.": "未找到文字的页面：@1",
   "Pages without text were left out: @1.": "没有文字的页面已略过：@1",

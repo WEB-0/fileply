@@ -173,7 +173,9 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   function gaps(textless) {
     if (textless.some(({ left }) => left === 'drawn')) return [h('span', { class: 'desk-failed' }, uiText('쪽마다 그림으로 넣었습니다.'))];
     return textless.map(({ file, pages, left, read, partly }) => h('span', { class: 'desk-failed' }, one ? '' : file.name + ' — ',
-      left === 'picture' ? partly ? uiText`${pages}쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다.` : uiText`${pages}쪽은 글자가 없어 그림으로 넣었습니다.`
+      left === 'picture'
+        ? read ? uiText`${pages}쪽은 글자를 제대로 읽지 못해 그림으로 넣었습니다.`
+          : partly ? uiText`${pages}쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다.` : uiText`${pages}쪽은 글자가 없어 그림으로 넣었습니다.`
         : read ? uiText`${pages}쪽에서는 글자를 찾지 못했습니다.`
           : partly ? uiText`${pages}쪽은 글자 일부가 그림이라 빠졌습니다.` : uiText`${pages}쪽은 글자가 없어 빠졌습니다.`));
   }

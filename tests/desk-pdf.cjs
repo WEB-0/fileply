@@ -19,7 +19,8 @@ const { readFile } = require('node:fs/promises');
     await p.waitForFunction(() => window.PS);
     // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
     // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, lines whose
-    // { numbers } are pictures (on a page that may be { turned }), an { outlined } heading below a stamp that lies across
+    // { numbers } are pictures (on a page that may be { turned }) or, below a { title }, all of whose letters are, an
+    // { outlined } heading below a stamp that lies across
     // the edge of the cropped page, or a name with a seal on it that is { sealed }.
     // No pages stands for a damaged file.
     p.drop = list => p.evaluate(async list => {
@@ -37,9 +38,9 @@ const { readFile } = require('node:fs/promises');
           }) } };
           // Ending the engine within a page leaves that page without an answer.
           if (window.longPage) await new Promise(() => {});
-          const at = (x0, x1) => ({ x0: x0 * width, x1: x1 * width, y0: 300, y1: 330 });
+          const at = (x0, x1) => ({ x0: x0 * width, x1: x1 * width, y0: 300, y1: 330 }), confidence = window.sure?.[window.pagesRead - 1] ?? 95;
           return { data: { lines: [{ text: 'SCANNED LETTER\n', bbox: at(.1, .4), baseline: { y0: 328, y1: 328 },
-            words: [{ text: 'SCANNED', bbox: at(.1, .25), confidence: 95 }, { text: 'LETTER', bbox: at(.27, .4), confidence: 95 }] }] } };
+            words: [{ text: 'SCANNED', bbox: at(.1, .25), confidence }, { text: 'LETTER', bbox: at(.27, .4), confidence }] }] } };
         },
         async terminate() { window.engineEnded = true; },
       }) });
@@ -91,7 +92,9 @@ const { readFile } = require('node:fs/promises');
             });
           } else if (content.numbers) {
             // Windows prints the letters of a font that it cannot embed as one clear picture for each line, over the words.
-            numbered = [];
+            const wide = (text, size = 12) => font.widthOfTextAtSize(text, size);
+            numbered = content.title ? [{ y: 780, words: [[content.title, 60, 60 + wide(content.title, 18)]] }] : [];
+            if (content.title) page.drawText(content.title, { x: 60, y: 780, size: 18, font });
             if (content.turned) page.setRotation(degrees(90));
             for (const [i, parts] of content.numbers.entries()) {
               const y = 740 - i * 30, words = [['[0', 61, 69]], canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
@@ -101,8 +104,7 @@ const { readFile } = require('node:fs/promises');
               ctx.strokeRect(1, 4, 8, 8);
               let x = 78;
               for (const text of parts) {
-                const wide = text => font.widthOfTextAtSize(text, 12), isNumber = /\d/.test(text);
-                if (isNumber) ctx.fillText(text, x - 60, 12, wide(text));
+                if (content.title || /\d/.test(text)) ctx.fillText(text, x - 60, 12, wide(text));
                 else page.drawText(text, { x, y, size: 12, font });
                 for (const word of text.split(' ')) {
                   // The engine does not read every word right.
@@ -340,6 +342,24 @@ const { readFile } = require('node:fs/promises');
     await p.locator('.desk-note.saved').waitFor();
     assert.match((await last(p, 3)).bytes.toString(), /Typed page\s+SCANNED LETTER/);
 
+    // Most letters of a page that is hard to read are wrong. Word shows the page instead.
+    await p.goto(url + '?dev&lang=ko');
+    await p.waitForFunction(() => window.PS);
+    p.saved.length = 0;
+    await p.evaluate(() => { window.sure = [95, 60]; });
+    await p.drop([['blurred.pdf', [{ scan: 'Scanned letter' }, { scan: 'Blurred letter' }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=docx]');
+    await p.act('글자 읽고 바꾸기');
+    await p.done('docx');
+    const read = await p.inside(await last(p, 1), 'word/document.xml');
+    assert.deepEqual([read.match(/SCANNED LETTER/g).length, read.match(/<w:drawing>/g).length], [1, 1]);
+    assert.match(await p.line(), /2쪽은 글자를 제대로 읽지 못해 그림으로 넣었습니다/);
+    // Hangul keeps every page as it looks and does not read any.
+    await p.click('[data-format=hwpx]');
+    await p.done('hwpx');
+    assert.match(await p.line(), /1-2쪽은 글자가 없어 그림으로 넣었습니다/);
+
     // Stopping ends the engine within a page and saves nothing. The next format starts right away.
     await p.goto(url + '?dev&lang=ko');
     await p.waitForFunction(() => window.PS);
@@ -388,6 +408,22 @@ const { readFile } = require('node:fs/promises');
     await p.done('pptx');
     assert.match(words(await p.inside(await last(p, 4), 'ppt/slides/slide2.xml')), /^\s*Students\|in\|total\|515,900\|this\|time\|Exam\|in\|2026\|and\|later\|$/);
     assert.equal(await p.evaluate(() => window.pagesRead), 2, 'PowerPoint uses what was read for Word');
+
+    // If only the title is text, the page would be nearly empty. The letters below it are not as large as the title.
+    await p.goto(url + '?dev&lang=ko');
+    await p.waitForFunction(() => window.PS);
+    p.saved.length = 0;
+    const subjects = ['Korean', 'French', 'Maths', 'Law', 'Art'].map(name => [name, '45 tasks', '100 marks']);
+    await p.drop([['table.pdf', ['First page', { title: 'Questions by subject', numbers: subjects }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=docx]');
+    await p.done('docx');
+    assert.match(await p.line(), /2쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다/);
+    await p.act('글자 읽고 바꾸기');
+    await p.locator('.desk-note.saved').waitFor();
+    const table = await p.inside(await last(p, 2), 'word/document.xml');
+    assert.equal(words(table), 'First page|Questions by subject|' + subjects.map(line => `□ ${line.join(' ')}|`).join(''));
+    assert.deepEqual([...new Set(table.match(/(?<=<w:sz w:val=")\d+/g))].map(Number).filter(size => size > 28), [36]);
     console.log('Numbers printed as pictures: named, and put between the words of their lines by reading passed');
   }
 
