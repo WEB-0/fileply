@@ -188,7 +188,7 @@ export function joinItems(list, wideGap = null) {
     if (last) {
       const gap = it.x - last.x1, em = Math.min(it.size, last.size);
       if (wideGap && gap > em * 2.5) s += wideGap;
-      else if ((last.spaced || gap > em * (it.joined === last ? 0.6 : 0.18)) && !/\s$/.test(s)) s += ' ';
+      else if ((last.spaced ?? gap > em * (it.joined === last ? 0.6 : 0.18)) && !/\s$/.test(s)) s += ' ';
     }
     s += it.str;
     last = it;

@@ -46,12 +46,8 @@ function piecesOf({ words = [], text = '', bbox, baseline }) {
   // No letter is this narrow. It is a speck.
   const out = pieces.map((piece) => ({ ...piece, base: base ?? piece.y1, height: full || heightOf(piece), room: heightOf(bbox ?? piece) }))
     .filter((piece) => piece.str.length > 1 || widthOf(piece) > piece.height * .1);
-  out.slice(1).forEach((next, i) => {
-    const piece = out[i];
-    // Boxes can reach into each other, and words do not. The gap decides only between a number and its unit.
-    if (piece.x0 < next.x0) piece.x1 = Math.min(piece.x1, next.x0);
-    piece.spaced = !(/\d$/.test(piece.str) && /^[\uAC00-\uD7A3]/.test(next.str));
-  });
+  // Boxes can reach into each other, and words do not.
+  out.slice(1).forEach((next, i) => { if (out[i].x0 < next.x0) out[i].x1 = Math.min(out[i].x1, next.x0); });
   return out;
 }
 
@@ -60,6 +56,76 @@ function dropTwice(lines) {
   const shared = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   const covers = (line, b) => line[0]?.height > Math.min(b.height, b.room) * 1.2 && line.reduce((sum, a) => sum + shared(a, b), 0) > widthOf(b) * heightOf(b) * .4;
   return lines.map((line) => line.filter((piece) => !lines.some((other) => other !== line && covers(other, piece))));
+}
+
+/** The runs of ink in a line → [{ x0, x1 }], left to right. A column of paper has one colour, whichever it is. One with a letter has two. */
+function inkOf(context, from, to, { base, height }) {
+  const top = Math.max(0, Math.round(base - height * .95)), { data, width } = context.getImageData(from, top, to - from, Math.max(1, Math.round(height * 1.1)));
+  const columns = Array.from({ length: width }, (_, x) => {
+    const light = [];
+    for (let i = x * 4; i < data.length; i += width * 4) light.push(data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11);
+    return light.sort((a, b) => a - b);
+  });
+  // One dark or bright point is a speck.
+  const contrast = columns.map((light) => (light.at(-2) ?? 0) - (light[1] ?? 0)), least = Math.max(35, contrast.reduce((a, b) => Math.max(a, b), 0) * .35);
+  const runs = [];
+  contrast.forEach((value, x) => {
+    if (value <= least) return;
+    if (x && contrast[x - 1] > least) runs.at(-1).x1++;
+    else runs.push({ x0: from + x, x1: from + x + 1 });
+  });
+  return runs;
+}
+
+/**
+ * The engine knows better what the words are than where they are: the “4” of “14 days” can count for the word after it. So
+ * share out the ink of the line among its words. Each one stays near to its box, and becomes as wide as its letters ask
+ * for, and little ink is left over. But a word that is wide enough takes no letter that nobody read.
+ */
+function placeWords(context, line) {
+  const { height } = line[0], far = height * 3;
+  const from = Math.max(0, Math.floor(line[0].x0 - height)), to = Math.min(context.canvas.width, Math.ceil(line.at(-1).x1 + height));
+  if (to <= from) return;
+  // Words without a gap between them can still be parted where the engine did it.
+  const cuts = line.slice(1).map((next, i) => Math.round((line[i].x1 + next.x0) / 2));
+  const runs = inkOf(context, from, to, line[0]).flatMap(({ x0, x1 }) => {
+    const at = [...new Set([x0, ...cuts.filter((cut) => x0 < cut && cut < x1), x1])].sort((a, b) => a - b);
+    return at.slice(1).map((end, i) => ({ x0: at[i], x1: end, isCut: i > 0 }));
+  });
+  const letters = line.flatMap((word) => Array([...word.str].length).fill(widthOf(word) / spanOf(word.str))).sort((a, b) => a - b), unit = letters[letters.length >> 1];
+  const unread = runs.reduce((sums, run) => [...sums, sums.at(-1) + widthOf(run) * 2.3], [0]);
+  // The least cost with the words so far on the first runs, for each number of runs.
+  let costs = [0, ...runs.map(() => Infinity)];
+  const steps = line.map(({ str, x0, x1 }) => {
+    const wide = spanOf(str) * unit - height * .08, ends = [], next = costs.map((cost) => cost + height * 1.5);
+    runs.forEach((first, k) => {
+      if (Math.abs(first.x0 - x0) > far) return;
+      let start = Infinity, before;
+      for (let q = 0; q <= k; q++) {
+        const cost = costs[q] + unread[k] - unread[q];
+        if (cost < start) [start, before] = [cost, q];
+      }
+      if (first.isCut) start += height / 2;
+      for (let j = k; j < runs.length && runs[j].x1 - x1 <= far; j++) {
+        const cut = runs[j + 1]?.isCut ? height / 2 : 0;
+        const cost = start + cut + Math.abs(first.x0 - x0) + Math.abs(runs[j].x1 - x1) + Math.abs(runs[j].x1 - first.x0 - wide) * 1.3;
+        if (cost < next[j + 1]) {
+          next[j + 1] = cost;
+          ends[j + 1] = { x0: first.x0, before };
+        }
+      }
+    });
+    costs = next;
+    return ends;
+  });
+  let used = costs.reduce((best, cost, i) => (cost - unread[i] < costs[best] - unread[best] ? i : best), 0);
+  for (let i = line.length - 1; i >= 0; i--) {
+    const step = steps[i][used];
+    if (!step) continue;      // What has no ink of its own stays where the engine saw it.
+    line[i].x0 = step.x0;
+    line[i].x1 = runs[used - 1].x1;
+    used = step.before;
+  }
 }
 
 /** “□” or “○”, if a hollow shape as wide as high stands alone in the strip. → { mark, x0, x1, next } in columns of it */
@@ -100,6 +166,12 @@ function shapeIn({ data, width, height }, size) {
 function readMarks(canvas, lines) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   for (const line of lines) {
+    placeWords(context, line);
+    // The engine tells where a word ends. But Word leaves some room between a number and its unit, too. A space is wider.
+    line.slice(1).forEach((next, i) => {
+      const isUnit = /\d$/.test(line[i].str) && /^[\uAC00-\uD7A3]/.test(next.str);
+      line[i].spaced = !isUnit || next.x0 - line[i].x1 > line[i].height * .45;
+    });
     const [{ x0, base, height }] = line, left = Math.max(0, Math.round(x0 - height * 2.5)), top = Math.max(0, Math.round(base - height * 1.25));
     const strip = context.getImageData(left, top, Math.max(1, Math.round(x0 + height * 1.8) - left), Math.max(1, Math.round(height * 1.7)));
     const found = shapeIn(strip, height);

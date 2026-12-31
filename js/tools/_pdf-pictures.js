@@ -35,6 +35,7 @@ async function placesOf(page, rotation) {
 
 const covers = (place, { x, x1, y }) => y > place.y && y < place.bottom && x1 > place.x0 && x < place.x1;
 const shared = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0));
+const isIn = (place, { x0, x1 }) => (x0 + x1) / 2 > place.x && (x0 + x1) / 2 < place.x1;
 
 /** Where ink stands in a strip of the drawn page → [{ x0, x1 }]. A line that runs through all of it is not a letter. */
 function inkOf(context, scale, { x0, x1, y, bottom }) {
@@ -103,6 +104,7 @@ export function fillIn(items, read, letters) {
   const usual = median(read.flatMap(({ size, str }) => Array(str.length).fill(size))), off = ({ size }) => Math.abs(size - usual);
   const [near] = [...words].sort((a, b) => off(a) - off(b)), body = near && off(near) < usual * .3 ? near.size : usual;
   const rowAt = (y, size) => words.filter(word => Math.abs(word.y - y) < Math.min(word.size, size) * .5).sort((a, b) => a.x - b.x);
+  const inkOver = ({ x, x1, y, size }) => letters.filter(place => covers(place, { x, x1, y: y - size * .2 })).flatMap(place => place.ink);
   for (const { str, x, x1, y, size, spaced } of read) {
     if (!letters.some(place => covers(place, { x, x1, y: y - size * .2 }))) continue;
     const row = rowAt(y, size), parts = [], misread = [];
@@ -115,23 +117,28 @@ export function fillIn(items, read, letters) {
       from = word.x1;
     }
     parts.push({ str: rest, x: from, x1, spaced });
+    const drawn = inkOver({ x, x1, y, size });
     for (const part of parts) {
-      // Letters that stand where the text has other ones were read wrong.
-      const unit = Math.max(0, part.x1 - part.x) / Math.max(1, spanOf(part.str)), kept = [];
+      const unit = Math.max(0, part.x1 - part.x) / Math.max(1, spanOf(part.str)), others = misread.filter(word => word.x1 > part.x && word.x < part.x1);
       let next = part.x;
-      for (const c of part.str) {
-        const letter = { c, x: next, x1: next += spanOf(c) * unit }, middle = (letter.x + letter.x1) / 2;
-        if (!misread.some(word => middle > word.x && middle < word.x1)) kept.push(letter);
+      const placed = [...part.str].map(c => ({ c, x0: next, x1: next += spanOf(c) * unit }));
+      // Letters that stand where the text has another word were read wrong. Those on both sides of it are right.
+      const wrong = others.map(word => placed.filter(letter => isIn(word, letter)));
+      for (let i = 0; i <= others.length; i++) {
+        const room = { x: others[i - 1]?.x1 ?? -Infinity, x1: others[i]?.x ?? Infinity }, kept = placed.filter(letter => isIn(room, letter));
+        // The places of the letters are not exact. What is drawn in a room without one is the letter beside it, if that fits.
+        const beside = wrong[i - 1]?.at(-1) ?? wrong[i]?.[0], ink = drawn.filter(run => isIn(room, run) && isIn(part, run)).reduce((sum, run) => sum + run.x1 - run.x0, 0);
+        if (!kept.length && beside && ink > (spanOf(beside.c) < .5 ? 0 : size * .2)) kept.push(beside);
+        if (!kept.length) continue;
+        const start = kept[0].x0, before = row.filter(word => word.x <= start).at(-1), host = before ?? row[0];
+        const added = { ...host, str: kept.map(({ c }) => c).join(''), x: start, x1: Math.max(kept.at(-1).x1, start + 1), read: true, spaced: i < others.length ? undefined : part.spaced,
+          trail: undefined, joined: undefined, y: host?.y ?? y, size: host?.size ?? (Math.abs(size - body) < body * .3 ? body : size) };
+        const above = host ?? words.filter(word => word.y < y).sort((a, b) => b.y - a.y || b.x - a.x)[0];
+        out.splice(out.indexOf(above) + (before || !host ? 1 : 0), 0, added);
+        words.push(added);
+        row.push(added);
+        row.sort((a, b) => a.x - b.x);
       }
-      if (!kept.length) continue;
-      const start = kept[0].x, before = row.filter(word => word.x <= start).at(-1), host = before ?? row[0];
-      const added = { ...host, str: kept.map(({ c }) => c).join(''), x: start, x1: Math.max(kept.at(-1).x1, start + 1), read: true, spaced: part.spaced,
-        trail: undefined, joined: undefined, y: host?.y ?? y, size: host?.size ?? (Math.abs(size - body) < body * .3 ? body : size) };
-      const above = host ?? words.filter(word => word.y < y).sort((a, b) => b.y - a.y || b.x - a.x)[0];
-      out.splice(out.indexOf(above) + (before || !host ? 1 : 0), 0, added);
-      words.push(added);
-      row.push(added);
-      row.sort((a, b) => a.x - b.x);
     }
   }
   // The engine is not exact about where a letter stands, and only the width of a gap tells whether a space belongs there.
@@ -140,12 +147,12 @@ export function fillIn(items, read, letters) {
     if (before?.read) continue;
     let end = at;
     while (row[end + 1]?.read) end++;
-    const last = row[end], after = row[end + 1], ink = letters.filter(place => covers(place, { x: first.x, x1: last.x1, y: first.y - first.size * .2 })).flatMap(place => place.ink)
+    const last = row[end], after = row[end + 1], ink = inkOver({ ...first, x1: last.x1 })
       .filter(run => run.x0 > (before?.x1 ?? first.x - first.size) - first.size * .1 && run.x1 < (after?.x ?? last.x1 + last.size) + last.size * .1);
     if (!ink.length) continue;
     first.x = Math.min(first.x1 - 1, ...ink.map(({ x0 }) => x0));
     last.x1 = Math.max(last.x + 1, ...ink.map(({ x1 }) => x1));
-    last.spaced = false;
+    last.spaced = undefined;
   }
   return out;
 }

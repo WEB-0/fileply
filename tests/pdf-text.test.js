@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { plainBlocks, readPdf } from '../js/tools/_pdf-text.js';
-import { wordsOf } from '../js/tools/_cv-text.js';
+import { joinItems, wordsOf } from '../js/tools/_cv-text.js';
 import { fillIn } from '../js/tools/_pdf-pictures.js';
 
 // The pause between pages uses a message channel, which would keep Node running.
@@ -123,6 +123,18 @@ test('letters read from pictures only fill the gaps between the words of the tex
   const title = { str:'과목별배점', x:50, x1:120, y:60, size:14 }, guessed = [{ ...read[2], y:60, size:14 }, { ...read[1], size:9.5 }, { ...read[2], y:130, size:11 }];
   assert.deepEqual(fillIn([title], guessed, [picture, { ...picture, y:120, bottom:132 }]).map(({ size }) => size), [14, 9.5, 9.5]);
   assert.deepEqual(fillIn([{ ...title, angled:true }], [guessed[1]], [picture]).map(({ str }) => str).sort(), ['1,204명이', '과목별배점']);
+  // A bracket that is drawn behind a word of the text stays there, whatever the engine took the word for.
+  const drawn = { ...picture, ink:[{ x0:50, x1:94 }, { x0:104, x1:107 }] };
+  for (const read of [[{ str:'13:10(3%)', x:50, x1:107 }], [{ str:'13:10(3', x:50, x1:94 }, { str:'5)', x:95.6, x1:107 }]])
+    assert.deepEqual(fillIn([item('분', 95)], read.map(word => ({ ...word, y, size })), [drawn]).sort((a, b) => a.x - b.x).map(({ str }) => str), ['13:10(3', '분', ')']);
+  // But a letter as wide as “G” is not what is drawn as a full stop there.
+  const ending = str => fillIn([item('통보된다', 55)], [{ str, x:56, x1:98, y, size }], [{ ...picture, ink:[{ x0:96, x1:97.5 }] }]).map(({ str }) => str);
+  assert.deepEqual([ending('통보뒨다.'), ending('FRAG')], [['통보된다', '.'], ['통보된다']]);
+});
+
+test('the engine tells where a word ends, and otherwise the gap does', () => {
+  const pair = (spaced, x) => joinItems([{ str:'14', x:0, x1:10, size:10, spaced }, { str:'일', x, x1:x + 10, size:10 }]);
+  assert.deepEqual([pair(false, 13), pair(true, 11), pair(undefined, 13), pair(undefined, 11)], ['14일', '14 일', '14 일', '14일']);
 });
 
 test('columns stay apart, and cells written column by column return to their rows', async () => {

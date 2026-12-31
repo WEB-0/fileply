@@ -97,7 +97,7 @@ const { readFile } = require('node:fs/promises');
             const codes = pdf.context.register(pdf.context.flateStream(`begincmap 1 begincodespacerange <00> <FF> endcodespacerange ${letters.length} beginbfchar ` +
               [...letters].map((char, i) => `<${code(i)}> <${char.charCodeAt(0).toString(16)}> `).join('') + 'endbfchar endcmap'));
             page.node.setFontDictionary(PDFName.of('Letters'), pdf.context.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'Arial', FirstChar: 65, LastChar: 64 + letters.length,
-              Widths: [...letters].map(() => 920), ToUnicode: codes }));
+              Widths: [...letters].map(() => 1000), ToUnicode: codes }));
             page.pushOperators(setCharacterSpacing(-1));
             page.drawText(digits, { x: 60, y: 742, size: 20, font: bold });
             page.pushOperators(beginText(), setFontAndSize('Letters', 20), moveText(60 + bold.widthOfTextAtSize(digits, 20) - digits.length, 742),
@@ -251,16 +251,25 @@ const { readFile } = require('node:fs/promises');
     await p.locator('.desk-page canvas').waitFor();
     await p.click('[data-format=pptx]');
     await p.done('pptx');
-    const boxes = (await p.inside(await last(p, 1), 'ppt/slides/slide1.xml')).split('<p:sp>').slice(1).map(box => ({
-      text: box.match(/<a:t>([^<]*)/)[1], font: box.match(/<a:latin typeface="([^"]*)/)[1], isBold: / b="1"/.test(box),
-      top: box.match(/<a:off x="\d+" y="(\d+)/)[1] / 12700, spacing: box.match(/ spc="(-?\d+)/)[1] / 100 }));
-    // In one font the pieces of a line stand on one height, and they take the place that they had.
-    assert.deepEqual(boxes.map(({ text, font, isBold }) => [text, font, isBold]), [['2027', 'Malgun Gothic', true], ['학년도', 'Malgun Gothic', false]]);
-    for (const { top, spacing } of boxes) {
-      assert.ok(Math.abs(top - (842 - 742 - 1.088 * 20)) < .1, `top ${top}`);
-      assert.ok(Math.abs(spacing + 1) < .06, `spacing ${spacing}`);
+    const boxes = (await p.inside(await last(p, 1), 'ppt/slides/slide1.xml')).split('<p:sp>').slice(1).map(box => {
+      const [x, y, w, h] = box.match(/<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/).slice(1).map(value => value / 12700);
+      return { text: box.match(/<a:t>([^<]*)/)[1], font: box.match(/<a:latin typeface="([^"]*)/)[1], isBold: / b="1"/.test(box),
+        size: box.match(/ sz="(\d+)/)[1] / 100, space: box.match(/ spc="(-?\d+)/)[1] / 100, isCentred: / anchor="ctr"/.test(box), x, w, middle: y + h / 2 };
+    });
+    // In two fonts the digits and the letters would stand on two heights.
+    assert.deepEqual(boxes.map(({ text, font, isBold, size }) => [text, font, isBold, size]), [['2027', 'Malgun Gothic', true, 20], ['학년도', 'Malgun Gothic', false, 20]]);
+    // Every letter stands where it stood on the page, though it is wider or narrower there: in points, where the first one
+    // begins, from one to the next, and its width on the page and on the slide.
+    for (const [{ text, x, w, space, middle, isCentred }, [start, step, before, now]] of [[boxes[0], [60, 10.12, 11.12, 11.12]], [boxes[1], [100.48, 19, 20, 18.4]]]) {
+      for (let i = 0; i < text.length; i++) {
+        const [was, is] = [start + i * step + before / 2, x + i * (now + space) + now / 2];
+        assert.ok(Math.abs(was - is) < .6, `letter ${i} of ${text} at ${is}, not ${was}`);
+      }
+      assert.ok(Math.abs(w - text.length * now - (text.length - 1) * space) < .1, 'the box is as wide as its text');
+      // PowerPoint and LibreOffice put the baseline this far below the middle of a line.
+      assert.ok(isCentred && Math.abs(middle + .43 * 20 - (842 - 742)) < .2, `middle ${middle}`);
     }
-    console.log('PowerPoint: the pieces of a line keep their height, their width and their weight passed');
+    console.log('PowerPoint: the pieces of a line keep the places and the weight of their letters passed');
   }
 
   async function bullets() {

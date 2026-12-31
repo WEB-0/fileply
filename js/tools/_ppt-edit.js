@@ -1,5 +1,5 @@
 import { isolate } from './_ppt-objects.js';
-import { isBold, median, pageItems, widthIn, wordsOf } from './_cv-text.js';
+import { isBold, median, pageItems, wordsOf } from './_cv-text.js';
 import { letterPictures } from './_pdf-pictures.js';
 import { renderPage } from '../core/pdf.js';
 
@@ -24,9 +24,14 @@ export function hasUnsafeText({ fnArray, argsArray }, OPS) {
   });
 }
 
-// The fonts of a slide, and how far a line of each reaches above and below its baseline, as a share of its size.
-const HANGUL = { face: 'Malgun Gothic', up: 1.088, down: 0.242 },
-  LATIN = { face: 'Arial', up: 0.905, down: 0.212 };
+// The fonts of a slide. PowerPoint makes the lines of both 1.21 times as high as their letters, and other programs as high
+// as the font asks for. But they agree on how far the baseline lies below the middle of a line: that is `low`, as a share
+// of the size, and `high` has room for the lines of them all.
+const HANGUL = { face: 'Malgun Gothic', low: 0.43, high: 1.36 },
+  LATIN = { face: 'Arial', low: 0.39, high: 1.24 };
+
+/** One font for a page. Hangul and the digits beside it stand on one line, and in two fonts they would not. */
+const fontFor = (items) => (items.some(({ str }) => /[가-힣]/.test(str)) ? HANGUL : LATIN);
 
 /** How wide a text is in one of these fonts, as a share of its size. */
 let pen;
@@ -34,6 +39,38 @@ function widthOnSlide(str, bold) {
   pen ??= document.createElement('canvas').getContext('2d');
   pen.font = (bold ? 'bold ' : '') + '100px Arial, Helvetica, sans-serif';
   return [...str].reduce((sum, c) => sum + (/[\u1100-\u11FF\u2190-\uFFEF]/.test(c) ? 0.92 : pen.measureText(c).width / 100), 0);
+}
+
+/**
+ * A text box over the place that a text has on the page: `x` and `y` are the middle of its baseline, and `advance` its width.
+ * The letters of another font are wider or narrower. The space between them makes up for it, so that each letter stands
+ * in the middle of the place that it had.
+ */
+function textBox(str, { face, low, high }, { x, y, angle = 0, size, advance, bold = false, color }, box, inch) {
+  const space = Math.max(-0.2 * size, (advance - widthOnSlide(str, bold) * size) / [...str].length);
+  const w = advance - space,
+    h = high * size;
+  return [
+    str,
+    {
+      // PPT rotates about the middle of the box.
+      x: box.x + (x + low * size * Math.sin(angle) - w / 2) * inch,
+      y: box.y + (y - low * size * Math.cos(angle) - h / 2) * inch,
+      w: w * inch,
+      h: h * inch,
+      rotate: ((angle * 180) / Math.PI + 360) % 360,
+      fontSize: size * inch * 72,
+      fontFace: face,
+      bold,
+      charSpacing: space * inch * 72,
+      color,
+      margin: 0,
+      wrap: false,
+      valign: 'middle',
+      align: 'left',
+      fit: 'shrink',
+    },
+  ];
 }
 
 // Keep the entire page as an image when the canvas and text layer disagree. → { pictured } if some of its letters are
@@ -64,10 +101,9 @@ export async function editableLayer(doc, n, original, box, objects = true) {
       if (area[2] && area[3]) bg.getContext('2d').drawImage(original, ...area, ...area);
     }
     const inch = box.w / width,
+      font = fontFor(items),
       written = [],
       text = [];
-    // Hangul and the digits beside it stand on one line, so they need one font.
-    const { face, up, down } = items.some(({ str }) => /[가-힣]/.test(str)) ? HANGUL : LATIN;
     let budget = 24000000,
       drawn = 0;
     for (const item of items) {
@@ -125,32 +161,8 @@ export async function editableLayer(doc, n, original, box, objects = true) {
       // Hardly any trace of the letters: most of them are hidden. A full stop or a dot has no more to show.
       if (/[\p{L}\p{N}]/u.test(str) && count < advance * size * scale * scale * 0.014) return null;
       written.push(item);
-      // PPT rotates about the shape centre, PDF about the first baseline point.
-      const [cx, cy] = position(advance / 2, ((down - up) / 2) * size);
-      const letters = [...str].length,
-        high = (up + down) * size,
-        bold = isBold(page, item);
-      text.push([
-        str,
-        {
-          x: box.x + (cx - advance / 2) * inch,
-          y: box.y + (cy - high / 2) * inch,
-          w: advance * inch,
-          h: high * inch,
-          rotate: ((angle * 180) / Math.PI + 360) % 360,
-          fontSize: size * inch * 72,
-          fontFace: face,
-          bold,
-          // The letters of another font are wider or narrower. Together they take the place that the text had.
-          charSpacing: letters > 1 ? Math.max(-0.2 * size, (advance - widthOnSlide(str, bold) * size) / (letters - 1)) * inch * 72 : 0,
-          color,
-          margin: 0,
-          wrap: false,
-          valign: 'top',
-          align: 'left',
-          fit: 'shrink',
-        },
-      ]);
+      const [x, y] = position(advance / 2, 0);
+      text.push(textBox(str, font, { x, y, angle, size, advance, bold: isBold(page, item), color }, box, inch));
     }
     if (drawn > written.reduce((sum, { str }) => sum + str.length, 0) / 4) return null;
     const result = objects ? await isolate(page, ops, written, text, bg, box, inch) : { text };
@@ -231,7 +243,8 @@ export function scannedLayer(canvas, box, { items, tilt }, known = []) {
     { scale } = canvas._pt;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const text = [],
-    masks = [];
+    masks = [],
+    font = fontFor([...items, ...known]);
   let remaining = 10000000;
   for (const item of items) {
     // The page was set straight before it was read. And a box can reach into the line above or below it.
@@ -259,28 +272,14 @@ export function scannedLayer(canvas, box, { items, tilt }, known = []) {
     const clear = clearBox(ctx, { x0, y0, x1, y1 });
     if (!clear) continue;
     masks.push(clear);
-    // All words of a line are as large as the line, unless their letters would not fit into the place.
-    const isHangul = /[가-힣]/.test(str),
+    // All words of a line are as large as the line, unless their letters would not fit into the place. Hangul letters are
+    // higher than others, and reach below the baseline, where the engine sees it. Around its ink, a word has a little room.
+    const hasHangul = items.some((other) => other.y === item.y && other.size === item.size && /[가-힣]/.test(other.str)),
       line = item.size * scale,
       wide = clear.area[2] - 2;
-    const size = Math.min(line * (isHangul ? 1.06 : 1.21), str.length > 1 ? (wide + line * 0.1) / widthIn(str, 1) : Infinity);
-    text.push([
-      str,
-      {
-        x: box.x + (clear.area[0] + 1) * inch,
-        y: box.y + (isHangul ? (item.y + dy) * scale - line * 1.17 : y0 - size * 0.17) * inch,
-        w: wide * inch,
-        h: size * 1.4 * inch,
-        fontSize: 72 * size * inch,
-        fontFace: isHangul ? 'Malgun Gothic' : 'Arial',
-        color: clear.ink,
-        align: 'left',
-        margin: 0,
-        wrap: false,
-        fit: 'shrink',
-        valign: 'top',
-      },
-    ]);
+    const size = Math.min(line * (hasHangul ? 1.06 : 1.21), (wide + line * 0.1) / Math.max(0.1, widthOnSlide(str) - 0.2 * [...str].length)),
+      y = (item.y + dy) * scale - (hasHangul ? size * 0.1 : 0);
+    text.push(textBox(str, font, { x: clear.area[0] + 1 + wide / 2, y, size, advance: wide + size * 0.1, color: clear.ink }, box, inch));
   }
   if (!text.length) return null;
   for (const { area, paper } of masks) {
