@@ -101,7 +101,7 @@ export const lib = {
   qpdf: global('qpdf', URLS.qpdf, 'Module'),
   /** Tesseract.js — 글자 인식(OCR) */
   tesseract: global('tesseract', URLS.tesseract, 'Tesseract'),
-  /** heic-to — 아이폰 HEIC 사진 읽기 (HeicTo.heicTo / HeicTo.isHeic) */
+  /** heic-to — 아이폰 HEIC 사진 읽기 (HeicTo({ blob, type }) / HeicTo.isHeic) */
   heic: global('heic', URLS.heic, 'HeicTo'),
   pptx: global('pptx', URLS.pptx, 'PptxGenJS'),
   docx: global('docx', URLS.docx, 'docx'),

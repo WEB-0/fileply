@@ -42,7 +42,7 @@ export default {
     { id: 'width', type: 'seg', label: uiText('사진 최대 너비'), default: 140, choices: [[90, '90 mm'], [120, '120 mm'], [140, '140 mm']] },
   ],
   note: uiText('사진을 자르지 않고 비율을 유지합니다. 그림 속 글자는 편집되지 않습니다. 배포하기 전에 한글에서 쪽 배치를 확인하세요.'),
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, ctx }) {
     progress(null, uiText('한글 문서 엔진을 불러오는 중… (처음 한 번, 약 8MB)'));
     const { HwpDocument } = await lib.rhwp();
     const doc = HwpDocument.createEmpty();
@@ -56,7 +56,7 @@ export default {
         progress(i / files.length, uiText`${i + 1} / ${files.length}장 넣는 중`);
         let c;
         try {
-          c = await fileToCanvas(file, { maxSide: 2400 });
+          c = await fileToCanvas(file, { maxSide: 2400, task: ctx });
           const format = hasAlpha(c) ? 'png' : 'jpg';
           const data = new Uint8Array(await (await encode(c, format, 0.92)).arrayBuffer());
           const scale = unit * Math.min(width / c.width, 185 / c.height);

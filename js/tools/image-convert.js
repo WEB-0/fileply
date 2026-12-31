@@ -43,9 +43,10 @@ export default {
         out.push({name:baseName(f.name)+'-frames.'+fmt,blob:new Blob([bytes],{type:'image/'+fmt}),note:count+(english?' frames':' 프레임')});
         continue;
       }
-      const src = await fileToCanvas(f, { svgScale: +opts.svgScale || 2 });
+      const src = await fileToCanvas(f, { svgScale: +opts.svgScale || 2, task: ctx });
       const canvas = fitCanvas(src, +opts.max);
-      const blob = await encode(canvas, fmt, opts.quality / 100, opts.bg);
+      progress((i + 0.3) / files.length);
+      const blob = await encode(canvas, fmt, opts.quality / 100, opts.bg, ctx);
       const from = (extOf(f.name) || uiText('이미지')).toUpperCase();
       const same = extOf(f.name).replace('jpeg', 'jpg') === fmt;
       out.push({

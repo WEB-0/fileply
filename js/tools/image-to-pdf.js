@@ -27,13 +27,13 @@ export default {
     { id: 'caption', type: 'check', label: uiText('이미지 아래에 파일 이름 적기'), default: false, showIf: paged },
     { id: 'quality', type: 'select', label: uiText('화질'), default: 'mid', choices: [['high', uiText('원본에 가깝게 (용량 큼)')], ['mid', uiText('보통 (권장)')], ['low', uiText('작게 (메일용)')]] },
   ],
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, ctx }) {
     const doc = await newPdf();
     const Q = QUALITY[opts.quality] || QUALITY.mid;
     const font = opts.caption && paged(opts) ? await koreanFont(doc, files.map(f => f.name).join('') + '…') : null;
 
     const load = async file => {
-      const c = await fileToCanvas(file, { maxSide: Q.max });
+      const c = await fileToCanvas(file, { maxSide: Q.max, task: ctx });
       // 투명한 PNG는 그대로(PNG), 나머지는 JPG로 넣어 용량을 줄입니다.
       const png = opts.quality === 'high' && hasAlpha(c);
       return { c, embed: src => embedCanvas(doc, png ? src : flatten(src), png ? { format: 'png' } : { format: 'jpeg', quality: Q.q }) };

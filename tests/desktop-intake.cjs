@@ -42,7 +42,11 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
         document.querySelector(selector).dispatchEvent(e);
         return e.defaultPrevented;
       },{selector,kind,name});
-      const files = ()=>p.locator('.start-row span').allTextContents();
+      // One file is the title of the page. Several are listed below it.
+      const files = ()=>p.evaluate(()=>{
+        const list = [...document.querySelectorAll('.desk-open')];
+        return (list.length ? list : [document.querySelector('.desk h1')]).map(el=>el.textContent);
+      });
       assert.equal(await send('body','paste'),false);
       assert.equal(await send('.search-inp','paste','ignored.png'),false);
       await p.fill('.search-inp','image');
@@ -63,7 +67,7 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       await send('.file-tray','drop','in-tray.png');
       assert.equal(await p.locator('.tray-list li').count(),4);
       await p.keyboard.press('Escape');
-      await p.click('.start-grid [data-tool=image-compress]');
+      await p.click('.desk-tasks [data-tool=image-compress]');
       await p.locator('.fileitem').nth(3).waitFor();
       assert.equal(await p.locator('.home-drop').count(),0);
       await send('.tool-body','drop','editor.png');

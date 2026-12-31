@@ -28,6 +28,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       return [
         routes(jpg).get('pptx'),
         routes(pdf).get('pptx'),
+        routes(pdf).get('bmp'),
         jobs.map((j) => j.outputs.length),
         !!zip.file('ppt/slides/slide1.xml'),
         jobs.slice(0, 2).map((j) => j.outputs[0].blob.type),
@@ -35,8 +36,9 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       ];
     });
     assert.deepEqual(result, [
-      ['pdf', 'pptx'],
       ['pptx'],
+      ['pptx'],
+      ['png', 'bmp'],
       [1, 1, 2, 1],
       true,
       ['image/png', 'image/webp'],

@@ -27,6 +27,21 @@ test('a PDF is offered the formats that a PDF can become', () => {
   assert.ok([...readable].every(format => [...main, ...more].includes(format)));
 });
 
+test('a photo is offered every picture format but its own', () => {
+  const all = names => { const { main, more } = formatsFor(names.map(name => file(name))); return [...main, ...more]; };
+  assert.deepEqual(formatsFor([file('a.heic')]).main, ['jpg', 'png', 'webp', 'pdf', 'hwpx', 'gif', 'tiff']);
+  assert.deepEqual(formatsFor([file('a.JPG')]).main, ['png', 'webp', 'pdf', 'hwpx', 'gif', 'tiff', 'bmp']);
+  // One format can end in two ways.
+  assert.ok(!all(['a.jpeg']).includes('jpg'));
+  assert.ok(!all(['a.jpg', 'b.jpeg']).includes('jpg'));
+  assert.ok(!all(['a.tif']).includes('tiff'));
+  assert.ok(all(['a.jpg', 'b.png']).includes('jpg'), 'the other photo can still become one');
+  assert.equal(new Set(all(['a.heic'])).size, 22);
+  for (const name of ['a.heic', 'a.jpg', 'a.svg', 'a.psd', 'a.nef']) {
+    for (const format of all([name])) assert.ok(targets(file(name)).includes(format), `${name} → ${format}`);
+  }
+});
+
 test('a file that cannot be converted says why and whether there is a way on', () => {
   const scan = Object.assign(new UserError('No text.'), { reason: 'scan' });
   assert.deepEqual([failureOf(scan).reason, failureOf(scan).known], ['scan', true]);
@@ -67,6 +82,55 @@ test('one damaged file never costs the others their result', async () => {
   const empty = await convertAll([file('a.hwp')], 'txt', values, { transform: () => made('a.txt', '') });
   assert.equal(empty.outputs.length, 0);
   assert.equal(empty.failed.length, 1);
+});
+
+test('several photos become one document, or one picture each', async () => {
+  const photos = [file('바다.jpg'), file('산.png'), file('강.heic')], calls = [];
+  const transform = (input, target) => {
+    calls.push([input].flat().map(f => f.name));
+    return made([input].flat()[0].name.replace(/\.\w+$/, '.' + target));
+  };
+  for (const target of ['pdf', 'hwpx', 'pptx']) {
+    const { outputs, failed } = await convertAll(photos, target, values, { transform });
+    assert.deepEqual([outputs.map(o => o.name), failed], [['바다_외2장.' + target], []]);
+    assert.deepEqual(calls.splice(0), [['바다.jpg', '산.png', '강.heic']]);
+  }
+  const { outputs } = await convertAll(photos, 'png', values, { transform });
+  assert.deepEqual(calls.splice(0), [['바다.jpg'], ['강.heic']], 'the PNG is one already');
+  assert.deepEqual(outputs.map(o => [o.name, !!o.kept]), [['바다.png', false], ['산.png', true], ['강.png', false]]);
+  // A single photo keeps its name, and documents are never put together.
+  assert.equal((await convertAll(photos.slice(0, 1), 'pdf', values, { transform })).outputs[0].name, '바다.pdf');
+  assert.equal((await convertAll([file('a.hwp'), file('b.hwp')], 'pdf', values, { transform })).outputs.length, 2);
+});
+
+test('a damaged photo is left out of the document and named', async () => {
+  const photos = [file('바다.jpg'), file('망가진.jpg'), file('산.png')], bad = photos[1], calls = [];
+  const transform = input => {
+    calls.push(input.length);
+    if (input.includes(bad)) throw new Error('Cannot decode');
+    return made('x.pdf');
+  };
+  const broken = files => files.filter(f => f === bad).map(f => ({ file: f, message: 'Damaged.', known: true }));
+  const { outputs, failed } = await convertAll(photos, 'pdf', values, { transform, broken });
+  assert.deepEqual(calls, [3, 2]);
+  assert.deepEqual(outputs.map(o => o.name), ['바다_외1장.pdf']);
+  assert.deepEqual(failed.map(f => [f.file.name, f.message]), [['망가진.jpg', 'Damaged.']]);
+  // One good photo is left: its document is named after it alone.
+  const pair = await convertAll([bad, photos[2]], 'pdf', values, { transform, broken });
+  assert.deepEqual(pair.outputs.map(o => o.name), ['산.pdf']);
+  // Every photo opens, so the reason is the document's own.
+  const none = await convertAll(photos, 'pdf', values, { broken: () => [], transform: () => { throw new UserError('Too large.'); } });
+  assert.deepEqual([none.outputs.length, none.failed.map(f => f.message)], [0, ['Too large.', 'Too large.', 'Too large.']]);
+});
+
+test('stopping while photos are put together looks for no damaged one', async () => {
+  const control = new AbortController();
+  let looked = false;
+  await assert.rejects(convertAll([file('a.jpg'), file('b.jpg')], 'pdf', values, {
+    signal: control.signal, broken: () => { looked = true; return []; },
+    transform(input, target, options, progress) { control.abort(); progress(.5); return made('a.pdf'); },
+  }), { name: 'AbortError' });
+  assert.equal(looked, false);
 });
 
 test('files already in the format are passed on untouched', async () => {

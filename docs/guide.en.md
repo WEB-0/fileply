@@ -10,11 +10,11 @@ On the home screen, drop files anywhere or paste a copied screenshot with **Ctrl
 
 Resume the current selection from the home screen. Picking new files starts a separate selection. Deselecting keeps files in the tray. Expand **More tools** for additional suggestions.
 
-- Top picks use the file types, count, sizes and names on this device. A single PDF starts with editing, several with merging. A large PDF can put compression first. Names such as “scan” and “screenshot” can bring text recognition to the top.
+- Hangul documents, PDFs and photos each open a page where every task and format keeps its place. For other formats, mixed selections and **Work files**, top picks use the file types, count, sizes and names on this device. A large PDF can put compression first. Names such as “scan” and “screenshot” can bring text recognition to the top.
 - For a mixed selection, choose a file type to work with that subset. **All** restores the original order. **Convert**, **Edit** and **Privacy** appear when relevant.
 - Use the search box to find a task such as signing or extracting text. Matches that take the whole selection appear first. Other tools open separately. After export, the last task helps determine what to suggest next.
 
-Drop two photos or PDFs on the home screen to compare them. Select a single paired result to compare it with its source while both are in the tray. Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
+Drop two photos or PDFs on the home screen to compare them. For a single converted photo, choose **Compare original** while its source is in the tray. Choose **Compare** on a paired photo or PDF result, or select two images or PDFs in **Work files**. View them side by side, move the divider in **Overlay**, or step through PDFs. These are scaled previews. Password-protected PDFs are unavailable in this view.
 
 Use **Work files** in the header to add files, reuse originals and results from the shared file picker and result view, or download a selection as a ZIP. To use another tool, open its main file picker screen and choose **Work files**. An import button appears when that picker can accept the full selection. Removing a file from this list leaves the open editor unchanged. The language button carries files and selection order through a one-time, in-memory handoff in this tab. The handoff expires after 30 seconds. If it cannot start, Fileply keeps your current view open. Save results before reloading or closing the tab.
 
@@ -180,6 +180,16 @@ With skipping enabled, [PDF OCR](https://fileply.kr/?lang=en#/ocr) checks for pa
 If a source cannot be opened in Merge or Combine tasks, use **Replace file** to swap it in place. Review the order and settings, then run again. **Stop task** returns to your settings at the next processing checkpoint. No partial PDF is saved.
 
 ## Images and graphics
+
+### Convert a photo right away
+
+Open only photos on the home screen to see every format and the photo tasks on one page. Press one of 22 formats, such as JPG, PNG, WEBP, PDF, HWPX, GIF, TIFF, BMP, PPT, ICO, AVIF or PSD, to convert and save right away. iPhone photos (HEIC) and camera RAW files work as well.
+
+For PDF, HWPX and PPT, several photos go into one file, one on each page. For other formats each photo is converted on its own and saved in one ZIP. If a photo cannot be opened, the page names it with the reason and saves the rest. To set the order or the paper size, choose **Make one PDF**.
+
+Under **Quality**, **High** gives a better picture in a larger file. JPG, PPM, PBM, PCX and HDR have no transparency, so clear areas become white.
+
+### Enhance and create
 
 [Photo report](https://fileply.kr/?lang=en#/photo-report) places 1, 2, 4, 6 or 8 photos per page. Sort by capture time, add captions and export editable HWPX and PDF.
 

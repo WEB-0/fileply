@@ -20,7 +20,7 @@ function direct(file) {
     case 'pdf':
       return [...images, ...Object.keys(pdfTools), 'pdf'];
     case 'image':
-      return ['pdf', ...imageFormats, 'hwpx'];
+      return ['pdf', ...imageFormats, 'hwpx', 'pptx'];
     default:
       return [];
   }
@@ -109,9 +109,9 @@ async function directConvert(job, dpi, progress, signal) {
   if (original(file, target)) return { name: file.name, blob: file, note: uiText('원본 유지') };
   const kind = kindOf(file);
   const pages = usesPages(file, target) ? job.pages : '';
-  const run = async (id, options) => {
+  const run = async (id, options, more) => {
     const tool = (await import(`./${id}.js`)).default;
-    return tool.run({ files: [file], opts: { pages, dpi, ...options }, progress, signal });
+    return tool.run({ files: [file], opts: { pages, dpi, ...options }, progress, signal, ...more });
   };
   if (extOf(file.name) === 'docx') return run('word-batch', { format: target, merge: false });
   if (kind === 'hangul') {
@@ -140,7 +140,11 @@ async function directConvert(job, dpi, progress, signal) {
       recognize: job.recognize,
     });
   }
-  if (target === 'hwpx') return run('image-to-hwpx', { caption: 'none', width: 140 });
+  // Several photos may be meant for one document.
+  const { stopOn } = await import('../core/task.js');
+  const photos = { files: job.files || [file], ctx: stopOn(signal) };
+  if (target === 'hwpx') return run('image-to-hwpx', { caption: 'none', width: 140 }, photos);
+  if (target === 'pptx') return run('_photo-slides', { max: job.fine ? 4000 : 2400 }, photos);
   if (target === 'pdf')
     return run('image-to-pdf', {
       paper: 'A4',
@@ -148,9 +152,15 @@ async function directConvert(job, dpi, progress, signal) {
       per: 1,
       margin: 10,
       fit: 'contain',
-      quality: 'mid',
-    });
-  return run('image-convert', { format: target, quality: 90, bg: '#ffffff', svgScale: 2, max: 0 });
+      quality: job.fine ? 'high' : 'mid',
+    }, photos);
+  return run('image-convert', {
+    format: target,
+    quality: job.fine ? 96 : 90,
+    bg: '#ffffff',
+    svgScale: job.fine ? 4 : 2,
+    max: 0,
+  }, photos);
 }
 
 // Keep only completed outputs. A failed file or a stop request cannot discard

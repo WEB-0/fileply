@@ -1,4 +1,4 @@
-import { english, uiText } from '../lang.js';
+import { english, localize, uiText } from '../lang.js';
 // 이미지 공통 기능: 읽기(HEIC·SVG 포함) · 크기 바꾸기 · 저장 · 목표 용량 맞추기
 import { lib } from './libs.js';
 import { isRaw, extraImages, extOf, UserError, MIME } from './files.js';
@@ -6,10 +6,10 @@ import { canvasBlob } from './pdf.js';
 
 export { canvasBlob };
 
-async function convertRaster(file, from, to, quality = 0.9) {
+async function convertRaster(file, from, to, quality = 0.9, ctx) {
   const { workerTask } = await import('./task.js');
   const { bytes } = await workerTask(new URL('./raster-worker.js', import.meta.url),
-    { file, from, to, quality: Math.round(quality * 100) });
+    { file, from, to, quality: Math.round(quality * 100) }, ctx);
   return new Blob([bytes], { type: MIME[to] || 'application/octet-stream' });
 }
 
@@ -41,16 +41,16 @@ function loadImg(url) {
 
 /**
  * 이미지 파일을 캔버스로 읽습니다. 사진의 회전 정보(EXIF)는 자동으로 반영됩니다.
- * maxSide: 긴 변이 이보다 크면 줄여서 읽습니다.  svgScale: SVG를 몇 배로 그릴지.
+ * maxSide: 긴 변이 이보다 크면 줄여서 읽습니다.  svgScale: SVG를 몇 배로 그릴지.  task: 작업자를 멈출 때(workerTask의 ctx).
  */
-export async function fileToCanvas(file, { maxSide, svgScale = 2, raw } = {}) {
+export async function fileToCanvas(file, { maxSide, svgScale = 2, raw, task } = {}) {
   let src = file, w, h, drawable;
   const kind = extOf(file.name).replace(/^tif$/, 'tiff');
   if (isRaw(file)) {
     const preview=!!raw?.preview;
-    if (file.size > ((preview||raw?.half)?200:100) * 1024 ** 2) throw new UserError(english ? 'RAW limit is 100 MB, or 200 MB at half size in Light & color.' : 'RAW는 100MB까지, 밝기·색 보정의 절반 크기는 200MB까지 열 수 있어요.');
+    if (file.size > ((preview||raw?.half)?200:100) * 1024 ** 2) throw new UserError(english ? localize('RAW limit is 100 MB, or 200 MB at half size in Light & color.') : 'RAW는 100MB까지, 밝기·색 보정의 절반 크기는 200MB까지 열 수 있어요.');
     const { workerTask } = await import('./task.js');
-    const {width,height,pixels,orig,large} = await workerTask(new URL('./raw-worker.js', import.meta.url),{file,raw,preview});
+    const {width,height,pixels,orig,large} = await workerTask(new URL('./raw-worker.js', import.meta.url),{file,raw,preview},task);
     const canvas = newCanvas(width,height);
     canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
     if (maxSide && Math.max(width,height)>maxSide) {
@@ -64,12 +64,12 @@ export async function fileToCanvas(file, { maxSide, svgScale = 2, raw } = {}) {
     return canvas;
   }
   if (extraImages.includes(kind) && !['gif', 'bmp', 'avif'].includes(kind)) {
-    src = await convertRaster(file, kind, 'png');
+    src = await convertRaster(file, kind, 'png', undefined, task);
   }
   if (isHeic(file)) {
-    const H = await lib.heic();
-    try { src = await H.heicTo({ blob: file, type: 'image/png' }); }
-    catch { throw new UserError(uiText('HEIC 사진을 변환하지 못했습니다. 파일이 손상되었을 수 있습니다.')); }
+    const heicTo = await lib.heic();
+    // Some apps give a JPG this name. The browser reads those below.
+    drawable = await heicTo({ blob: file, type: 'bitmap' }).catch(() => null);
   }
   if (isSvg(file)) {
     const url = URL.createObjectURL(new Blob([await file.arrayBuffer()], { type: 'image/svg+xml' }));
@@ -81,9 +81,9 @@ export async function fileToCanvas(file, { maxSide, svgScale = 2, raw } = {}) {
     } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
   try {
-    drawable = await createImageBitmap(src, { imageOrientation: 'from-image' });
+    drawable ||= await createImageBitmap(src, { imageOrientation: 'from-image' });
   } catch {
-    if (kind === 'avif') src = await convertRaster(file, kind, 'png');
+    if (kind === 'avif') src = await convertRaster(file, kind, 'png', undefined, task);
     const url = URL.createObjectURL(src);
     try { drawable = await loadImg(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
@@ -148,14 +148,17 @@ export function hasAlpha(canvas) {
 /** 'jpg' | 'png' | 'webp' → MIME */
 export const mimeOf = fmt => MIME[fmt === 'jpeg' ? 'jpg' : fmt] || 'image/png';
 
-/** 캔버스를 형식에 맞게 저장합니다. JPG는 투명 부분을 흰색으로 채웁니다. quality 0~1 */
-export async function encode(canvas, fmt = 'png', quality = 0.9, bg = '#ffffff') {
+// 투명한 부분을 담지 못하는 형식
+const opaque = new Set(['jpg', 'jpeg', 'ppm', 'pbm', 'pcx', 'hdr']);
+
+/** 캔버스를 형식에 맞게 저장합니다. JPG처럼 투명을 담지 못하는 형식은 흰색으로 채웁니다. quality 0~1 */
+export async function encode(canvas, fmt = 'png', quality = 0.9, bg = '#ffffff', task) {
+  const c = opaque.has(fmt) ? flatten(canvas, bg) : canvas;
   if (extraImages.includes(fmt)) {
-    const input = fmt === 'ico' ? fitCanvas(canvas, 256) : canvas;
-    return convertRaster(await canvasBlob(input, 'image/png'), 'png', fmt, quality);
+    const input = fmt === 'ico' ? fitCanvas(c, 256) : c;
+    return convertRaster(await canvasBlob(input, 'image/png'), 'png', fmt, quality, task);
   }
   const type = mimeOf(fmt);
-  const c = type === 'image/jpeg' ? flatten(canvas, bg) : canvas;
   const blob = await canvasBlob(c, type, quality);
   if (blob.type !== type) throw new UserError(uiText`이 브라우저는 ${fmt.toUpperCase()} 저장을 지원하지 않습니다. 다른 형식을 골라 주세요.`);
   return blob;

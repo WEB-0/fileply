@@ -64,6 +64,10 @@
   --glow:#92283f3b;--shade:#33345777;--lifted:#3a344f8a;--ember:#8a253c91;--lip:#c28894cc;--rim:#cea0a9;
   --ok1:#6f83a6;--ok2:#33435f;--deep:#4a1d22
 }
+.desk[data-kind=image]{
+  --a1:#8fa2ff;--a2:#5560ea;--a3:#2f379b;
+  --glow:#8fa2ff57;--shade:#3c4dac9a;--lifted:#4554c3b4;--ember:#5560ea9e;--lip:#8fa2ffcc;--rim:#a5b5ff
+}
 .studio-hero:has(>.desk){background:none;box-shadow:none;overflow:visible}
 .start-work.desk{
   grid-template-columns:232px minmax(0,1fr);gap:0 42px;align-items:start;padding:0;background:none;overflow:visible
@@ -111,6 +115,26 @@
 .desk .desk-pair{--w:170px;--h:240px;width:200px;height:272px}
 .desk-pair .desk-page{position:absolute;left:30px;top:0}
 .desk-pair .desk-page:nth-child(2){left:-4px;top:32px}
+/* A photo is a print with a white border. Of several, the first two show their middle. */
+.desk[data-kind=image] .desk-view{--w:200px;--h:236px;--edge:5px;--ratio:1.3333}
+.desk[data-kind=image] .desk-page{
+  box-sizing:content-box;width:min(var(--w) - 2*var(--edge),(var(--h) - 2*var(--edge))*var(--ratio));
+  border:var(--edge) solid #fff;border-radius:14px;background:#edf1f8
+}
+.desk[data-kind=image] .desk-page:empty::before{content:none}
+.desk[data-kind=image] .desk-page canvas{object-fit:cover;object-position:50% 0;border-radius:9px}
+.desk[data-kind=image] .desk-pair{--w:140px;--h:140px;width:200px;height:176px}
+.desk[data-kind=image] .desk-pair .desk-page{--ratio:1!important;left:60px}
+.desk[data-kind=image] .desk-pair .desk-page:nth-child(2){left:0;top:36px}
+.desk[data-kind=image] .desk-pair .desk-page canvas{object-position:50%}
+.modal-box:has(.desk-stage){width:fit-content;min-width:min(420px,100%);max-width:min(1240px,100%)}
+.desk-stage{display:grid;place-items:center;min-height:min(240px,50vh)}
+.desk-large{display:block;max-width:100%;max-height:calc(90vh - 92px);height:auto;border-radius:6px}
+.modal-box:has(.desk-large.long){max-width:min(762px,100%)}
+.desk-large.long{max-height:none}
+.modal-box:has(.desk-large.drawing){width:min(862px,100%)}
+.desk-large.drawing{width:100%;object-fit:contain}
+
 .desk-title{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%}
 .desk h1{min-width:0;margin:0;font-size:15px;font-weight:650;letter-spacing:-.02em;line-height:1.4;overflow-wrap:anywhere}
 .desk .desk-rename{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-4px -8px -4px 0;color:#66738a}
@@ -180,6 +204,8 @@
 
 /* Formats stand on one strip of glass. Colour rises in a sheet while its file is made. */
 .desk-convert{margin-top:22px}
+.desk-convert:first-child{margin-top:0}
+.desk-convert+.desk-work{margin-top:14px}
 .desk-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .desk .desk-set{
   display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:17px;
@@ -278,6 +304,13 @@
 .desk-lists h3{margin:0 0 2px;color:#46536a;font-size:12.5px;font-weight:550;letter-spacing:-.01em;line-height:1.5}
 .start-work .desk-lists ul{max-height:none;margin:0;padding:0;list-style:none;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
 .desk .desk-lists button{position:relative;z-index:1;padding:4px 0;color:#1c2940;font-size:13.5px;font-weight:550;letter-spacing:-.03em;line-height:1.5}
+@media(min-width:761px){.desk[data-kind=image] .desk-lists button{padding:5px 0;font-size:14px}}
+/* One row of all, or else even rows. There are fifteen when the photo's own format is none of the first. */
+.desk[data-kind=image] .desk-more button{flex-basis:36px}
+@media(max-width:1259px){
+  .desk[data-kind=image] .desk-more button{flex-basis:calc(14.28% - 6px)}
+  .desk[data-kind=image] .desk-more:has(:nth-child(15)) button{flex-basis:calc(12.5% - 6px)}
+}
 
 /* Settings the user saved for later */
 .desk-saved,.desk-found{margin-top:18px}
@@ -299,10 +332,16 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk .desk-pair{--w:154px;--h:218px;width:184px;height:250px}
   .desk-acts button{padding-inline:8px;letter-spacing:-.04em}
   html:not([lang=ko]) .desk-acts button{padding-inline:6px}
+  .desk[data-kind=image] .desk-view{--w:174px;--h:206px}
+  .desk[data-kind=image] .desk-pair{--w:124px;--h:124px;width:174px;height:154px}
+  .desk[data-kind=image] .desk-pair .desk-page{left:50px}
+  .desk[data-kind=image] .desk-pair .desk-page:nth-child(2){top:30px}
   .desk-tasks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .desk[data-kind=image] .desk-tasks{grid-template-columns:repeat(2,minmax(0,1fr))}
   .desk .desk-hero{grid-column:1/-1}
   .desk .desk-formats{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
   .desk-more{margin-top:0}
+  .desk[data-kind=image] .desk-more:has(:nth-child(15)) button{flex-basis:calc(20% - 6px)}
 }
 @media(max-width:760px){
   .start-work.desk{grid-template-columns:minmax(0,1fr);gap:18px 0}
@@ -312,6 +351,12 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk-pair .desk-page{left:9px}
   .desk-pair .desk-page:nth-child(2){left:-2px;top:9px}
   .desk-page:empty::before{background-size:38% 1px,auto;background-image:linear-gradient(#fff 0 0),repeating-linear-gradient(#e4eaf2 0 1px,#0000 1px 5px)}
+  .desk[data-kind=image] .desk-view{--w:80px;--h:80px;--edge:3px}
+  .desk[data-kind=image] .desk-page{border-radius:11px}
+  .desk[data-kind=image] .desk-page canvas{border-radius:8px}
+  .desk[data-kind=image] .desk-pair{--w:56px;--h:56px;width:80px;height:72px}
+  .desk[data-kind=image] .desk-pair .desk-page{left:24px}
+  .desk[data-kind=image] .desk-pair .desk-page:nth-child(2){left:0;top:16px}
   .desk-title{justify-content:start}
   .desk-scopes .start-scopes{justify-content:start}
   .start-work .desk-files{justify-self:stretch;margin-top:6px}

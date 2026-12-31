@@ -23,8 +23,20 @@ const sheets = {
   pptx: ['PPT', 'PPTX', '#ad4315', 'slide'],
   jpg: [uiText('사진'), 'JPG', '#6344b2', 'photo'],
   png: [uiText('그림'), 'PNG', '#6344b2', 'photo'],
+  webp: [uiText('가벼운 사진'), 'WEBP', '#6344b2', 'photo'],
+  gif: [uiText('GIF 그림'), 'GIF', '#6344b2', 'photo'],
+  tiff: [english ? localize('For print') : '인쇄용', 'TIFF', '#6344b2', 'photo'],
+  bmp: [uiText('비트맵'), 'BMP', '#6344b2', 'photo'],
   txt: [uiText('텍스트'), 'TXT', '#4b5462', 'text'],
   html: [uiText('웹 문서'), 'HTML', '#4b5462', 'code'],
+};
+// What documents are called here. A kind can bring its own words.
+const words = {
+  view: uiText('보기·인쇄'),
+  several: count => uiText`파일 ${count}개`,
+  ask: count => uiText`${count}개를 무엇으로 바꿀까요?`,
+  hint: uiText('파일마다 따로 바꿔 ZIP 하나로 저장합니다.'),
+  settings: uiText('쪽·화질 설정'),
 };
 const spoken = format => ({ docx: 'Word', pptx: 'PPT', xlsx: 'Excel' })[format] || format.toUpperCase();
 const signs = { saved: 'check', warn: 'warn', lock: 'lock' };
@@ -45,7 +57,9 @@ const still = matchMedia('(prefers-reduced-motion:reduce)');
 export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuery }) {
   const kinds = new Set(files.map(kindOf)), [type] = kinds;
   if (kinds.size !== 1 || !Object.hasOwn(deskKinds, type)) return null;
-  const kind = deskKinds[type], one = files.length === 1;
+  const kind = deskKinds[type], says = { ...words, ...kind.words }, one = files.length === 1;
+  // Ends when another page takes the place of this one.
+  const life = new AbortController();
   const open = (id, list = files) => go(id, list.slice());
 
   // ── The file ─────────────────────────────────────────────────────────
@@ -55,19 +69,19 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   const official = files.every(file => parseOfficial(nameParts(file.name).stem));
   const rename = h('button', { type: 'button', class: 'desk-rename', 'aria-label': uiText('이름 정리'), title: uiText('이름 정리'),
     onclick: () => open(official ? 'official-rename' : 'batch-rename') }, icon('edit'));
-  const view = (file = files[0]) => open(kind.viewer, [file]);
+  const view = (file = files[0]) => kind.enlarge ? kind.enlarge(file) : open(kind.viewer, [file]);
   const scopeSlot = h('div', { class: 'desk-scopes' });
   const side = h('div', { class: 'desk-side' },
     h('button', { type: 'button', class: 'desk-view' + (one ? '' : ' desk-pair'), onclick: () => view(),
-      'aria-label': files[0].name + ' · ' + uiText('보기·인쇄'), title: uiText('보기·인쇄') }, [...pages].reverse()),
+      'aria-label': files[0].name + ' · ' + says.view, title: says.view }, [...pages].reverse()),
     h('div', { class: 'desk-title' },
-      h('h1', { tabIndex: -1, title: one ? files[0].name : null }, one ? briefName(files[0].name) : uiText`파일 ${files.length}개`), rename),
+      h('h1', { tabIndex: -1, title: one ? files[0].name : null }, one ? briefName(files[0].name) : says.several(files.length)), rename),
     facts, scopeSlot,
     one ? null : h('ul', { class: 'desk-files', 'aria-label': uiText('선택한 파일') }, files.map(file => h('li', { class: 'desk-file' },
-      h('button', { type: 'button', class: 'desk-open', title: file.name + ' · ' + uiText('보기·인쇄'), onclick: () => view(file) }, fileName(file.name)),
+      h('button', { type: 'button', class: 'desk-open', title: file.name + ' · ' + says.view, onclick: () => view(file) }, fileName(file.name)),
       h('button', { type: 'button', class: 'desk-remove', 'aria-label': file.name + uiText(' 빼기'), onclick: () => leaveOut(file) }, icon('close'))))),
     h('div', { class: 'desk-acts desk-glass' },
-      one ? h('button', { type: 'button', onclick: () => view() }, uiText('보기·인쇄')) : null,
+      one ? h('button', { type: 'button', onclick: () => view() }, says.view) : null,
       h('button', { type: 'button', onclick: addFiles }, uiText('파일 추가')),
       h('button', { type: 'button', onclick: () => shelf.select([]) }, uiText('비우기'))),
     // The Mac app counts these to learn that every file arrived. Installed copies rely on the name.
@@ -75,21 +89,23 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
 
   // ── Tasks ────────────────────────────────────────────────────────────
   const work = h('section', { class: 'desk-work' }, h('h2', null, kind.title),
-    h('div', { class: 'desk-tasks' }, kind.tasks(files).map(([id, art, title, detail, settings], i) =>
-      h('button', { type: 'button', class: (i ? 'desk-tile' : 'desk-hero') + ' desk-glass', dataset: { tool: id },
-        onclick: () => go(id, files.slice(), settings && new Map([[id, settings]])) },
-      i ? taskArt(art) : taskScene(art), h('span', { class: 'desk-copy' }, h('strong', null, title), h('small', null, detail))))));
+    h('div', { class: 'desk-tasks' }, kind.tasks(files).map(([id, art, title, detail, settings], i) => {
+      const hero = !i && !kind.formatsFirst;
+      return h('button', { type: 'button', class: (hero ? 'desk-hero' : 'desk-tile') + ' desk-glass', dataset: { tool: id },
+        onclick: () => typeof settings === 'function' ? settings() : go(id, files.slice(), settings && new Map([[id, settings]])) },
+      hero ? taskScene(art) : taskArt(art), h('span', { class: 'desk-copy' }, h('strong', null, title), h('small', null, detail)));
+    })));
   const lists = kind.lists(files);
   const others = lists.length ? h('div', { class: 'desk-lists desk-glass' }, lists.map(([title, tools]) =>
-    h('section', null, h('h3', null, title), h('ul', null, tools.map(([id, label]) =>
-      h('li', null, h('button', { type: 'button', dataset: { tool: id }, onclick: () => open(id) }, label))))))) : null;
+    h('section', null, h('h3', null, title), h('ul', null, tools.map(([id, label, act = () => open(id)]) =>
+      h('li', null, h('button', { type: 'button', dataset: { tool: id }, onclick: act }, label))))))) : null;
   const mine = savedTasks().filter(({ id }) => acceptsSelection(id, files));
   const saved = mine.length ? h('section', { class: 'desk-saved' }, h('h2', null, uiText('내 작업')),
     h('div', null, mine.map(({ id, name }) => h('button', { type: 'button', class: 'desk-glass',
       onclick: () => go(id, files.slice(), new Map([['presetName', name]])) }, icon('bookmark'), name)))) : null;
 
   // ── Formats ──────────────────────────────────────────────────────────
-  const hint = one ? uiText('누르면 바로 바꿔서 저장합니다.') : uiText('파일마다 따로 바꿔 ZIP 하나로 저장합니다.');
+  const hint = one ? uiText('누르면 바로 바꿔서 저장합니다.') : says.hint;
   const { main, more } = formatsFor(files);
   const keys = new Map();
   const key = (format, name, attrs, ...content) => {
@@ -98,7 +114,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     keys.set(format, button);
     return button;
   };
-  const rest = h('div', { class: 'desk-more', id: 'desk-more', hidden: true },
+  const rest = h('div', { class: 'desk-more', id: 'desk-more', hidden: !kind.formatsFirst },
     more.map(format => key(format, spoken(format), null, spoken(format))));
   const fold = h('button', { type: 'button', class: 'desk-format', 'aria-controls': 'desk-more', onclick() {
     rest.hidden = !rest.hidden;
@@ -130,8 +146,8 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
       for (const button of qualities) button.setAttribute('aria-pressed', String(button === event.currentTarget));
     } }, label));
   const options = h('div', { class: 'desk-options', id: 'desk-options', hidden: true },
-    h('label', null, uiText('쪽'), h('input', { type: 'text', autocomplete: 'off', placeholder: uiText('전체 (예: 1-3, 5)'),
-      oninput: event => set('pages', event.target.value) })),
+    kind.paged ? h('label', null, uiText('쪽'), h('input', { type: 'text', autocomplete: 'off', placeholder: uiText('전체 (예: 1-3, 5)'),
+      oninput: event => set('pages', event.target.value) })) : null,
     h('div', { role: 'group', 'aria-label': uiText('화질') }, uiText('화질'), h('span', { class: 'desk-seg' }, qualities)),
     kind.searchable ? h('label', null, h('input', { type: 'checkbox', onchange: event => set('searchable', event.target.checked) }),
       uiText('글자를 검색할 수 있는 PDF')) : null, rangeNote);
@@ -139,11 +155,11 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     onclick() {
       options.hidden = !options.hidden;
       settings.setAttribute('aria-expanded', String(!options.hidden));
-    } }, icon('sliders'), uiText('쪽·화질 설정'));
+    } }, icon('sliders'), says.settings);
   const note = h('div', { class: 'desk-note', role: 'status' }, h('span', null, hint));
   const convert = h('section', { class: 'desk-convert' },
     h('div', { class: 'desk-head' },
-      h('h2', null, one ? uiText('무엇으로 바꿀까요?') : uiText`${files.length}개를 무엇으로 바꿀까요?`), settings),
+      h('h2', null, one ? uiText('무엇으로 바꿀까요?') : says.ask(files.length)), settings),
     options, strip, note);
 
   /** The line under the formats. Its height never changes, so nothing jumps while files are saved. */
@@ -161,7 +177,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   // ── Converting ───────────────────────────────────────────────────────
   const results = new Map();
   const queue = [];
-  let running = null, touched = false, closed = false, engine = false;
+  let running = null, touched = false, engine = false;
   // One line for each reason, with the files it stopped. A reason shared by all needs no names.
   function reasons(failed) {
     const stopped = new Map();
@@ -205,7 +221,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   }
 
   async function next() {
-    if (running || closed || !queue.length) return;
+    if (running || life.signal.aborted || !queue.length) return;
     const format = queue.shift(), button = keys.get(format), wanted = { ...values };
     const control = new AbortController(), level = fillLevel(performance.now());
     running = { format, control };
@@ -248,7 +264,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
       cancelAnimationFrame(frame);
       running = null;
     }
-    if (closed) return;
+    if (life.signal.aborted) return;
     if (!queue.includes(format)) button.classList.remove('run');
     if (outcome) {
       finish(format, outcome);
@@ -294,28 +310,29 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     if (looking || navigator.connection?.saveData) return;
     looking = true;
     // Step aside for a file that is being saved, and carry on afterwards.
-    for (let look; !closed && !running && (look = looks.find(({ seen }) => !seen));) {
+    for (let look; !life.signal.aborted && !running && (look = looks.find(({ seen }) => !seen));) {
       const { page, file } = look;
       look.seen = true;
       if (file.size > 40 * 1024 ** 2) continue;
       try {
-        const opened = await kind.look(file);
+        const opened = await kind.look(file, life.signal);
         try {
           engine ||= kind.usesEngine();
           look.locked = false;
           // Let a tap through between reading a long document and drawing its page.
           await tick();
-          if (closed) return;
+          if (life.signal.aborted) return;
           const canvas = await opened.draw(2 * Math.min(196 / opened.width, 277 / opened.height));
-          page.style.setProperty('--ratio', (opened.width / opened.height).toFixed(4));
+          page.style.setProperty('--ratio', (opened.ratio ?? opened.width / opened.height).toFixed(4));
           fill(page, canvas);
-          if (one) facts.textContent = opened.count === 1 ? uiText`1쪽 · ${size}` : uiText`${opened.count}쪽 · ${size}`;
+          if (one) facts.textContent = !opened.count ? `${opened.width}×${opened.height} · ${size}`
+            : opened.count === 1 ? uiText`1쪽 · ${size}` : uiText`${opened.count}쪽 · ${size}`;
         } finally { opened.close(); }
       } catch (error) {
         const failure = { file, ...failureOf(error) };
         look.locked = failure.reason === 'locked';
         if (look.locked) fill(page, icon('lock'));
-        if (closed || touched || !failure.known) continue;
+        if (life.signal.aborted || touched || !failure.known) continue;
         // A damaged file fails in every format, and a locked one asks for its password. Say so now.
         if (look.locked) say('lock', reasons([failure]), [action(uiText('암호 입력'), () => unlock(look))], false);
         else say('warn', reasons([failure]), remedy('', [failure]), false);
@@ -325,7 +342,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   }
   async function unlock(look) {
     try { await kind.unlock(look.file); } catch { return; }
-    if (closed) return;
+    if (life.signal.aborted) return;
     say('', hint);
     look.seen = false;
     preview();
@@ -343,7 +360,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     return hits;
   }
 
-  const body = h('div', { class: 'desk-main' }, work, convert, others, saved, found);
+  const body = h('div', { class: 'desk-main' }, kind.formatsFirst ? [convert, work] : [work, convert], others, saved, found);
   const nodes = [paints(), side, body];
   function shine(event) {
     const pane = event.target.closest('.desk-glass');
@@ -371,7 +388,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     shows: list => list.length === files.length && list.every((file, i) => file === files[i]),
     setScopes: toggles => fill(scopeSlot, toggles),
     close() {
-      closed = true;
+      life.abort();
       clearTimeout(later);
       running?.control.abort();
       queue.length = 0;

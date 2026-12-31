@@ -31,7 +31,7 @@ const assert = require('node:assert/strict');
       assert.equal(await p.locator('.start-row').count(), 1);
       await p.fill('.search-inp', '');
       assert.equal(await p.locator('.tool-link').count(), 1);
-      await p.click('.start-top button');
+      await p.locator('.desk-acts button').last().click();
       await p.click('.tool-link');
       await p.waitForSelector('.tool-head');
       await p.click('#brand');

@@ -7,6 +7,12 @@ import { formatPages } from './pdf.js';
 import { nameSignals } from './share-review.js';
 
 const isPdf = file => kindOf(file) === 'pdf';
+const isPhoto = file => kindOf(file) === 'image';
+// The format a file has already, whichever way its name ends.
+const formatOf = file => ({ jpeg: 'jpg', tif: 'tiff' })[extOf(file.name)] || extOf(file.name);
+
+const photoFormats = ['jpg', 'png', 'webp', 'pdf', 'hwpx', 'gif', 'tiff', 'bmp', 'pptx', 'ico', 'avif', 'psd', 'jxl', 'jp2',
+  'tga', 'hdr', 'exr', 'dds', 'pcx', 'qoi', 'ppm', 'pbm'];
 
 // Most used first. The rest open from the last sheet of the strip.
 export function formatsFor(files) {
@@ -14,6 +20,10 @@ export function formatsFor(files) {
     main: ['docx', 'hwpx', 'xlsx', 'pptx', 'jpg', 'png', 'txt'],
     more: ['epub', 'webp', 'tiff', 'bmp', 'avif'],
   };
+  if (files.every(isPhoto)) {
+    const others = photoFormats.filter(format => files.some(file => formatOf(file) !== format));
+    return { main: others.slice(0, 7), more: others.slice(7) };
+  }
   const other = files.every(file => extOf(file.name) === 'hwpx') ? 'hwp' : 'hwpx';
   return {
     main: ['pdf', 'docx', other, 'jpg', 'png', 'txt', 'html'],
@@ -26,14 +36,19 @@ const textless = { docx: 'picture', hwpx: 'picture', pptx: 'picture', xlsx: 'out
 // These gain from reading the letters of a scan. HWPX keeps its pages as they look.
 export const readable = new Set(['docx', 'xlsx', 'pptx', 'txt', 'epub']);
 
-async function make(file, target, { pages, dpi, searchable, read }, progress, signal) {
+// Several photos become one document together. As pictures they stay one file each.
+const gathered = new Set(['pdf', 'hwpx', 'pptx']);
+const gathers = (files, target) => files.length > 1 && gathered.has(target) && files.every(isPhoto);
+
+async function make(input, target, { pages, dpi, searchable, read }, progress, signal) {
+  const files = [input].flat(), [file] = files;
   const recognize = read && isPdf(file) && readable.has(target) ? (await import('../tools/_ocr-languages.js')).defaultModel : undefined;
   if (target === 'epub') {
     const { default: book } = await import('../tools/ebook-create.js');
     return book.run({ files: [file], opts: { title: '', language: 'ko', pages: isPdf(file) ? pages : '', recognize }, progress, signal });
   }
   const { convert } = await import('../tools/_batch.js');
-  return convert({ file, target, pages, searchable, recognize }, dpi, progress, signal);
+  return convert({ file, files, target, pages, searchable, recognize, fine: dpi > 200 }, dpi, progress, signal);
 }
 
 /** Why a file could not be converted, in words, and the reason when there is a way on. */
@@ -49,8 +64,47 @@ export function failureOf(error, read = false) {
   return { reason, message: message || error?.brief || describeError(error), known: !!message || error instanceof UserError };
 }
 
+// Photos are opened again only after one of them stopped the document, to find out which.
+async function unreadable(files, signal) {
+  const { fileToCanvas } = await import('./image.js');
+  const { stopOn } = await import('./task.js');
+  const failed = [];
+  for (const file of files) {
+    signal?.throwIfAborted();
+    try { await fileToCanvas(file, { maxSide: 16, task: stopOn(signal) }); }
+    catch (error) { failed.push({ file, ...failureOf(error) }); }
+  }
+  return failed;
+}
+
+async function convertTogether(files, target, values, { signal, progress, transform, broken }) {
+  const step = (done, message) => {
+    signal?.throwIfAborted();
+    progress(done || 0, message);
+  };
+  let failed = [];
+  try {
+    return { outputs: [await gather(files)], failed, textless: [] };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    failed = await broken(files, signal);
+    const good = files.filter(file => !failed.some(item => item.file === file));
+    if (!failed.length || !good.length) return { outputs: [], failed: failed.length ? failed : files.map(file => ({ file, ...failureOf(error) })), textless: [] };
+    return { outputs: [await gather(good)], failed, textless: [] };
+  }
+  async function gather(files) {
+    step(0);
+    const [made] = normOutputs(await transform(files, target, values, step, signal));
+    signal?.throwIfAborted();
+    if (!made?.blob.size) throw new UserError(uiText('변환 결과가 비어 있습니다.'));
+    const name = baseName(files[0].name) + (files.length > 1 ? uiText`_외${files.length - 1}장` : '') + '.' + target;
+    return { ...made, name, source: files[0] };
+  }
+}
+
 /** Convert each file on its own. One bad file never costs the others their result. */
-export async function convertAll(files, target, values, { signal, progress = () => {}, transform = make }) {
+export async function convertAll(files, target, values, { signal, progress = () => {}, transform = make, broken = unreadable }) {
+  if (gathers(files, target)) return convertTogether(files, target, values, { signal, progress, transform, broken });
   const outputs = [], failed = [], silent = [];
   for (const [i, file] of files.entries()) {
     // Converters call this between pages. Throwing is how they stop early. The signal itself is
@@ -60,8 +114,8 @@ export async function convertAll(files, target, values, { signal, progress = () 
       progress((i + (done || 0)) / files.length, message);
     };
     step(0);
-    // An HWPX in a mixed selection is already what was asked for.
-    if (extOf(file.name) === target) {
+    // An HWPX or a JPG in a mixed selection is already what was asked for.
+    if (formatOf(file) === target) {
       outputs.push({ name: file.name, blob: file, source: file, kept: true });
       continue;
     }
@@ -77,7 +131,7 @@ export async function convertAll(files, target, values, { signal, progress = () 
       }
       // A single page needs no page number in the name of its picture.
       const plain = baseName(file.name) + '.' + target;
-      if (made.length === 1 && !values.pages && made[0].name === baseName(file.name) + '_1.' + target) made[0].name = plain;
+      if (made.length === 1 && (isPhoto(file) || (!values.pages && made[0].name === baseName(file.name) + '_1.' + target))) made[0].name = plain;
       outputs.push(...made.map(output => ({ ...output, source: file })));
     } catch (error) {
       if (signal?.aborted) throw error;

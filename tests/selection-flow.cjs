@@ -33,14 +33,10 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.click('.start-top button');
       await drop(false);
       assert.equal(await p.locator('.start-row').count(), 1);
-      assert.equal(await p.locator('.start-grid [data-tool]:visible').count(), 6);
-      assert.ok(await p.locator('.start-grid [data-tool=image-crop]').isVisible());
-      assert.equal(await p.locator('.start-grid [data-tool=image-convert]').count(), 0);
-      await p.click('.start-grid .choices-more');
-      assert.ok(await p.locator('.start-grid [data-tool=workflow]').isVisible());
-      await p.click('.start-grid .choices-more');
+      assert.equal(await p.locator('.desk-tasks button').count(), 4);
+      assert.ok(await p.locator('.desk-tasks [data-tool=image-crop]').isVisible());
       if (lang === 'ko') {
-        await p.click('.tool-link[href="#/image-compress"]');
+        await p.click('.desk-tasks [data-tool=image-compress]');
       } else {
         await p.fill('.search-inp', 'compress');
         await p.click('.tool-link[href="#/image-compress"]');
@@ -54,8 +50,8 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.equal(await p.locator('.next [data-tool]:visible').count(), 3);
       await p.click('#toggle-rail'); await p.click('#brand');
       await p.click('.resume-files');
-      assert.deepEqual(await p.locator('.start-row span').allTextContents(), ['out.jpg']);
-      await p.click('.start-compare');
+      assert.equal(await p.locator('.desk h1').innerText(), 'out.jpg');
+      await p.getByRole('button', { name: /^(원본과 비교|Compare original)$/ }).click();
       await p.locator('.vc-stage canvas').nth(1).waitFor();
       assert.match(await p.innerText('.vc-labels'), /photo.jpg[\s\S]*out.jpg/);
       await p.keyboard.press('Escape');
@@ -67,13 +63,12 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await rows.nth(1).locator('button').click();
       assert.equal(await p.locator('.tray-compare').count(), 0);
       await p.keyboard.press('Escape');
-      assert.equal(await p.locator('.start-compare').count(), 0);
       for (const width of [320, 390, 768, 1200]) {
         await p.setViewportSize({ width, height: 780 });
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await p.setViewportSize({ width: 390, height: 780 });
-      await p.click('.start-top button');
+      await p.locator('.desk-acts button').last().click();
       await p.click('.tool-link[href="#/image-compress"]');
       await p.waitForSelector('.tool-body .dropzone');
       assert.equal(await p.locator('.fileitem').count(), 0);

@@ -37,6 +37,11 @@ self.onmessage = async ({ data: { file, from, to, quality, animation, max } }) =
       im.autoOrient();
       im.strip();
       if (to !== 'png') im.quality = quality;
+      // A photo without see-through parts takes a quarter less space, and older programs can open it.
+      if (im.hasAlpha && im.isOpaque) im.hasAlpha = false;
+      // The usual levels make files about a tenth smaller, but a large photo would run into the time limit.
+      if (to === 'avif') im.settings.setDefine('HEIC', 'speed', '8');
+      if (to === 'jxl') im.settings.setDefine('JXL', 'effort', '4');
       return im.write(to.toUpperCase(), (b) => b.slice());
     });
     if (!bytes.length) throw Error();
