@@ -16,7 +16,8 @@ export function hasUnsafeText({ fnArray, argsArray }, OPS) {
     else if (op === OPS.setGState) for (const [key, value] of args[0]) if (key === 'SMask') masked = !!value;
     return (
       (op === OPS.showText && (groups > 0 || masked)) ||
-      (op === OPS.setTextRenderingMode && args[0] !== 0) ||
+      // Mode 2 also draws the outline of the letters. Hangul makes them bold that way.
+      (op === OPS.setTextRenderingMode && args[0] !== 0 && args[0] !== 2) ||
       (op === OPS.beginMarkedContentProps && args?.[0] === 'OC')
     );
   });
@@ -31,7 +32,7 @@ export async function editableLayer(doc, n, original, box, objects = true) {
   if (
     (!items.length && !objects) ||
     items.length > 900 ||
-    items.some((i) => i.unsupported || i.advance <= 0 || /[\uFFFD\uE000-\uF8FF]/.test(i.str))
+    items.some((i) => i.unsupported || i.advance <= 0)
   )
     return null;
   const ops = await page.getOperatorList();
@@ -71,16 +72,20 @@ export async function editableLayer(doc, n, original, box, objects = true) {
         bottom = Math.min(bg.height, Math.ceil(Math.max(...yy)));
       const w = right - left,
         h = bottom - top;
+      if (w <= 0 || h <= 0 || (budget -= w * h) < 0) return null;
+      // Letters across the edge of the page would reach out of the slide, and a sign without a code of its own means
+      // nothing in another font. Both stay pictures.
+      const room = size * scale * 0.25;
       if (
-        w <= 0 ||
-        h <= 0 ||
-        Math.min(...xx) < -size * scale * 0.25 ||
-        Math.min(...yy) < -size * scale * 0.25 ||
-        Math.max(...xx) > bg.width + size * scale * 0.25 ||
-        Math.max(...yy) > bg.height + size * scale * 0.25 ||
-        (budget -= w * h) < 0
-      )
-        return null;
+        Math.min(...xx, ...yy) < -room ||
+        Math.max(...xx) > bg.width + room ||
+        Math.max(...yy) > bg.height + room ||
+        /[\uFFFD\uE000-\uF8FF]/.test(str)
+      ) {
+        bg.getContext('2d').drawImage(original, left, top, w, h, left, top, w, h);
+        drawn += str.length;
+        continue;
+      }
       const pixels = (c) => c.getContext('2d').getImageData(left, top, w, h).data;
       const a = pixels(original),
         b = pixels(bg);
@@ -100,7 +105,8 @@ export async function editableLayer(doc, n, original, box, objects = true) {
         drawn += str.length;
         continue;
       }
-      if (count < Math.max(1, advance * size * scale * scale * 0.014)) return null;
+      // Hardly any trace of the letters: most of them are hidden. A full stop or a dot has no more to show.
+      if (/[\p{L}\p{N}]/u.test(str) && count < advance * size * scale * scale * 0.014) return null;
       written.push(item);
       // PPT rotates about the shape centre, PDF about the first baseline point.
       const [cx, cy] = position(advance / 2, -0.34 * size);

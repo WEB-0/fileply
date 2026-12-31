@@ -139,6 +139,22 @@ export function renderSize(page, { scale, dpi, width, height, maxPixels = 2.4e7,
 }
 
 /**
+ * Leaves out the letters that a font draws as shapes (Type 3), as Hangul has it for its own fonts. Letters with colours
+ * of their own, such as emoji, are pictures and stay. Returns the way back.
+ */
+async function withoutShapes(page) {
+  const { OPS } = window.pdfjsLib, { fnArray, argsArray } = await page.getOperatorList(), taken = [];
+  for (const name of new Set(argsArray.filter((_, i) => fnArray[i] === OPS.setFont).map(([name]) => name))) {
+    const { isType3Font, charProcOperatorList: letters } = page.commonObjs.has(name) ? page.commonObjs.get(name) : {};
+    if (isType3Font) for (const [id, letter] of Object.entries(letters)) if (letter.fnArray.includes(OPS.setCharWidthAndBounds)) {
+      taken.push(() => { letters[id] = letter; });
+      letters[id] = { fnArray: [], argsArray: [] };
+    }
+  }
+  return () => taken.forEach((put) => put());
+}
+
+/**
  * 한 쪽을 캔버스로 그립니다. n 은 1부터.
  * 크기는 scale | dpi | width | height 중 하나로 정합니다(없으면 scale 1.5).
  */
@@ -150,8 +166,12 @@ export async function renderPage(doc, n, options = {}) {
   canvas.width = size.width;
   canvas.height = size.height;
   const ctx = canvas.getContext('2d', { alpha: bg === 'transparent' });
+  let restore;
   try {
-    if (options.omitText) ctx.fillText = ctx.strokeText = () => {};
+    if (options.omitText) {
+      ctx.fillText = ctx.strokeText = () => {};
+      restore = await withoutShapes(page);
+    }
     await page.render({ canvasContext: ctx, viewport: size.viewport, annotationMode: options.annotationMode,
       background: bg === 'transparent' ? 'rgba(0,0,0,0)' : bg }).promise;
     canvas._pt = size.pt;   // 쪽의 실제 크기(pt)
@@ -159,7 +179,7 @@ export async function renderPage(doc, n, options = {}) {
   } catch (error) {
     canvas.width = canvas.height = 0;
     throw error;
-  } finally { page.cleanup(); }
+  } finally { restore?.(); page.cleanup(); }
 }
 
 /** 한 쪽의 글자를 줄 단위 문자열로 읽습니다. */

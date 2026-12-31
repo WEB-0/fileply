@@ -83,13 +83,19 @@ const { readFile } = require('node:fs/promises');
             });
           } else if (content.outlined) {
             // Hangul has an outline drawn around bold letters, on a scale that is not quite the same both ways.
-            const { PDFName, pushGraphicsState, popGraphicsState, concatTransformationMatrix, setTextRenderingMode, setLineWidth, TextRenderingMode } = await PS.lib.pdflib();
+            const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText, pushGraphicsState, popGraphicsState,
+              concatTransformationMatrix, setTextRenderingMode, setLineWidth, TextRenderingMode } = await PS.lib.pdflib();
             const bold = await pdf.embedFont('Helvetica-Bold');
             page.setCropBox(20, 20, 555, 802);
             page.drawText('Stamp 2026', { x: 560, y: 815, size: 9, font: bold });
             page.pushOperators(pushGraphicsState(), concatTransformationMatrix(.119935, 0, 0, .119869, 0, 0), setTextRenderingMode(TextRenderingMode.FillAndOutline), setLineWidth(2.34));
             page.drawText(content.outlined, { x: 500, y: 6000, size: 117, font: bold });
             page.pushOperators(popGraphicsState());
+            // The letters of its own fonts are shapes. Some of them are signs without a code of their own.
+            const shape = pdf.context.register(pdf.context.flateStream('600 0 0 0 600 700 d1 100 0 400 700 re f'));
+            page.node.setFontDictionary(PDFName.of('Own'), pdf.context.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [0, 0, 1000, 1000], FontMatrix: [.001, 0, 0, .001, 0, 0],
+              FirstChar: 65, LastChar: 66, Widths: [600, 600], Encoding: { Type: 'Encoding', Differences: [65, 'A', 'uniE123'] }, CharProcs: { A: shape, uniE123: shape }, Resources: {} }));
+            for (const [codes, x] of [['41414141', 60], ['42', 200]]) page.pushOperators(beginText(), setFontAndSize('Own', 12), moveText(x, 650), showText(PDFHexString.of(codes)), endText());
             // Some printers list all the characters there are for every font.
             await pdf.flush();
             pdf.context.lookup(bold.ref).set(PDFName.of('ToUnicode'), pdf.context.register(pdf.context.flateStream(
@@ -224,17 +230,23 @@ const { readFile } = require('node:fs/promises');
     const p = await open();
     // The engine turns down a whole document for a cropped page, for a stamp across its edge, for the outline, and for
     // the long table.
-    await p.drop([['notice.pdf', ['First page', { outlined: 'Bold heading' }, { scan: 'Third page', hidden: 'Third page' }]]]);
+    await p.drop([['notice.pdf', ['First page', { outlined: 'A bold heading, which Hangul draws with an outline' }, { scan: 'Third page', hidden: 'Third page' }]]]);
     await p.locator('.desk-page canvas').waitFor();
     await p.click('[data-format=hwpx]');
     await p.done('hwpx');
     const saved = await last(p, 1), section = i => p.inside(saved, `Contents/section${i}.xml`), text = async i => (await section(i)).replace(/<[^>]*>/g, '');
     assert.match(await text(0), /First page/);
-    assert.match(await text(1), /Stamp 2026.*Bold heading/);
+    for (const part of ['A bold heading', 'Stamp 2026']) assert.ok((await text(1)).includes(part), part);
     assert.match(await section(1), /<hp:pagePr [^>]*width="55500" height="80200"/);
     // Letters that lie unseen over a scan do not reach Hangul. The picture does.
     assert.equal((await text(2)).trim(), '');
     assert.match(await p.line(), /3쪽은 글자가 없어 그림으로 넣었습니다\./);
+    // In PowerPoint the letters can be edited. The stamp and the sign, which no other font has, stay in the picture.
+    await p.click('[data-format=pptx]');
+    await p.done('pptx');
+    const slide = await p.inside(await last(p, 2), 'ppt/slides/slide2.xml');
+    for (const part of ['A bold heading', 'AAAA']) assert.ok(slide.includes(`<a:t>${part}`), part);
+    assert.doesNotMatch(slide, /Stamp|\uE123/);
     console.log('What the Hangul engine refuses is put right first, and a page that comes as a picture is named passed');
   }
 
