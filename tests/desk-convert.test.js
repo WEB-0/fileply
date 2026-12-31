@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { archiveName, convertAll, failureOf, fillLevel, formatsFor, readable } from '../js/core/desk-convert.js';
 import { UserError } from '../js/core/files.js';
 import { targets } from '../js/tools/_batch.js';
@@ -196,4 +197,14 @@ test('the level rises between reports, never falls back and never looks full ear
   assert.ok(seen[5] > .1, 'a document without page reports still moves');
   assert.ok(seen.every((value, i) => !i || value >= seen[i - 1]));
   assert.ok(seen.every(value => value <= .97));
+});
+
+test('the page of a file keeps the names that the released Mac app looks for', () => {
+  // The site is not published when the app misses one. tests/desktop-intake.cjs runs its whole check in a browser.
+  const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+  const app = read('desktop/finder/Workspace.swift'), page = read('js/desk.js');
+  for (const [selector, name] of [["querySelectorAll('.start-row')", "class: 'start-row'"], ["querySelector('.start-choices button", 'desk-tasks start-choices']]) {
+    assert.ok(app.includes(selector));
+    assert.ok(page.includes(name), name);
+  }
 });

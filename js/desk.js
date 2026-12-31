@@ -88,8 +88,9 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     h('span', { hidden: true }, files.map(() => h('i', { class: 'start-row' }))));
 
   // ── Tasks ────────────────────────────────────────────────────────────
+  // The released Mac app checks for a button in “start-choices” before every update of the site.
   const work = h('section', { class: 'desk-work' }, h('h2', null, kind.title),
-    h('div', { class: 'desk-tasks' }, kind.tasks(files).map(([id, art, title, detail, settings], i) => {
+    h('div', { class: 'desk-tasks start-choices' }, kind.tasks(files).map(([id, art, title, detail, settings], i) => {
       const hero = !i && !kind.formatsFirst;
       return h('button', { type: 'button', class: (hero ? 'desk-hero' : 'desk-tile') + ' desk-glass', dataset: { tool: id },
         onclick: () => typeof settings === 'function' ? settings() : go(id, files.slice(), settings && new Map([[id, settings]])) },

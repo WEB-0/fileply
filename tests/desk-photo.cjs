@@ -249,8 +249,15 @@ const starts = {
     const started = p.waitForEvent('worker', worker => worker.url().includes('raster-worker'));
     await p.click('[data-format=avif]');
     await started;
+    await p.evaluate(() => {
+      const end = Worker.prototype.terminate;
+      window.ended = 0;
+      Worker.prototype.terminate = function () { window.ended++; end.call(this); };
+    });
     await p.locator('.desk-note button', { hasText: '취소' }).click();
-    for (let i = 0; i < 40 && converters(); i++) await p.waitForTimeout(25);
+    assert.equal(await p.evaluate(() => window.ended), 1, 'the converter is told to stop at once');
+    // A busy computer takes a few seconds to clear it away.
+    for (let i = 0; i < 200 && converters(); i++) await p.waitForTimeout(50);
     assert.equal(converters(), 0, 'nothing goes on in the background');
     assert.equal(await p.line(), '누르면 바로 바꿔서 저장합니다.');
     assert.equal((await p.save('png')).name, '잡음.png', 'only the second format was saved');
