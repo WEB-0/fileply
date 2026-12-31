@@ -13,15 +13,34 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForFunction(() => window.PS);
       const dir = await p.evaluate(async () => {
         const { groups, directory } = await import('./js/groups.js');
-        return { count: directory().length, groups };
+        const { MENU } = await import('./js/registry.js');
+        return { count: directory().length, groups, menu: MENU.map(({ id, parts }) =>
+          ({ hash: '#/tools/' + id, tools: directory(id).map(tool => tool.href || '#/' + tool.id).sort(), parts: parts.map(part => part.title) })) };
       });
       assert.equal(await p.locator('.tool-link').count(), dir.count);
-      const categories = await p.locator('.top-nav a[href^="#/tools/"]').evaluateAll(links =>
-        links.map(a => [a.hash, Number(a.querySelector('small').textContent)]));
-      for (const [hash, count] of categories) {
+      assert.equal(await p.locator('.top-nav a[href^="#/tools/"]').count(), 5);
+      for (const { hash, tools, parts } of dir.menu) {
         await p.click('.top-nav a[href="' + hash + '"]');
         await p.waitForSelector('.top-nav a[aria-current][href="' + hash + '"]');
-        assert.equal(await p.locator('.tool-link').count(), count);
+        const shown = await p.locator('.tool-link').evaluateAll(links => links.map(a => a.getAttribute('href')).sort());
+        assert.deepEqual(shown, tools);
+        assert.equal(Number(await p.innerText('.catalog-heading small')), tools.length);
+        assert.deepEqual(await p.locator('.tool-part h2').allInnerTexts(), parts.length > 1 ? parts : []);
+        assert.equal(await p.locator('.catalog-jump option').count(), parts.length > 1 ? parts.length + 1 : 0);
+      }
+      // Addresses from before the five groups open the group at their heading.
+      for (const [old, hash, part] of [['organize','pdf',''], ['security','pdf','security'], ['to-pdf','pdf','from-pdf'],
+        ['formats','other',''], ['make','other','make'], ['image','image','']]) {
+        await p.goto(url + '?lang=' + lang + '&dev#/tools/' + old);
+        await p.waitForSelector('.top-nav a[aria-current][href="#/tools/' + hash + '"]');
+        await p.locator('.catalog h1').waitFor();
+        assert.equal(await p.evaluate(() => location.hash), '#/tools/' + hash);
+        if (!part) assert.equal(await p.evaluate(() => scrollY), 0);
+        else assert.ok(await p.locator('.tool-part[data-part=' + part + '] h2').evaluate(el => {
+          const { top } = el.getBoundingClientRect();
+          const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+          return top >= document.querySelector('.top').getBoundingClientRect().bottom && (top < 130 || (end && top < innerHeight));
+        }), old);
       }
       await p.click('.top-nav a[href="#/tools"]');
       await p.waitForSelector('.top-nav a[aria-current][href="#/tools"]');
@@ -57,7 +76,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
       }
       assert.deepEqual(errors, []);
-      console.log(lang, dir.count, 'cards, all category counts, deep links, favorites, extraction and mobile modes passed');
+      console.log(lang, dir.count, 'cards, all five groups, old addresses, deep links, favorites, extraction and mobile modes passed');
       await p.close();
     }
   } finally { await b.close(); }

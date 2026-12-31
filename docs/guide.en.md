@@ -225,7 +225,7 @@ Choose **Check page text** to find pages with possible phone numbers, other numb
 
 ## Drawings and other files
 
-[Browse conversion formats](https://fileply.kr/?lang=en#/tools/formats). Engines load on demand. See [dependencies and tests](../CONVERTERS.md).
+[Browse conversion formats](https://fileply.kr/?lang=en#/tools/other) under Other tools. Engines load on demand. See [dependencies and tests](../CONVERTERS.md).
 
 - [3D models](https://fileply.kr/?lang=en#/model-convert) Convert STEP, IGES, BREP, STL, OBJ, PLY, GLB or 3MF to STL, OBJ, PLY, GLB or 3MF. Only the triangulated surface is kept. Check scale before printing.
 - [DXF drawings](https://fileply.kr/?lang=en#/drawing-convert) Export linework from text DXF to SVG, PNG or PDF. Dimensions, labels and other entities can be omitted.

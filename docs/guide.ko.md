@@ -279,7 +279,7 @@ PDF에서 **본문에서 개인정보 찾기**를 누르면 번호나 이메일 
 
 ## 도면과 기타 파일
 
-[파일 변환 도구 모음](https://fileply.kr/?lang=ko#/tools/formats)을 열어 지원 형식을 확인하세요. 변환 엔진은 도구를 사용할 때 불러옵니다. [사용한 라이브러리와 테스트](../CONVERTERS.md)
+[기타 도구](https://fileply.kr/?lang=ko#/tools/other)의 파일 변환·압축에서 지원 형식을 확인하세요. 변환 엔진은 도구를 사용할 때 불러옵니다. [사용한 라이브러리와 테스트](../CONVERTERS.md)
 
 - [3D 모델](https://fileply.kr/?lang=ko#/model-convert) STEP·IGES·BREP·STL·OBJ·PLY·GLB·3MF에서 삼각형 표면을 추출해 STL·OBJ·PLY·GLB·3MF로 저장합니다. 도면 치수, 재질, 색, 설계 이력은 유지되지 않습니다.
 - [DXF 도면](https://fileply.kr/?lang=ko#/drawing-convert) 텍스트 DXF의 선을 SVG·PNG·PDF로 내보냅니다. 문자와 치수 등은 누락될 수 있어 참고용으로 쓰세요.

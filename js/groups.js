@@ -1,5 +1,5 @@
 import { english, localize } from './lang.js';
-import { getTool, TOOLS } from './registry.js';
+import { getTool, MENU, TOOLS } from './registry.js';
 
 // A menu entry can have several addressable modes. IDs remain stable in URLs,
 // favorites, recent items and shortcuts. The first mode is the default.
@@ -95,17 +95,30 @@ export const groups = [
 const byId = new Map(groups.flatMap(group => group.items.map(({ id }) => [id, group])));
 export const groupFor = id => byId.get(id);
 
-// Apply the same order to the category and its All tools section after grouping.
-const makeRank = new Map(['model-viewer', 'qr', 'stamp', 'network-check'].map((id, i) => [id, i]));
-export function categoryOrder(category, entries) {
-  if (category !== 'make') return entries;
-  return entries.sort((a, b) => (makeRank.get(a.id) ?? makeRank.size) - (makeRank.get(b.id) ?? makeRank.size));
+/** The menu group with this id, or the one that holds this category, and which of its parts that is. */
+export function placeOf(id) {
+  for (const group of MENU) {
+    if (group.id === id) return { group };
+    const part = group.parts.find(({ categories }) => categories.includes(id));
+    if (part) return { group, part };
+  }
 }
+
+const categoriesOf = id => MENU.find(group => group.id === id)?.parts.flatMap(part => part.categories) ?? [id];
+
+/** Whether a menu group or a category lists a tool. The whole catalog has no id and lists every one. */
+export const listed = (tool, id) => !id
+  || categoriesOf(id).some(category => tool.cat === category || tool.also?.includes(category));
+
+// These lead the creation tools. All other entries follow the order of the registry.
+const leading = ['model-viewer', 'qr', 'stamp', 'network-check'];
+const order = new Map([...leading, ...TOOLS.map(tool => tool.id).filter(id => !leading.includes(id))].map((id, i) => [id, i]));
 
 // Apply the category filter first so a category-specific shortcut opens the
 // relevant operation directly, even when another mode leads the full menu.
-export function directory(category) {
-  const visible = tool => !category || tool.cat === category || tool.also?.includes(category);
+// A list starts with its own tools. Those that it shares with other groups come last.
+export function directory(id) {
+  const visible = tool => listed(tool, id);
   const entries = new Map();
   for (const tool of TOOLS.filter(visible)) {
     const family = groupFor(tool.id);
@@ -115,5 +128,18 @@ export function directory(category) {
     entries.set(family.id, modes.length === 1 ? modes[0]
       : { ...modes[0], title: family.title, desc: family.desc });
   }
-  return categoryOrder(category, [...entries.values()]);
+  const shared = tool => !!id && !categoriesOf(id).includes(tool.cat);
+  return [...entries.values()].sort((a, b) => shared(a) - shared(b) || order.get(a.id) - order.get(b.id));
+}
+
+/** The parts of a menu group with the given entries of the directory, each of them once. */
+export function partsOf(group, entries) {
+  const left = new Set(entries);
+  const take = test => [...left].filter(tool => test(tool) && left.delete(tool));
+  const parts = group.parts.map(({ title, categories }) => ({ id: categories[0], title, categories,
+    tools: categories.flatMap(category => take(tool => tool.cat === category)) }));
+  for (const { tools, categories } of parts) {
+    tools.push(...take(tool => categories.some(category => tool.also?.includes(category))));
+  }
+  return parts.filter(part => part.tools.length);
 }

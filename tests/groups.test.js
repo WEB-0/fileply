@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOLS, CATEGORIES, getTool } from '../js/registry.js';
-import { directory, groups, groupFor } from '../js/groups.js';
+import { TOOLS, CATEGORIES, MENU, getTool } from '../js/registry.js';
+import { directory, groups, groupFor, partsOf, placeOf } from '../js/groups.js';
 
 test('every operation has exactly one entry in the directory', () => {
   const grouped = groups.flatMap(group => group.items.map(item => item.id));
@@ -19,4 +19,29 @@ test('category cards point to operations that belong to that category', () => {
     const key = tool => groupFor(tool.id)?.id ?? tool.id;
     assert.deepEqual(entries.map(key).sort(), [...new Set(TOOLS.filter(visible).map(key))].sort());
   }
+});
+test('the menu has five groups, and every category has one place in them', () => {
+  assert.deepEqual(MENU.map(group => group.title), ['한글', 'PDF', '이미지', '영상·소리', '기타 도구']);
+  const placed = MENU.flatMap(group => group.parts.flatMap(part => part.categories));
+  assert.deepEqual([...placed].sort(), CATEGORIES.map(category => category.id).sort());
+  for (const { id } of CATEGORIES) {
+    const { group, part } = placeOf(id);
+    assert.ok(group.id === id || part.categories.includes(id), id);
+  }
+  for (const group of MENU) assert.equal(placeOf(group.id).group, group);
+  assert.equal(placeOf('school'), undefined);
+});
+test('a group shows each of its tools once under its headings, its own ones first', () => {
+  for (const group of MENU) {
+    const entries = directory(group.id), parts = partsOf(group, entries);
+    assert.deepEqual(parts.map(part => part.title), group.parts.map(part => part.title));
+    assert.deepEqual(parts.flatMap(part => part.tools.map(tool => tool.id)).sort(), entries.map(tool => tool.id).sort());
+    for (const { tools, categories } of parts) {
+      const own = tools.map(tool => categories.includes(tool.cat));
+      assert.deepEqual(own, [...own].sort((a, b) => b - a), group.id);
+    }
+  }
+  // The tasks that people look for most open each list.
+  for (const [id, first] of [['organize', 'merge'], ['edit', 'edit'], ['optimize', 'compress'], ['view', 'viewer'],
+    ['image', 'image-compress'], ['hangul', 'hwp-edit']]) assert.equal(directory(id)[0].id, first);
 });

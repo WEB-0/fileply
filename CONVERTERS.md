@@ -1,6 +1,6 @@
 # Conversion tools
 
-Use [File conversions](https://fileply.kr/?lang=en#/tools/formats) to find the converters. The app loads versioned libraries from jsDelivr as needed. Files are processed locally. A first run needs internet access to load the libraries. The media engine downloads about 31 MB.
+Search [All tools](https://fileply.kr/?lang=en#/tools) by format to find the converters. The app loads versioned libraries from jsDelivr as needed. Files are processed locally. A first run needs internet access to load the libraries. The media engine downloads about 31 MB.
 
 ## Components
 

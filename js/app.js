@@ -5,7 +5,7 @@ import { english, uiText, localize, locale } from './lang.js';
 import { SITE, CATEGORIES, getTool, toolTitle, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { directory, groupFor } from './groups.js';
+import { directory, groupFor, placeOf } from './groups.js';
 import { modeNav } from './modes.js';
 import { mountRail } from './rail.js';
 import { renderHome, resetHome } from './home.js';
@@ -74,28 +74,27 @@ function go(id, files, drafts) {
 }
 
 // Only an explicit return uses the checked Work files. Normal Home visits stay fresh.
-let returnToChoices = false;
-function choiceButton() {
-  const back = h('button', { type:'button', class:'tool-back', async onclick() {
+let returnToFiles = false;
+function filesButton() {
+  const back = h('button', { type:'button', class:'back-to-files', async onclick() {
     const ctx = activeTool;
     if (!ctx || !shelf.selection.length) return;
     if (ctx.isBusy?.() || app.querySelector('.tool-body :is(.progress,.cover,.bc-panel[aria-busy=true])')) {
-      toast(english ? 'Finish or stop the task first.' : '작업을 끝내거나 중단한 후 이동하세요.', 'warn');
+      toast(english ? localize('Finish or stop the task first.') : '작업을 끝내거나 중단한 후 이동하세요.', 'warn');
       return;
     }
     if (ctx.hasUnsavedChanges?.() && !await confirmBox(
-      english ? 'Return to suggested tools?' : '추천 도구로 돌아갈까요?',
-      english ? 'You’ll lose unsaved edits to this PDF.' : '저장하지 않은 PDF 편집 내용이 사라져요.',
-      english ? 'Discard edits' : '편집 내용 버리기', true)) return;
+      english ? localize('Return to the workspace?') : '작업 공간으로 돌아갈까요?',
+      english ? localize('You’ll lose unsaved edits to this PDF.') : '저장하지 않은 PDF 편집 내용이 사라져요.',
+      english ? localize('Discard edits') : '편집 내용 버리기', true)) return;
     if (!ctx.active) return;
-    returnToChoices = true;
+    returnToFiles = true;
     go('');
-  } }, icon('arrowL'), english ? localize('Suggested tools') : '추천 도구');
+  } }, icon('arrowL'), h('span', null, uiText('작업 공간')));
   function update() {
     const n = shelf.selection.length;
     back.hidden = !n;
-    back.title = english ? 'Suggestions for checked work files (' + n + ')' : '작업 파일에서 선택한 ' + n + '개로 추천 보기';
-    back.setAttribute('aria-label', back.textContent + ' · ' + back.title);
+    back.title = uiText`선택한 파일 ${n}개로 할 수 있는 작업 보기`;
   }
   update();
   cleanups.push(shelf.subscribe(update));
@@ -103,8 +102,8 @@ function choiceButton() {
 }
 
 function route() {
-  const resume = returnToChoices;
-  returnToChoices = false;
+  const resume = returnToFiles;
+  returnToFiles = false;
   dismissModals();
   activeTool = null;
   cleanups.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
@@ -113,27 +112,33 @@ function route() {
   if (id === 'school') history.replaceState(history.state, '', location.pathname + location.search + '#/');
   const tool = id && getTool(id);
   const isTool = !!(tool && !tool.href);
-  const category = id.startsWith('tools/') && catOf(id.slice(6));
-  const directory = category || ['tools', 'favorites', 'recent'].includes(id);
-  const nextView = isTool ? 'tool' : directory ? id : 'home';
+  // 예전 분류 주소(#/tools/organize 등)는 그 분류가 들어 있는 묶음을 열어 소제목으로 갑니다.
+  const { group, part } = id.startsWith('tools/') && placeOf(id.slice(6)) || {};
+  const page = group ? 'tools/' + group.id : id;
+  if (page !== id) history.replaceState(history.state, '', location.pathname + location.search + '#/' + page);
+  const nextView = isTool ? 'tool' : group || ['tools', 'favorites', 'recent'].includes(id) ? page : 'home';
   if (view && view !== 'tool') scrollPositions.set(view, window.scrollY);
   view = nextView;
   document.body.classList.toggle('on-tool', isTool);
   document.body.classList.toggle('at-home', view === 'home');
-  const title = rail.select(isTool ? 'tools/' + tool.cat : view, tool, isTool && pendingFiles?.length ? choiceButton() : null);
+  const title = isTool ? rail.select('tools/' + placeOf(tool.cat).group.id, tool, pendingFiles?.length ? filesButton() : null)
+    : rail.select(view);
   const finder = document.getElementById('finder');
   fill(finder);
   if (isTool) renderTool(tool);
   else {
     document.title = view === 'home' ? SITE.name + ' — ' + SITE.tagline : title + ' — ' + SITE.name;
     refreshFavorites = renderHome(app, view, {
-      isFav, toggleFav, go, category, title, finder, resume, onCleanup: fn => cleanups.push(fn), recentTools, saveRecent, store,
+      isFav, toggleFav, go, group, title, finder, resume, onCleanup: fn => cleanups.push(fn), recentTools, saveRecent, store,
       searchAll() {
         scrollPositions.delete('tools');
         location.hash = '#/tools';
       },
     });
     window.scrollTo({ top: resume ? 0 : scrollPositions.get(view) || 0, behavior: 'instant' });
+    if (part && part !== group.parts[0]) {
+      app.querySelector('[data-part="' + part.categories[0] + '"]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
 }
 

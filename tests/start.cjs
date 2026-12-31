@@ -130,7 +130,7 @@ const assert = require('node:assert/strict');
     await p.keyboard.press('Control+o');
     assert.ok((await chooser).isMultiple());
     await p.click('.tool-link[href="#/merge"]');
-    await p.click('#view-name a[href="#/tools/organize"]');
+    await p.click('#view-name a[href="#/tools/pdf"]');
     await p.locator('.tool-link[href="#/split"]').waitFor();
     assert.deepEqual(errors, []);
     console.log('Home selection, mixed three-page export, responsive layout and batch handoff passed');

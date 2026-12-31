@@ -20,8 +20,6 @@
     backdrop-filter:blur(28px) saturate(140%)
   }
   .rail .brand{gap:11px}
-  .top-nav details{border-top:0;padding-top:0}
-  .top-nav summary{min-height:clamp(26px,3.5vh,33px)}
 }
 .rail:modal{background:#f4f7fbf2}
 .top-nav a,.languages>*{color:var(--ink-2)}
@@ -29,7 +27,6 @@
 .top-nav a[aria-current]{background:#fff;color:var(--silver-accent);box-shadow:var(--silver-light);border-radius:13px}
 .top-nav a[aria-current] :is(.ui-icon,small){color:inherit}
 .top-nav a[aria-current] small{background:none}
-.top-nav summary{color:var(--muted)}
 .languages{grid-template-columns:auto auto;gap:4px;padding:13px 3px 16px;border-color:var(--silver-line)}
 .languages>*{font-size:12px;padding-inline:4px}
 .languages #about{grid-area:auto;flex-direction:row}
@@ -70,7 +67,7 @@
   .top{padding:10px var(--gutter) 0;gap:13px}
   .top .tool-search{width:clamp(230px,24vw,345px)}
   .top .tool-search,.top :is(#desktop-install,#work-files){height:39px;padding-inline:15px}
-  .at-home #view-name{flex:none}
+  #view-name{flex:none}
 }
 .foot{background:transparent;border-color:var(--silver-line)}
 .foot-links :is(a,button),.foot-brand,.browse-all{color:var(--muted)}
@@ -188,13 +185,13 @@
 .tool-grid .tool-link:focus-visible{outline:2px solid var(--silver-accent);outline-offset:2px}
 .tool-grid .tool-tile:focus-within .tool-art{color:var(--silver-accent)}
 @media(hover:hover) and (pointer:fine){
-  .top-nav a:not([aria-current]):hover,.top-nav summary:hover,.languages>*:hover,#toggle-rail:hover{
+  .top-nav a:not([aria-current]):hover,.languages>*:hover,#toggle-rail:hover,#view-name :is(a,button):hover{
     color:var(--silver-accent);background:#fff9
   }
   .top-nav a:hover .ui-icon{color:inherit}
   .top :is(#work-files,#desktop-install):hover,.hero-actions .try-sample:hover,
   .start-add:hover,.start-grid button:hover,.choice-links .tool-link:hover,
-  .tool-page :is(.chip,.btn:not(.btn-danger,.btn-primary),.tool-back):not(:disabled):hover{
+  .tool-page :is(.chip,.btn:not(.btn-danger,.btn-primary)):not(:disabled):hover{
     border-color:#8ea8c7;box-shadow:0 3px 8px #17375a12
   }
   .hero-notes a:hover,.foot-links :is(a,button):hover{color:var(--silver-accent);text-decoration:underline;text-underline-offset:3px}
@@ -207,7 +204,7 @@
     border-color:#b3c6df;box-shadow:0 8px 18px -9px #193d6633
   }
   .tool-grid .tool-link:hover .tool-art,.tool-page .tool-modes a:not([aria-current]):hover,
-  .tool-page :is(.chip,.tool-back,.seg-b:not(.on)):not(:disabled):hover{color:var(--silver-accent)}
+  .tool-page :is(.chip,.seg-b:not(.on)):not(:disabled):hover{color:var(--silver-accent)}
   .save-tool:hover,.start-row button:hover,
   :is(.choice-tabs,.layout-toggle,.home-switch) button:not([aria-pressed=true]):hover,
   .tool-page .icon-btn:not(:disabled):hover{
@@ -217,10 +214,10 @@
   .dropzone:not(.over):hover{border-color:#93abc9}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .top-nav a,.top-nav summary,.languages>*,.top :is(#work-files,#desktop-install),
+  .top-nav a,.languages>*,#view-name :is(a,button),.top :is(#work-files,#desktop-install),
   .tool-tile,.tool-art,.tool-link,.save-tool,.start-grid button,.choice-links .tool-link,
   .hero-actions .try-sample,.start-add,.start-row,.start-row button,.input-panel .fileitem,
-  .tool-page :is(.btn,.chip,.icon-btn,.tool-back,.dropzone),.tool-modes a,
+  .tool-page :is(.btn,.chip,.icon-btn,.dropzone),.tool-modes a,
   :is(.choice-tabs,.layout-toggle,.home-switch) button{
     transition:background-color .16s,border-color .16s,box-shadow .18s,color .16s
   }

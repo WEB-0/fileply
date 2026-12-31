@@ -16,7 +16,7 @@ export const makeCategory = {
   title: t('3D·제작 도구', '3D & creation'),
   desc: t('3D 뷰어, QR 코드, 서명·도장, 인터넷 속도 측정', '3D viewer, QR codes, signatures and speed test'),
   // Include the original category keywords without matching every tool to “3D”.
-  searchTitle: uiText('만들기·보기'),
+  searchTitle: uiText('만들기'),
 };
 
 export const CATEGORIES = [
@@ -29,8 +29,27 @@ export const CATEGORIES = [
   { id: 'hangul', title: uiText('한글'), desc: uiText('한글 문서를 열고 만들고 변환합니다'), hue: 'amber' },
   { id: 'to-pdf', title: uiText('PDF로 변환'), desc: uiText('이미지·한글·문서를 PDF로'), hue: 'amber' },
   { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로'), hue: 'green' },
+  { id: 'view', title: t('보기·비교', 'View & compare'), desc: t('열어 보고, 비교하고, 내용을 찾습니다', 'Read, compare and find answers'), hue: 'blue' },
   { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다'), hue: 'pink' },
   makeCategory,
+];
+
+// 왼쪽 메뉴의 다섯 묶음. 분류는 하나의 묶음에만 들어가고, 묶음 화면에서 소제목이 됩니다.
+const part = (...categories) => ({ title: CATEGORIES.find(c => c.id === categories[0]).title, categories });
+export const MENU = [
+  { id: 'hangul', icon: 'hwp', title: uiText('한글'), parts: [part('hangul')],
+    hint: t('편집, PDF로 변환, 양식 채우기, 메일머지', 'Edit, convert to PDF, fill forms and mail merge') },
+  { id: 'pdf', icon: 'layers', title: 'PDF',
+    parts: [part('organize'), part('edit'), { title: t('변환', 'Convert'), categories: ['from-pdf', 'to-pdf'] },
+      part('security'), part('optimize'), part('view')],
+    hint: t('합치기, 나누기, 편집, 변환, 보안', 'Merge, split, edit, convert and protect') },
+  { id: 'image', icon: 'image', title: uiText('이미지'), parts: [part('image')],
+    hint: t('용량 줄이기, 자르기, 보정, 증명사진', 'Compress, crop, retouch and size ID photos') },
+  { id: 'media', icon: 'sliders', title: t('영상·소리', 'Video & audio'), parts: [part('media')],
+    hint: t('편집, 형식 변환, 자막, 화면 녹화', 'Edit, convert, subtitle and record') },
+  { id: 'other', icon: 'pen', title: t('기타 도구', 'Other tools'),
+    parts: [{ title: t('파일 변환·압축', 'File formats & archives'), categories: ['formats'] }, part('make')],
+    hint: t('압축 파일, 전자책, CAD, 3D, QR 코드', 'Archives, ebooks, CAD, 3D and QR codes') },
 ];
 
 export const TOOLS = [
@@ -71,7 +90,7 @@ export const TOOLS = [
   { id: 'remove-metadata', mod: 'metadata', preset: { mode: 'remove' }, cat: 'security', icon: 'eraser', title: uiText('작성자 정보 지우기'), desc: uiText('작성자·프로그램 기록을 삭제'), kw: '메타데이터 제거 작성자 삭제 개인정보' },
   { id: 'flatten', cat: 'security', icon: 'flatten', title: uiText('PDF 평면화'), desc: uiText('입력 칸·주석을 고칠 수 없게 굳히기'), kw: '평면화 병합 양식 고정 flatten' },
   { id: 'rasterize', mod: 'raster', preset: { mode: 'color' }, cat: 'security', icon: 'raster', title: uiText('이미지 PDF로 바꾸기'), desc: uiText('글자를 긁거나 고칠 수 없게'), kw: '래스터화 이미지화 복사 방지 rasterize' },
-  { id: 'password', cat: 'security', icon: 'key', title: uiText('암호 만들기'), desc: uiText('안전한 무작위 암호 생성'), kw: '비밀번호 생성 password' },
+  { id: 'password', cat: 'make', icon: 'key', title: uiText('암호 만들기'), desc: uiText('안전한 무작위 암호 생성'), kw: '비밀번호 생성 password' },
 
   // ── 최적화·복구 ──
   { id: 'compress', cat: 'optimize', icon: 'compress', title: uiText('PDF 용량 줄이기'), desc: uiText('메일·메신저로 보내기 좋게'), kw: '압축 용량 줄이기 최적화 compress 크기' },
@@ -92,7 +111,7 @@ export const TOOLS = [
   { id: 'hwp-extract', mod: 'hwp-manage', preset: { mode: 'extract' }, cat: 'hangul', icon: 'extract', title: t('한글 이미지·표 추출', 'Extract HWP images & tables'), desc: t('삽입 그림과 표를 모아 저장', 'Collect embedded images and tables'), kw: '한글 표 추출 한글 이미지 추출 사진 그림 엑셀 취합 hwp hwpx extract pictures excel xlsx' },
   { id: 'hwp-merge', mod: 'hwp-manage', preset: { mode: 'merge' }, cat: 'hangul', icon: 'merge', title: t('한글 문서 합치기', 'Merge Hangul documents'), desc: t('여러 문서를 편집 가능한 HWPX로 합치기', 'Combine documents into one editable HWPX'), kw: '한글 합치기 병합 결합 이어 붙이기 hwp hwpx merge join' },
   { id: 'hwp-split', mod: 'hwp-manage', preset: { mode: 'split' }, cat: 'hangul', icon: 'split', title: t('한글 문서 나누기', 'Split Hangul documents'), desc: t('문서의 일부를 HWPX로 저장', 'Save part of a document as HWPX'), kw: '한글 나누기 쪽 분할 구역 나누기 분리 추출 hwp hwpx split' },
-  { id: 'hwp-batch', also: ['to-pdf', 'formats'], cat: 'hangul', icon: 'hwp', title: uiText('한글 일괄 변환'), desc: uiText('HWP·HWPX를 PDF·Word·이미지·텍스트로'), kw: '한컴 아래아한글 여러 파일 일괄 본문 글자 추출 텍스트 이미지 변환 batch hangul text extract zip 워드 docx md markdown 마크다운 html' },
+  { id: 'hwp-batch', also: ['to-pdf'], cat: 'hangul', icon: 'hwp', title: uiText('한글 일괄 변환'), desc: uiText('HWP·HWPX를 PDF·Word·이미지·텍스트로'), kw: '한컴 아래아한글 여러 파일 일괄 본문 글자 추출 텍스트 이미지 변환 batch hangul text extract zip 워드 docx md markdown 마크다운 html' },
   { id: 'doc-to-pdf', cat: 'to-pdf', icon: 'doc', title: uiText('문서를 PDF로'), desc: uiText('Word·Excel·텍스트·마크다운을 PDF로'), kw: 'word docx excel xlsx csv txt 텍스트 markdown html 워드 엑셀 변환' },
   { id: 'camera', cat: 'to-pdf', icon: 'camera', title: uiText('카메라로 스캔'), desc: uiText('태블릿·노트북 카메라로 찍어 PDF로'), kw: '카메라 촬영 스캔 scan 실물' },
 
@@ -106,11 +125,8 @@ export const TOOLS = [
   { id: 'extract-images', cat: 'from-pdf', icon: 'image', title: uiText('PDF 속 이미지 꺼내기'), desc: uiText('문서에 들어 있는 사진을 원본대로'), kw: '이미지 추출 사진 꺼내기 extract images' },
 
   // ── 이미지 ──
-  { id: 'svg-edit', cat: 'image', icon: 'svg-edit', title: uiText('SVG 이미지 편집'), desc: uiText('벡터 그림의 도형·색·글자를 고치기'), kw: 'svg 벡터 일러스트 아이콘 로고 도형 패스 그리기 편집' },
-  { id: 'image-to-hwpx', also: ['hangul'], cat: 'image', icon: 'hwpx', title: uiText('사진을 한글(HWPX)로'), desc: uiText('한 쪽에 사진 한 장과 제목 넣기'), kw: '이미지 한글 사진첩 보고서 여행 한컴 hwp hwpx photo album pictures hangul report' },
-  { id: 'photo-report', cat: 'image', also: ['hangul','to-pdf'], icon: 'grid', title: t('사진대지 만들기', 'Photo report'), desc: t('사진과 설명을 배치해 한글·PDF로 저장', 'Arrange photos and captions in HWPX or PDF'), kw: '사진 대지 교육활동 사진첩 결과 보고서 자동 배치 촬영 날짜 이미지 한글 photo report album hwpx pdf' },
   { id: 'image-compress', cat: 'image', icon: 'image-compress', title: uiText('이미지 용량 줄이기'), desc: uiText('‘500KB 이하’처럼 목표 용량에 맞추기'), kw: '이미지 압축 용량 줄이기 사진 크기 kb 업로드 제한' },
-  { id: 'image-convert', also: ['formats'], cat: 'image', icon: 'swap', title: uiText('이미지 형식 바꾸기'), desc: uiText('HEIC·PSD·TIFF 등에서 19가지 형식으로'), kw: 'PSD TIFF ICO JXL JP2 QOI TGA DDS EXR HDR PCX PBM PPM AVIF HEIC를 JPG로 WEBP PNG JPG 변환 아이폰 사진 svg convert' },
+  { id: 'image-convert', cat: 'image', icon: 'swap', title: uiText('이미지 형식 바꾸기'), desc: uiText('HEIC·PSD·TIFF 등에서 19가지 형식으로'), kw: 'PSD TIFF ICO JXL JP2 QOI TGA DDS EXR HDR PCX PBM PPM AVIF HEIC를 JPG로 WEBP PNG JPG 변환 아이폰 사진 svg convert' },
   { id: 'image-resize', cat: 'image', icon: 'shrink', title: uiText('이미지 크기 바꾸기'), desc: uiText('픽셀·비율로 한꺼번에 줄이기'), kw: '리사이즈 크기 조절 픽셀 해상도 resize' },
   { id: 'image-crop', cat: 'image', icon: 'image-crop', title: uiText('이미지 자르기'), desc: uiText('증명사진 비율 등으로 잘라내기'), kw: '자르기 크롭 crop 증명사진 비율 3x4' },
   { id: 'image-rotate', cat: 'image', icon: 'image-rotate', title: uiText('이미지 회전·뒤집기'), desc: uiText('90° 돌리기, 좌우·상하 반전'), kw: '회전 뒤집기 반전 flip rotate' },
@@ -133,10 +149,13 @@ export const TOOLS = [
   { id: 'image-ocr', cat: 'image', icon: 'image-ocr', title: uiText('이미지 글자 인식'), desc: uiText('사진·캡처 속 글자를 복사'), kw: 'OCR 문자 인식 사진 글자 추출 캡처' },
   { id: 'share-check', cat: 'security', also: ['image', 'make'], icon: 'shield', title: english ? localize('Review before sharing') : '공유 전 검사', desc: english ? localize('Check names, size, photo GPS, PDF metadata and text') : '파일명·용량·사진 위치·PDF 문서 정보와 본문 확인', kw: '개인정보 사진 GPS EXIF 메타데이터 공유 점검 위치 이름 위험 업로드 첨부 share privacy check metadata' },
   { id: 'image-exif', cat: 'image', icon: 'shield', title: english ? localize('Photo metadata') : '사진 정보 편집', desc: english ? localize('Remove GPS and metadata or change JPEG dates') : '위치정보 삭제·JPEG 촬영 시각 변경', kw: 'EXIF 메타데이터 위치 GPS 삭제 개인정보 사진 정보 지우기 날짜 시간 일괄 촬영 시각 date time offset remove metadata' },
+  { id: 'svg-edit', cat: 'image', icon: 'svg-edit', title: uiText('SVG 이미지 편집'), desc: uiText('벡터 그림의 도형·색·글자를 고치기'), kw: 'svg 벡터 일러스트 아이콘 로고 도형 패스 그리기 편집' },
+  { id: 'image-to-hwpx', also: ['hangul'], cat: 'image', icon: 'hwpx', title: uiText('사진을 한글(HWPX)로'), desc: uiText('한 쪽에 사진 한 장과 제목 넣기'), kw: '이미지 한글 사진첩 보고서 여행 한컴 hwp hwpx photo album pictures hangul report' },
+  { id: 'photo-report', cat: 'image', also: ['hangul','to-pdf'], icon: 'grid', title: t('사진대지 만들기', 'Photo report'), desc: t('사진과 설명을 배치해 한글·PDF로 저장', 'Arrange photos and captions in HWPX or PDF'), kw: '사진 대지 교육활동 사진첩 결과 보고서 자동 배치 촬영 날짜 이미지 한글 photo report album hwpx pdf' },
 
   // ── 파일 변환 ──
-  { id: 'media-convert', also: ['media'], cat: 'formats', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: 'mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
-  { id: 'slides-export', also: ['formats'], cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
+  { id: 'media-convert', cat: 'media', icon: 'badge:AV', title: uiText('동영상·오디오 변환'), desc: uiText('영상 형식을 바꾸거나 소리만 추출'), kw: '파일 mp4 m4v mov avi mkv webm wmv mpg mpeg ogv mp3 wav ogg m4a aac flac opus aiff 음성 비디오 음악 ffmpeg gif 변환' },
+  { id: 'slides-export', cat: 'to-pdf', icon: 'ppt', title: uiText('PPT·PPTX 내보내기'), desc: uiText('슬라이드를 PDF·PNG·JPG로'), kw: 'pptx ppsx 피피티 ppt 파워포인트 slides 발표' },
   { id: 'workflow', also: ['organize', 'to-pdf'], cat: 'formats', icon: 'layers', title: uiText('여러 작업 이어서 실행'), desc: uiText('합치기부터 모아 찍기·쪽 번호·압축까지'), kw: ' 슬라이드 일괄 자동 변환 묶기 workflow pipeline' },
   { id: 'ebook-create', cat: 'formats', icon: 'book', title: uiText('EPUB 전자책 만들기'), desc: uiText('파일마다 한 장씩 목차가 있는 책으로'), kw: ' 한글 pdf docx txt book epub' },
   { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('전자책 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
@@ -165,7 +184,6 @@ export const TOOLS = [
 
   { id: 'comic-book', cat: 'formats', icon: 'book', title: uiText('만화책·전자책 그림'), desc: uiText('CBZ·EPUB 그림을 PDF·CBZ·사진으로'), kw: 'cbz comic book epub' },
 
-  { id: 'pdf-ask', cat: 'from-pdf', icon: 'book', title: uiText('PDF에 질문하기'), desc: uiText('답이 있는 문장과 쪽 번호 찾기'), kw: ' chat pdf ai 질문 검색 대화' },
 
   { id: 'subtitles', cat: 'media', icon: 'badge:CC', title: uiText('자동 자막'), desc: uiText('영상·녹음을 SRT 또는 WebVTT로'), kw: ' Whisper AI 음성 인식 텍스트' },
 
@@ -189,7 +207,7 @@ export const TOOLS = [
 
   { id: 'android-package', cat: 'formats', icon: 'badge:APK', title: uiText('안드로이드 앱 검사'), desc: uiText('APK·AAB 용량과 DEX·ABI 확인'), kw: 'apk aab android bundletool convert 변환' },
 
-  { id: 'cleaner', cat: 'optimize', also: ['formats','make'], icon: 'eraseDisk', title: t('저장 공간 정리','Storage cleanup'), badge: t('베타','Beta'), desc: t('웹에서는 선택한 폴더를, PC 앱에서는 컴퓨터 전체를 검사할 수 있습니다.', 'Scan a selected folder on the web or your entire computer in the desktop app.'), kw: '베타 beta 저장공간 디스크 용량 폴더 다운로드 컴퓨터 정리 클리너 청소 임시 파일 캐시 로그 중복 대용량 보관함 휴지통 정리하기 시스템 윈도우 맥 브라우저 크롬 프로그램 앱별 컴퓨터 전체 드라이브 분석 system browser mac windows apps storage disk clean cleanup cleaner files temp cache logs duplicate large folder' },
+  { id: 'cleaner', cat: 'make', icon: 'eraseDisk', title: t('저장 공간 정리','Storage cleanup'), badge: t('베타','Beta'), desc: t('웹에서는 선택한 폴더를, PC 앱에서는 컴퓨터 전체를 검사할 수 있습니다.', 'Scan a selected folder on the web or your entire computer in the desktop app.'), kw: '최적화 베타 beta 저장공간 디스크 용량 폴더 다운로드 컴퓨터 정리 클리너 청소 임시 파일 캐시 로그 중복 대용량 보관함 휴지통 정리하기 시스템 윈도우 맥 브라우저 크롬 프로그램 앱별 컴퓨터 전체 드라이브 분석 system browser mac windows apps storage disk clean cleanup cleaner files temp cache logs duplicate large folder' },
   { id: 'network-check', cat: 'make', icon: 'globe', title: uiText('인터넷 속도 측정'), desc: uiText('다운로드·업로드·응답 시간·지터'), kw: ' ping speedtest' },
 
   { id: 'notebook', cat: 'make', icon: 'pen', title: uiText('로컬 메모장'), desc: uiText('서식·그림·녹음·파일을 브라우저에 저장'), kw: ' notes memo 첨부 노트 필기' },
@@ -203,8 +221,9 @@ export const TOOLS = [
   { id: 'qr', cat: 'make', icon: 'qr', title: uiText('QR 코드 만들기'), desc: uiText('설문·자료 링크를 QR로'), kw: 'QR 큐알 코드 생성 링크 설문' },
   { id: 'qr-read', cat: 'make', icon: 'qr-read', title: uiText('QR 코드 읽기'), desc: uiText('QR 이미지에서 링크 뽑기'), kw: 'QR 큐알 코드 읽기 해석 스캔 링크 추출 주소 디코드' },
   { id: 'stamp', href: english ? 'stamp/?lang=en' : 'stamp/', cat: 'make', icon: 'stamp', title: uiText('서명·도장 만들기'), desc: uiText('이름만 넣으면 서명·도장 이미지 완성'), kw: '서명 도장 직인 결재인 만들기 스튜디오' },
-  { id: 'viewer', cat: 'make', icon: 'eye', title: uiText('PDF 보기·인쇄'), desc: uiText('설치 없이 열어 보고 검색·인쇄'), kw: '뷰어 보기 읽기 검색 인쇄 viewer print' },
-  { id: 'compare', cat: 'make', icon: 'compare', title: uiText('PDF 비교'), desc: uiText('두 문서에서 달라진 곳 찾기'), kw: '비교 차이 변경 대조 compare diff' },
+  { id: 'viewer', cat: 'view', icon: 'eye', title: uiText('PDF 보기·인쇄'), desc: uiText('설치 없이 열어 보고 검색·인쇄'), kw: '뷰어 보기 읽기 검색 인쇄 viewer print' },
+  { id: 'compare', cat: 'view', icon: 'compare', title: uiText('PDF 비교'), desc: uiText('두 문서에서 달라진 곳 찾기'), kw: '비교 차이 변경 대조 compare diff' },
+  { id: 'pdf-ask', cat: 'view', icon: 'book', title: uiText('PDF에 질문하기'), desc: uiText('답이 있는 문장과 쪽 번호 찾기'), kw: ' chat pdf ai 질문 검색 대화' },
 ];
 
 export const SHORTCUTS = [

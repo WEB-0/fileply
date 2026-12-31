@@ -1,33 +1,15 @@
 import { goalResults } from './goals.js';
-import { english, localize } from './lang.js';
-import { CATEGORIES, TOOLS, makeCategory } from './registry.js';
-import { categoryOrder, groupFor } from './groups.js';
+import { CATEGORIES, MENU, TOOLS } from './registry.js';
+import { groupFor, partsOf, placeOf } from './groups.js';
 import { catalogMatcher, searchWords } from './search.js';
 
-const t = (ko, en) => english ? localize(en) : ko;
-const sections = [
-  [t('PDF 정리·편집', 'Organize & edit PDFs'), ['organize','edit'],
-    t('합치기, 나누기, 서명, 인쇄', 'Merge, split, sign and print')],
-  [t('문서 변환·한글', 'Documents & conversions'), ['to-pdf','from-pdf','hangul'],
-    t('PDF 내보내기, 한글, Word, 일괄 변환', 'PDF export, HWP, Word and batches')],
-  [t('이미지·사진', 'Images & photos'), ['image'],
-    t('용량 줄이기, 자르기, 보정, 증명사진', 'Compress, crop, retouch and size ID photos')],
-  [t('영상·소리', 'Video & audio'), ['media'],
-    t('편집, 형식 변환, 자막, 화면 녹화', 'Edit, convert, subtitle and record')],
-  [t('파일 변환·압축', 'File formats & archives'), ['formats'],
-    t('압축 파일, 전자책, CAD, 글꼴', 'Archives, ebooks, CAD and fonts')],
-  [t('보안·최적화', 'Privacy & optimization'), ['security','optimize'],
-    t('개인정보 가리기, PDF 용량 줄이기, 복구', 'Redact, compress and repair PDFs')],
-  [makeCategory.title, [makeCategory.id], makeCategory.desc],
-];
-
-// Use just one home for each entry in All tools, even for multi-category tools.
+// All tools has the same sections as the side menu, and each entry has one home there.
 export function sectionsFor(entries) {
-  return sections.map(([title, categories, hint]) => ({
-    title, hint, id: categories[0],
-    tools: categoryOrder(categories[0],
-      entries.filter(tool => categories.includes(tool.id === 'media-convert' ? 'media' : tool.cat))),
-  })).filter(s => s.tools.length);
+  return MENU.map(group => {
+    const own = entries.filter(tool => placeOf(tool.cat).group === group);
+    const parts = partsOf(group, own);
+    return { ...group, parts, tools: parts.flatMap(part => part.tools) };
+  }).filter(section => section.tools.length);
 }
 
 const normalize = value => searchWords(value).join('');

@@ -4,7 +4,7 @@ import { english, uiText, localize } from './lang.js';
 import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { directory, groupFor } from './groups.js';
+import { directory, groupFor, listed, partsOf } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { savedTasks } from './core/presets.js';
@@ -12,14 +12,12 @@ import { acceptsSelection } from './core/file-actions.js';
 
 // Keep the scroll position from before a search, even across a trip into a tool.
 const queries = new Map();
-const sectionIcons = { organize:'layers', 'to-pdf':'doc', image:'image', media:'sliders',
-  formats:'swap', security:'shield', make:'pen' };
 const sectionState = new Map();
 const toolUrl = tool => tool.href || '#/' + tool.id;
 
 export function resetHome() { queries.clear(); }
 
-export function renderHome(app, mode, { isFav, toggleFav, go, category, title, finder, resume, onCleanup, recentTools, saveRecent, store, searchAll }) {
+export function renderHome(app, mode, { isFav, toggleFav, go, group, title, finder, resume, onCleanup, recentTools, saveRecent, store, searchAll }) {
   const landing = mode === 'home';
   if (landing && resume) queries.delete(mode);
   const favorites = mode === 'favorites';
@@ -68,18 +66,21 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     },
   }) : null;
   const jumpLabel = english ? localize('Jump to') : '분류 이동';
-  const picker = fold && h('select', {
+  // Goes to a section of All tools, or to a heading of a group that has several.
+  const targets = fold ? sectionsFor(directory()) : group?.parts.length > 1 ? partsOf(group, directory(group.id)) : null;
+  const picker = targets && h('select', {
     'aria-label': english ? localize('Jump to category') : '분류로 이동',
     onchange() {
-      const target = list.querySelectorAll('.catalog-section')[picker.selectedIndex - 1];
+      const target = list.querySelectorAll(fold ? '.catalog-section' : '.tool-part')[picker.selectedIndex - 1];
       if (!target) return;
       picker.selectedIndex = 0;
-      target.open = true;
-      const summary = target.querySelector('summary');
-      summary.focus({ preventScroll: true });
-      summary.scrollIntoView({ block: 'start' });
+      if (fold) target.open = true;
+      const heading = target.querySelector('summary,h2');
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
     },
-  }, h('option', { value: '', disabled: true, selected: true }, jumpLabel));
+  }, h('option', { value: '', disabled: true, selected: true }, jumpLabel),
+    targets.map(({ id, title }) => h('option', { value: id }, title)));
   const jump = picker && h('label', { class: 'catalog-jump' }, jumpLabel, icon('down'), picker);
   // A native toggle event can arrive after a search replaces the list.
   function rememberSections() {
@@ -94,17 +95,18 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
   function grid(tools) {
     return h('div', { class: 'tool-grid' + (asList ? ' as-list' : '') }, tools.map(tile));
   }
+  // A group with several parts gets a heading for each one.
+  function partList(parts) {
+    return parts.map(({ id, title, tools }) => parts.length < 2 ? grid(tools)
+      : h('section', { class: 'tool-part', dataset: { part: id } }, h('h2', { tabindex: '-1' }, title), grid(tools)));
+  }
   function sectionList(tools) {
     const expanded = !matchMedia('(max-width:660px)').matches;
-    const groups = sectionsFor(tools);
-    if (picker.options.length === 1) {
-      for (const group of groups) picker.append(h('option', { value: group.id }, group.title));
-    }
-    return groups.map(({ id, title, hint, tools }) => {
+    return sectionsFor(tools).map(({ id, title, icon: glyph, hint, parts, tools }) => {
       const details = h('details', { class: 'catalog-section', dataset: { section: id }, open: sectionState.get(id) ?? expanded },
-        h('summary', null, h('span', { class:'section-symbol' }, icon(sectionIcons[id])),
+        h('summary', null, h('span', { class:'section-symbol' }, icon(glyph)),
           h('span', { class:'section-title' }, title, h('small', null, tools.length),
-            h('span', { class:'catalog-hint' }, hint)), icon('down')), grid(tools));
+            h('span', { class:'catalog-hint' }, hint)), icon('down')), partList(parts));
       details.addEventListener('toggle', () => {
         if (!list.contains(details)) return;
         sectionState.set(id, details.open);
@@ -264,8 +266,8 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       }
     }
     const browsing = !query && !pinned && !past && homeSection !== 'quick';
-    let hit = browsing ? directory(category?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
-      && (!category || tool.cat === category.id || tool.also?.includes(category.id))), query, pinned || past);
+    let hit = browsing ? directory(group?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
+      && listed(tool, group?.id)), query, pinned || past);
     if (matching) hit = hit.filter(tool => !matching.has(groupFor(tool.id)?.id ?? tool.id));
     // The page for an opened document already shows every task it fits.
     catalog.hidden = matching ? !hit.length : !query && !!start?.querySelector('.desk');
@@ -293,7 +295,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
         noSaved || noneRecent ? h('a', { class: 'text-button', href: '#/tools' }, noSaved ? uiText('전체 도구에서 별을 눌러 추가하기') : uiText('전체 도구'), icon('arrowR'))
           : h('button', { class: 'text-button', type: 'button', onclick: clearQuery },
             english ? localize('Clear search') : '검색어 지우기', icon('close')),
-        category && query && searchCatalog(TOOLS, query).length ? h('button', {
+        group && query && searchCatalog(TOOLS, query).length ? h('button', {
           class: 'btn search-all', type: 'button',
           onclick() {
             queries.set('tools', { value: search.value, top: 0 });
@@ -301,11 +303,12 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
           },
         }, icon('search'), english ? localize('Search all tools') : '전체 도구에서 검색') : null);
     }
-    if (fold) { rememberSections(); jump.hidden = fold.hidden = !browsing; }
+    if (jump) jump.hidden = !browsing;
+    if (fold) { rememberSections(); fold.hidden = !browsing; }
     if (fold && browsing) {
       fill(list, sectionList(hit));
       updateFold();
-    } else fill(list, tasks, grid(hit), empty);
+    } else fill(list, tasks, group && browsing ? partList(partsOf(group, hit)) : grid(hit), empty);
   }
   function refresh() {
     const active = document.activeElement;

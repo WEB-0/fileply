@@ -1,23 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { searchCatalog, compactChoices, sectionsFor } from '../js/catalog.js';
-import { directory, groupFor } from '../js/groups.js';
-import { CATEGORIES, getTool, TOOLS } from '../js/registry.js';
+import { directory, groupFor, partsOf } from '../js/groups.js';
+import { CATEGORIES, getTool, MENU, TOOLS } from '../js/registry.js';
 import { acceptsSelection, actionsFor, commonActions, fileGroups } from '../js/core/file-actions.js';
 
 test('all menus appear in one section each', () => {
   const entries = directory();
-  const listed = sectionsFor(entries).flatMap(section => section.tools);
+  const sections = sectionsFor(entries);
+  const listed = sections.flatMap(section => section.tools);
   assert.deepEqual(listed.map(t => t.id).sort(), entries.map(t => t.id).sort());
+  assert.deepEqual(sections.map(section => section.id), MENU.map(group => group.id));
+  for (const { tools, parts, hint } of sections) {
+    assert.deepEqual(parts.flatMap(part => part.tools), tools);
+    assert.ok(hint);
+  }
 });
 
-test('the creation category and All tools share their first four cards without broadening 3D search', () => {
+test('the creation tools share their first four cards in every list without broadening 3D search', () => {
   const category = CATEGORIES.find(c => c.id === 'make');
-  const section = sectionsFor(directory()).find(s => s.id === 'make');
+  const other = MENU.find(group => group.id === 'other');
   assert.equal(category.title, '3D·제작 도구');
-  assert.equal(section.title, category.title);
   const first = ['model-viewer', 'qr', 'stamp', 'network-check'];
-  for (const tools of [directory('make'), section.tools]) {
+  const parts = [partsOf(other, directory('other')), sectionsFor(directory()).find(s => s.id === 'other').parts]
+    .map(list => list.find(part => part.title === category.title));
+  for (const { tools } of [{ tools: directory('make') }, ...parts]) {
     assert.deepEqual(tools.slice(0, first.length).map(t => t.id), first);
     assert.equal(tools.some(t => t.id === 'qr-read'), false);
   }
