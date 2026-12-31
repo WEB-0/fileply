@@ -10,6 +10,7 @@ import { openDoc, exportPages } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
 import { pageItems, groupRows, joinItems, median, hasBigGap, findSeparators, noText } from './_cv-text.js';
+import { fillIn, letterPictures } from './_pdf-pictures.js';
 
 function toValue(s) {
   const t = s.trim();
@@ -54,19 +55,27 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
     if (k % 4 === 0) { progress(k / idx.length * (hasModel(recognize) ? 0.1 : 1), uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
     const page = await doc.getPage(idx[k] + 1);
     const { items, rotation } = await pageItems(page, { upright: true, typed: true });
+    // 숫자가 그림으로 들어 있는 쪽은 숫자가 빠진 표가 되므로, 스캔한 쪽처럼 읽어야 옮깁니다.
+    const letters = items.length ? await letterPictures(doc, idx[k] + 1, { items, rotation }).catch(() => []) : [];
+    if (letters.length || !items.length) {
+      pages.push({ n: idx[k] + 1, rows: [], merges: [], ...(letters.length && { letters, items, rotation }) });
+      scans.push(pages.at(-1));
+      continue;
+    }
     const table = rules && await ruledGrid(page, items, value,undefined,rotation).catch(() => null);
     page.cleanup();
     pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], ...table });
-    if (!items.length) scans.push(pages.at(-1));
   }
   if (scans.length && hasModel(recognize)) {
     const reader = scanReader(recognize, progress, file, signal);
     try {
-      const found = await scanTables(doc, scans.map(p => p.n), reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
+      const found = await scanTables(doc, scans, reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
       for (const page of scans) {
-        const { items, segments } = found.get(page.n);
-        const table = rules && await ruledGrid(null, items, value, segments).catch(() => null);
-        Object.assign(page, { rows: table ? [] : groupRows(items) }, table);
+        const { items: read, segments } = found.get(page.n);
+        const items = page.letters ? fillIn(page.items, read, page.letters) : read;
+        const table = rules && await (page.letters ? ruledGrid(await doc.getPage(page.n), items, value, undefined, page.rotation)
+          : ruledGrid(null, items, value, segments)).catch(() => null);
+        Object.assign(page, { rows: table ? [] : groupRows(items.filter(i => !i.vertical)) }, table);
       }
     } finally { await reader.close(); }
   }
@@ -146,8 +155,9 @@ const def = {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))];
       const one = opts.sheets === 'one';
       const read = await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s, file, signal);
-      const pages = read.filter(p => p.grid.length), textless = read.filter(p => !p.grid.length).map(p => p.n - 1);
-      if (!pages.length) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
+      const pages = read.filter(p => p.grid.length), empty = read.filter(p => !p.grid.length), numbers = list => list.map(p => p.n - 1);
+      const textless = numbers(empty.filter(p => !p.letters)), pictured = numbers(empty.filter(p => p.letters));
+      if (!pages.length) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pictured.length > 0);
       progress(0.92, uiText('표 파일을 만드는 중'));
       const XLSX = await lib.xlsx();
       const sheets = one
@@ -171,7 +181,7 @@ const def = {
         bytes=await styleSheets(zip,sheets);
       }
       return {
-        name: base + '.xlsx', bytes, textless,
+        name: base + '.xlsx', bytes, textless, pictured,
         note: sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0]),
       };
     } finally { doc.destroy(); }

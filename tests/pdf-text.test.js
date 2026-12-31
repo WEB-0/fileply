@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { plainBlocks, readPdf } from '../js/tools/_pdf-text.js';
+import { wordsOf } from '../js/tools/_cv-text.js';
+import { fillIn } from '../js/tools/_pdf-pictures.js';
 
 // The pause between pages uses a message channel, which would keep Node running.
 globalThis.MessageChannel = class {
@@ -77,6 +79,46 @@ test('a control character in the place of a space is a space', async () => {
   // Chrome writes the spaces of NanumGothic like this, in the same piece of text or in one of their own.
   const words = [word('도시락과\u0001물을', 50, 100), word('\u0001', 120, 100), word('챙겨\u0001주세요.', 130, 100)];
   assert.deepEqual(await texts({ words }), ['도시락과 물을 챙겨 주세요.']);
+});
+
+test('what stands at the foot of a page comes last, no matter when it was written', async () => {
+  // Hangul writes the number of a page before all else. Texts that stand side by side keep their turn.
+  const body = [word('보도자료', 60, 100, { size:20 }), word('학생의 성장을 지원하는', 300, 93), word('교육 연구기관', 300, 107),
+    word('◈ 수험생의 준비도를 진단하고 보충할 목적으로 실시', 60, 160), word('◈ 지난해보다 감소한 지원자', 60, 178), word('ㅇ 접수 기간은 한 달', 60, 196)];
+  const read = ['보도자료', '학생의 성장을 지원하는 교육 연구기관', ...body.slice(3).map(({ str }) => str)], number = word('- 1 -', 280, 800);
+  assert.deepEqual(await texts({ words:[number, ...body] }), [...read, '- 1 -']);
+  // Other programs write the head after all else.
+  assert.deepEqual(await texts({ words:[...body, word('이름과 날짜', 60, 40)] }), ['이름과 날짜', ...read]);
+});
+
+test('numbers written after the words of their line go into the gaps between them', async () => {
+  // Windows prints a line of a Hangul document like this: first its words, then the digits and brackets.
+  const words = [word('월', 70, 100), word('일 수', 95, 100), word('조간으로 보도합니다', 130, 100),
+    word('8', 65, 100), word('27', 85, 100), word('(', 105, 100), word(')', 120, 100), word('.', 225, 100), word('★', 50, 100)];
+  assert.deepEqual(await texts({ words }), ['★ 8월 27일(수) 조간으로 보도합니다.']);
+  // What only stands side by side stays apart.
+  assert.deepEqual(await texts({ words:[word('8월 27일(수)', 50, 100), word('조간', 300, 100)] }), ['8월 27일(수)\t조간']);
+});
+
+test('the lines of a title in the middle of a page are joined with a space', async () => {
+  // Its longest line looks full, but the page goes on beside it.
+  const title = [['임대차 계약 안내', 260], ['표준 양식', 277.5]].map(([str, x], i) => word(str, x, 60 + i * 13));
+  const lines = ['민간임대주택의 임대사업자는 임차인', '에게 다음 사항을 설명하고 이를 확', '인받아야 하며 그 밖의 사항은 따로 ', '정하는 바에 따릅니다.'];
+  const words = [...title, ...lines.map((line, i) => word(line.trim(), 215, 130 + i * 16))];
+  assert.deepEqual(await texts({ words, ops:drawn('임대차 계약 안내', '표준 양식', ...lines) }),
+    ['임대차 계약 안내 표준 양식', '민간임대주택의 임대사업자는 임차인에게 다음 사항을 설명하고 이를 확인받아야 하며 그 밖의 사항은 따로 정하는 바에 따릅니다.']);
+});
+
+test('letters read from pictures only fill the gaps between the words of the text', () => {
+  const y = 100, size = 10, item = (str, x) => ({ str, x, x1:x + letters(str) * size, y, size });
+  const text = [item('응시자', 50), item('명이', 105), item('늘었다', 130)];
+  assert.deepEqual(wordsOf(item('응시자 수는', 50)).map(({ str, x }) => [str, Math.round(x)]), [['응시자', 50], ['수는', 85]]);
+  // The engine reads the whole line. It is wrong about a word that the page holds as text, and right about the number.
+  const read = [{ str:'옹시자', x:50, x1:80, y, size, spaced:true }, { str:'1,204명이', x:85, x1:125, y, size, spaced:true }, { str:'늘었다', x:130, x1:160, y, size }];
+  const picture = { x0:50, x1:165, y:90, bottom:102, ink:[{ x0:85, x1:104 }] };
+  assert.deepEqual(fillIn(text, read, [picture]).map(({ str }) => str), ['응시자', '1,204', '명이', '늘었다']);
+  // Where the page has no such picture, the engine has nothing to add.
+  assert.deepEqual(fillIn(text, read, [{ ...picture, y:300, bottom:312 }]).map(({ str }) => str), ['응시자', '명이', '늘었다']);
 });
 
 test('columns stay apart, and cells written column by column return to their rows', async () => {

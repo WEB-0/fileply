@@ -196,8 +196,28 @@ export function joinItems(list, wideGap = null) {
   return s;
 }
 
-/** 스캔본은 글자를 먼저 읽으면 바꿀 수 있으므로 다른 오류와 구분합니다. */
-export const noText = message => Object.assign(new UserError(message), { reason: 'scan' });
+/** 글이 차지하는 폭. 너비가 높이와 같은 글자(한글·한자·가나)가 1입니다. */
+export const spanOf = str => [...str].reduce((sum, c) => sum + (/[\u3040-\u30FF\u3131-\u318E\u4E00-\u9FFF\uAC00-\uD7A3]/.test(c) ? 1 : /[.,;:'|!il·()[\]~*-]/.test(c) ? 0.35 : 0.6), 0);
+
+/** 맑은 고딕으로 적은 글의 폭 */
+export const widthIn = (text, size) => size * [...text].reduce((total, c) => total + (/[\u1100-\uFFEF]/.test(c) ? 0.92 : /[A-Z%&@]/.test(c) ? 0.68 : /[ .,;:'|!il·()[\]~-]/.test(c) ? 0.33 : 0.58), 0);
+
+/** 조각을 낱말로 나눕니다. 글자들이 차지하고 남은 폭을 낱말 사이 빈칸이 고르게 나눠 가집니다. */
+export function wordsOf(item) {
+  const words = item.str.split(/\s+/), last = words.length - 1;
+  if (!last) return [item];
+  const letters = spanOf(words.join('')), width = item.x1 - item.x;
+  const unit = Math.min(item.size, width / (letters + last * 0.25)), space = (width - letters * unit) / last;
+  let next = item.x;
+  return words.map((str, i) => {
+    const x = next, x1 = i === last ? item.x1 : x + spanOf(str) * unit;
+    next = x1 + space;
+    return { ...item, str, x, x1, trail: i === last ? item.trail : true };
+  });
+}
+
+/** 스캔본은 글자를 먼저 읽으면 바꿀 수 있으므로 다른 오류와 구분합니다. `pictured`는 글자 일부만 그림인 문서입니다. */
+export const noText = (message, pictured = false) => Object.assign(new UserError(message), { reason: 'scan', pictured });
 
 export const median = arr => {
   if (!arr.length) return 0;

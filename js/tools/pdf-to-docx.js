@@ -4,9 +4,9 @@ import { baseName, tick } from '../core/files.js';
 import { openDoc, renderPage, exportPages, canvasBlob } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
-import { noText } from './_cv-text.js';
+import { noText, widthIn } from './_cv-text.js';
 import { pagePictures } from './_pdf-pictures.js';
-import { place, plainBlocks, readPdf } from './_pdf-text.js';
+import { place, plainBlocks, readPdf, unread } from './_pdf-text.js';
 import { blockLines } from './_text-export.js';
 
 const TW = 20;                       // 1pt = 20twip
@@ -37,38 +37,87 @@ const sum = list => list.reduce((a, b) => a + b, 0);
 // 맑은 고딕 한 줄의 높이와 그중 글자 아래로 내려가는 부분 (글자 크기의 배수)
 const LINE = 1.33, BELOW = 0.24;
 
-/** 원본의 줄 간격과 문단 사이를 옮깁니다. 넘칠 것 같으면 문단 사이부터 줄입니다. */
+/** 그 폭에서 차지할 줄 수. Word는 낱말 사이에서 줄을 바꿉니다. */
+function linesIn(text, size, width) {
+  let lines = 1, x = 0;
+  for (const word of text.split(/\s+/)) {
+    const w = widthIn(word, size);
+    if (x && x + w > width) { lines++; x = 0; }
+    lines += Math.floor(w / width);
+    x += w % width + widthIn(' ', size);
+  }
+  return lines;
+}
+
+/** 칸에 든 것의 높이 */
+const cellHeight = ({ col, colSpan, blocks }, widths) => sum(blocks.map(block => block.rows ? tableHeight(block) : block.data ? block.bottom - block.y
+  : linesIn(block.text, block.size, sum(widths.slice(col, col + colSpan)) - 4) * block.size * LINE * (block.line ?? 1)));
+
+/** 표의 높이. 글꼴이 바뀌어 칸에서 줄이 늘면 그 행도 높아집니다. 줄의 굵기도 행마다 더해집니다. */
+function tableHeight({ rows, widths, heights, y, bottom }) {
+  if (!heights) return bottom - y;
+  return sum(rows.map((row, r) => 0.5 + Math.max(heights[r] ?? 0, ...row.filter(cell => cell.rowSpan === 1).map(cell => cellHeight(cell, widths)))));
+}
+
+/** 맑은 고딕은 줄이 높아 촘촘한 표가 길어집니다. 행이 원본보다 높아질 칸은 줄 간격을 줄입니다. */
+function fitCells({ rows, widths, heights }) {
+  rows.forEach((row, r) => row.forEach(cell => {
+    for (const block of cell.blocks) if (block.rows) fitCells(block);
+    const room = heights ? sum(heights.slice(r, r + cell.rowSpan)) - 0.5 : Infinity, height = cellHeight(cell, widths);
+    if (height > room) for (const block of cell.blocks) if (block.lines) block.line = Math.max(0.8, room / height);
+  }));
+}
+
+/** 원본의 줄 간격과 문단 사이를 옮깁니다. 넘칠 것 같으면 문단 사이부터 줄이고, 그래도 넘치면 줄 간격도 줄입니다. */
 function setSpacing(blocks, top, room, contentW, ratio) {
-  let last = top, height = 0;
+  let last = top, text = 0, fixed = 0;
   for (const block of blocks) {
     if (block.lines) {
-      const pitch = block.pitch ? Math.min(2.2, Math.max(1.05, block.pitch / block.size)) : ratio;
+      // 한 줄짜리 문단은 원본에서 그 줄이 쓰던 자리보다 높아지지 않게 합니다.
+      const free = (block.y + BELOW * block.size - last) / block.size;
+      const pitch = Math.max(1.05, block.pitch ? Math.min(2.2, block.pitch / block.size) : Math.min(ratio, free));
       const line = pitch * block.size;
       block.line = pitch / LINE;
       block.before = Math.max(0, block.y - line + BELOW * block.size - last);
       last = block.bottom + BELOW * block.size;
-      height += line * Math.max(1, Math.ceil(sum(block.lines.map(({ x0, x1 }) => x1 - x0)) * 1.03 / (contentW - (block.indent || 0))));
+      text += line * linesIn(block.text, block.size, contentW - Math.max(block.indent || 0, block.firstLine < 0 ? -block.firstLine : 0));
     } else {
       block.before = Math.max(0, block.y - last);
       last = block.bottom;
-      height += block.bottom - block.y;
+      if (block.rows) fitCells(block);
+      fixed += block.rows ? tableHeight(block) : block.bottom - block.y;
     }
   }
-  const gaps = sum(blocks.map(block => block.before)), scale = gaps ? Math.min(1, Math.max(0, (room - height) / gaps)) : 1;
-  for (const block of blocks) block.before *= scale;
+  // 어림한 높이가 조금 틀려도 한 줄만 다음 쪽으로 넘어가는 일이 없도록 여유를 둡니다.
+  const gaps = sum(blocks.map(block => block.before)), left = room * 0.965 - fixed;
+  const scale = gaps ? Math.min(1, Math.max(0, (left - text) / gaps)) : 1, tight = text ? Math.min(1, Math.max(0.8, left / text)) : 1;
+  for (const block of blocks) {
+    block.before *= scale;
+    if (block.line) block.line = Math.max(1.05 / LINE, block.line * tight);
+  }
 }
 
 function pictureRun(D, { type, data, x0, x1, y, bottom }, { limit = Infinity, floating } = {}) {
   const k = Math.min(1, limit / (x1 - x0));
   return new D.ImageRun({ type, data, floating, transformation: { width: Math.max(1, Math.round((x1 - x0) * k * PX)), height: Math.max(1, Math.round((bottom - y) * k * PX)) } });
 }
-/** 원본과 같은 자리. 쪽 전체를 채운 그림은 글자 뒤에 깝니다. */
+/** 원본과 같은 자리. 쪽 전체를 채운 그림은 글자 뒤에 깝니다. 한 줄이 그림 양쪽으로 갈라지지 않게 글은 넓은 쪽으로만 흐릅니다. */
 const pinned = (D, { x0, y, whole }) => ({
   horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: Math.round(x0 * EMU) },
   verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: Math.round(y * EMU) },
   behindDocument: whole,
-  wrap: { type: whole ? D.TextWrappingType.NONE : D.TextWrappingType.SQUARE, side: D.TextWrappingSide.BOTH_SIDES },
+  wrap: { type: whole ? D.TextWrappingType.NONE : D.TextWrappingType.SQUARE, side: D.TextWrappingSide.LARGEST },
 });
+/** 그림이 놓인 칸. 표 안의 표까지 들어가 봅니다. */
+function cellOf(blocks, pic) {
+  const x = (pic.x0 + pic.x1) / 2, y = (pic.y + pic.bottom) / 2;
+  const cell = blocks.filter(block => block.rows).flatMap(block => block.rows.flat()).find(cell => x > cell.x && x < cell.x1 && y > cell.y && y < cell.bottom);
+  return cell && (cellOf(cell.blocks, pic) ?? cell);
+}
+/** 한글은 기호 하나를 그림으로 그리고 그 자리에 글자도 적습니다. 글자가 있으니 그림은 필요 없습니다. 더 큰 것은 도장일 수 있습니다. */
+const isLetter = (blocks, pic) => blocks.some(block => block.rows ? block.rows.flat().some(cell => isLetter(cell.blocks, pic))
+  : (block.lines ?? []).some(({ y, size, items }) => y > pic.y && y < pic.bottom && pic.bottom - pic.y < size * 1.5 && pic.x1 - pic.x0 < size * 1.3
+    && items.some(item => Math.min(item.x1, pic.x1) - Math.max(item.x, pic.x0) > (pic.x1 - pic.x0) * 0.6)));
 /** 글자 위주에서는 표의 한 줄을 탭으로 나눈 문단으로 적습니다. */
 const flatten = blocks => blocks.flatMap(block => block.rows
   ? blockLines(plainBlocks([block])).map(text => ({ text, size: 0, align: 'left' })) : [block]);
@@ -167,10 +216,10 @@ function sectionsOf(pages) {
 
 async function buildText(D, doc, idx, progress, rich, scans) {
   const { pages, body } = await readPdf(doc, idx, { progress: (f, m) => progress(f * 0.7, m), ...scans });
-  if (!pages.some(p => p.blocks.length)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
+  if (!pages.some(p => p.blocks.length)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pages.some(p => p.letters));
   const pitches = pages.flatMap(p => p.blocks).filter(p => p.pitch).map(p => p.pitch / p.size).sort((a, b) => a - b);
   const ratio = Math.min(2, Math.max(1.2, pitches[pitches.length >> 1] ?? 1.45));
-  const sections = sectionsOf(pages), textless = [];
+  const sections = sectionsOf(pages), missing = unread(pages), pictures = Object.values(missing).flat().length;
   let nPara = 0;
   for (const [i, pg] of pages.entries()) {
     const { margin, contentW, contentH, kids, pages: [first] } = sections.find(section => section.pages.includes(pg));
@@ -183,7 +232,6 @@ async function buildText(D, doc, idx, progress, rich, scans) {
         pageBreakBefore, alignment: D.AlignmentType.CENTER,
         children: [new D.ImageRun({ type: 'jpg', data: await pageJpeg(doc, pg.n, 150), transformation: { width: pg.width * k * PX, height: pg.height * k * PX } })],
       }));
-      textless.push(pg.n - 1);
       continue;
     }
     if (!rich) {
@@ -192,10 +240,15 @@ async function buildText(D, doc, idx, progress, rich, scans) {
       continue;
     }
     // 글자를 읽은 스캔 쪽의 그림은 그 쪽 자체라서 다시 넣지 않습니다.
-    const pictures = pg.scanned ? [] : await pagePictures(doc, pg.n, pg.rotation);
+    const found = pg.scanned ? [] : (await pagePictures(doc, pg.n, pg.rotation, pg.letters)).filter(pic => pic.whole || !isLetter(pg.blocks, pic));
     const beside = pic => pg.blocks.some(block => block.x0 < pic.x1 && block.x1 > pic.x0 ? false : block.y > pic.y && (block.rows ? block.y : block.bottom) < pic.bottom);
-    const pins = pictures.filter(pic => pic.whole || beside(pic));
-    const blocks = place([...pg.blocks], pictures.filter(pic => !pins.includes(pic)));
+    const loose = found.filter(pic => {
+      const cell = !pic.whole && cellOf(pg.blocks, pic);
+      if (cell) place(cell.blocks, [pic]);
+      return !cell;
+    });
+    const pins = loose.filter(pic => pic.whole || beside(pic));
+    const blocks = place([...pg.blocks], loose.filter(pic => !pins.includes(pic)));
     setSpacing(blocks, margin.top / TW, contentH, contentW, ratio);
     kids.push(...wordBlocks(D, blocks, { body, left: pg.left, right: pg.right, contentW, pageBreakBefore,
       pins: pins.length ? pins.map(pic => pictureRun(D, pic, { floating: pinned(D, pic) })) : null }));
@@ -206,7 +259,7 @@ async function buildText(D, doc, idx, progress, rich, scans) {
     styles: { default: { document: { run: { font: uiText('맑은 고딕'), size: Math.round(body * 2) } } } },
     sections: sections.map(({ width, height, margin, kids }) => ({ properties: { page: { size: pageSize(D, width, height), margin } }, children: kids })),
   });
-  return { docx, textless, note: uiText`문단 ${nPara}개` + (textless.length ? uiText` · 그림으로 넣은 쪽 ${textless.length}개` : '') };
+  return { docx, missing, note: uiText`문단 ${nPara}개` + (pictures ? uiText` · 그림으로 넣은 쪽 ${pictures}개` : '') };
 }
 
 async function buildImage(D, doc, idx, dpi, progress) {
@@ -278,11 +331,11 @@ export default {
       const idx = exportPages(opts.pages, doc.numPages);
       progress(null, uiText('Word 도구를 불러오는 중'));
       const D = await lib.docx();
-      const { docx, note, textless } = opts.mode === 'image'
+      const { docx, note, missing } = opts.mode === 'image'
         ? await buildImage(D, doc, idx, opts.dpi, progress)
         : await buildText(D, doc, idx, progress, opts.mode === 'rich', { recognize: opts.recognize, file, signal });
       progress(0.97, uiText('Word 파일로 묶는 중'));
-      return { name: baseName(file.name) + '.docx', blob: await D.Packer.toBlob(docx), note, textless };
+      return { name: baseName(file.name) + '.docx', blob: await D.Packer.toBlob(docx), note, ...missing };
     } finally { doc.destroy(); }
   },
 };

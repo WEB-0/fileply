@@ -40,7 +40,9 @@ async function make(file, target, { pages, dpi, searchable, read }, progress, si
 export function failureOf(error, read = false) {
   const reason = error?.reason || { InvalidPDFException: 'damaged', PasswordException: 'locked' }[error?.name];
   const message = {
-    scan: read ? uiText('스캔한 그림에서 글자를 찾지 못했습니다.') : uiText('글자가 없는 스캔 문서입니다. 글자를 먼저 읽어야 바꿀 수 있습니다.'),
+    scan: read ? uiText('스캔한 그림에서 글자를 찾지 못했습니다.')
+      : error?.pictured ? uiText('글자 일부가 그림으로 들어 있는 PDF입니다. 글자를 먼저 읽어야 바꿀 수 있습니다.')
+        : uiText('글자가 없는 스캔 문서입니다. 글자를 먼저 읽어야 바꿀 수 있습니다.'),
     damaged: uiText('PDF가 손상되었거나 PDF 형식이 아닙니다.'),
     locked: uiText('암호가 걸린 PDF입니다.'),
   }[reason];
@@ -67,9 +69,12 @@ export async function convertAll(files, target, values, { signal, progress = () 
       const made = normOutputs(await transform(file, target, values, step, signal));
       signal?.throwIfAborted();
       if (!made.length || made.some(output => !output.blob.size)) throw new UserError(uiText('변환 결과가 비어 있습니다.'));
-      const empty = made.flatMap(output => output.textless ?? []);
-      // PowerPoint gets every page of a Hangul document as a picture, whether it holds text or not.
-      if (empty.length) silent.push({ file, pages: formatPages(empty), left: isPdf(file) ? textless[target] : 'drawn', read: !!values.read });
+      // Windows prints the letters of some fonts as pictures, often all numbers of a document.
+      for (const key of ['textless', 'pictured']) {
+        const empty = made.flatMap(output => output[key] ?? []);
+        // PowerPoint gets every page of a Hangul document as a picture, whether it holds text or not.
+        if (empty.length) silent.push({ file, pages: formatPages(empty), left: isPdf(file) ? textless[target] : 'drawn', read: !!values.read, partly: key === 'pictured' });
+      }
       // A single page needs no page number in the name of its picture.
       const plain = baseName(file.name) + '.' + target;
       if (made.length === 1 && !values.pages && made[0].name === baseName(file.name) + '_1.' + target) made[0].name = plain;

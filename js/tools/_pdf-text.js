@@ -6,13 +6,14 @@
 // { col, colSpan, rowSpan, align, blocks }.
 import { uiText } from '../lang.js';
 import { tick } from '../core/files.js';
-import { findSeparators, groupRows, joinItems, median, pageItems, sideOf } from './_cv-text.js';
+import { findSeparators, groupRows, joinItems, median, pageItems, sideOf, wordsOf } from './_cv-text.js';
 import { hasModel } from './_ocr-languages.js';
+import { fillIn, letterPictures } from './_pdf-pictures.js';
 import { pageTables } from './_ruled-grid.js';
 
 const CJK = '\\u3131-\\u318E\\uAC00-\\uD7A3\\u4E00-\\u9FFF';
 const CJK_END = new RegExp(`[${CJK}]$`), CJK_START = new RegExp(`^[${CJK}]`);
-const BULLET = /^(?:[•·∙ㆍ․‧◦○●◎◉❍□■▪▫❑❒◇◆❖▶▷➢➔✓✔✗☐☑☒★☆※☞\-–—*]|\(?\d{1,2}[.)]|\(?[가-하][.)]|[①-⑳]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)\s?/;
+const BULLET = /^(?:[•·∙ㆍ․‧◦○●◎◉❍□■▪▫▣❑❒◇◆◈❖▶▷►▸➢➤➔➜→⇒✓✔✗☐☑☒★☆※☞\-–—*]|[ㅇ△▲▽▼](?=\s)|\(?\d{1,2}[.)]|\(?[가-하][.)]|[①-⑳]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)\s?/;
 // These never start a word, so a line that begins with one goes on with the word before it.
 const TAIL = /^(?:(?:[습입합됩]?니)?다[.?!]|(?:을|를|은|는|의|에|로|와|에서|에게|으로|까지|부터|들[은을의이])(?=[\s,.)]))/;
 const clean = s => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
@@ -51,20 +52,60 @@ function linesOf(items) {
 function topDown(lines) {
   const sorted = [...lines].sort((a, b) => a.y - b.y);
   const shared = sorted.some((line, i) => line.items[0].vertical || i && line.y - line.size * .6 < sorted[i - 1].y);
-  return shared ? lines : sorted;
+  return shared ? edgesInPlace(lines) : sorted;
 }
 
-/** Text in another font can come earlier or later than the rest of its line. */
+/**
+ * Hangul writes the head and the foot of a page before all else, and other programs write them last. The outermost
+ * lines go to their end of the page if all that is written before them stands above all that follows. What stands
+ * beside another text keeps its turn.
+ */
+function edgesInPlace(lines) {
+  let rest = lines;
+  const [foot, head] = [1, -1].map(side => {
+    const moved = [];
+    for (let count = 1; count <= 3 && count < rest.length;) {
+      const edge = new Set([...rest].sort((a, b) => side * (b.y - a.y)).slice(0, count)), at = rest.findIndex(line => edge.has(line));
+      const before = rest.slice(0, at), after = rest.slice(at + count), passed = side > 0 ? after : before;
+      if (passed.length && rest.slice(at, at + count).every(line => edge.has(line) &&
+        passed.every(other => side * (line.y - other.y) > Math.max(line.size, other.size))) &&
+        Math.max(...before.map(line => line.y)) < Math.min(...after.map(line => line.y))) {
+        moved.push(...edge);
+        rest = [...before, ...after];
+        count = 1;
+      } else count++;
+    }
+    return moved.sort((a, b) => near(a, b) ? a.order - b.order : a.y - b.y).map(line => ({ ...line, order: side * Infinity }));
+  });
+  return [...head, ...rest, ...foot];
+}
+
+/** The pieces of two lines at one height in one row, or null if one stands on another. */
+function rowOf(a, b) {
+  if (!near(a, b) || a.items[0].vertical || b.items[0].vertical) return null;
+  const clash = (one, two) => overlap({ x0: one.x, x1: one.x1 }, { x0: two.x, x1: two.x1 }) >
+    Math.min(Math.max(1, one.size * .3), (one.x1 - one.x) * .6, (two.x1 - two.x) * .6);
+  // A bracket can stand in the space between two words of a piece.
+  const split = (items, others) => items.flatMap(item => others.some(other => clash(item, other)) ? wordsOf(item) : [item]);
+  const [one, two] = [split(a.items, b.items), split(b.items, a.items)];
+  return one.some(item => two.some(other => clash(item, other))) ? null : [...one, ...two].sort((a, b) => a.x - b.x);
+}
+
+/**
+ * Text in another font can come earlier or later than the rest of its line. When Windows prints to a PDF, the numbers of
+ * a line come after its words, into the gaps between them. Columns do not reach into each other like that.
+ */
 function joinTouching(lines) {
-  const out = [];
+  const out = [], isMark = line => !line.text.replace(BULLET, '');
   for (const line of lines) {
-    const reach = Math.max(2, line.size * .6);
-    const touches = other => near(other, line) && !line.items[0].vertical && !other.items[0].vertical &&
-      other.items.every(item => overlap({ x0: item.x, x1: item.x1 }, line) < 1) &&
-      other.items.some(item => Math.min(Math.abs(item.x - line.x1), Math.abs(line.x0 - item.x1)) <= reach);
-    const at = out.findIndex(touches);
+    const touches = other => {
+      const reach = Math.max(2, line.size * (isMark(line) || isMark(other) ? 3 : .6));
+      return other.items.some(item => Math.min(Math.abs(item.x - line.x1), Math.abs(line.x0 - item.x1)) <= reach);
+    };
+    let items = null;
+    const at = out.findIndex(other => (overlap(other, line) > 0 || touches(other)) && (items = rowOf(other, line)));
     if (at < 0) out.push(line);
-    else out[at] = finish({ ...out[at], items: [...out[at].items, ...line.items].sort((a, b) => a.x - b.x) });
+    else out[at] = finish({ ...out[at], items });
   }
   return out;
 }
@@ -273,13 +314,20 @@ function paragraphs(flow, width) {
   return blocks;
 }
 
-const textOf = (p, trust) => p.lines.slice(1).reduce((text, line, i) => {
-  // A line that broke inside a word is full and goes on without a space. So does one word in a narrow cell.
-  const last = p.lines[i], sides = [CJK_END.test(text), CJK_START.test(line.text)];
-  const glue = trust && last.trail != null ? !last.trail && sides.includes(true) && p.maxX1 - last.x1 < last.size * 1.2
-    : !sides.includes(false) && (TAIL.test(line.text) || p.width && p.width - (last.x1 - last.x0) < last.size && !/\s/.test(last.text));
-  return text + (glue ? '' : ' ') + line.text;
-}, p.lines[0].text);
+/** The lines of a paragraph as one text. `width` is the room on its page, for one that is not in a cell. */
+function textOf(p, trust, width) {
+  const starts = p.lines.map(line => line.x0), middles = p.lines.map(line => (line.x0 + line.x1) / 2);
+  const spread = list => Math.max(...list) - Math.min(...list), isCentred = spread(starts) > p.size * .8 && spread(middles) < p.size * .5;
+  return p.lines.slice(1).reduce((text, line, i) => {
+    // A line that broke inside a word is full and goes on without a space. So does one word in a narrow cell.
+    const last = p.lines[i], sides = [CJK_END.test(text), CJK_START.test(line.text)], length = last.x1 - last.x0;
+    // The longest line of a title in the middle of a page is not full yet.
+    const rest = isCentred ? (p.width || width) - length : p.maxX1 - last.x1;
+    const glue = trust && last.trail != null ? !last.trail && sides.includes(true) && rest < last.size * 1.2
+      : !sides.includes(false) && (TAIL.test(line.text) || p.width && p.width - length < last.size && !/\s/.test(last.text));
+    return text + (glue ? '' : ' ') + line.text;
+  }, p.lines[0].text);
+}
 
 /** Where a paragraph stands between the edges of its page or cell. */
 function setPlace(p, left, right) {
@@ -341,9 +389,10 @@ function finishCells(blocks) {
 }
 
 /**
- * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned }], body }.
+ * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned, letters }], body }.
  * `body` is the size of the running text. `recognize` is the language of scanned pages, if they
- * are to be read as well, and `signal` stops the reading of one.
+ * are to be read as well, and `signal` stops the reading of one. `letters` are the places of those that are pictures.
+ * Without them the text would lack its numbers, so such a page waits to be read like a scan.
  */
 export async function readPdf(doc, idx, { progress = () => {}, recognize, file, signal } = {}) {
   const pages = [];
@@ -358,6 +407,8 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
       if (!bold.has(item.font)) bold.set(item.font, page.commonObjs.has(item.font) && isBold(page.commonObjs.get(item.font)?.name));
       item.bold = bold.get(item.font);
     }
+    const letters = read.items.length ? await letterPictures(doc, read.n, read).catch(() => []) : [];
+    if (letters.length) Object.assign(read, { letters, known: read.items, items: [], tables: [] });
     page.cleanup();
     pages.push(read);
   }
@@ -366,13 +417,14 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
     const [{ scanReader }, { scanTables }] = await Promise.all([import('./_scan-reader.js'), import('./_scan-table.js')]);
     const reader = scanReader(recognize, progress, file, signal);
     try {
-      const found = await scanTables(doc, [...new Set(scans.map(page => page.n))], reader, true, (done, message) => progress(.1 + done * .9, message));
+      const found = await scanTables(doc, scans, reader, true, (done, message) => progress(.1 + done * .9, message));
       for (const page of scans) {
         const { items, segments } = found.get(page.n);
-        Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true });
+        if (page.letters) page.items = fillIn(page.known, items, page.letters);
+        else Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true });
       }
     } finally { await reader.close(); }
-    evenSizes(scans);
+    evenSizes(scans.filter(page => page.scanned));
     for (const page of scans) page.tables = await detect(await doc.getPage(page.n), page);
   }
 
@@ -407,12 +459,18 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
   const trust = known.length >= 3 && known.filter(line => line.trail).length >= known.length * .2;
   for (const page of pages) {
     inCells(page.blocks, p => {
-      p.text = textOf(p, trust);
+      p.text = textOf(p, trust, page.right - page.left);
       p.bold = p.lines.filter(line => line.bold).length > p.lines.length / 2;
     });
     for (const p of page.blocks) if (!p.rows) setPlace(p, page.left, page.right);
   }
   return { pages, body: [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 11 };
+}
+
+/** Pages without text, and pages of which some letters are pictures that nobody has read. */
+export function unread(pages) {
+  const empty = pages.filter(page => !page.blocks.length), numbers = list => list.map(page => page.n - 1);
+  return { textless: numbers(empty.filter(page => !page.letters)), pictured: numbers(empty.filter(page => page.letters)) };
 }
 
 /** The blocks of a page for _text-export.js. `lines` keeps the lines of the page as they are. */

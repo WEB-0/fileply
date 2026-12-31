@@ -2,10 +2,9 @@ import { lib } from '../core/libs.js';
 import { modelChoices, languagesFor } from './_ocr-languages.js';
 import { english, localize } from '../lang.js';
 import { UserError } from '../core/files.js';
+import { spanOf } from './_cv-text.js';
 
 const widthOf = ({ x0, x1 }) => x1 - x0, heightOf = ({ y0, y1 }) => y1 - y0;
-// How many letters as wide as high a text is long.
-const spanOf = (str) => [...str].reduce((sum, c) => sum + (/[\u3131-\u318E\uAC00-\uD7A3\u4E00-\u9FFF]/.test(c) ? 1 : /[.,;:'|!il·()[\]~*-]/.test(c) ? .35 : .6), 0);
 
 /** The height of a line. A speck, or what is left of a table line, can stretch its box, but not its letters. */
 function lineHeight(words, box) {
@@ -63,6 +62,64 @@ function dropTwice(lines) {
   return lines.map((line) => line.filter((piece) => !lines.some((other) => other !== line && covers(other, piece))));
 }
 
+/** “□” or “○”, if a hollow shape as wide as high stands alone in the strip. → { mark, x0, x1, next } in columns of it */
+function shapeIn({ data, width, height }, size) {
+  const dark = (x, y) => { const i = (y * width + x) * 4; return data[i] + data[i + 1] + data[i + 2] < 420; };
+  const within = (x0, x1, y0, y1) => {
+    let count = 0;
+    for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) if (dark(x, y)) count++;
+    return count;
+  };
+  const inked = Array.from({ length: width }, (_, x) => within(x, x + 1, 0, height) > 0);
+  for (let x0 = 0, x1; x0 < width; x0 = x1 + 1) {
+    x1 = x0;
+    while (inked[x1]) x1++;
+    const w = x1 - x0;
+    if (!x0 || x1 >= width || w < size * .3 || w > size * 1.4) continue;
+    let y0 = 0, y1 = height;
+    while (!within(x0, x1, y0, y0 + 1)) y0++;
+    while (!within(x0, x1, y1 - 1, y1)) y1--;
+    const h = y1 - y0, edge = Math.max(2, w * .2);
+    if (!y0 || y1 >= height || Math.abs(w - h) > w * .15) continue;
+    // There is a word space on both sides. “○○초등학교” is a name.
+    const gap = Math.round(size * .35);
+    if (x1 + gap > width || inked.slice(Math.max(0, x0 - gap), x0).some(Boolean) || inked.slice(x1, x1 + gap).some(Boolean)) continue;
+    if (within(x0 + w * .3, x1 - w * .3, y0 + h * .3, y1 - h * .3)) continue;
+    const middle = [[x0 + w * .4, x1 - w * .4, y0, y0 + edge], [x0 + w * .4, x1 - w * .4, y1 - edge, y1], [x0, x0 + edge, y0 + h * .4, y1 - h * .4], [x1 - edge, x1, y0 + h * .4, y1 - h * .4]];
+    if (!middle.every((area) => within(...area))) continue;
+    const corner = Math.max(1, w * .1), corners = [[x0, y0], [x1 - corner, y0], [x0, y1 - corner], [x1 - corner, y1 - corner]].filter(([x, y]) => within(x, x + corner, y, y + corner)).length;
+    if (corners === 4 || corners === 0) return { mark: corners ? '□' : '○', x0, x1, next: inked.indexOf(true, x1) < 0 ? width : inked.indexOf(true, x1) };
+  }
+  return null;
+}
+
+/**
+ * The boxes and circles that begin the lines of a Korean document are no letters to the engine, which reads “[0” or “[J”.
+ * So look at what is drawn there. And the dashes beside the number of a page are no equals signs.
+ */
+function readMarks(canvas, lines) {
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  for (const line of lines) {
+    const [{ x0, base, height }] = line, left = Math.max(0, Math.round(x0 - height * 2.5)), top = Math.max(0, Math.round(base - height * 1.25));
+    const strip = context.getImageData(left, top, Math.max(1, Math.round(x0 + height * 1.8) - left), Math.max(1, Math.round(height * 1.7)));
+    const found = shapeIn(strip, height);
+    if (found) {
+      const box = { x0: left + found.x0, x1: left + found.x1 }, past = box.x1 + height * .1, next = left + found.next;
+      const rest = line.flatMap((piece) => {
+        if (piece.x0 >= past) return [piece];
+        // The engine can take the shape and the word after it for one word.
+        const unit = widthOf(piece) / spanOf(piece.str);
+        let at = piece.x0;
+        const kept = [...piece.str].filter((c) => (at += spanOf(c) * unit) - spanOf(c) * unit / 2 > past).join('');
+        return kept ? [{ ...piece, str: kept, x0: Math.max(piece.x0, Math.min(next, piece.x1 - 1)) }] : [];
+      });
+      line.splice(0, line.length, { ...line[0], ...box, str: found.mark, confidence: 90, spaced: true }, ...rest);
+    }
+    if (/^=\s*\d+\s*=$/.test(line.map(({ str }) => str).join(' '))) for (const piece of line) piece.str = piece.str.replace(/=/g, '-');
+  }
+  return lines;
+}
+
 // Reading a page takes seconds. Keep it while its file is open, for the other formats.
 const files = new WeakMap();
 function pagesRead(file, language) {
@@ -108,7 +165,7 @@ export function scanReader(language, progress, file, signal) {
     async read(canvas) {
       try {
         const data = await Promise.race([recognize(canvas), stopped]);
-        return dropTwice((data.lines || []).map(piecesOf)).filter((line) => line.length);
+        return readMarks(canvas, dropTwice((data.lines || []).map(piecesOf)).filter((line) => line.length));
       } catch (error) {
         if (error?.name === 'AbortError') throw error;
         throw new UserError(

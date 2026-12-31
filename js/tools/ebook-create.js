@@ -16,13 +16,13 @@ async function blocksOf(file, { pages, recognize }, progress, signal) {
     return { blocks: lines((await (await lib.mammoth()).extractRawText({ arrayBuffer: await visibleWord(file) })).value) };
   }
   if (kind === 'pdf') {
-    const [{ openDoc, exportPages }, { plainBlocks, readPdf }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
+    const [{ openDoc, exportPages }, { plainBlocks, readPdf, unread }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
     const doc = await openDoc(file);
     try {
       const read = await readPdf(doc, exportPages(pages, doc.numPages), { progress, recognize, file, signal });
       return {
         blocks: read.pages.flatMap((page) => plainBlocks(page.blocks)),
-        textless: read.pages.filter((page) => !page.blocks.length).map((page) => page.n - 1),
+        ...unread(read.pages),
       };
     } finally { doc.destroy(); }
   }
@@ -91,14 +91,16 @@ export default {
     );
     const toc = [],
       textless = [],
+      pictured = [],
       items = [],
       refs = [];
     for (const [i, f] of files.entries()) {
       progress(i / files.length, f.name);
       const read = await blocksOf(f, opts, (done, message) => progress((i + (done || 0)) / files.length, message), signal);
       const chapter = markup(read.blocks);
-      if (!chapter.replace(/<[^>]*>/g, '').trim()) throw noText(f.name + (english ? ' — no text.' : ' — 본문을 찾지 못했습니다.'));
+      if (!chapter.replace(/<[^>]*>/g, '').trim()) throw noText(f.name + (english ? ' — no text.' : ' — 본문을 찾지 못했습니다.'), read.pictured?.length > 0);
       textless.push(...(read.textless ?? []));
+      pictured.push(...(read.pictured ?? []));
       const label = baseName(f.name),
         id = 'c' + i,
         href = id + '.xhtml';
@@ -135,6 +137,7 @@ export default {
     return {
       name: title + '.epub',
       textless,
+      pictured,
       blob: await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' }),
     };
   },

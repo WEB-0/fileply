@@ -1,5 +1,6 @@
 import { hasModel } from './_ocr-languages.js';
 import { scanReader,recognitionField } from './_scan-reader.js';
+import { scanTable } from './_scan-table.js';
 import { editableLayer,scannedLayer } from './_ppt-edit.js';
 import { plainText } from './_symbols.js';
 import { english, uiText, localize } from '../lang.js';
@@ -66,7 +67,7 @@ export default {
   },
   async run({ files, opts, progress, signal }) {
     const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress,files[0],signal) : null;
-    const file = files[0], base = baseName(file.name), textless = [];
+    const file = files[0], base = baseName(file.name), textless = [], pictured = [];
     const doc = await openDoc(file);
     try {
       const idx = exportPages(opts.pages, doc.numPages);
@@ -86,8 +87,10 @@ export default {
         slide.background = { color: 'FFFFFF' };
         const box = fitBox(c.width, c.height, sw, sh);
         let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box, opts.objects!==false).catch(() => null);
+        const { pictured: known, rotation } = layer || {};
+        if (known) layer = null;
         if(!layer && reader){
-          layer=await scannedLayer(c,box,reader,idx[k]+1);
+          layer = scannedLayer(c, box, await scanTable(doc, { n: idx[k] + 1, letters: known, rotation }, reader, true), known);
           if(layer)recognized+=layer.text.length;
         }
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
@@ -103,13 +106,13 @@ export default {
         } else images++;
         c.width = c.height = 0;
         const text = await pageText(doc, idx[k] + 1);
-        if (!text && !layer?.recognized) textless.push(idx[k]);
+        if ((!text || known) && !layer?.recognized) (known ? pictured : textless).push(idx[k]);
         if (opts.notes && text) slide.addNotes(plainText(text).slice(0, 20000));
         await tick();
       }
       progress(0.95, uiText('PPT 파일로 묶는 중'));
       const blob = await pptx.write({ outputType: 'blob' });
-      return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), textless, note: opts.mode === 'editable'
+      return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), textless, pictured, note: opts.mode === 'editable'
         ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`) + (objects?t(` · 편집 개체 ${objects}개`,` · ${objects} editable objects`):'') + (reader?t(` · OCR ${recognized}개`,` · ${recognized} OCR boxes`):'')
         : uiText`슬라이드 ${idx.length}장` };
     } finally { await reader?.close(); doc.destroy(); }

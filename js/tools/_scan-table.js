@@ -55,7 +55,10 @@ function darkAreas(tone, width, height, scale) {
   }
   // The inside of a large white letter is dark, too.
   const isIn = (a, b) => a !== b && a.x0 >= b.x0 && a.y0 >= b.y0 && a.x1 <= b.x1 && a.y1 <= b.y1;
-  const fills = boxes.filter((box) => !boxes.some((other) => isIn(box, other)))
+  // A large bold letter, such as E, is open at one side at least. The very edge can be rough.
+  const isClosed = ({ x0, y0, x1, y1 }) => [[x0 + 4, y0, x0 + 7, y1], [x1 - 7, y0, x1 - 4, y1], [x0, y0 + 4, x1, y0 + 7], [x0, y1 - 7, x1, y1 - 4]]
+    .every(([a, b, c, d]) => dark(a, b, c, d) > (c - a) * (d - b) * .8);
+  const fills = boxes.filter((box) => isClosed(box) && !boxes.some((other) => isIn(box, other)))
     .map((box) => ({ ...box, fill: fillOf(tone, width, box) })).filter(({ fill }) => fill != null && fill * 3 < DARK);
   return { holds, fills, dark };
 }
@@ -218,14 +221,19 @@ function takeRules(canvas) {
     }
   }
   page.getContext('2d').putImageData(image, 0, 0);
-  return { page, segments: rules.map(({ axis, pos, min, max }) => ({ axis, pos: pos / scale, min: min / scale, max: max / scale })) };
+  return { page, tilt, segments: rules.map(({ axis, pos, min, max }) => ({ axis, pos: pos / scale, min: min / scale, max: max / scale })) };
 }
 
-async function scanTable(doc, n, reader, detect) {
-  const key = n + (detect ? '+' : '');
+/**
+ * Read one page → { items, segments, tilt } in points. If it has a `tilt`, the places are those on the page that was set
+ * straight, turned around its top left. A page with `letters` holds text, too: only some of its letters are pictures.
+ * They have to be sharp to be read, and lie on their side with the text, whose `rotation` sets them upright.
+ */
+export async function scanTable(doc, { n, letters, rotation }, reader, detect) {
+  const key = [n, detect, letters ? rotation : 'scan'].join();
   if (!reader.pages.has(key)) {
-    const canvas = await renderPage(doc, n, { dpi: 200, maxPixels: 6500000 }), { scale } = canvas._pt;
-    const { page, segments } = detect ? takeRules(canvas) : { page: canvas, segments: [] };
+    const canvas = await renderPage(doc, n, letters ? { dpi: 300, maxPixels: 9500000, rotation } : { dpi: 200, maxPixels: 6500000 }), { scale } = canvas._pt;
+    const { page, segments, tilt } = detect ? takeRules(canvas) : { page: canvas, segments: [], tilt: 0 };
     try {
       // What is left of a line looks like one of these.
       const items = (await reader.read(page)).flat().filter((w) => !detect || !/^[_|ㅣ]+$/.test(w.str)).map((w) => ({
@@ -235,8 +243,11 @@ async function scanTable(doc, n, reader, detect) {
         x1: w.x1 / scale,
         y: w.base / scale,
         size: w.height / scale,
+        top: w.y0 / scale,
+        bottom: w.y1 / scale,
+        confidence: w.confidence,
       }));
-      reader.pages.set(key, { segments, items });
+      reader.pages.set(key, { segments, items, tilt });
     } finally {
       page.width = page.height = 0;
     }
@@ -245,20 +256,21 @@ async function scanTable(doc, n, reader, detect) {
 }
 
 /**
- * Read the scanned pages of an export → Map of page number → { items, segments }.
+ * Read the pages of an export that need it → Map of page number → { items, segments }.
  * Two at a time on a computer that has the room for it.
  */
-export async function scanTables(doc, numbers, reader, detect, progress) {
+export async function scanTables(doc, scans, reader, detect, progress) {
+  const pages = [...new Map(scans.map((page) => [page.n, page])).values()];
   const compact = matchMedia('(max-width: 800px), (pointer: coarse)').matches || navigator.deviceMemory <= 4;
-  const pair = !compact && numbers.length >= 3 && navigator.hardwareConcurrency >= 4;
+  const pair = !compact && pages.length >= 3 && navigator.hardwareConcurrency >= 4;
   const found = new Map();
   let next = 0, failure;
   const work = async () => {
     try {
-      while (!failure && next < numbers.length) {
-        progress(found.size / numbers.length, uiText`${found.size + 1} / ${numbers.length}쪽 글자 읽는 중`);
-        const n = numbers[next++];
-        found.set(n, await scanTable(doc, n, reader, detect));
+      while (!failure && next < pages.length) {
+        progress(found.size / pages.length, uiText`${found.size + 1} / ${pages.length}쪽 글자 읽는 중`);
+        const page = pages[next++];
+        found.set(page.n, await scanTable(doc, page, reader, detect));
       }
     } catch (error) { failure ??= error; }
   };

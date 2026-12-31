@@ -18,15 +18,23 @@ const { readFile } = require('node:fs/promises');
     await p.goto(url + query);
     await p.waitForFunction(() => window.PS);
     // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
-    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, or an
-    // { outlined } heading below a stamp that lies across the edge of the cropped page. No pages stands for a damaged file.
+    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, lines whose
+    // { numbers } are pictures (on a page that may be { turned }), an { outlined } heading below a stamp that lies across
+    // the edge of the cropped page, or a name with a seal on it that is { sealed }.
+    // No pages stands for a damaged file.
     p.drop = list => p.evaluate(async list => {
-      const { StandardFonts } = await PS.lib.pdflib();
+      const { StandardFonts, degrees } = await PS.lib.pdflib();
       const { newPdf, savePdf, qpdf } = await import('./js/core/pdf.js');
-      // A stand-in for the recognition engine: every picture shows the same two words.
+      // A stand-in for the recognition engine: every picture shows the same two words, or the lines with { numbers }.
+      let numbered = null;
       PS.lib.tesseract = async () => ({ createWorker: async () => ({
         async recognize({ width }) {
           window.pagesRead = (window.pagesRead ?? 0) + 1;
+          if (numbered) return { data: { lines: numbered.map(({ y, words }) => {
+            const px = value => Math.round(value * width / 595), at = (x0, x1) => ({ x0: px(x0), x1: px(x1), y0: px(842 - y - 9), y1: px(842 - y + 3) });
+            return { text: words.map(([text]) => text).join(' ') + '\n', bbox: at(words[0][1], words.at(-1)[2]), baseline: { y0: px(842 - y), y1: px(842 - y) },
+              words: words.map(([text, x0, x1]) => ({ text, bbox: at(x0, x1), confidence: 95 })) };
+          }) } };
           // Ending the engine within a page leaves that page without an answer.
           if (window.longPage) await new Promise(() => {});
           const at = (x0, x1) => ({ x0: x0 * width, x1: x1 * width, y0: 300, y1: 330 });
@@ -81,6 +89,43 @@ const { readFile } = require('node:fs/promises');
               });
               page.pushOperators(endText());
             });
+          } else if (content.numbers) {
+            // Windows prints the letters of a font that it cannot embed as one clear picture for each line, over the words.
+            numbered = [];
+            if (content.turned) page.setRotation(degrees(90));
+            for (const [i, parts] of content.numbers.entries()) {
+              const y = 740 - i * 30, words = [['[0', 61, 69]], canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+              Object.assign(canvas, { width: 475 * 4, height: 16 * 4 });
+              ctx.scale(4, 4);
+              ctx.font = '12px Arial';
+              ctx.strokeRect(1, 4, 8, 8);
+              let x = 78;
+              for (const text of parts) {
+                const wide = text => font.widthOfTextAtSize(text, 12), isNumber = /\d/.test(text);
+                if (isNumber) ctx.fillText(text, x - 60, 12, wide(text));
+                else page.drawText(text, { x, y, size: 12, font });
+                for (const word of text.split(' ')) {
+                  // The engine does not read every word right.
+                  words.push([word.replace('i', 'l'), x, x + wide(word)]);
+                  x += wide(word + ' ');
+                }
+              }
+              page.drawImage(await pdf.embedPng(canvas.toDataURL()), { x: 60, y: y - 4, width: 475, height: 16 });
+              numbered.push({ y, words });
+            }
+          } else if (content.sealed) {
+            // Hangul has some signs drawn as pictures, on the letter that stands for them. A seal is larger than a letter.
+            const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+            Object.assign(canvas, { width: 120, height: 120 });
+            Object.assign(ctx, { strokeStyle: 'red', lineWidth: 12 });
+            ctx.arc(60, 60, 50, 0, 7);
+            ctx.stroke();
+            const ring = await pdf.embedPng(canvas.toDataURL()), end = 60 + font.widthOfTextAtSize(content.sealed, 16);
+            page.drawText(content.sealed, { x: 60, y: 740, size: 16, font });
+            page.drawImage(ring, { x: end - 28, y: 730, width: 32, height: 32 });
+            page.drawText('O', { x: 60, y: 600, size: 12, font });
+            page.drawText('A sign before the text', { x: 80, y: 600, size: 12, font });
+            page.drawImage(ring, { x: 58, y: 597, width: 13, height: 15 });
           } else if (content.outlined) {
             // Hangul has an outline drawn around bold letters, on a scale that is not quite the same both ways.
             const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText, pushGraphicsState, popGraphicsState,
@@ -226,6 +271,18 @@ const { readFile } = require('node:fs/promises');
     console.log('A page printed by a browser: the spaces stay, and every file can be read passed');
   }
 
+  async function seals() {
+    const p = await open();
+    await p.drop([['contract.pdf', [{ sealed: 'Signed by the head of the office (seal)' }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=docx]');
+    await p.done('docx');
+    const xml = await p.inside(await last(p, 1), 'word/document.xml'), sizes = [...xml.matchAll(/<wp:extent cx="(\d+)"/g)].map(([, cx]) => Math.round(cx / 12700));
+    assert.deepEqual(sizes, [32], 'the seal is there, and the sign only once, as a letter');
+    assert.match(xml, /Signed by the head.*O.*A sign before the text/s);
+    console.log('A seal on a name stays in Word, and a sign does not come twice passed');
+  }
+
   async function refused() {
     const p = await open();
     // The engine turns down a whole document for a cropped page, for a stamp across its edge, for the outline, and for
@@ -305,6 +362,33 @@ const { readFile } = require('node:fs/promises');
     await p.done('txt');
     assert.equal((await last(p, 2)).bytes.toString().trim(), 'SCANNED LETTER');
     console.log('Scans: the reason, reading the text once, mixed documents and stopping passed');
+  }
+
+  async function numbers() {
+    const p = await open();
+    const numbers = [['Students in total', '515,900', 'this time'], ['Exam in', '2026', 'and later']];
+    await p.drop([['printed.pdf', ['First page', { numbers }, { numbers, turned: true }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    // Without its numbers a text would be wrong, so nobody gets it unless the page is read.
+    await p.click('[data-format=txt]');
+    await p.done('txt');
+    assert.match(await p.line(), /2-3쪽은 글자 일부가 그림이라 빠졌습니다/);
+    assert.equal((await last(p, 1)).bytes.toString().trim(), 'First page');
+    await p.click('[data-format=docx]');
+    await p.done('docx');
+    assert.match(await p.line(), /2-3쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다/);
+    assert.doesNotMatch(await p.inside(await last(p, 2), 'word/document.xml'), /Students/);
+    // The words of the text stay as they are, and what was read only fills the gaps. A hollow box is no letter. A page
+    // whose text lies on its side is read upright.
+    await p.act('글자 읽고 바꾸기');
+    await p.locator('.desk-note.saved').waitFor();
+    const words = xml => xml.replace(/<\/\w+:p>/g, '|').replace(/<[^>]*>/g, '');
+    assert.match(words(await p.inside(await last(p, 3), 'word/document.xml')), /^First page\|(□ Students in total 515,900 this time\|□ Exam in 2026 and later\|){2}$/);
+    await p.click('[data-format=pptx]');
+    await p.done('pptx');
+    assert.match(words(await p.inside(await last(p, 4), 'ppt/slides/slide2.xml')), /^\s*Students\|in\|total\|515,900\|this\|time\|Exam\|in\|2026\|and\|later\|$/);
+    assert.equal(await p.evaluate(() => window.pagesRead), 2, 'PowerPoint uses what was read for Word');
+    console.log('Numbers printed as pictures: named, and put between the words of their lines by reading passed');
   }
 
   async function locked() {
@@ -396,7 +480,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   try {
-    await Promise.all([oneFile(), bullets(), printed(), refused(), scans(), locked(), severalFiles(), narrow(), languages()]);
+    await Promise.all([oneFile(), bullets(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

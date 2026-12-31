@@ -31,6 +31,9 @@ test('a file that cannot be converted says why and whether there is a way on', (
   const scan = Object.assign(new UserError('No text.'), { reason: 'scan' });
   assert.deepEqual([failureOf(scan).reason, failureOf(scan).known], ['scan', true]);
   assert.notEqual(failureOf(scan, true).message, failureOf(scan).message, 'after reading the scan the reason is another one');
+  const mixed = failureOf(Object.assign(new UserError('No text.'), { reason: 'scan', pictured: true }));
+  assert.equal(mixed.reason, 'scan', 'reading helps here, too');
+  assert.notEqual(mixed.message, failureOf(scan).message, 'but a page whose numbers are pictures is no scan');
   assert.equal(failureOf(Object.assign(new Error('x'), { name: 'InvalidPDFException' })).reason, 'damaged');
   assert.equal(failureOf(Object.assign(new Error('x'), { name: 'PasswordException' })).reason, 'locked');
   assert.deepEqual([failureOf(new Error('x')).reason, failureOf(new Error('x')).known], [undefined, false]);
@@ -39,8 +42,11 @@ test('a file that cannot be converted says why and whether there is a way on', (
 test('pages without text are reported with what became of them', async () => {
   const transform = input => input.name === 'b.pdf' ? made('b.txt') : { ...made('a.txt'), textless: [1, 2, 4] };
   const run = (target, more) => convertAll([file('a.pdf'), file('b.pdf')], target, { ...values, ...more }, { transform });
-  assert.deepEqual((await run('txt')).textless.map(({ file, ...rest }) => [file.name, rest]), [['a.pdf', { pages: '2-3, 5', left: 'out', read: false }]]);
+  assert.deepEqual((await run('txt')).textless.map(({ file, ...rest }) => [file.name, rest]), [['a.pdf', { pages: '2-3, 5', left: 'out', read: false, partly: false }]]);
   assert.deepEqual((await run('docx', { read: true })).textless.map(({ left, read }) => [left, read]), [['picture', true]]);
+  // Pages where only some letters are pictures are named apart from those without any text.
+  const mixed = await convertAll([file('c.pdf')], 'txt', values, { transform: () => ({ ...made('c.txt'), textless: [0], pictured: [1, 2] }) });
+  assert.deepEqual(mixed.textless.map(({ pages, partly }) => [pages, partly]), [['1', false], ['2-3', true]]);
   // The pages of a Hangul document are drawn for PowerPoint. That says nothing about their text.
   const slides = await convertAll([file('a.hwp')], 'pptx', values, { transform: () => ({ ...made('a.pptx'), textless: [0] }) });
   assert.deepEqual(slides.textless.map(({ left }) => left), ['drawn']);
