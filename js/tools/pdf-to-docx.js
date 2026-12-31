@@ -49,9 +49,22 @@ function linesIn(text, size, width) {
   return lines;
 }
 
+const cellWidth = ({ col, colSpan }, widths) => sum(widths.slice(col, col + colSpan));
+/**
+ * 칸 안 양옆 여백의 합. 글꼴이 바뀌고 숫자와 한글 사이가 벌어지면 글이 조금 길어집니다.
+ * 한 줄짜리 글과 좁은 칸의 글이 더 접히지 않도록 여백을 줄입니다.
+ */
+function insetsOf(cell, widths) {
+  const width = cellWidth(cell, widths);
+  return Math.max(0, Math.min(6, ...cell.blocks.filter(block => block.lines).map(({ lines, text, size }) => {
+    const words = text.split(/\s+/).map(word => widthIn(word, size) * 1.05), longest = Math.max(...lines.map(line => line.x1 - line.x0)) * 1.2;
+    return width - (lines.length === 1 ? longest : Math.max(...words, width < size * 8 ? longest : 0));
+  })));
+}
+
 /** 칸에 든 것의 높이 */
-const cellHeight = ({ col, colSpan, blocks }, widths) => sum(blocks.map(block => block.rows ? tableHeight(block) : block.data ? block.bottom - block.y
-  : linesIn(block.text, block.size, sum(widths.slice(col, col + colSpan)) - 4) * block.size * LINE * (block.line ?? 1)));
+const cellHeight = (cell, widths) => sum(cell.blocks.map(block => block.rows ? tableHeight(block) : block.data ? block.bottom - block.y
+  : linesIn(block.text, block.size, cellWidth(cell, widths) - insetsOf(cell, widths)) * block.size * LINE * (block.line ?? 1)));
 
 /** 표의 높이. 글꼴이 바뀌어 칸에서 줄이 늘면 그 행도 높아집니다. 줄의 굵기도 행마다 더해집니다. */
 function tableHeight({ rows, widths, heights, y, bottom }) {
@@ -144,22 +157,24 @@ function table(D, { rows, widths, heights, ruled, hidden, x0 }, { body, left }) 
     const [across, down] = hidden, side = isHidden => isHidden ? none : line;
     return { left: side(across[col]), right: side(across[col + colSpan]), top: side(down[r]), bottom: side(down[r + rowSpan]) };
   };
-  // 글꼴이 바뀌면 글자 폭도 조금 바뀝니다. 한 줄짜리 칸이 두 줄이 되지 않도록 칸 안 여백을 줄입니다.
-  const spare = rows.flat().filter(cell => cell.colSpan === 1).flatMap(({ col, blocks }) => blocks.map(({ lines = [] }) =>
-    lines.length === 1 ? (widths[col] - (lines[0].x1 - lines[0].x0) * 1.1) / 2 : 3));
-  const inset = twips(Math.max(0, Math.min(3, ...spare)));
+  // 여백이 모자라면 글이 시작하는 쪽부터 띄웁니다.
+  const marginsOf = cell => {
+    const both = insetsOf(cell, widths), first = twips(cell.align === 'center' ? both / 2 : Math.min(3, both)), other = twips(both) - first;
+    return cell.align === 'right' ? { left: other, right: first } : { left: first, right: other };
+  };
   return new D.Table({
     layout: D.TableLayoutType.FIXED,
     width: { size: twips(sum(widths)), type: D.WidthType.DXA },
     columnWidths: widths.map(twips),
     indent: { size: twips(Math.max(0, x0 - left)), type: D.WidthType.DXA },
-    margins: { left: inset, right: inset },
+    margins: { left: twips(3), right: twips(3) },
     borders: ruled ? undefined : { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
     rows: rows.map((row, r) => new D.TableRow({
       height: heights && { value: twips(heights[r]), rule: D.HeightRule.ATLEAST },
       children: row.map(cell => new D.TableCell({
         columnSpan: cell.colSpan, rowSpan: cell.rowSpan,
-        width: { size: twips(sum(widths.slice(cell.col, cell.col + cell.colSpan))), type: D.WidthType.DXA },
+        width: { size: twips(cellWidth(cell, widths)), type: D.WidthType.DXA },
+        margins: marginsOf(cell),
         verticalAlign: cell.middle ? D.VerticalAlign.CENTER : undefined,
         borders: hidden ? bordersOf(cell, r) : undefined,
         children: wordBlocks(D, cell.blocks, { body, left: cell.x ?? 0, inCell: true, align: cell.align, indent: cell.indent }),

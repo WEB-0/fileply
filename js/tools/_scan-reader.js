@@ -58,21 +58,22 @@ function dropTwice(lines) {
   return lines.map((line) => line.filter((piece) => !lines.some((other) => other !== line && covers(other, piece))));
 }
 
-/** The runs of ink in a line → [{ x0, x1 }], left to right. A column of paper has one colour, whichever it is. One with a letter has two. */
-function inkOf(context, from, to, { base, height }) {
-  const top = Math.max(0, Math.round(base - height * .95)), { data, width } = context.getImageData(from, top, to - from, Math.max(1, Math.round(height * 1.1)));
-  const columns = Array.from({ length: width }, (_, x) => {
-    const light = [];
-    for (let i = x * 4; i < data.length; i += width * 4) light.push(data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11);
-    return light.sort((a, b) => a - b);
+/** Where a strip of the page has ink, column by column or row by row → [[from, to]]. Paper has one colour, whichever it is. A letter has two. */
+function runsOf({ data, width, height }, byRow = false) {
+  const [count, across, step, next] = byRow ? [height, width, width, 1] : [width, height, 1, width];
+  const contrast = Array.from({ length: count }, (_, i) => {
+    const light = Array.from({ length: across }, (_, j) => {
+      const at = (i * step + j * next) * 4;
+      return data[at] * .3 + data[at + 1] * .59 + data[at + 2] * .11;
+    }).sort((a, b) => a - b);
+    // One dark or bright point is a speck.
+    return (light.at(-2) ?? 0) - (light[1] ?? 0);
   });
-  // One dark or bright point is a speck.
-  const contrast = columns.map((light) => (light.at(-2) ?? 0) - (light[1] ?? 0)), least = Math.max(35, contrast.reduce((a, b) => Math.max(a, b), 0) * .35);
-  const runs = [];
-  contrast.forEach((value, x) => {
+  const least = Math.max(35, contrast.reduce((a, b) => Math.max(a, b), 0) * .35), runs = [];
+  contrast.forEach((value, i) => {
     if (value <= least) return;
-    if (x && contrast[x - 1] > least) runs.at(-1).x1++;
-    else runs.push({ x0: from + x, x1: from + x + 1 });
+    if (i && contrast[i - 1] > least) runs.at(-1)[1]++;
+    else runs.push([i, i + 1]);
   });
   return runs;
 }
@@ -88,7 +89,8 @@ function placeWords(context, line) {
   if (to <= from) return;
   // Words without a gap between them can still be parted where the engine did it.
   const cuts = line.slice(1).map((next, i) => Math.round((line[i].x1 + next.x0) / 2));
-  const runs = inkOf(context, from, to, line[0]).flatMap(({ x0, x1 }) => {
+  const strip = context.getImageData(from, Math.max(0, Math.round(line[0].base - height * .95)), to - from, Math.max(1, Math.round(height * 1.1)));
+  const runs = runsOf(strip).map((run) => run.map((x) => from + x)).flatMap(([x0, x1]) => {
     const at = [...new Set([x0, ...cuts.filter((cut) => x0 < cut && cut < x1), x1])].sort((a, b) => a - b);
     return at.slice(1).map((end, i) => ({ x0: at[i], x1: end, isCut: i > 0 }));
   });
@@ -126,6 +128,24 @@ function placeWords(context, line) {
     line[i].x1 = runs[used - 1].x1;
     used = step.before;
   }
+}
+
+/** The height of the Hangul letters in a line. Brackets, commas and what is left of a table line reach further than they do. */
+function letterHeight(context, line) {
+  const { base, height } = line[0], top = Math.max(0, Math.round(base - height * 1.3)), middle = base - height * .4 - top;
+  const heights = line.flatMap(({ str, x0, x1 }) => {
+    if (!/^[\uAC00-\uD7A3]{2,}$/.test(str)) return [];
+    const left = Math.max(0, Math.round(x0)), rows = runsOf(context.getImageData(left, top, Math.max(1, Math.round(x1) - left), Math.max(1, Math.round(height * 1.8))), true);
+    // The parts of a letter can stand apart, but not as far as the next line.
+    const parts = rows.reduce((out, [from, to]) => {
+      if (out.length && from - out.at(-1)[1] < height * .1) out.at(-1)[1] = to;
+      else out.push([from, to]);
+      return out;
+    }, []);
+    const letters = parts.find(([from, to]) => from - height * .25 < middle && middle < to + height * .25);
+    return letters ? Array(str.length).fill(letters[1] - letters[0]) : [];
+  }).sort((a, b) => a - b);
+  return heights[heights.length >> 1] ?? Infinity;
 }
 
 /** “□” or “○”, if a hollow shape as wide as high stands alone in the strip. → { mark, x0, x1, next } in columns of it */
@@ -167,6 +187,8 @@ function readMarks(canvas, lines) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   for (const line of lines) {
     placeWords(context, line);
+    const size = Math.min(line[0].height, letterHeight(context, line) * 1.02);
+    for (const piece of line) piece.height = size;
     // The engine tells where a word ends. But Word leaves some room between a number and its unit, too. A space is wider.
     line.slice(1).forEach((next, i) => {
       const isUnit = /\d$/.test(line[i].str) && /^[\uAC00-\uD7A3]/.test(next.str);

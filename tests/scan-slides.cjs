@@ -141,7 +141,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     // The engine gives the “4” of “14” to the word after it. The words take their own ink back, but not that of a bullet or
     // a letter that nobody read. In a dark cell the letters are bright. Words that touch are parted where the engine did
     // it, and what has no ink stays where it is.
-    const places = await p.evaluate(async () => {
+    const { places, height } = await p.evaluate(async () => {
       const { lib } = await import('./js/core/libs.js');
       const { scanReader } = await import('./js/tools/_scan-reader.js');
       const c = document.createElement('canvas');
@@ -160,14 +160,16 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       draw('white', [[330, 354], [358, 382]]);
       const words = Object.entries({ 점검: [60, 112], 14: [140, 160], '일,': [153, 207], _: [225, 235], 금액: [328, 380], 12: [560, 590], 34: [592, 622], 자: [674, 698] });
       words.sort(([, a], [, b]) => a[0] - b[0]);
-      const at = ([x0, x1]) => ({ x0, x1, y0: 40, y1: 68 });
+      // The boxes of the engine have room for the brackets of a line, too.
+      const at = ([x0, x1]) => ({ x0, x1, y0: 34, y1: 74 });
       const line = { text: words.map(([text]) => text).join(' ') + '\n', bbox: at([60, 698]), baseline: { y0: 69, y1: 69 }, words: words.map(([text, x]) => ({ text, bbox: at(x), confidence: 95 })) };
       lib.tesseract = async () => ({ createWorker: async () => ({ recognize: async () => ({ data: { lines: [line] } }), terminate() {} }) });
       const [pieces] = await scanReader('eng', () => {}, null).read(c);
-      return pieces.map(({ str, x0, x1, spaced }) => [str + (spaced ? ' ' : ''), x0, x1]);
+      return { places: pieces.map(({ str, x0, x1, spaced }) => [str + (spaced ? ' ' : ''), x0, x1]), height: pieces[0].height };
     });
     // Between a number and its unit there is some room, too. Only a wider one is a space.
     assert.deepEqual(places, [['점검 ', 60, 112], ['14', 140, 169], ['일, ', 178, 207], ['_ ', 225, 235], ['금액 ', 330, 382], ['12 ', 560, 591], ['34 ', 591, 622], ['자', 674, 698]]);
+    assert.equal(Math.round(height), 29, 'a line is as large as its letters, which are 28 high');
     console.log(out);
     assert.deepEqual(
       out.map((r) => r.slice(1)),

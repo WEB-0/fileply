@@ -131,6 +131,44 @@ function withSides(set) {
   return [...set, ...sides];
 }
 
+/** The places of the lines of one direction → [{ pos, edges }], in order. */
+function placesOf(lines, axis) {
+  const list = [];
+  for (const l of lines.filter((l) => l.axis === axis).sort((a, b) => a.pos - b.pos)) {
+    if (!list.length || l.pos - list.at(-1).pos > 2) list.push({ pos: l.pos, edges: [] });
+    list.at(-1).edges.push(l);
+  }
+  return list;
+}
+
+/** How much of the way from one place to another a line covers. */
+function coverOf(edges, from, to) {
+  let end = from,
+    sum = 0;
+  for (const { min, max } of [...edges].sort((a, b) => a.min - b.min)) {
+    sum += Math.max(0, Math.min(max, to) - Math.max(min, end));
+    end = Math.max(end, max);
+  }
+  return sum / (to - from);
+}
+
+/** A line of a scan can have a gap, or end before the next one. It counts from line to line where most of it is there. */
+function closeGaps(set) {
+  const places = [placesOf(set, 0), placesOf(set, 1)];
+  return places.flatMap((list, axis) =>
+    list.flatMap(({ pos, edges }) => {
+      const ends = places[1 - axis].map((place) => place.pos),
+        out = [];
+      for (let i = 1; i < ends.length; i++) {
+        if (coverOf(edges, ends[i - 1], ends[i]) < 0.6) continue;
+        if (out.at(-1)?.max === ends[i - 1]) out.at(-1).max = ends[i];
+        else out.push({ axis, pos, min: ends[i - 1], max: ends[i], open: edges.every((edge) => edge.open) });
+      }
+      return out;
+    }),
+  );
+}
+
 const middle = (it) => it.y - it.size * 0.35;
 /** Cells of one row can have different numbers of lines. Then their lines stand less than a line apart. */
 function overlapping(rows) {
@@ -323,7 +361,7 @@ function rowTables(lines, items) {
 }
 
 /** The lines of each table, with those that the page leaves out. */
-function tableSets(lines, items) {
+function tableSets(lines, items, isScan) {
   const all = connected(lines),
     whole = all.filter(hasBoth);
   const inside = (l) => whole.some((set) => {
@@ -331,14 +369,14 @@ function tableSets(lines, items) {
     return l.pos > Math.min(...ys) - 2 && l.pos < Math.max(...ys) + 2;
   });
   const loose = all.filter((set) => !hasBoth(set)).flat().filter((l) => l.axis === 1 && !inside(l));
-  return [...whole.map(withSides), ...rowTables(loose, items)].filter((set) => set.length >= 5);
+  return [...whole.map(withSides).map((set) => (isScan ? closeGaps(set) : set)), ...rowTables(loose, items)].filter((set) => set.length >= 5);
 }
 
 export async function ruledGrid(page, items, toValue, detected, rotation) {
   if (!items.length) return null;
   const lines = detected ?? (await rules(page, rotation));
   if (!lines.length || lines.length > 5000) return null;
-  const candidates = tableSets(lines, items);
+  const candidates = tableSets(lines, items, !!detected);
   if (candidates.length > 80) return null;
   const spans = candidates
     .map((segments) => {
@@ -388,16 +426,8 @@ const cellText = (group) =>
     .join('\n');
 function parseGrid(lines, items, toValue, cellOf = (group) => toValue(cellText(group))) {
   if (!items.length || items.some((i) => i.angled)) return null;
-  function clusters(axis) {
-    const list = [];
-    for (const l of lines.filter((l) => l.axis === axis).sort((a, b) => a.pos - b.pos)) {
-      if (!list.length || l.pos - list.at(-1).pos > 2) list.push({ pos: l.pos, edges: [] });
-      list.at(-1).edges.push(l);
-    }
-    return list;
-  }
-  const x = clusters(0),
-    y = clusters(1),
+  const x = placesOf(lines, 0),
+    y = placesOf(lines, 1),
     w = x.length - 1,
     h = y.length - 1;
   if (w < 1 || h < 1 || w > 128 || h > 1000 || w * h > 12000) return null;
@@ -491,7 +521,7 @@ export async function pageTables(page, items, detected, rotation) {
   const lines = detected ?? (await rules(page, rotation));
   if (!lines.length || lines.length > 5000) return [];
   const at = (set, axis) => set.filter((l) => l.axis === axis).map((l) => l.pos);
-  const sets = tableSets(lines, items).map((set) => {
+  const sets = tableSets(lines, items, !!detected).map((set) => {
     const xs = at(set, 0),
       ys = at(set, 1);
     return { set, x0: Math.min(...xs), x1: Math.max(...xs), y: Math.min(...ys), bottom: Math.max(...ys) };

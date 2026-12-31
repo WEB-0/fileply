@@ -291,6 +291,20 @@ const { readFile } = require('node:fs/promises');
     console.log('Bullets of a symbol font: ordinary characters in Word, PowerPoint and Hangul passed');
   }
 
+  // A text that fills its cell needs all of the room. The other cells keep a margin, so that no letter lies on a line.
+  async function cells() {
+    const p = await open();
+    await p.drop([['cells.pdf', [[['Item', 'Price'], ['Twenty sheets of paper', '1200']]]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=docx]');
+    await p.done('docx');
+    const xml = await p.inside(await last(p, 1), 'word/document.xml');
+    const margins = [...xml.matchAll(/<w:tc>.*?<\/w:tc>/gs)].map(([cell]) => [cell.replace(/<[^>]*>/g, ''), Number(cell.match(/<w:tcMar><w:left [^>]*w:w="(\d+)"/)[1])]);
+    assert.deepEqual(margins.map(([text]) => text), ['Item', 'Price', 'Twenty sheets of paper', '1200']);
+    assert.deepEqual(margins.map(([, left]) => left < 30), [false, false, true, false], JSON.stringify(margins));
+    console.log('Cells: one that is full does not take the margins of the others passed');
+  }
+
   async function printed() {
     const p = await open();
     await p.drop([['printed.pdf', [{ printed: ['Bring a warm coat', 'and some water'] }]]]);
@@ -555,7 +569,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   try {
-    await Promise.all([oneFile(), line(), bullets(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
+    await Promise.all([oneFile(), line(), bullets(), cells(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

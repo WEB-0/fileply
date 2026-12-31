@@ -237,6 +237,28 @@ test('lines between rows are enough for a table', async () => {
   assert.deepEqual([heading, row].map(cells => cells.map(cell => cell.align)), [['left', 'left', 'right'], ['left', 'left', 'right']]);
 });
 
+test('text in a cell stands at the side where its lines line up', async () => {
+  // The longest line nearly fills its cell, so the room beside it says little.
+  const at = (x, ...lines) => lines.map((str, i) => word(str, x, 114 + i * 16)), moved = (words, y) => words.map(({ transform, ...more }) => ({ ...more, transform:[...transform.slice(0, 5), transform[5] - y] }));
+  const right = (x1, ...lines) => lines.map((str, i) => word(str, x1 - letters(str) * 10, 114 + i * 16)), middle = (x, ...lines) => lines.map((str, i) => word(str, x - letters(str) * 5, 114 + i * 16));
+  const words = [...at(56, '독서와 문학은 모두가 치르는 공통 과목', '화법과 작문은 선택 과목', '듣기는 없음'), ...middle(350, '다섯 가지에서 고르는 문항', '듣기 포함'),
+    ...moved([...at(57, '우리 역사에 대한 기본 소양을 묻는 문항', '핵심 내용 중심'), ...right(446, '1,234,567', '89,012')], 60)];
+  const ops = [...[100, 160, 220].flatMap(y => rule(50, y, 450, y)), ...[50, 250, 450].flatMap(x => rule(x, 100, x, 220))];
+  const [{ blocks:[table] }] = await read({ words, ops });
+  assert.deepEqual(table.rows.map(row => row.map(cell => cell.align)), [['left', 'center'], ['left', 'right']]);
+});
+
+test('a cell with one thing in every line is a list', async () => {
+  const offices = ['가나다라교육청', '마바사교육지원청', '아자차카교육지원청', '타파하교육지원청'], numbers = ['02-600-5876', '02-2210-1244', '02-390-5544', '02-2165-0257'];
+  const ops = [...[100, 200].flatMap(y => rule(50, y, 410, y)), ...[50, 160, 410].flatMap(x => rule(x, 100, x, 200))];
+  const row = (left, right) => read({ words:[...left.map((text, i) => word(text, 56, 120 + i * 20)), ...right.map((text, i) => word(text, 170, 120 + i * 20))], ops });
+  // The names fill their cell, as running text would. The numbers beside them tell that they are none.
+  assert.deepEqual(show((await row(offices, numbers))[0].blocks), [[[offices.join(' / '), numbers.join(' / ')]]]);
+  // Running text has several words in a line.
+  const text = ['가나다라 마바사아 자차카타파하 가나다라마바', '아자차카 타파하가 나다라마바사 바사아자차카', '사아자차 카타파하 가나다라마바 차카타파하가', '바사아자 차카타파'];
+  assert.deepEqual(show((await row(['가나', '다라'], text))[0].blocks), [[['가나 / 다라', text.join(' ')]]]);
+});
+
 test('the columns of a spreadsheet can stand close together', async () => {
   // Headings stand at the left and numbers at the right, so no gap goes through all rows.
   const names = ['서울점', '부산점', '대구점', '광주점', '대전점', '울산점'], numbers = [[32190, 78678, 7233], [8301, 77133, 9588], [73192, 3171, 26132], [63436, 53053, 84763], [695, 52109, 98157], [78476, 6608, 40487]];

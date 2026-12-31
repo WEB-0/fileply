@@ -295,13 +295,13 @@ function continues(p, b, width) {
   return room <= first.length * letter + a.size * .5;
 }
 
-/** Join the lines of each paragraph. `width` is the room inside a cell. */
-function paragraphs(flow, width) {
+/** Join the lines of each paragraph. `width` is the room inside a cell. In a list, every line stands for itself. */
+function paragraphs(flow, width, isList) {
   const blocks = [];
   for (const block of flow) {
     const last = blocks.at(-1);
     if (block.rows) blocks.push(block);
-    else if (last?.lines && continues(last, block, width)) {
+    else if (!isList && last?.lines && continues(last, block, width)) {
       last.lines.push(block);
       last.maxX1 = Math.max(last.maxX1, block.x1);
       if (last.lines.length === 2) last.pitch = block.y - last.lines[0].y;
@@ -347,24 +347,72 @@ function setPlace(p, left, right) {
 function setCellPlace(cell) {
   const lines = cell.blocks.flatMap(block => block.lines ?? []);
   if (!lines.length) return;
-  const left = Math.min(...lines.map(line => line.x0)) - cell.x, right = cell.x1 - Math.max(...lines.map(line => line.x1));
-  cell.align = Math.abs(left - right) < 4 && left > 4 ? 'center' : right < 8 && left > right * 2 + 4 ? 'right' : 'left';
+  const starts = lines.map(line => line.x0), ends = lines.map(line => line.x1), size = lines[0].size;
+  const spread = list => Math.max(...list) - Math.min(...list), left = Math.min(...starts) - cell.x, right = cell.x1 - Math.max(...ends);
+  // The longest line can fill the cell. So see where the others stand below it.
+  const isCentred = spread(lines.map(line => line.x0 + line.x1)) < size * 1.2 && (spread(starts) > size * .5 || spread(ends) < size);
+  cell.align = Math.abs(left - right) < 4 && left > 4 && isCentred ? 'center'
+    : right < 8 && left > right * 2 + 4 && left + right > size && (lines.length < 2 || spread(ends) < spread(starts)) ? 'right' : 'left';
   const above = Math.min(...lines.map(line => line.y - line.size)) - cell.y, below = cell.bottom - Math.max(...lines.map(line => line.y));
   cell.middle = Math.abs(above - below) < 6;
 }
 
-/** Letters of a scan come in many sizes. Those near the size of the running text are running text. */
+/**
+ * The words of a scan come in many sizes. Find those that the document has, and give each line the nearest one. Only the
+ * letters of Hangul are all of one height. Those of other languages just tell the size of the running text.
+ */
 function evenSizes(pages) {
-  const items = pages.flatMap(page => page.items).sort((a, b) => a.size - b.size);
-  let half = items.reduce((sum, item) => sum + item.str.length, 0) / 2;
-  const body = Math.round(items.find(item => (half -= item.str.length) <= 0)?.size ?? 0);
-  for (const item of items) item.size = Math.abs(item.size - body) < body * .25 ? body : Math.round(item.size);
+  const items = pages.flatMap(page => page.items), sizes = [];
+  if (!items.length) return;
+  const isNear = (a, b, share) => Math.abs(a / b - 1) < share, lettersOf = list => list.reduce((sum, item) => sum + item.str.length, 0);
+  const hangul = items.filter(item => /[\uAC00-\uD7A3]/.test(item.str)), isKorean = lettersOf(hangul) > lettersOf(items) * .3;
+  let rest = isKorean ? hangul : items;
+  const few = lettersOf(rest) * .03, most = isKorean ? .25 : .3;
+  while (rest.length && (isKorean || !sizes.length)) {
+    const [{ size, letters }] = [...new Set(rest.map(item => item.size))]
+      .map(size => ({ size, letters: lettersOf(rest.filter(item => isNear(item.size, size, .05))) })).sort((a, b) => b.letters - a.letters);
+    // A few letters that nearly have a size of the document were measured wrong.
+    if (letters > few || !sizes.some(other => isNear(size, other, most))) sizes.push(size);
+    rest = rest.filter(item => !isNear(item.size, size, .1));
+  }
+  const cheaper = (a, b) => b.cost < a.cost ? b : a;
+  for (const page of pages) {
+    // The words of a line were measured together.
+    const lines = page.items.reduce((out, item) => {
+      if (out.at(-1)?.[0].size === item.size) out.at(-1).push(item);
+      else out.push([item]);
+      return out;
+    }, []).filter(([item]) => sizes.some(size => isNear(item.size, size, most)));
+    // A line between two sizes has that of its neighbours, so another size has a price of its own.
+    let ways = sizes.map(() => ({ cost: 0, path: [] }));
+    for (const [item] of lines) {
+      const { cost, path } = ways.reduce(cheaper);
+      ways = sizes.map((size, i) => cheaper({ cost: cost + .04, path }, ways[i])).map((way, i) =>
+        ({ cost: way.cost + (isNear(item.size, sizes[i], most) ? Math.abs(item.size / sizes[i] - 1) : 1), path: [...way.path, sizes[i]] }));
+    }
+    const { path } = ways.reduce(cheaper);
+    lines.forEach((line, i) => line.forEach(item => { item.size = path[i]; }));
+    // Letters are a little lower than the size of their font.
+    for (const item of page.items) item.size = Math.round(item.size * 1.07);
+  }
 }
 
 const inCells = (blocks, visit) => blocks.forEach(block => {
   if (!block.rows) visit(block);
   else for (const cell of block.rows.flat()) inCells(cell.blocks, visit);
 });
+
+/**
+ * A cell can hold one thing in every line, such as the telephone numbers of several offices. Then what stands beside
+ * them in the other cells of the row is no running text, either.
+ */
+function findLists(row) {
+  const lists = row.filter(({ flow, room }) => flow.length > 2 && flow.filter(line => !line.rows && !/\s/.test(line.text)
+    && room - (line.x1 - line.x0) > line.size * 2).length >= flow.length * .8);
+  for (const cell of row) cell.isList = lists.some(({ flow }) => flow === cell.flow
+    || flow.length === cell.flow.length && flow.every((line, i) => Math.abs(line.y - cell.flow[i].y) < line.size * .35));
+}
+
 function finishCells(blocks) {
   for (const table of blocks) if (table.rows) {
     const { hidden } = table, cells = table.rows.flat();
@@ -377,8 +425,12 @@ function finishCells(blocks) {
     });
     for (const cell of cells) {
       const inset = Math.min(...cell.flow.map(block => block.x0)) - cell.x;
-      cell.blocks = finishCells(paragraphs(cell.flow, cell.x == null || !cell.flow.length ? 0
-        : Math.min(cell.colSpan === 1 ? reach[cell.col] : Infinity, cell.x1 - cell.x - 2 * Math.max(2, inset))));
+      cell.room = cell.x == null || !cell.flow.length ? 0
+        : Math.min(cell.colSpan === 1 ? reach[cell.col] : Infinity, cell.x1 - cell.x - 2 * Math.max(2, inset));
+    }
+    table.rows.forEach(findLists);
+    for (const cell of cells) {
+      cell.blocks = finishCells(paragraphs(cell.flow, cell.room, cell.isList));
       if (cell.x != null) setCellPlace(cell);
     }
     if (hidden) fitColumns(table, i => hidden[0][i]);

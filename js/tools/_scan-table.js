@@ -5,16 +5,17 @@ import { uiText } from '../lang.js';
 const LONG = 60;       // points. A shorter line can be the stroke of a large letter.
 const THICK = 4;       // points. What is thicker is no line.
 const DARK = 505;      // red, green and blue together. White is 765.
+const CLEAR = 60;      // A thin line below a gray heading is hardly darker than it, and a scan is not even.
 
 const toneOf = (color) => (color & 255) + (color >> 8 & 255) + (color >> 16 & 255);
 const pixelsOf = (canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
 
-/** The tone behind the letters of a box, or none if it is a picture. */
-function fillOf(tone, width, { x0, y0, x1, y1 }) {
+/** The tone behind the letters of a box, or none if it is a picture. What a light line parts could also be a heavy letter. */
+function fillOf(tone, width, { x0, y0, x1, y1, isParted }) {
   const counts = new Uint32Array(256);
   for (let y = y0; y < y1; y++) for (let i = y * width + x0; i < y * width + x1; i++) counts[tone[i] / 3 | 0]++;
   const most = counts.indexOf(Math.max(...counts)), near = counts.slice(Math.max(0, most - 12), most + 13);
-  return near.reduce((sum, count) => sum + count, 0) > (x1 - x0) * (y1 - y0) * .45 ? most : null;
+  return near.reduce((sum, count) => sum + count, 0) > (x1 - x0) * (y1 - y0) * (isParted ? .8 : .45) ? most : null;
 }
 
 /**
@@ -36,16 +37,27 @@ function darkAreas(tone, width, height, scale) {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++)
     if (full(Math.max(0, x - side + 1), Math.max(0, y - side + 1), x + 1, y + 1)) holds[y * width + x] = 1;
 
-  const step = 4, cols = Math.ceil(width / step), rows = Math.ceil(height / step), taken = new Uint8Array(cols * rows);
-  const take = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !taken[y * cols + x] && holds[y * step * width + x * step] && (taken[y * cols + x] = 1);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (take(x, y)) {
-    const area = [[x, y]];
+  const step = 4, cols = Math.ceil(width / step), rows = Math.ceil(height / step), areas = new Uint32Array(cols * rows);
+  const isDark = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && holds[y * step * width + x * step];
+  // A light line between two cells is thinner than a step.
+  const isJoined = (x, y, dx, dy) => [1, 2, 3].every((k) => holds[(y * step + dy * k) * width + x * step + dx * k]);
+  let id = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (isDark(x, y) && !areas[y * cols + x]) {
+    const area = [[x, y]], beyond = [];
     let [x0, y0, x1, y1] = [x, y, x, y];
+    areas[y * cols + x] = ++id;
     for (const [cx, cy] of area) {
       [x0, y0, x1, y1] = [Math.min(x0, cx), Math.min(y0, cy), Math.max(x1, cx), Math.max(y1, cy)];
-      for (const next of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) if (take(...next)) area.push(next);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isDark(cx + dx, cy + dy)) {
+        const at = (cy + dy) * cols + cx + dx;
+        if (!isJoined(cx, cy, dx, dy)) beyond.push(at);
+        else if (!areas[at]) {
+          areas[at] = id;
+          area.push([cx + dx, cy + dy]);
+        }
+      }
     }
-    const box = { x0: x0 * step, y0: y0 * step, x1: x1 * step + 1, y1: y1 * step + 1 };
+    const box = { x0: x0 * step, y0: y0 * step, x1: x1 * step + 1, y1: y1 * step + 1, isParted: beyond.some((at) => areas[at] !== id) };
     // Its edges can lie between two steps.
     while (box.x0 && holds[(box.y0 + box.y1 >> 1) * width + box.x0 - 1]) box.x0--;
     while (box.x1 < width && holds[(box.y0 + box.y1 >> 1) * width + box.x1]) box.x1++;
@@ -78,7 +90,7 @@ function darkRuns(tone, width, height, scale, shortest, holds) {
       let start = -1;
       for (let k = 0, i = p * side; k <= along; k++, i += next) {
         const value = k < along ? tone[i] : 765;
-        if (value < DARK && !holds[i] || inside && k < along && (value < 660 && tone[i - off] - value > 90 && tone[i + off] - value > 90 ||
+        if (value < DARK && !holds[i] || inside && k < along && (value < 660 && tone[i - off] - value > CLEAR && tone[i + off] - value > CLEAR ||
           holds[i] && value - tone[i - off] > 90 && value - tone[i + off] > 90)) {
           if (start < 0) start = k;
         } else if (start >= 0) {
@@ -163,11 +175,16 @@ function rulesAmong(lines, long, edges) {
   return rules;
 }
 
-/** A dark fill hides the lines between its cells. Those that end at it go on through it, but not through letters. */
+/**
+ * A dark fill hides the lines between its cells. Those that end at it go on through it, but not through letters.
+ * A light line has dark cells at both sides. One would see it in the next cell, too.
+ */
 function throughFills(rules, fills, dark) {
+  const isLight = ({ axis, first, end, min, max }) => first > 4 && [first - 4, end + 2]
+    .every((p) => (axis === 0 ? dark(p, min, p + 3, max) : dark(min, p, max, p + 3)) > 1.5 * (max - min));
   for (const { x0, y0, x1, y1 } of fills) for (const axis of [0, 1]) {
     const [left, right, top, bottom] = axis === 0 ? [x0, x1, y0, y1] : [y0, y1, x0, x1];
-    for (const line of rules.filter((line) => line.axis === axis && line.pos > left + 6 && line.pos < right - 6)) {
+    for (const line of rules.filter((line) => line.axis === axis && line.pos > left + 6 && line.pos < right - 6 && !isLight(line))) {
       const [a, b] = [Math.round(line.pos) - 2, Math.round(line.pos) + 3], room = 5 * (bottom - top);
       if ((axis === 0 ? dark(a, top, b, bottom) : dark(top, a, bottom, b)) < room * .95) continue;
       if (Math.abs(line.min - bottom) < 6) line.min = top;
