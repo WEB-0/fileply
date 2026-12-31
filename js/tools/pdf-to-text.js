@@ -40,7 +40,7 @@ export default {
           : h('p', { class: 'muted' }, uiText('이 쪽에는 추출할 수 있는 글자가 없습니다.')));
     } finally { doc.destroy(); }
   },
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, signal }) {
     const file = files[0];
     const doc = await openDoc(file);
     try {
@@ -48,7 +48,7 @@ export default {
       const parts = [];
       const empty = [];
       let count = 0;
-      for (const [k, t] of (await readPages(doc, idx, { progress, recognize: opts.recognize, file })).entries()) {
+      for (const [k, t] of (await readPages(doc, idx, { progress, recognize: opts.recognize, file, signal })).entries()) {
         // 합친 TXT가 아닌 원본에서 읽은 본문만 셉니다.
         if (!t) empty.push(idx[k]);
         for (const char of t) if (!/\s/.test(char)) count++;

@@ -7,7 +7,7 @@ import { noText } from './_cv-text.js';
 import { tableCss, tableHtml } from './_text-export.js';
 
 /** Paragraphs of a file, with the tables of Hangul files and PDFs between them. */
-async function blocksOf(file, { pages, recognize }, progress) {
+async function blocksOf(file, { pages, recognize }, progress, signal) {
   const kind = extOf(file.name);
   const lines = (text) => text.split(/\r\n?|\n/);
   if (kind === 'txt') return { blocks: lines(await file.text()) };
@@ -19,7 +19,7 @@ async function blocksOf(file, { pages, recognize }, progress) {
     const [{ openDoc, exportPages }, { plainBlocks, readPdf }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
     const doc = await openDoc(file);
     try {
-      const read = await readPdf(doc, exportPages(pages, doc.numPages), { progress, recognize, file });
+      const read = await readPdf(doc, exportPages(pages, doc.numPages), { progress, recognize, file, signal });
       return {
         blocks: read.pages.flatMap((page) => plainBlocks(page.blocks)),
         textless: read.pages.filter((page) => !page.blocks.length).map((page) => page.n - 1),
@@ -79,7 +79,7 @@ export default {
     ? 'Each file becomes a chapter named after the file. Images and layout are omitted, and tables are kept from Hangul and PDF files. Scans need OCR.'
     : '파일 이름은 목차와 각 장의 제목이 됩니다. 본문 글자를 옮기며 표는 한글 문서와 PDF에서 옮깁니다. 스캔한 문서는 먼저 OCR을 실행하세요.',
   action: english ? 'Create EPUB' : '전자책 만들기',
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, signal }) {
     const Zip = await lib.jszip(),
       zip = new Zip();
     const title = opts.title.trim() || baseName(files[0].name);
@@ -95,7 +95,7 @@ export default {
       refs = [];
     for (const [i, f] of files.entries()) {
       progress(i / files.length, f.name);
-      const read = await blocksOf(f, opts, (done, message) => progress((i + (done || 0)) / files.length, message));
+      const read = await blocksOf(f, opts, (done, message) => progress((i + (done || 0)) / files.length, message), signal);
       const chapter = markup(read.blocks);
       if (!chapter.replace(/<[^>]*>/g, '').trim()) throw noText(f.name + (english ? ' — no text.' : ' — 본문을 찾지 못했습니다.'));
       textless.push(...(read.textless ?? []));

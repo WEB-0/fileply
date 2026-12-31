@@ -179,7 +179,8 @@ export async function pageText(doc, n) {
   }
   if (line) lines.push(line);
   page.cleanup();
-  return lines.map(l => l.replace(/\s+$/g, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  // Browsers name the space of some fonts with a control character, and no Office file may hold one.
+  return lines.map(l => l.replace(/[\0-\x1F\x7F\uFFFE\uFFFF]/g, ' ').replace(/\s+$/g, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // ── pdf-lib: 만들고 고치기 ─────────────────────────────────────────────

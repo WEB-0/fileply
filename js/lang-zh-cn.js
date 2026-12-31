@@ -567,6 +567,7 @@ export default {
   "How to use": "使用说明",
   "Add files": "添加文件",
   "Add more files": "添加更多文件",
+  "Add more": "添加文件",
   "Add at least @1 files.": "请至少添加 @1 个文件。",
   "Settings": "设置",
   "Merge order": "合并顺序",
@@ -1182,6 +1183,7 @@ export default {
   "This is a scan without text. Its text has to be read before it can be converted.": "这是没有文字的扫描件，需要先识别文字才能转换。",
   "No text was found in the scan.": "未在扫描图像中找到文字。",
   "Pages without text were added as images: @1.": "没有文字的页面已作为图片放入：@1",
+  "Each page was added as an image.": "每一页都已作为图片放入。",
   "No text was found on pages: @1.": "未找到文字的页面：@1",
   "Pages without text were left out: @1.": "没有文字的页面已略过：@1",
   "Text, tables and pictures (editable)": "文字、表格和图片（可编辑）",
@@ -1192,5 +1194,8 @@ export default {
   "Merge, split, organize, export to images, Word, PPTX, Excel and TXT": "合并、拆分、整理页面，导出为图片、Word、PPTX、Excel 和 TXT",
   "Bookmarks": "书签",
   "File": "文件",
-  "Reading page @1 of @2": "正在读取第 @1 / @2 页"
+  "Reading page @1 of @2": "正在读取第 @1 / @2 页",
+  "Edit text and scans, draw, detect fields and personalize PDFs": "修改原文和扫描件中的文字、添加图形、识别表单并按名单生成 PDF",
+  "Storage cleanup": "存储空间清理",
+  "Scan a selected folder on the web or your entire computer in the desktop app.": "网页版扫描所选文件夹，桌面应用扫描整台电脑。"
 };

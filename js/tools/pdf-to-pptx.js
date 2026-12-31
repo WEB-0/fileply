@@ -1,6 +1,7 @@
 import { hasModel } from './_ocr-languages.js';
 import { scanReader,recognitionField } from './_scan-reader.js';
 import { editableLayer,scannedLayer } from './_ppt-edit.js';
+import { plainText } from './_symbols.js';
 import { english, uiText, localize } from '../lang.js';
 const t = (ko, en) => english ? localize(en) : ko;
 import { baseName, UserError, tick, MIME } from '../core/files.js';
@@ -63,8 +64,8 @@ export default {
       return c;
     } finally { doc.destroy(); }
   },
-  async run({ files, opts, progress }) {
-    const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress,files[0]) : null;
+  async run({ files, opts, progress, signal }) {
+    const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress,files[0],signal) : null;
     const file = files[0], base = baseName(file.name), textless = [];
     const doc = await openDoc(file);
     try {
@@ -103,7 +104,7 @@ export default {
         c.width = c.height = 0;
         const text = await pageText(doc, idx[k] + 1);
         if (!text && !layer?.recognized) textless.push(idx[k]);
-        if (opts.notes && text) slide.addNotes(text.slice(0, 20000));
+        if (opts.notes && text) slide.addNotes(plainText(text).slice(0, 20000));
         await tick();
       }
       progress(0.95, uiText('PPT 파일로 묶는 중'));

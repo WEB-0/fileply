@@ -52,10 +52,10 @@ export function routes(file) {
 
 export const targets = (file) => [...routes(file).keys()];
 
-export async function convert(job, dpi, progress) {
+export async function convert(job, dpi, progress, signal) {
   const steps = routes(job.file).get(job.target);
   if (!steps) throw new UserError(uiText('지원 안 됨'));
-  if (steps.length === 1) return directConvert(job, dpi, progress);
+  if (steps.length === 1) return directConvert(job, dpi, progress, signal);
   let inputs = [job.file];
   for (const [index, target] of steps.entries()) {
     const out = [];
@@ -65,6 +65,7 @@ export async function convert(job, dpi, progress) {
         dpi,
         (fraction, message) =>
           progress((index + (i + (fraction || 0)) / inputs.length) / steps.length, message),
+        signal,
       );
       out.push(...normOutputs(part));
     }
@@ -102,7 +103,7 @@ export function createJob(file) {
 
 // Hand off to the same lazy-loaded converters as the individual tools.
 // A matching extension is an explicit pass-through, never an extra lossy encode.
-async function directConvert(job, dpi, progress) {
+async function directConvert(job, dpi, progress, signal) {
   const { file, target } = job;
   if (!direct(file).includes(target)) throw new UserError(uiText('지원 안 됨'));
   if (original(file, target)) return { name: file.name, blob: file, note: uiText('원본 유지') };
@@ -110,7 +111,7 @@ async function directConvert(job, dpi, progress) {
   const pages = usesPages(file, target) ? job.pages : '';
   const run = async (id, options) => {
     const tool = (await import(`./${id}.js`)).default;
-    return tool.run({ files: [file], opts: { pages, dpi, ...options }, progress });
+    return tool.run({ files: [file], opts: { pages, dpi, ...options }, progress, signal });
   };
   if (extOf(file.name) === 'docx') return run('word-batch', { format: target, merge: false });
   if (kind === 'hangul') {

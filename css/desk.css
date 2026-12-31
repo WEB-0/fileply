@@ -289,6 +289,9 @@
 /* Korean names were chosen to fit. The others need room to wrap. */
 html[lang=ko] :is(.desk-copy :is(strong,small),.desk-lists button){white-space:nowrap}
 html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
+.desk-copy,html:not([lang=ko]) .desk-lists button{text-wrap:balance}
+/* Text without spaces breaks between its letters, or between its phrases where that is known. */
+.desk:is(:lang(ja),:lang(zh)){word-break:normal;word-break:auto-phrase}
 
 @media(max-width:1180px){
   .start-work.desk{grid-template-columns:186px minmax(0,1fr);gap:0 28px}
@@ -331,6 +334,7 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk-more{gap:7px 6px;margin:0 8px}
   .desk .desk-more button{flex-basis:calc(14.28% - 6px);height:38px}
   .desk-options input[type=text]{height:38px;font-size:16px}
+  .desk:is(:lang(ja),:lang(zh)) .desk-options input[type=text]{width:168px}
   .desk-seg button{padding:8px 12px}
   .desk-note{min-height:60px;padding:0 4px}
   .desk .desk-note.on{gap:8px;min-height:56px;padding:0 8px 0 13px;border-radius:28px}
@@ -349,7 +353,7 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk .desk-more button{font-size:11.5px;letter-spacing:-.03em}
 }
 @media(max-width:360px){
-  html[lang] .desk-copy :is(strong,small){white-space:normal;word-break:keep-all}
+  html[lang=ko] .desk-copy :is(strong,small){white-space:normal}
   html:not([lang=ko]) .desk .desk-acts{grid-column:1/-1}
   .desk .desk-format{font-size:12.5px}
   .desk .desk-note.on{flex-wrap:wrap;padding-block:10px;row-gap:8px}

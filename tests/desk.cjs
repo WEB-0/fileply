@@ -182,6 +182,10 @@ const { readFile } = require('node:fs/promises');
     assert.match(await save('html'), /<td colspan="2">합친 칸<\/td><\/tr><tr><td>왼쪽<\/td><td>오른쪽<\/td>/);
     assert.match(await save('md'), /\n\| 합친 칸 \| {2}\|\n\| --- \| --- \|\n\| 왼쪽 \| 오른쪽 \|\n/);
     assert.match(await save('epub', 'c0.xhtml'), /<td colspan="2"><p>합친 칸<\/p><\/td>/);
+    // PowerPoint shows the pages as pictures, and says so without calling them empty.
+    await save('pptx', 'ppt/presentation.xml');
+    assert.match(await p.line(), /쪽마다 그림으로 넣었습니다\./);
+    assert.doesNotMatch(await p.line(), /글자/);
     // Word keeps the table with a page range as well.
     await p.click('.desk-set');
     await p.fill('.desk-options input[type=text]', '1');
@@ -213,7 +217,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   async function narrow() {
-    for (const [width, lang, blank] of [[390, 'ko', '저장됨'], [320, 'ja', '保存しました']]) {
+    for (const [width, lang, blank] of [[390, 'ko', '저장됨'], [320, 'ja', '保存済み']]) {
       const p = await open({ viewport: { width, height: 740 }, isMobile: true, hasTouch: true }, '?dev&lang=' + lang);
       await p.drop([['안내.hwpx', 1]]);
       await p.locator('.desk h1').waitFor();

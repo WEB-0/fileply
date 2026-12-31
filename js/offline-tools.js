@@ -20,7 +20,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
+          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx docx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
@@ -38,7 +38,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _hwp-text _text-export _batch _batch-limit pdf-to-hwpx _cv-text',
+          'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _hwp-text _text-export _batch _batch-limit pdf-to-hwpx _cv-text _symbols',
         ),
         ...modules('rhwp rhwpWasm mammoth purify jszip docx pdflib fontkit hbSubset fontRegular fontBold'),
       ],

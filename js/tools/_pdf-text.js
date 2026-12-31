@@ -12,7 +12,7 @@ import { pageTables } from './_ruled-grid.js';
 
 const CJK = '\\u3131-\\u318E\\uAC00-\\uD7A3\\u4E00-\\u9FFF';
 const CJK_END = new RegExp(`[${CJK}]$`), CJK_START = new RegExp(`^[${CJK}]`);
-const BULLET = /^(?:[•·∙ㆍ․‧◦○●◎□■◇◆▶▷※☞\-–—*]|\(?\d{1,2}[.)]|\(?[가-하][.)]|[①-⑳]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)\s?/;
+const BULLET = /^(?:[•·∙ㆍ․‧◦○●◎◉❍□■▪▫❑❒◇◆❖▶▷➢➔✓✔✗☐☑☒★☆※☞\-–—*]|\(?\d{1,2}[.)]|\(?[가-하][.)]|[①-⑳]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)\s?/;
 // These never start a word, so a line that begins with one goes on with the word before it.
 const TAIL = /^(?:(?:[습입합됩]?니)?다[.?!]|(?:을|를|은|는|의|에|로|와|에서|에게|으로|까지|부터|들[은을의이])(?=[\s,.)]))/;
 const clean = s => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
@@ -343,9 +343,9 @@ function finishCells(blocks) {
 /**
  * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned }], body }.
  * `body` is the size of the running text. `recognize` is the language of scanned pages, if they
- * are to be read as well.
+ * are to be read as well, and `signal` stops the reading of one.
  */
-export async function readPdf(doc, idx, { progress = () => {}, recognize, file } = {}) {
+export async function readPdf(doc, idx, { progress = () => {}, recognize, file, signal } = {}) {
   const pages = [];
   const detect = async (page, { items, rules, rotation }) => pageTables(page, items, rules, rotation).catch(() => []);
   for (const [k, index] of idx.entries()) {
@@ -364,7 +364,7 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file }
   const scans = hasModel(recognize) ? pages.filter(page => !page.items.length) : [];
   if (scans.length) {
     const [{ scanReader }, { scanTables }] = await Promise.all([import('./_scan-reader.js'), import('./_scan-table.js')]);
-    const reader = scanReader(recognize, progress, file);
+    const reader = scanReader(recognize, progress, file, signal);
     try {
       const found = await scanTables(doc, [...new Set(scans.map(page => page.n))], reader, true, (done, message) => progress(.1 + done * .9, message));
       for (const page of scans) {

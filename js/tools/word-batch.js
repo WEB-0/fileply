@@ -162,7 +162,12 @@ async function hangul(file, format) {
     const result = JSON.parse(doc.pasteHtml(0, 0, 0, fragment.innerHTML));
     if (!result.ok)
       throw new UserError(t('한글 문서를 만들지 못했어요.', 'Could not create a Hangul document.'));
-    const bytes = format === 'hwpx' ? doc.exportHwpx() : doc.exportHwp();
+    let bytes = doc.exportHwpx();
+    if (format === 'hwp') {
+      // Written straight to HWP, a pasted table lacks a part of its record. Read back from HWPX, it is whole.
+      const whole = new HwpDocument(bytes);
+      try { bytes = whole.exportHwp(); } finally { whole.free(); }
+    }
     if (!bytes.length) throw new UserError(t('결과 문서가 비어 있어요.', 'Empty document.'));
     return {
       name: baseName(file.name) + '.' + format,

@@ -567,6 +567,7 @@ export default {
   "How to use": "使用說明",
   "Add files": "新增檔案",
   "Add more files": "新增更多檔案",
+  "Add more": "新增檔案",
   "Add at least @1 files.": "請至少新增 @1 個檔案。",
   "Settings": "設定",
   "Merge order": "合併順序",
@@ -1182,6 +1183,7 @@ export default {
   "This is a scan without text. Its text has to be read before it can be converted.": "這是沒有文字的掃描檔，需要先辨識文字才能轉換。",
   "No text was found in the scan.": "未在掃描影像中找到文字。",
   "Pages without text were added as images: @1.": "沒有文字的頁面已作為圖片放入：@1",
+  "Each page was added as an image.": "每一頁都已作為圖片放入。",
   "No text was found on pages: @1.": "未找到文字的頁面：@1",
   "Pages without text were left out: @1.": "沒有文字的頁面已略過：@1",
   "Text, tables and pictures (editable)": "文字、表格和圖片（可編輯）",
@@ -1192,5 +1194,8 @@ export default {
   "Merge, split, organize, export to images, Word, PPTX, Excel and TXT": "合併、分割、整理頁面，匯出為圖片、Word、PPTX、Excel 和 TXT",
   "Bookmarks": "書籤",
   "File": "檔案",
-  "Reading page @1 of @2": "正在讀取第 @1 / @2 頁"
+  "Reading page @1 of @2": "正在讀取第 @1 / @2 頁",
+  "Edit text and scans, draw, detect fields and personalize PDFs": "修改原文和掃描文件中的文字、加入圖形、辨識表單並依名單產生 PDF",
+  "Storage cleanup": "儲存空間清理",
+  "Scan a selected folder on the web or your entire computer in the desktop app.": "網頁版掃描所選資料夾，桌面應用程式掃描整部電腦。"
 };

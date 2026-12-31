@@ -34,7 +34,7 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
         for (const name of ['Merge PDFs @1.pdf', '写真.pdf']) dt.items.add(await PS.sample.pdf(2, { name }));
         document.querySelector('.studio-hero').dispatchEvent(new DragEvent('drop', { dataTransfer: dt }));
       });
-      await p.getByText('1つのPDFに結合', { exact: true }).click();
+      await p.locator('.desk-tasks [data-tool=merge]').filter({ hasText: 'PDFを結合' }).click();
       await p.locator('.work-run .btn-primary').filter({ hasText: '結合する' }).waitFor();
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       const names = () => p.locator('.fi-name').allTextContents();

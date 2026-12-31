@@ -171,6 +171,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   }
   // Pages without text, which a format made from text cannot hold.
   function gaps(textless) {
+    if (textless.some(({ left }) => left === 'drawn')) return [h('span', { class: 'desk-failed' }, uiText('쪽마다 그림으로 넣었습니다.'))];
     return textless.map(({ file, pages, left, read }) => h('span', { class: 'desk-failed' }, one ? '' : file.name + ' — ',
       left === 'picture' ? uiText`${pages}쪽은 글자가 없어 그림으로 넣었습니다.`
         : read ? uiText`${pages}쪽에서는 글자를 찾지 못했습니다.` : uiText`${pages}쪽은 글자가 없어 빠졌습니다.`));
@@ -178,7 +179,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   // The one step that gets a stopped file further, right where its reason is shown.
   function remedy(format, failed, textless = []) {
     const files = reason => failed.filter(item => item.reason === reason).map(item => item.file);
-    if (!values.read && readable.has(format) && (files('scan').length || textless.length)) {
+    if (!values.read && readable.has(format) && (files('scan').length || textless.some(({ left }) => left !== 'drawn'))) {
       return [action(uiText('글자 읽고 바꾸기'), () => { set('read', true); press(format); })];
     }
     if (files('locked').length) return [action(uiText('암호 입력'), () => press(format))];

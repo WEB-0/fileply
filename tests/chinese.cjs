@@ -35,7 +35,7 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
           dt.items.add(await PS.sample.pdf(2, { name }));
         document.querySelector('.studio-hero').dispatchEvent(new DragEvent('drop', { dataTransfer: dt }));
       });
-      await p.getByText('合并为一份 PDF', { exact: true }).click();
+      await p.locator('.desk-tasks [data-tool=merge]').filter({ hasText: '合并 PDF' }).click();
       await p.locator('.work-run .btn-primary').filter({ hasText: '合并文件' }).waitFor();
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       const names = () => p.locator('.fi-name').allTextContents();

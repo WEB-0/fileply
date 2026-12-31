@@ -48,7 +48,7 @@ function toGrid(rows, seps, em,value) {
 }
 
 /** 쪽들을 읽어 표로 만듭니다. → [{ n, grid }] */
-async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue, file) {
+async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue, file, signal) {
   const pages = [], scans = [];
   for (let k = 0; k < idx.length; k++) {
     if (k % 4 === 0) { progress(k / idx.length * (hasModel(recognize) ? 0.1 : 1), uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
@@ -60,7 +60,7 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
     if (!items.length) scans.push(pages.at(-1));
   }
   if (scans.length && hasModel(recognize)) {
-    const reader = scanReader(recognize, progress, file);
+    const reader = scanReader(recognize, progress, file, signal);
     try {
       const found = await scanTables(doc, scans.map(p => p.n), reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
       for (const page of scans) {
@@ -139,13 +139,13 @@ const def = {
           rows.map((r,i) => h('tr', null, r.map((v,j) => spans.get(i+','+j) === null ? null : h('td', { ...spans.get(i+','+j), class: typeof v === 'number' ? 'num' : '' }, v == null ? '' : String(v))))))));
     } finally { doc.destroy(); }
   },
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, signal }) {
     const file = files[0], base = baseName(file.name);
     const doc = await openDoc(file);
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))];
       const one = opts.sheets === 'one';
-      const read = await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s, file);
+      const read = await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s, file, signal);
       const pages = read.filter(p => p.grid.length), textless = read.filter(p => !p.grid.length).map(p => p.n - 1);
       if (!pages.length) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
       progress(0.92, uiText('표 파일을 만드는 중'));

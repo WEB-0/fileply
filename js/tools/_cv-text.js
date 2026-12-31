@@ -1,9 +1,12 @@
 // PDF 글자 조각을 “보이는 그대로의 좌표”(왼쪽 위가 0,0 · 단위 pt)로 읽는 공통 함수
 // _pdf-text, pdf-to-xlsx, _ppt-edit 이 함께 씁니다.
 import { UserError } from '../core/files.js';
+import { plainItems } from './_symbols.js';
 
 const CJK = /[\u1100-\u11FF\u3040-\u30FF\u3131-\u318E\u3400-\u9FFF\uAC00-\uD7A3]/;
 const WESTERN = /[\p{Script=Latin}\p{Nd}]/u;
+// Browsers name the space of some fonts, such as NanumGothic, with a control character.
+const CONTROLS = /[\0-\x1F\x7F\uFFFE\uFFFF]/g;
 const isWidened = (a, b) => CJK.test(a) ? WESTERN.test(b) : WESTERN.test(a) && CJK.test(b);
 
 /**
@@ -21,7 +24,7 @@ async function dropFalseSpaces(page, items) {
   fnArray.forEach((fn, i) => {
     if (fn !== window.pdfjsLib.OPS.showText) return;
     for (const glyph of argsArray[i][0]) {
-      const text = glyph?.unicode;
+      const text = glyph?.unicode?.replace?.(CONTROLS, ' ');
       if (typeof text !== 'string') continue;
       if (!text.trim()) { space = true; continue; }
       for (const char of text.normalize('NFKC')) { letters.push({ char, space }); space = false; }
@@ -108,7 +111,9 @@ export async function pageItems(page, { upright = false, typed = false } = {}) {
   let vp = page.getViewport({ scale: 1 });
   const tc = await page.getTextContent();
   const T = window.pdfjsLib.Util.transform;
+  for (const it of tc.items) if (it.str) it.str = it.str.replace(CONTROLS, ' ');
   await dropFalseSpaces(page, tc.items);
+  await plainItems(page, tc.items);
   if (upright) {
     const turns = [0, 0, 0, 0];
     for (const it of tc.items) {
@@ -174,7 +179,7 @@ export function joinItems(list, wideGap = null) {
     if (last) {
       const gap = it.x - last.x1, em = Math.min(it.size, last.size);
       if (wideGap && gap > em * 2.5) s += wideGap;
-      else if (gap > em * (it.joined === last ? 0.6 : 0.18) && !/\s$/.test(s)) s += ' ';
+      else if ((last.spaced || gap > em * (it.joined === last ? 0.6 : 0.18)) && !/\s$/.test(s)) s += ' ';
     }
     s += it.str;
     last = it;

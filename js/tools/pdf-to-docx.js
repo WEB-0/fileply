@@ -165,8 +165,8 @@ function sectionsOf(pages) {
   return sections;
 }
 
-async function buildText(D, doc, idx, progress, rich, recognize, file) {
-  const { pages, body } = await readPdf(doc, idx, { progress: (f, m) => progress(f * 0.7, m), recognize, file });
+async function buildText(D, doc, idx, progress, rich, scans) {
+  const { pages, body } = await readPdf(doc, idx, { progress: (f, m) => progress(f * 0.7, m), ...scans });
   if (!pages.some(p => p.blocks.length)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
   const pitches = pages.flatMap(p => p.blocks).filter(p => p.pitch).map(p => p.pitch / p.size).sort((a, b) => a - b);
   const ratio = Math.min(2, Math.max(1.2, pitches[pitches.length >> 1] ?? 1.45));
@@ -265,11 +265,11 @@ export default {
           : h('p', { class: 'muted' }, uiText`${first + 1}쪽에는 글자가 없어 쪽 전체가 그림으로 들어갑니다.`));
     } finally { doc.destroy(); }
   },
-  async run({ files, opts, progress }) {
+  async run({ files, opts, progress, signal }) {
     if (files.length > 1) {
       const results = [];
       for (const [i,file] of files.entries())
-        results.push(await this.run({files:[file],opts,progress:f=>progress((i+(f||0))/files.length,file.name)}));
+        results.push(await this.run({files:[file],opts,signal,progress:f=>progress((i+(f||0))/files.length,file.name)}));
       return results;
     }
     const file = files[0];
@@ -280,7 +280,7 @@ export default {
       const D = await lib.docx();
       const { docx, note, textless } = opts.mode === 'image'
         ? await buildImage(D, doc, idx, opts.dpi, progress)
-        : await buildText(D, doc, idx, progress, opts.mode === 'rich', opts.recognize, file);
+        : await buildText(D, doc, idx, progress, opts.mode === 'rich', { recognize: opts.recognize, file, signal });
       progress(0.97, uiText('Word 파일로 묶는 중'));
       return { name: baseName(file.name) + '.docx', blob: await D.Packer.toBlob(docx), note, textless };
     } finally { doc.destroy(); }

@@ -17,8 +17,8 @@ const { readFile } = require('node:fs/promises');
     p.on('download', download => p.saved.push(download));
     await p.goto(url + query);
     await p.waitForFunction(() => window.PS);
-    // Each entry is [name, pages, password]. A page is its text, a table as rows of words, or a
-    // picture of its text for { scan }. No pages stands for a damaged file.
+    // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
+    // picture of its text for { scan }, a { list }, or { printed } lines. No pages stands for a damaged file.
     p.drop = list => p.evaluate(async list => {
       const { StandardFonts } = await PS.lib.pdflib();
       const { newPdf, savePdf, qpdf } = await import('./js/core/pdf.js');
@@ -26,11 +26,13 @@ const { readFile } = require('node:fs/promises');
       PS.lib.tesseract = async () => ({ createWorker: async () => ({
         async recognize({ width }) {
           window.pagesRead = (window.pagesRead ?? 0) + 1;
+          // Ending the engine within a page leaves that page without an answer.
+          if (window.longPage) await new Promise(() => {});
           const at = (x0, x1) => ({ x0: x0 * width, x1: x1 * width, y0: 300, y1: 330 });
           return { data: { lines: [{ text: 'SCANNED LETTER\n', bbox: at(.1, .4), baseline: { y0: 328, y1: 328 },
             words: [{ text: 'SCANNED', bbox: at(.1, .25), confidence: 95 }, { text: 'LETTER', bbox: at(.27, .4), confidence: 95 }] }] } };
         },
-        async terminate() {},
+        async terminate() { window.engineEnded = true; },
       }) });
       const dataTransfer = new DataTransfer();
       for (const [name, pages, password] of list) {
@@ -48,6 +50,31 @@ const { readFile } = require('node:fs/promises');
             ctx.font = '24px sans-serif';
             ctx.fillText(content.scan, 60, 110);
             page.drawImage(await pdf.embedPng(canvas.toDataURL()), { x: 0, y: 0, width: 595, height: 842 });
+          } else if (content.list) {
+            // Word takes bullets from a symbol font, whose letters have no code but U+F0B7 and the like.
+            const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText } = await PS.lib.pdflib();
+            const codes = pdf.context.register(pdf.context.flateStream('begincmap 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <B7> <F0B7> endbfchar endcmap'));
+            page.node.setFontDictionary(PDFName.of('Marks'), pdf.context.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'SymbolMT', FirstChar: 183, LastChar: 183, Widths: [460], ToUnicode: codes }));
+            content.list.forEach((text, i) => {
+              page.pushOperators(beginText(), setFontAndSize('Marks', 12), moveText(60, 740 - i * 18), showText(PDFHexString.of('B7')), endText());
+              page.drawText(text, { x: 78, y: 740 - i * 18, size: 12, font });
+            });
+          } else if (content.printed) {
+            // Chrome calls the space of some fonts U+0001 and says beside every one that it is a space.
+            const { PDFName, PDFHexString, PDFOperator, beginText, setFontAndSize, moveText, showText, endText } = await PS.lib.pdflib();
+            const codes = pdf.context.register(pdf.context.flateStream('begincmap 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <20> <0001> endbfchar 1 beginbfrange <21> <7E> <0021> endbfrange endcmap'));
+            const width = text => font.widthOfTextAtSize(text, 12), hex = text => PDFHexString.of([...text].map(char => char.charCodeAt(0).toString(16)).join(''));
+            page.node.setFontDictionary(PDFName.of('Print'), pdf.context.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'Arial', FirstChar: 32, LastChar: 126,
+              Widths: Array.from({ length: 95 }, (_, i) => font.widthOfTextAtSize(String.fromCharCode(32 + i), 1000)), ToUnicode: codes }));
+            content.printed.forEach((text, i) => {
+              page.pushOperators(beginText(), setFontAndSize('Print', 12), moveText(60, 740 - i * 40));
+              text.split(/( )/).forEach((part, k, parts) => {
+                if (k) page.pushOperators(moveText(width(parts[k - 1]), 0));
+                if (part === ' ') page.pushOperators(PDFOperator.of('BDC', ['/Span<</ActualText ( ) >>']), showText(hex(part)), PDFOperator.of('EMC'));
+                else page.pushOperators(showText(hex(part)));
+              });
+              page.pushOperators(endText());
+            });
           } else if (Array.isArray(content)) {
             const line = (x0, y0, x1, y1) => page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 } });
             for (let i = 0; i <= content.length; i++) line(60, 700 - i * 30, 360, 700 - i * 30);
@@ -134,6 +161,46 @@ const { readFile } = require('node:fs/promises');
     console.log('One document: tasks, lists, eight formats and a page range passed');
   }
 
+  async function bullets() {
+    const p = await open();
+    await p.drop([['list.pdf', [{ list: ['First point', 'Second point'] }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    const save = async (format, count, part) => {
+      await p.click(`[data-format=${format}]`);
+      await p.done(format);
+      return p.inside(await last(p, count), part);
+    };
+    const words = xml => xml.replace(/<\/\w+:p>/g, '|').replace(/<[^>]*>/g, '');
+    assert.match(words(await save('docx', 1, 'word/document.xml')), /^• First point\|• Second point\|/);
+    assert.match(words(await save('pptx', 2, 'ppt/slides/slide1.xml')), /•\|First point\|•\|Second point/);
+    const hangul = await save('hwpx', 3, 'Contents/section0.xml');
+    assert.match(words(hangul), /•\s*First point\|•\s*Second point/);
+    // Nor may the bullet stay in the symbol font, which has no letter for it.
+    assert.doesNotMatch(await p.inside(await last(p, 3), 'Contents/header.xml'), /face="Symbol/);
+    console.log('Bullets of a symbol font: ordinary characters in Word, PowerPoint and Hangul passed');
+  }
+
+  async function printed() {
+    const p = await open();
+    await p.drop([['printed.pdf', [{ printed: ['Bring a warm coat', 'and some water'] }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    const save = async (format, count) => {
+      await p.click(`[data-format=${format}]`);
+      await p.done(format);
+      return last(p, count);
+    };
+    const words = xml => xml.replace(/<\/\w+:p>/g, '|').replace(/<[^>]*>/g, '');
+    assert.match(words(await p.inside(await save('docx', 1), 'word/document.xml')), /^Bring a warm coat/);
+    assert.match((await save('txt', 2)).bytes.toString(), /^Bring a warm coat\s+and some water/);
+    // PowerPoint calls a file damaged for a single control character.
+    const notes = await p.inside(await save('pptx', 3), 'ppt/notesSlides/notesSlide1.xml');
+    assert.ok(await p.evaluate(xml => !new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror'), notes), 'the notes can be read');
+    assert.match(words(notes), /Bring a warm coat/);
+    // The engine would put every letter into a box of its own.
+    assert.match(words(await p.inside(await save('hwpx', 4), 'Contents/section0.xml')), /Bring a warm coat/);
+    console.log('A page printed by a browser: the spaces stay, and every file can be read passed');
+  }
+
   async function scans() {
     const p = await open();
     await p.drop([['scan.pdf', [{ scan: 'Scanned letter' }]]]);
@@ -166,7 +233,29 @@ const { readFile } = require('node:fs/promises');
     await p.act('글자 읽고 바꾸기');
     await p.locator('.desk-note.saved').waitFor();
     assert.match((await last(p, 3)).bytes.toString(), /Typed page\s+SCANNED LETTER/);
-    console.log('Scans: the reason, reading the text once and mixed documents passed');
+
+    // Stopping ends the engine within a page and saves nothing. The next format starts right away.
+    await p.goto(url + '?dev&lang=ko');
+    await p.waitForFunction(() => window.PS);
+    p.saved.length = 0;
+    await p.evaluate(() => { window.longPage = true; });
+    await p.drop([['long.pdf', [{ scan: 'Scanned letter' }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=txt]');
+    await p.act('글자 읽고 바꾸기');
+    await p.waitForFunction(() => window.pagesRead === 1);
+    await p.act('취소');
+    assert.match(await p.line(), /누르면 바로 바꿔서 저장합니다/);
+    assert.equal(await p.locator('.desk .run').count(), 0);
+    assert.ok(await p.evaluate(() => window.engineEnded));
+    await p.click('[data-format=jpg]');
+    await p.done('jpg');
+    assert.equal((await last(p, 1)).name, 'long.jpg');
+    await p.evaluate(() => { window.longPage = false; });
+    await p.click('[data-format=txt]');
+    await p.done('txt');
+    assert.equal((await last(p, 2)).bytes.toString().trim(), 'SCANNED LETTER');
+    console.log('Scans: the reason, reading the text once, mixed documents and stopping passed');
   }
 
   async function locked() {
@@ -238,8 +327,27 @@ const { readFile } = require('node:fs/promises');
     console.log('Phone widths: result in view, nothing wider than the screen passed');
   }
 
+  async function languages() {
+    await Promise.all(['en', 'ja', 'zh-CN', 'zh-TW'].map(async lang => {
+      const p = await open({}, '?dev&lang=' + lang);
+      await p.drop([report]);
+      await p.locator('.desk h1').waitFor();
+      for (const width of [1440, 1021, 820, 761, 390, 320]) {
+        await p.setViewportSize({ width, height: 800 });
+        await p.fits();
+        assert.deepEqual(await p.evaluate(() => {
+          const right = (node, range = document.createRange()) => (range.selectNodeContents(node), range.getBoundingClientRect().right);
+          return [...document.querySelectorAll('.desk-lists button, .desk-copy > *, .desk-acts')]
+            .filter(node => right(node) > node.closest('section > ul, .desk-tile, .desk-hero, .desk-side').getBoundingClientRect().right + 1)
+            .map(node => node.innerText);
+        }), [], `${lang} at ${width}: every name stays in its column`);
+      }
+    }));
+    console.log('Other languages: names stay in their columns from PC to phone passed');
+  }
+
   try {
-    await Promise.all([oneFile(), scans(), locked(), severalFiles(), narrow()]);
+    await Promise.all([oneFile(), bullets(), printed(), scans(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

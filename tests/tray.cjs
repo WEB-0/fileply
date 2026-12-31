@@ -15,6 +15,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       for (const size of [120, 240]) dt.items.add(await PS.sample.image(size, 120, { name: 'same.jpg' }));
       document.querySelector('.studio-hero').dispatchEvent(new DragEvent('drop', {dataTransfer: dt}));
     });
+    await p.click('.start-grid .choices-more');
     await p.click('.start-grid [data-tool=image-compress]');
     await p.waitForSelector('.fileitem');
     await p.click('.work-side .btn-primary');

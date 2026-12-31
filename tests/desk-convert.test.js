@@ -41,6 +41,9 @@ test('pages without text are reported with what became of them', async () => {
   const run = (target, more) => convertAll([file('a.pdf'), file('b.pdf')], target, { ...values, ...more }, { transform });
   assert.deepEqual((await run('txt')).textless.map(({ file, ...rest }) => [file.name, rest]), [['a.pdf', { pages: '2-3, 5', left: 'out', read: false }]]);
   assert.deepEqual((await run('docx', { read: true })).textless.map(({ left, read }) => [left, read]), [['picture', true]]);
+  // The pages of a Hangul document are drawn for PowerPoint. That says nothing about their text.
+  const slides = await convertAll([file('a.hwp')], 'pptx', values, { transform: () => ({ ...made('a.pptx'), textless: [0] }) });
+  assert.deepEqual(slides.textless.map(({ left }) => left), ['drawn']);
 });
 
 test('one damaged file never costs the others their result', async () => {
@@ -91,6 +94,18 @@ test('stopping ends the run between pages and starts no further file', async () 
   }), { name: 'AbortError' });
   assert.deepEqual(seen, ['a.hwp']);
   assert.deepEqual(levels, [0, .25]);
+});
+
+test('stopping also reaches a converter in the middle of a page', async () => {
+  const control = new AbortController();
+  const run = convertAll([file('a.pdf')], 'txt', values, {
+    signal: control.signal,
+    transform: (input, target, options, progress, signal) => new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason));
+    }),
+  });
+  control.abort();
+  await assert.rejects(run, { name: 'AbortError' });
 });
 
 test('archives are named after the first file unless its name identifies a person', () => {

@@ -107,7 +107,8 @@ const files = names.map((name, index) => ({
     if (!standalone) {
       await p.goto(base+'?lang=ko');
       await p.locator('#home-files').setInputFiles([files[0],files[1]]);
-      assert.equal(await p.locator('.start-grid [data-tool]').first().getAttribute('data-tool'), 'official-rename');
+      // A Hangul file with a spreadsheet is offered the mail merge first. The names still bring this tool.
+      assert.equal(await p.locator('.start-grid [data-tool=official-rename]').count(), 1);
       await p.locator('.start-grid [data-tool=batch-rename]').click();
       await p.locator('.rn-entry bdi').first().waitFor();
       assert.deepEqual(await preview(),expected.slice(0,2));

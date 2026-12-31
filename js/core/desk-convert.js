@@ -26,14 +26,14 @@ const textless = { docx: 'picture', hwpx: 'picture', pptx: 'picture', xlsx: 'out
 // These gain from reading the letters of a scan. HWPX keeps its pages as they look.
 export const readable = new Set(['docx', 'xlsx', 'pptx', 'txt', 'epub']);
 
-async function make(file, target, { pages, dpi, searchable, read }, progress) {
+async function make(file, target, { pages, dpi, searchable, read }, progress, signal) {
   const recognize = read && isPdf(file) && readable.has(target) ? (await import('../tools/_ocr-languages.js')).defaultModel : undefined;
   if (target === 'epub') {
     const { default: book } = await import('../tools/ebook-create.js');
-    return book.run({ files: [file], opts: { title: '', language: 'ko', pages: isPdf(file) ? pages : '', recognize }, progress });
+    return book.run({ files: [file], opts: { title: '', language: 'ko', pages: isPdf(file) ? pages : '', recognize }, progress, signal });
   }
   const { convert } = await import('../tools/_batch.js');
-  return convert({ file, target, pages, searchable, recognize }, dpi, progress);
+  return convert({ file, target, pages, searchable, recognize }, dpi, progress, signal);
 }
 
 /** Why a file could not be converted, in words, and the reason when there is a way on. */
@@ -51,7 +51,8 @@ export function failureOf(error, read = false) {
 export async function convertAll(files, target, values, { signal, progress = () => {}, transform = make }) {
   const outputs = [], failed = [], silent = [];
   for (const [i, file] of files.entries()) {
-    // Converters call this between pages. Throwing is how they stop early.
+    // Converters call this between pages. Throwing is how they stop early. The signal itself is
+    // for what takes long within a page.
     const step = (done, message) => {
       signal?.throwIfAborted();
       progress((i + (done || 0)) / files.length, message);
@@ -63,11 +64,12 @@ export async function convertAll(files, target, values, { signal, progress = () 
       continue;
     }
     try {
-      const made = normOutputs(await transform(file, target, values, step));
+      const made = normOutputs(await transform(file, target, values, step, signal));
       signal?.throwIfAborted();
       if (!made.length || made.some(output => !output.blob.size)) throw new UserError(uiText('변환 결과가 비어 있습니다.'));
       const empty = made.flatMap(output => output.textless ?? []);
-      if (empty.length) silent.push({ file, pages: formatPages(empty), left: textless[target], read: !!values.read });
+      // PowerPoint gets every page of a Hangul document as a picture, whether it holds text or not.
+      if (empty.length) silent.push({ file, pages: formatPages(empty), left: isPdf(file) ? textless[target] : 'drawn', read: !!values.read });
       // A single page needs no page number in the name of its picture.
       const plain = baseName(file.name) + '.' + target;
       if (made.length === 1 && !values.pages && made[0].name === baseName(file.name) + '_1.' + target) made[0].name = plain;

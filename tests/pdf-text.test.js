@@ -63,6 +63,12 @@ test('a line joins the next one without a space only where a word was cut', asyn
   assert.deepEqual(await texts({ words:none }), ['신청서를 제출한 사람은 접수 결과를 문자로 받으며 문의는 담당 부서 민원실에서 받습니다.']);
 });
 
+test('a control character in the place of a space is a space', async () => {
+  // Chrome writes the spaces of NanumGothic like this, in the same piece of text or in one of their own.
+  const words = [word('도시락과\u0001물을', 50, 100), word('\u0001', 120, 100), word('챙겨\u0001주세요.', 130, 100)];
+  assert.deepEqual(await texts({ words }), ['도시락과 물을 챙겨 주세요.']);
+});
+
 test('columns stay apart, and cells written column by column return to their rows', async () => {
   const column = (x, name) => [1, 2, 3].map(i => word(`${name} 단의 ${i}번째 줄입니다.`, x, 100 + i * 40));
   assert.deepEqual(await texts({ words:[...column(50, '왼쪽'), ...column(320, '오른쪽')] }),
@@ -101,6 +107,18 @@ test('a gap that was only widened between a digit and a Hangul letter is no spac
   const words = [word('2026 년 12 월 31 일 까지 접수', 50, 100)];
   assert.deepEqual(await texts({ words, ops:[draw('2026년 12월 31일 까지 접수')] }), ['2026년 12월 31일 까지 접수']);
   assert.deepEqual(await texts({ words, ops:[draw('2026 년 12 월 31 일 까지 접수')] }), ['2026 년 12 월 31 일 까지 접수']);
+});
+
+test('marks of a symbol font become ordinary characters and begin a paragraph', async () => {
+  const fonts = { S:'ABCDEF+SymbolMT', W:'Wingdings-Regular', I:'FontAwesome', O:'OpenSymbol' };
+  const item = (mark, font, str, y, x=50) => [word(mark, x, y, { font }), word(str, x + 18, y)];
+  assert.deepEqual(await texts({ fonts, words:[
+    ...item('\uF0B7', 'S', '신청서와 신분증 사본을 함께 내는 사람', 100), ...item('\uF0A7', 'W', '사진은 여섯 달 안에 찍은 것', 116, 68),
+    ...item('\uF0FC', 'W', '확인 문자를 받은 사람', 132, 68), ...item('\uF0D8', 'O', '본인 인증을 마친 사람', 148), ...item('\uF061', 'S', '값은 다섯보다 작다', 184),
+    // Icons have codes of their own, and nobody knows what an unnamed font means by a rare one.
+    ...item('\uF0E0', 'I', '전자우편', 220), ...item('\uF061', 'O', '모르는 표시', 256),
+  ] }), ['• 신청서와 신분증 사본을 함께 내는 사람', '▪ 사진은 여섯 달 안에 찍은 것', '✓ 확인 문자를 받은 사람', '➢ 본인 인증을 마친 사람', 'α 값은 다섯보다 작다',
+    '\uF0E0 전자우편', '\uF061 모르는 표시']);
 });
 
 test('a page whose text lies on its side is read upright', async () => {
