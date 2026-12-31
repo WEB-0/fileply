@@ -10,26 +10,32 @@ const CONTROLS = /[\0-\x1F\x7F\uFFFE\uFFFF]/g;
 const isWidened = (a, b) => CJK.test(a) ? WESTERN.test(b) : WESTERN.test(a) && CJK.test(b);
 
 /**
- * Word and LibreOffice widen the gap between a digit and a Hangul letter, and pdf.js reads that gap
- * as a space: “2026 년”. If the page draws its real spaces, take the others out again.
+ * Compares the text with the letters that the page draws. Word and LibreOffice widen the gap between a digit
+ * and a Hangul letter, and pdf.js reads that gap as a space: “2026 년”. If the page draws its real spaces, the
+ * others are taken out again. pdf.js also leaves out the space at the end of a line. With `ends`, every piece
+ * learns whether a space is drawn after it. Hangul draws the letters of its own fonts as pictures (Type 3). A
+ * space alone is an empty piece then, and a space behind other letters is missing.
  */
-async function dropFalseSpaces(page, items) {
+async function checkSpaces(page, items, ends) {
   const texts = items.filter(it => it.str?.trim());
   const suspect = texts.some((it, i) => /\S\s+\S/.test(it.str) && [...it.str.matchAll(/(\S)\s+(?=(\S))/g)].some(m => isWidened(m[1], m[2]))
     || i && isWidened(texts[i - 1].str.trim().at(-1), it.str.trim()[0]));
-  if (!suspect) return;
+  if (!suspect && !(ends && texts.some(it => CJK.test(it.str)))) return;
   const { fnArray, argsArray } = await page.getOperatorList();
   const letters = [];
   let space = false;
   fnArray.forEach((fn, i) => {
     if (fn !== window.pdfjsLib.OPS.showText) return;
-    for (const glyph of argsArray[i][0]) {
+    const [glyphs] = argsArray[i];
+    if (!glyphs.length) space = true;
+    for (const glyph of glyphs) {
       const text = glyph?.unicode?.replace?.(CONTROLS, ' ');
       if (typeof text !== 'string') continue;
       if (!text.trim()) { space = true; continue; }
       for (const char of text.normalize('NFKC')) { letters.push({ char, space }); space = false; }
     }
   });
+  const isDrawing = ({ fontName }) => page.commonObjs.has(fontName) && page.commonObjs.get(fontName)?.isType3Font;
   // Walk both lists side by side. Give up if they do not show the same letters.
   const found = [];
   let at = 0, last = '', drawn = 0, guessed = 0;
@@ -44,13 +50,16 @@ async function dropFalseSpaces(page, items) {
         at++;
       }
       if (gap && last) {
-        if (isWidened(last, char)) { if (!real) found.push({ it, index: out.trimEnd().length ? out.length : 0 }); }
+        if (isWidened(last, char)) { if (real === false) found.push({ it, index: out.trimEnd().length ? out.length : 0 }); }
         else if (/\s$/.test(out)) real ? drawn++ : guessed++;
       }
       gap = false;
       last = char;
       out += char;
     }
+    const next = letters[at] ?? { space };
+    if (!next.space && isDrawing(it)) next.space = undefined;
+    it.ended = next.space;
   }
   if (drawn <= guessed) return;
   const cuts = new Map();
@@ -81,7 +90,7 @@ async function typedItems(page, vp) {
       if (!line) return;
       const y = lines.length > 1 ? top + (i + 1) * size * 1.2 : top + height / 2 + size * .35;
       items.push({ str: line, x: x + 2, x1: x + Math.min(width, 2 + size * [...line].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)),
-        y, size, trail: false, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true });
+        y, size, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true });
     });
   }
   return items;
@@ -103,16 +112,16 @@ function addTyped(items, item) {
  * 한 쪽의 글자 조각들. 쪽이 돌아가 있어도(/Rotate) 화면에 보이는 방향으로 맞춥니다.
  * → { items: [{ str, x, x1, y, size, trail, vertical }], width, height }   (PDF에 적힌 순서 그대로)
  *    x~x1: 가로 범위, y: 글자 밑줄(baseline)의 세로 위치(아래로 갈수록 커짐), size: 글자 크기
- *    trail: 조각 뒤에 빈칸이 있었는지, joined: 틈은 있어도 빈칸 없이 이어지는 앞 조각
- * typed 이면 서식 칸에 입력한 값과 쪽 위에 적은 글상자도 읽습니다.
+ *    trail: 조각 뒤에 빈칸이 있었는지(알 수 없으면 undefined), joined: 틈은 있어도 빈칸 없이 이어지는 앞 조각
+ * ends 이면 줄 끝의 빈칸까지 확인합니다. typed 이면 서식 칸에 입력한 값과 쪽 위에 적은 글상자도 읽습니다.
  * upright 이면 글자 대부분이 옆으로 누운 쪽을 바로 세워 읽고, 그때의 회전 각도를 rotation 으로 돌려줍니다.
  */
-export async function pageItems(page, { upright = false, typed = false } = {}) {
+export async function pageItems(page, { upright = false, typed = false, ends = false } = {}) {
   let vp = page.getViewport({ scale: 1 });
   const tc = await page.getTextContent();
   const T = window.pdfjsLib.Util.transform;
   for (const it of tc.items) if (it.str) it.str = it.str.replace(CONTROLS, ' ');
-  await dropFalseSpaces(page, tc.items);
+  await checkSpaces(page, tc.items, ends);
   await plainItems(page, tc.items);
   if (upright) {
     const turns = [0, 0, 0, 0];
@@ -146,7 +155,7 @@ export async function pageItems(page, { upright = false, typed = false } = {}) {
     const origin=[m[4]+offset*Math.cos(ang),m[5]+offset*Math.sin(ang)];
     const advance=Math.max(0,(it.width||0)-offset-trail*size*.3);
     const unsupported=it.dir!=='ltr' || Math.abs(m[2]*Math.cos(ang)+m[3]*Math.sin(ang))>size*.04;
-    items.push({ origin,advance,angle:ang,unsupported,joined: it.joined && items.at(-1),font: it.fontName,str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
+    items.push({ origin,advance,angle:ang,unsupported,joined: it.joined && items.at(-1),font: it.fontName,str: str.trim(), x, x1, y: m[5], size, trail: trail > 0 || it.ended, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
   }
   if (typed) for (const item of await typedItems(page, vp)) addTyped(items, item);
   return { items, width: vp.width, height: vp.height, rotation: vp.rotation };

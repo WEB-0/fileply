@@ -32,50 +32,140 @@ function plainTable(table, font) {
       .replace(/\[[^\]]*\]/g, (marks) => marks.replace(/<(F0\w\w)>/gi, (_, mark) => plain(mark))));
 }
 
+const textOf = (data) => new TextDecoder('latin1').decode(data);
+
+/** Goes through the drawing instructions of all pages. `write` changes the bytes of a match where they are. */
+function rewrite({ PDFName, PDFRawStream, decodePDFRawStream }, { context }, pattern, write) {
+  const key = (name) => PDFName.of(name);
+  let changed = false;
+  for (const [ref, object] of context.enumerateIndirectObjects()) {
+    if (!(object instanceof PDFRawStream)) continue;
+    const { dict } = object;
+    // Pictures, fonts and tables are streams too.
+    if (dict.get(key('Subtype')) !== key('Form') && ['Type', 'Subtype', 'Length1', 'N', 'FunctionType'].some((name) => dict.has(key(name)))) continue;
+    const data = decodePDFRawStream(object).decode();
+    const matches = [...textOf(data).matchAll(pattern)];
+    if (!matches.length) continue;
+    changed = true;
+    for (const match of matches) write(data, match);
+    for (const name of ['Filter', 'DecodeParms']) dict.delete(key(name));
+    context.assign(ref, PDFRawStream.of(dict, data));
+  }
+  return changed;
+}
+
+/** Gives the character table of every font to `write`, which may put another one in its place. */
+function eachTable({ PDFDict, PDFName, PDFRawStream, decodePDFRawStream }, { context }, write) {
+  const key = (name) => PDFName.of(name);
+  // A font is mostly an object of its own, but a page may hold it as well.
+  const look = (dict) => {
+    const table = dict.get(key('Type')) === key('Font') && dict.lookup(key('ToUnicode'));
+    if (table instanceof PDFRawStream) write(textOf(decodePDFRawStream(table).decode()), dict, (text) => dict.set(key('ToUnicode'), context.register(context.stream(text))));
+    for (const value of dict.values()) if (value instanceof PDFDict) look(value);
+  };
+  for (const [, object] of context.enumerateIndirectObjects()) {
+    if (object instanceof PDFDict) look(object);
+    else if (object instanceof PDFRawStream) look(object.dict);
+  }
+}
+
 /**
  * A copy that the engine reads better, or the same bytes. Bullets of symbol fonts become ordinary characters, by which
  * the engine also tells the lines of a list apart. Browsers describe the spaces of some fonts once more (ActualText),
  * and the engine would then put every letter into a box of its own.
  */
 async function plainCopy(bytes) {
-  const { PDFDocument, PDFDict, PDFName, PDFRawStream, decodePDFRawStream } = await lib.pdflib();
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false }), { context } = pdf, key = (name) => PDFName.of(name);
-  const textOf = (data) => new TextDecoder('latin1').decode(data);
+  const pdflib = await lib.pdflib(), key = (name) => pdflib.PDFName.of(name);
+  const pdf = await pdflib.PDFDocument.load(bytes, { updateMetadata: false });
   let changed = false;
-  const plainFont = (font) => {
-    const stream = font.lookup(key('ToUnicode'));
-    if (!(stream instanceof PDFRawStream)) return;
-    const table = textOf(decodePDFRawStream(stream).decode()), plain = plainTable(table, font.lookup(key('BaseFont'))?.decodeText?.());
+  eachTable(pdflib, pdf, (table, font, put) => {
+    const plain = plainTable(table, font.lookup(key('BaseFont'))?.decodeText?.());
     if (plain === table) return;
     changed = true;
-    font.set(key('ToUnicode'), context.register(context.stream(plain)));
+    put(plain);
     if (/<F0\w\w>/i.test(plain)) return;
     // Symbol fonts have none of these characters. The usual font of Hangul does, and the engine asks an embedded one first.
     const own = font.lookup(key('DescendantFonts'))?.lookup?.(0) ?? font, about = own.lookup(key('FontDescriptor'));
     for (const entry of [font, own]) entry.set(key('BaseFont'), key('HCRBatang'));
     for (const name of ['FontFile', 'FontFile2', 'FontFile3']) about?.delete(key(name));
     about?.set(key('FontName'), key('HCRBatang'));
+  });
+  const marks = rewrite(pdflib, pdf, /\/ActualText\s*(?:\((?:[^()\\]|\\[^])*\)|<[^<>]*>)/g, (data, { index, 0: mark }) => data.fill(32, index, index + mark.length));
+  return changed || marks ? pdf.save() : bytes;
+}
+
+/** A copy whose fonts list only the characters in use. Some files list all there are for every font, too many for the engine. */
+async function shortTables(bytes, pages) {
+  const used = new Set(), { OPS } = await lib.pdfjs(), doc = await openDoc(bytes);
+  try {
+    for (const i of pages) {
+      const page = await doc.getPage(i + 1), { fnArray, argsArray } = await page.getOperatorList();
+      fnArray.forEach((fn, at) => { if (fn === OPS.showText) for (const letter of argsArray[at][0]) used.add(letter.originalCharCode); });
+      page.cleanup();
+    }
+  } finally { doc.destroy(); }
+  const short = (table) => {
+    const lines = [], hex = (code, digits) => '<' + code.toString(16).padStart(digits, '0') + '>';
+    for (const [, kind, list] of table.matchAll(/beginbf(char|range)([^]*?)endbf/g)) {
+      if (kind === 'char') for (const [line, code] of list.matchAll(/<(\w+)>\s*<\w*>/g)) used.has(parseInt(code, 16)) && lines.push(line);
+      else for (const [, first, last, mark, marks] of list.matchAll(/<(\w+)>\s*<(\w+)>\s*(?:<(\w+)>|\[([^\]]*)\])/g)) {
+        const from = parseInt(first, 16), to = parseInt(last, 16), listed = marks?.match(/<\w*>/g);
+        for (const code of used) if (code >= from && code <= to) lines.push(hex(code, first.length) +
+          (listed ? listed[code - from] ?? '<>' : '<' + mark.slice(0, -4) + hex(parseInt(mark.slice(-4), 16) + code - from, 4).slice(1)));
+      }
+    }
+    return table.replace(/\d+\s+beginbf[^]*endbf(char|range)/, `${lines.length} beginbfchar\n${lines.join('\n')}\nendbfchar`);
   };
-  // A font is mostly an object of its own, but a page may hold it as well.
-  const plainFonts = (dict) => {
-    if (dict.get(key('Type')) === key('Font')) plainFont(dict);
-    for (const value of dict.values()) if (value instanceof PDFDict) plainFonts(value);
+  const pdflib = await lib.pdflib(), pdf = await pdflib.PDFDocument.load(bytes, { updateMetadata: false });
+  eachTable(pdflib, pdf, (table, font, put) => put(short(table)));
+  return pdf.save();
+}
+
+/**
+ * A copy without what makes the engine turn a whole document down: pages that show only a part of their paper, text
+ * that lies across the edge of it, and the outline by which Hangul draws bold letters of 14 pt and more. The engine
+ * ignores that outline where it accepts it.
+ */
+async function acceptedCopy(bytes, pages) {
+  const pdflib = await lib.pdflib(), pdf = await pdflib.PDFDocument.load(bytes, { updateMetadata: false });
+  rewrite(pdflib, pdf, /\b2(?=\s+Tr\b)/g, (data, { index }) => { data[index] = 48; });
+  const papers = pages.map((i) => ({ i, page: pdf.getPage(i), ...pdf.getPage(i).getCropBox() }));
+  const cut = ({ page, x, y, width, height }, more) => {
+    for (const box of ['setMediaBox', 'setCropBox']) page[box](x - more, y - more, width + 2 * more, height + 2 * more);
   };
-  for (const [ref, object] of context.enumerateIndirectObjects()) {
-    if (object instanceof PDFDict) plainFonts(object);
-    if (!(object instanceof PDFRawStream)) continue;
-    const { dict } = object;
-    plainFonts(dict);
-    if (dict.get(key('Subtype')) !== key('Form') && ['Type', 'Subtype', 'Length1', 'N', 'FunctionType'].some((name) => dict.has(key(name)))) continue;
-    const data = decodePDFRawStream(object).decode();
-    const marks = [...textOf(data).matchAll(/\/ActualText\s*(?:\((?:[^()\\]|\\[^])*\)|<[^<>]*>)/g)];
-    if (!marks.length) continue;
-    changed = true;
-    for (const { index, 0: mark } of marks) data.fill(32, index, index + mark.length);
-    for (const name of ['Filter', 'DecodeParms']) dict.delete(key(name));
-    context.assign(ref, PDFRawStream.of(dict, data));
-  }
-  return changed ? pdf.save() : bytes;
+  // pdf.js passes over letters outside the paper. On larger paper it tells how far a text goes.
+  for (const paper of papers) cut(paper, 1000);
+  const doc = await openDoc(await pdf.save());
+  try {
+    for (const paper of papers) {
+      cut(paper, 0);
+      const page = await doc.getPage(paper.i + 1), { items } = await page.getTextContent();
+      page.cleanup();
+      const [left, bottom, right, top] = [paper.x + 1, paper.y + 1, paper.x + paper.width - 1, paper.y + paper.height - 1];
+      const boxes = items.filter(({ str }) => str.trim()).map(({ width, transform: [a, b, c, d, x, y] }) => {
+        const along = width / (Math.hypot(a, b) || 1), xs = [x, x + a * along, x + c, x + a * along + c], ys = [y, y + b * along, y + d, y + b * along + d];
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      });
+      const meets = ([x0, y0, x1, y1]) => x1 > left && y1 > bottom && x0 < right && y0 < top;
+      const fits = ([x0, y0, x1, y1]) => x0 >= left && y0 >= bottom && x1 <= right && y1 <= top;
+      let size = 1, dx = 0, dy = 0;
+      const moved = ([x0, y0, x1, y1]) => [x0 * size + dx, y0 * size + dy, x1 * size + dx, y1 * size + dy];
+      // All that is on the paper moves together, as little as possible, and gets smaller only where it takes more room
+      // than there is. What was beside the paper stays there, unless the move brings a part of it in.
+      const kept = new Set(), crosses = (box) => meets(moved(box)) && !fits(moved(box));
+      for (let round = 0; round < 4 && boxes.some(crosses); round++) {
+        for (const box of boxes) if (meets(moved(box))) kept.add(box);
+        const [x0, y0, x1, y1] = [...kept].reduce((all, box) => all.map((edge, side) => (side < 2 ? Math.min : Math.max)(edge, box[side])));
+        const place = (low, high, from, to) => Math.max(from - low * size, Math.min(to - high * size, 0));
+        size = Math.min(1, (right - left - .1) / (x1 - x0), (top - bottom - .1) / (y1 - y0));
+        [dx, dy] = [place(x0, x1, left + .05, right - .05), place(y0, y1, bottom + .05, top - .05)];
+      }
+      if (!kept.size) continue;
+      if (size < 1) paper.page.scaleContent(size, size);
+      paper.page.translateContent(dx, dy);
+    }
+  } finally { doc.destroy(); }
+  return pdf.save();
 }
 
 export default {
@@ -121,18 +211,28 @@ export default {
     try {
       const o = { layout: opts.layout === 'editable' ? 'editable' : 'fidelity' };
       if (idx.length < total) o.sourcePages = idx;
-      try { doc = mod.HwpDocument.importPdf(bytes.slice(), o); }
-      catch (e) {
+      const repairs = [
         // 색인이 깨졌거나 돌려 놓은 쪽이 있으면, 내용은 그대로 두고 정리한 사본으로 한 번 더 해 봅니다.
-        if (!/PDF_(PARSE|INVALID|GEOMETRY)/.test(String(e?.message || e))) throw e;
-        const tidy = await qpdf(bytes, ['--flatten-rotation']).catch(() => resaved(bytes)).catch(() => { throw e; });
-        doc = mod.HwpDocument.importPdf(tidy, o);
+        [/PDF_(PARSE|INVALID|GEOMETRY)/, () => qpdf(bytes, ['--flatten-rotation']).catch(() => resaved(bytes))],
+        [/PDF_(GEOMETRY|RECOGNITION|TEXT)/, () => acceptedCopy(bytes, idx)],
+        [/PDF_RESOURCE_LIMIT: CMap/, () => shortTables(bytes, idx)],
+      ];
+      while (!doc) try { doc = mod.HwpDocument.importPdf(bytes.slice(), o); }
+      catch (e) {
+        const at = repairs.findIndex(([reason]) => reason.test(String(e?.message || e)));
+        if (at < 0) throw e;
+        bytes = await repairs.splice(at, 1)[0][1]().catch(() => { throw e; });
       }
     } catch (e) { console.error(e); throw new UserError(friendly(e)); }
     try {
       const pages = doc.pageCount();
       const out = doc.exportHwpx();
       if (!out || !out.length) throw new UserError(uiText('한글 문서를 만들지 못했습니다.'));
+      // A scan may have its letters lie over the picture unseen. The engine keeps the picture alone.
+      if (pages === idx.length) idx.forEach((i, at) => {
+        if (!textless.includes(i) && !JSON.parse(doc.getPageTextLayout(at)).runs.some(({ text }) => text.trim())) textless.push(i);
+      });
+      textless.sort((a, b) => a - b);
       return { name: baseName(file.name) + '.hwpx', bytes: out, textless, note: uiText`한글 문서 ${pages}쪽` };
     } catch (e) {
       if (e instanceof UserError) throw e;

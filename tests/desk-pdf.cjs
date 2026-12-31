@@ -18,7 +18,8 @@ const { readFile } = require('node:fs/promises');
     await p.goto(url + query);
     await p.waitForFunction(() => window.PS);
     // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
-    // picture of its text for { scan }, a { list }, or { printed } lines. No pages stands for a damaged file.
+    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, or an
+    // { outlined } heading below a stamp that lies across the edge of the cropped page. No pages stands for a damaged file.
     p.drop = list => p.evaluate(async list => {
       const { StandardFonts } = await PS.lib.pdflib();
       const { newPdf, savePdf, qpdf } = await import('./js/core/pdf.js');
@@ -50,6 +51,11 @@ const { readFile } = require('node:fs/promises');
             ctx.font = '24px sans-serif';
             ctx.fillText(content.scan, 60, 110);
             page.drawImage(await pdf.embedPng(canvas.toDataURL()), { x: 0, y: 0, width: 595, height: 842 });
+            if (content.hidden) {
+              const { setTextRenderingMode, TextRenderingMode } = await PS.lib.pdflib();
+              page.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible));
+              page.drawText(content.hidden, { x: 60, y: 732, size: 24, font });
+            }
           } else if (content.list) {
             // Word takes bullets from a symbol font, whose letters have no code but U+F0B7 and the like.
             const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText } = await PS.lib.pdflib();
@@ -75,6 +81,19 @@ const { readFile } = require('node:fs/promises');
               });
               page.pushOperators(endText());
             });
+          } else if (content.outlined) {
+            // Hangul has an outline drawn around bold letters, on a scale that is not quite the same both ways.
+            const { PDFName, pushGraphicsState, popGraphicsState, concatTransformationMatrix, setTextRenderingMode, setLineWidth, TextRenderingMode } = await PS.lib.pdflib();
+            const bold = await pdf.embedFont('Helvetica-Bold');
+            page.setCropBox(20, 20, 555, 802);
+            page.drawText('Stamp 2026', { x: 560, y: 815, size: 9, font: bold });
+            page.pushOperators(pushGraphicsState(), concatTransformationMatrix(.119935, 0, 0, .119869, 0, 0), setTextRenderingMode(TextRenderingMode.FillAndOutline), setLineWidth(2.34));
+            page.drawText(content.outlined, { x: 500, y: 6000, size: 117, font: bold });
+            page.pushOperators(popGraphicsState());
+            // Some printers list all the characters there are for every font.
+            await pdf.flush();
+            pdf.context.lookup(bold.ref).set(PDFName.of('ToUnicode'), pdf.context.register(pdf.context.flateStream(
+              'begincmap 1 begincodespacerange <00> <FF> endcodespacerange 400 beginbfrange ' + '<00> <FF> <0000> '.repeat(400) + 'endbfrange endcmap')));
           } else if (Array.isArray(content)) {
             const line = (x0, y0, x1, y1) => page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 } });
             for (let i = 0; i <= content.length; i++) line(60, 700 - i * 30, 360, 700 - i * 30);
@@ -199,6 +218,24 @@ const { readFile } = require('node:fs/promises');
     // The engine would put every letter into a box of its own.
     assert.match(words(await p.inside(await save('hwpx', 4), 'Contents/section0.xml')), /Bring a warm coat/);
     console.log('A page printed by a browser: the spaces stay, and every file can be read passed');
+  }
+
+  async function refused() {
+    const p = await open();
+    // The engine turns down a whole document for a cropped page, for a stamp across its edge, for the outline, and for
+    // the long table.
+    await p.drop([['notice.pdf', ['First page', { outlined: 'Bold heading' }, { scan: 'Third page', hidden: 'Third page' }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=hwpx]');
+    await p.done('hwpx');
+    const saved = await last(p, 1), section = i => p.inside(saved, `Contents/section${i}.xml`), text = async i => (await section(i)).replace(/<[^>]*>/g, '');
+    assert.match(await text(0), /First page/);
+    assert.match(await text(1), /Stamp 2026.*Bold heading/);
+    assert.match(await section(1), /<hp:pagePr [^>]*width="55500" height="80200"/);
+    // Letters that lie unseen over a scan do not reach Hangul. The picture does.
+    assert.equal((await text(2)).trim(), '');
+    assert.match(await p.line(), /3쪽은 글자가 없어 그림으로 넣었습니다\./);
+    console.log('What the Hangul engine refuses is put right first, and a page that comes as a picture is named passed');
   }
 
   async function scans() {
@@ -347,7 +384,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   try {
-    await Promise.all([oneFile(), bullets(), printed(), scans(), locked(), severalFiles(), narrow(), languages()]);
+    await Promise.all([oneFile(), bullets(), printed(), refused(), scans(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

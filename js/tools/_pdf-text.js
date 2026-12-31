@@ -274,10 +274,10 @@ function paragraphs(flow, width) {
 }
 
 const textOf = (p, trust) => p.lines.slice(1).reduce((text, line, i) => {
-  // A line that broke inside a word goes on without a space. So does one word in a narrow cell.
-  const last = p.lines[i];
-  const cut = trust ? !last.trail : p.width && p.width - (last.x1 - last.x0) < last.size && !/\s/.test(last.text);
-  const glue = (cut || TAIL.test(line.text)) && CJK_END.test(text) && CJK_START.test(line.text);
+  // A line that broke inside a word is full and goes on without a space. So does one word in a narrow cell.
+  const last = p.lines[i], sides = [CJK_END.test(text), CJK_START.test(line.text)];
+  const glue = trust && last.trail != null ? !last.trail && sides.includes(true) && p.maxX1 - last.x1 < last.size * 1.2
+    : !sides.includes(false) && (TAIL.test(line.text) || p.width && p.width - (last.x1 - last.x0) < last.size && !/\s/.test(last.text));
   return text + (glue ? '' : ' ') + line.text;
 }, p.lines[0].text);
 
@@ -351,7 +351,7 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
   for (const [k, index] of idx.entries()) {
     if (k % 4 === 0) { progress(k / idx.length * (recognize ? .1 : 1), uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
     const page = await doc.getPage(index + 1);
-    const read = { n: index + 1, ...await pageItems(page, { upright: true, typed: true }) };
+    const read = { n: index + 1, ...await pageItems(page, { upright: true, typed: true, ends: true }) };
     read.tables = await detect(page, read);
     const bold = new Map();
     for (const item of read.items) {
@@ -403,7 +403,8 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
     page.right = Math.max(page.right, like.right);
   }
   // Hangul documents keep the space at the end of a line. If they do, a line without one broke inside a word.
-  const trust = wrapped.length >= 3 && wrapped.filter(line => line.trail).length >= wrapped.length * .2;
+  const known = wrapped.filter(line => line.trail != null);
+  const trust = known.length >= 3 && known.filter(line => line.trail).length >= known.length * .2;
   for (const page of pages) {
     inCells(page.blocks, p => {
       p.text = textOf(p, trust);

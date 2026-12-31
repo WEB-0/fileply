@@ -29,7 +29,8 @@ const view = rotation => {
 const letters = str => [...str].reduce((sum, char) => sum + (/[\x20-\x7e]/.test(char) ? .5 : 1), 0);
 const word = (str, x, y, { size=10, font='F1' } = {}) =>
   ({ str, dir:'ltr', fontName:font, width:letters(str) * size, height:size, transform:[size, 0, 0, size, x, H - y] });
-const space = { str:' ', dir:'ltr', width:3, height:10, transform:[10, 0, 0, 10, 0, 0] };
+// The letters as the page draws them. Only here does pdf.js tell of a space at the end of a line.
+const drawn = (...texts) => texts.map(text => [OPS.showText, [[...text].map(unicode => ({ unicode }))]]);
 const rule = (x0, y0, x1, y1) => [[OPS.constructPath, [[OPS.moveTo, OPS.lineTo], [x0, H - y0, x1, H - y1]]], [OPS.stroke, []]];
 const field = (more, x, y, w, h=16) => ({ subtype:'Widget', rect:[x, H - y - h, x + w, H - y], ...more });
 
@@ -42,7 +43,7 @@ function open(...pages) {
       getTextContent:async () => ({ items:words.map(item => ({ ...item })) }),
       getOperatorList:async () => ({ fnArray:ops.map(([op]) => op), argsArray:ops.map(([, args]) => args) }),
       getAnnotations:async () => notes,
-      commonObjs:{ has:id => id in fonts, get:id => ({ name:fonts[id] }) },
+      commonObjs:{ has:id => id in fonts, get:id => ({ name:fonts[id], isType3Font:fonts[id] === 'Type3' }) },
       cleanup() {},
     };
   } };
@@ -54,10 +55,19 @@ const show = blocks => plainBlocks(blocks).map(block => typeof block === 'string
 const texts = async (...pages) => (await read(...pages)).flatMap(page => show(page.blocks));
 
 test('a line joins the next one without a space only where a word was cut', async () => {
-  // Hangul documents keep the space at the end of a line, so its absence says that a word goes on.
-  const kept = [word('민간임대주택의 임대사업자는 임차인', 50, 100), word('에게 다음 사항을 설명하고 이를 확', 50, 116), word('인받아야 하며 그 밖의 사항은 따로', 50, 132), space,
-    word('정하는 바에 따릅니다.', 50, 148)];
-  assert.deepEqual(await texts({ words:kept }), ['민간임대주택의 임대사업자는 임차인에게 다음 사항을 설명하고 이를 확인받아야 하며 그 밖의 사항은 따로 정하는 바에 따릅니다.']);
+  // Hangul documents draw the space at the end of a line, so its absence says that a word goes on.
+  const lines = ['민간임대주택의 임대사업자는 임차인', '에게 다음 사항을 설명하고 이를 확', '인받아야 하며 그 밖의 사항은 따로 ', '정하는 바에 따릅니다. 이 경우 제2', '항은 적용하지 않습니다.'];
+  const words = lines.map((line, i) => word(line.trim(), 50, 100 + i * 16));
+  assert.deepEqual(await texts({ words, ops:drawn(...lines) }),
+    ['민간임대주택의 임대사업자는 임차인에게 다음 사항을 설명하고 이를 확인받아야 하며 그 밖의 사항은 따로 정하는 바에 따릅니다. 이 경우 제2항은 적용하지 않습니다.']);
+  // Hangul draws its own fonts as pictures. A space alone is an empty piece then, and one behind a comma is missing.
+  const own = ['출제 과목별 교과서를 통해 학습한 지식을', '활용할 수 있는 문항으로, 화법의 본질', '화법의 원리와 실제를 모두 평가하는 목', '표로 하였다. 고전 시가의 정서를 묻는', '문항은 두 개 출제하였다.'];
+  assert.deepEqual(await texts({ fonts:{ T9:'Type3' }, words:own.flatMap((line, i) => [word(line, 50, 100 + i * 16), ...(i === 1 ? [word(',', 50 + letters(line) * 10, 116, { font:'T9' })] : [])]),
+    ops:drawn(own[0], '', own[1], ',', own[2], own[3], '', own[4]) }),
+    ['출제 과목별 교과서를 통해 학습한 지식을 활용할 수 있는 문항으로, 화법의 본질, 화법의 원리와 실제를 모두 평가하는 목표로 하였다. 고전 시가의 정서를 묻는 문항은 두 개 출제하였다.']);
+  // On a page whose letters are not the ones of its text, nothing is known about the ends of the lines.
+  const [, unknown] = await texts({ words, ops:drawn(...lines) }, { words, ops:drawn('?') });
+  assert.match(unknown, /이를 확 인받아야 .* 따로 정하는 .* 제2 항은/);
   // Other programs keep none. Then only a particle goes on with the word before it.
   const none = [word('신청서를 제출한 사람은 접수 결과', 50, 100), word('를 문자로 받으며 문의는 담당 부서', 50, 116), word('민원실에서 받습니다.', 50, 132)];
   assert.deepEqual(await texts({ words:none }), ['신청서를 제출한 사람은 접수 결과를 문자로 받으며 문의는 담당 부서 민원실에서 받습니다.']);
