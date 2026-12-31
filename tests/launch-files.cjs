@@ -25,14 +25,14 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
       } });
     });
     await page.goto(site + '?lang=ko');
-    await page.locator('.start-row').nth(1).waitFor();
+    await page.locator('.desk-file').nth(1).waitFor();
     const names = ['둘.pdf', '하나.pdf'];
     // An OS file launch may use a tab. A late browser event must not offer
     // to install the same app while the files are already being processed.
     await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable:true })));
     assert.notEqual(await page.locator('#desktop-install').getAttribute('aria-label'), '앱 설치');
-    assert.deepEqual(await page.locator('.start-row span').allTextContents(), names);
-    await page.click('.start-choices [data-tool=merge]');
+    assert.deepEqual(await page.locator('.desk-open').allTextContents(), names);
+    await page.click('.desk-tasks [data-tool=merge]');
     await page.locator('.fileitem').nth(1).waitFor();
     await page.evaluate(() => window.launchFiles('별도 문서.hwpx'));
     await page.evaluate(() => window.launchFiles('partial.png', null));

@@ -1,27 +1,34 @@
 import { english } from '../lang.js';
 import { lib } from '../core/libs.js';
 import { bookAccept } from '../core/file-actions.js';
-import { baseName, extOf, UserError } from '../core/files.js';
+import { baseName, extOf } from '../core/files.js';
 import { esc } from './_cv-print.js';
+import { noText } from './_cv-text.js';
 import { tableCss, tableHtml } from './_text-export.js';
 
-async function textOf(file) {
+/** Paragraphs of a file, with the tables of Hangul files and PDFs between them. */
+async function blocksOf(file, { pages, recognize }, progress) {
   const kind = extOf(file.name);
-  if (kind === 'txt') return file.text();
+  const lines = (text) => text.split(/\r\n?|\n/);
+  if (kind === 'txt') return { blocks: lines(await file.text()) };
   if (kind === 'docx') {
     const { visibleWord } = await import('./doc-to-pdf.js');
-    return (await (await lib.mammoth()).extractRawText({ arrayBuffer: await visibleWord(file) })).value;
+    return { blocks: lines((await (await lib.mammoth()).extractRawText({ arrayBuffer: await visibleWord(file) })).value) };
   }
-  const { default: reader } = await import('./pdf-to-text.js');
-  return (await reader.run({ files: [file], opts: { output: 'txt' }, progress() {} })).text;
-}
-
-/** Paragraphs of a file, with the tables of Hangul files between them. */
-async function blocksOf(file) {
-  if (!['hwp', 'hwpx'].includes(extOf(file.name))) return (await textOf(file)).split(/\r\n?|\n/);
+  if (kind === 'pdf') {
+    const [{ openDoc, exportPages }, { plainBlocks, readPdf }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
+    const doc = await openDoc(file);
+    try {
+      const read = await readPdf(doc, exportPages(pages, doc.numPages), { progress, recognize, file });
+      return {
+        blocks: read.pages.flatMap((page) => plainBlocks(page.blocks)),
+        textless: read.pages.filter((page) => !page.blocks.length).map((page) => page.n - 1),
+      };
+    } finally { doc.destroy(); }
+  }
   const [{ openHwp }, { readPages }] = await Promise.all([import('./hwp-to-pdf.js'), import('./_hwp-text.js')]);
   const hw = await openHwp(file);
-  try { return (await readPages(hw, [...Array(hw.count).keys()])).flatMap((page, i) => (i ? ['', ...page] : page)); }
+  try { return { blocks: (await readPages(hw, [...Array(hw.count).keys()])).flatMap((page, i) => (i ? ['', ...page] : page)) }; }
   finally { hw.doc.free(); }
 }
 
@@ -69,8 +76,8 @@ export default {
     },
   ],
   note: english
-    ? 'Each file becomes a chapter named after the file. Images and layout are omitted, and tables are kept from Hangul files only. Scans need OCR.'
-    : '파일 이름은 목차와 각 장의 제목이 됩니다. 본문 글자를 옮기며 표는 한글 문서에서만 옮깁니다. 스캔한 문서는 먼저 OCR을 실행하세요.',
+    ? 'Each file becomes a chapter named after the file. Images and layout are omitted, and tables are kept from Hangul and PDF files. Scans need OCR.'
+    : '파일 이름은 목차와 각 장의 제목이 됩니다. 본문 글자를 옮기며 표는 한글 문서와 PDF에서 옮깁니다. 스캔한 문서는 먼저 OCR을 실행하세요.',
   action: english ? 'Create EPUB' : '전자책 만들기',
   async run({ files, opts, progress }) {
     const Zip = await lib.jszip(),
@@ -83,12 +90,15 @@ export default {
       '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
     );
     const toc = [],
+      textless = [],
       items = [],
       refs = [];
     for (const [i, f] of files.entries()) {
       progress(i / files.length, f.name);
-      const chapter = markup(await blocksOf(f));
-      if (!chapter.replace(/<[^>]*>/g, '').trim()) throw new UserError(f.name + (english ? ' — no text.' : ' — 본문을 찾지 못했습니다.'));
+      const read = await blocksOf(f, opts, (done, message) => progress((i + (done || 0)) / files.length, message));
+      const chapter = markup(read.blocks);
+      if (!chapter.replace(/<[^>]*>/g, '').trim()) throw noText(f.name + (english ? ' — no text.' : ' — 본문을 찾지 못했습니다.'));
+      textless.push(...(read.textless ?? []));
       const label = baseName(f.name),
         id = 'c' + i,
         href = id + '.xhtml';
@@ -124,6 +134,7 @@ export default {
     );
     return {
       name: title + '.epub',
+      textless,
       blob: await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' }),
     };
   },

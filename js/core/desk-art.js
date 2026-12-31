@@ -29,6 +29,8 @@ const marks = {
   text: `<path d="M11 17h15M11 24h20M11 31h20" ${line}/>`,
   photo: `<path d="M10 14.5h21v16h-21zM10.5 28l6-6 4.5 4.5 3-3 6.5 6" ${line}/><circle cx="25.5" cy="19.5" r="1.9" fill="#aab4c2"/>`,
   code: `<path d="M16 17l-6 6 6 6M27 17l6 6-6 6M23.5 15l-4 16" ${line}/>`,
+  grid: `<path d="M10 15h22v16H10zM10 20.5h22M10 25.8h22M17.5 15v16" ${line}/>`,
+  slide: `<path d="M10 14.5h22v14H10zM21 28.5v4M15 24.5v-3M21 24.5v-6M27 24.5v-4.5" ${line}/>`,
   dots: '<g fill="#aab4c2"><circle cx="14" cy="24" r="2.3"/><circle cx="22" cy="24" r="2.3"/><circle cx="30" cy="24" r="2.3"/></g>',
   fold: '<path d="M18.5 42l8.5-8.5 8.5 8.5" fill="none" stroke="#66738a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
 };
@@ -61,6 +63,15 @@ const tasks = {
     '<path d="M6.5 24.5l4.5-4.5 3.2 3.2 2-1.9 3.3 3.2"/><circle class="d" cx="16.8" cy="16.3" r="1.5"/><path class="w t" d="M16 7.5h9M25 7.5v7"/>'],
   compare: [box(3, 3, 16, 22), box(13, 7, 16, 22), '<path d="M17.5 13.5h7M17.5 18h7M17.5 22.5h3.5"/>'],
   rename: [box(3, 4, 19, 17), box(7, 12, 22, 14), '<path d="M13 16v6M11.6 16h2.8M11.6 22h2.8M18.5 19h6"/>'],
+  pages: [box(3, 3, 13, 13, 4) + box(16, 16, 13, 13, 4), box(7.5, 7.5, 17, 17, 5),
+    '<path d="M20.3 16.8a4.5 4.5 0 1 1-1.3-3.9M20.3 10.9l-.3 3.1-3.1-.3"/>'],
+  ocr: ['<circle cx="21" cy="20.5" r="8.5"/>', box(3.5, 3.5, 21, 21, 5), '<path d="M9 9.5h10M14 9.5v9.5"/>'],
+  lock: ['<path d="M8.7 16v-5.2a7.3 7.3 0 0 1 14.6 0V16h-4.3v-5.2a3 3 0 0 0-6 0V16z"/>' + box(11, 12, 10, 8, 3), box(4.5, 13, 23, 16, 5),
+    '<path d="M16 19.5v3.5"/>'],
+  shrink: [box(3, 3, 17, 19), box(11, 9, 18, 20), '<path d="M20 13.8v10M15.8 19.6l4.2 4.2 4.2-4.2"/>'],
+  repair: ['<circle cx="20.5" cy="20.5" r="9"/>', box(3, 3, 19, 23), '<path d="M6.5 15.5h3.2l2-4.5 2.6 8 1.9-3.5h2.6"/>'],
+  check: [box(12, 12, 17, 17, 6), '<path d="M14.5 3l10 3.6v7.9c0 6.3-4.1 10.4-10 12.5-5.9-2.1-10-6.2-10-12.5V6.6z"/>',
+    '<path d="M10.3 14.6l3 3 5.6-6"/>'],
 };
 export function taskArt(name) {
   const [back, front, mark] = tasks[name];
@@ -81,6 +92,9 @@ const lens = (x, y, w, height, body) => `<g transform="translate(${x} ${y})">` +
   `<rect x=".9" y=".9" width="${w - 1.8}" height="${height - 1.8}" rx="${height / 2 - .9}" fill="none" stroke="url(#desk-rim)" stroke-width="1.8"/>` +
   `<path d="M${height * .42} 6.5C${height * .6} 4.2 ${w * .4} 4 ${w * .52} 4.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></g>`;
 const scenes = {
+  sign: paper(62, 10, 7, `<path d="M14 20h46M14 33h30" ${grey}/><path class="ink" d="M13 72c7-17 15-23 16-16s-9 18-3 18 11-18 16-18-3 15 3 15 9-12 16-13"/>`) +
+    '<g transform="translate(124 69) rotate(36)"><path d="M-5-11V-50a5 5 0 0 1 10 0V-11L0 0z" fill="url(#desk-tone)" stroke="#fff" stroke-width="1.2"/>' +
+    '<path class="nib" d="M0 0l3.2-7h-6.4z"/><path d="M-2-46v28" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>',
   edit: paper(70, 12, 7, `<path d="M14 20h40M14 33h56M14 76h50" ${grey}/>`) +
     lens(46, 30, 92, 46, '<text x="25" y="33.5" font-size="29" font-weight="800" fill="#13233d" letter-spacing="-1">가</text><rect class="caret" x="56" y="10.5" width="3.2" height="26" rx="1.6"/>'),
   merge: paper(26, 20, -10, `<path d="M14 22h50M14 36h34" ${grey}/>`, .62) +

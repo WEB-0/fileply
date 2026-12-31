@@ -64,8 +64,8 @@ export default {
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress }) {
-    const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress) : null;
-    const file = files[0], base = baseName(file.name);
+    const reader = opts.mode==='editable' && hasModel(opts.recognize) ? scanReader(opts.recognize,progress,files[0]) : null;
+    const file = files[0], base = baseName(file.name), textless = [];
     const doc = await openDoc(file);
     try {
       const idx = exportPages(opts.pages, doc.numPages);
@@ -86,7 +86,7 @@ export default {
         const box = fitBox(c.width, c.height, sw, sh);
         let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box, opts.objects!==false).catch(() => null);
         if(!layer && reader){
-          layer=await scannedLayer(c,box,reader);
+          layer=await scannedLayer(c,box,reader,idx[k]+1);
           if(layer)recognized+=layer.text.length;
         }
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
@@ -101,15 +101,14 @@ export default {
           boxes += layer.text.length;
         } else images++;
         c.width = c.height = 0;
-        if (opts.notes) {
-          const t = await pageText(doc, idx[k] + 1);
-          if (t) slide.addNotes(t.slice(0, 20000));
-        }
+        const text = await pageText(doc, idx[k] + 1);
+        if (!text && !layer?.recognized) textless.push(idx[k]);
+        if (opts.notes && text) slide.addNotes(text.slice(0, 20000));
         await tick();
       }
       progress(0.95, uiText('PPT 파일로 묶는 중'));
       const blob = await pptx.write({ outputType: 'blob' });
-      return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), note: opts.mode === 'editable'
+      return { name: base + '.pptx', blob: new Blob([blob], { type: MIME.pptx }), textless, note: opts.mode === 'editable'
         ? t(`글상자 ${boxes}개 · 그림으로 유지한 쪽 ${images}개`, `${boxes} text boxes · ${images} image-only slides`) + (objects?t(` · 편집 개체 ${objects}개`,` · ${objects} editable objects`):'') + (reader?t(` · OCR ${recognized}개`,` · ${recognized} OCR boxes`):'')
         : uiText`슬라이드 ${idx.length}장` };
     } finally { await reader?.close(); doc.destroy(); }

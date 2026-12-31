@@ -55,7 +55,14 @@
 .desk{
   --a1:#67c6ff;--a2:#1a6cf0;--a3:#0a469f;
   --glow:#67c6ff57;--shade:#1b54af9a;--lifted:#1b5dc7b4;--ember:#1a6cf09e;--lip:#67c6ffcc;--rim:#85d1ff;
+  --ok1:var(--a1);--ok2:var(--a2);--deep:#0d2f66;
   color:#17202f
+}
+/* Red, softened, with wine where the light leaves the glass. Saved files keep a calm mark. */
+.desk[data-kind=pdf]{
+  --a1:#f0937c;--a2:#cf3f3a;--a3:#86201f;
+  --glow:#92283f3b;--shade:#33345777;--lifted:#3a344f8a;--ember:#8a253c91;--lip:#c28894cc;--rim:#cea0a9;
+  --ok1:#6f83a6;--ok2:#33435f;--deep:#4a1d22
 }
 .studio-hero:has(>.desk){background:none;box-shadow:none;overflow:visible}
 .start-work.desk{
@@ -96,6 +103,7 @@
   overflow:hidden;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #17366014,0 2px 5px #17366014,0 26px 40px -20px #17366073
 }
 .desk-page canvas{display:block;width:100%;height:100%}
+.desk-page>.ui-icon{position:absolute;inset:0;width:34%;max-width:44px;height:auto;margin:auto;color:#8794a8}
 .desk-page:empty::before{
   content:"";position:absolute;inset:13% 15% 24%;
   background:linear-gradient(#fff 0 0) 100% 0/38% 3px no-repeat,repeating-linear-gradient(#e4eaf2 0 3px,#0000 3px 12px)
@@ -152,6 +160,8 @@
 .desk-scene svg{display:block;width:100%;height:100%;overflow:visible}
 .desk-scene .caret{fill:var(--a2)}
 .desk-scene .plus{fill:none;stroke:var(--a2);stroke-width:4;stroke-linecap:round}
+.desk-scene .ink{fill:none;stroke:var(--a2);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.desk-scene .nib{fill:var(--a3)}
 .desk-chip{display:block;flex:none;width:33px;height:33px;margin-left:-2px}
 .desk-chip svg{display:block;width:100%;height:100%;overflow:visible}
 .desk-chip .solid{filter:drop-shadow(0 1.5px 1.8px #0a2a6040)}
@@ -164,7 +174,7 @@
   .desk .desk-tile:hover{transform:translateY(-2px);box-shadow:0 22px 28px -15px var(--lifted),var(--pane-edge)}
   .desk .desk-hero:hover{transform:translateY(-2px)}
   .desk-hero:hover .desk-scene{transform:translateY(-4px)}
-  .desk :is(.desk-acts button,.desk-set,.desk-rename,.desk-remove,.desk-open,.desk-note button,.desk-saved button):hover{color:#1260bc}
+  .desk :is(.desk-acts button,.desk-set,.desk-rename,.desk-remove,.desk-open,.desk-note button,.desk-lists button,.desk-saved button):hover{color:#1260bc}
 }
 .desk :is(.desk-tile,.desk-hero):active{transform:scale(.97)}
 
@@ -210,10 +220,10 @@
 .run .w2{animation:desk-wave 1.7s linear infinite reverse}
 @keyframes desk-wave{to{transform:translateX(-54px)}}
 .done .desk-level{opacity:.22}
-.desk :is(.run,.done).desk-format{color:#0d2f66}
+.desk :is(.run,.done).desk-format{color:var(--deep)}
 .desk-ok{
   position:absolute;right:-7px;bottom:-5px;display:none;place-items:center;width:21px;height:21px;border-radius:50%;
-  background:linear-gradient(160deg,var(--a1),var(--a2));box-shadow:0 0 0 2px #fff,0 4px 8px -2px #17366080
+  background:linear-gradient(160deg,var(--ok1),var(--ok2));box-shadow:0 0 0 2px #fff,0 4px 8px -2px #17366080
 }
 .desk-ok .ui-icon{width:13px;height:13px;color:#fff;stroke-width:3}
 .done .desk-ok{display:grid}
@@ -245,10 +255,11 @@
 }
 .desk-note>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .desk-note b{color:#17191f;font-weight:650}
-.desk-note>.ui-icon{flex:none;width:18px;height:18px;color:var(--a2);stroke-width:2.2}
+.desk-note>.ui-icon{flex:none;width:18px;height:18px;color:var(--ok2);stroke-width:2.2}
 .desk-note.warn>.ui-icon{color:#a4560a}
+.desk-note.lock>.ui-icon{color:#46536a}
 .desk .desk-note.on{min-height:44px;margin-top:8px;padding:0 6px 0 16px;border-radius:22px;color:#33425c}
-.desk .desk-note.warn{padding-block:5px}
+.desk .desk-note.warn{padding-block:2px}
 @media(min-width:761px){
   .desk-note.saved>span{display:flex;gap:.3em;white-space:nowrap}
   .desk-note.saved .desk-file-name{min-width:0}
@@ -262,6 +273,12 @@
 .desk-failed{display:block}
 .desk-short{display:none}
 
+/* Every other task, in one column for each purpose */
+.desk .desk-lists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;margin-top:8px;padding:14px 22px 12px;border-radius:26px}
+.desk-lists h3{margin:0 0 2px;color:#46536a;font-size:12.5px;font-weight:550;letter-spacing:-.01em;line-height:1.5}
+.start-work .desk-lists ul{max-height:none;margin:0;padding:0;list-style:none;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
+.desk .desk-lists button{position:relative;z-index:1;padding:4px 0;color:#1c2940;font-size:13.5px;font-weight:550;letter-spacing:-.03em;line-height:1.5}
+
 /* Settings the user saved for later */
 .desk-saved,.desk-found{margin-top:18px}
 .desk-saved>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -270,7 +287,7 @@
 .desk-found{margin-top:0}
 
 /* Korean names were chosen to fit. The others need room to wrap. */
-html[lang=ko] .desk-copy :is(strong,small){white-space:nowrap}
+html[lang=ko] :is(.desk-copy :is(strong,small),.desk-lists button){white-space:nowrap}
 html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
 
 @media(max-width:1180px){
@@ -321,6 +338,8 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk-note.on .desk-file-name{display:flex;font-size:13.5px}
   .desk-note button{padding:10px 11px;border-radius:19px;font-size:13px}
   .desk-next{gap:5px}
+  .desk .desk-lists{grid-template-columns:1fr 1fr;gap:14px 12px;padding:16px 18px 10px}
+  .desk .desk-lists button{width:100%;min-height:36px;padding:6px 0;font-size:14px}
   .desk .desk-note.warn{flex-wrap:wrap;padding:12px 12px 12px 16px}
   .desk-note.warn>span{flex-basis:200px;font-size:13.5px}
 }

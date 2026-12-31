@@ -2,6 +2,26 @@ import { isolate } from './_ppt-objects.js';
 import { pageItems } from './_cv-text.js';
 import { renderPage } from '../core/pdf.js';
 
+/** Text that is hidden, blended with what lies below it, or in a layer that can be switched off. */
+export function hasUnsafeText({ fnArray, argsArray }, OPS) {
+  const stack = [];
+  let groups = 0,
+    masked = false;
+  return fnArray.some((op, i) => {
+    const args = argsArray[i];
+    if (op === OPS.beginGroup) groups++;
+    else if (op === OPS.endGroup) groups--;
+    else if (op === OPS.save) stack.push(masked);
+    else if (op === OPS.restore) masked = stack.pop() ?? false;
+    else if (op === OPS.setGState) for (const [key, value] of args[0]) if (key === 'SMask') masked = !!value;
+    return (
+      (op === OPS.showText && (groups > 0 || masked)) ||
+      (op === OPS.setTextRenderingMode && args[0] !== 0) ||
+      (op === OPS.beginMarkedContentProps && args?.[0] === 'OC')
+    );
+  });
+}
+
 // Keep the entire page as an image when the canvas and text layer disagree.
 // Suppression applies only to this private second render, never to other canvases.
 export async function editableLayer(doc, n, original, box, objects = true) {
@@ -14,25 +34,26 @@ export async function editableLayer(doc, n, original, box, objects = true) {
     items.some((i) => i.unsupported || i.advance <= 0 || /[\uFFFD\uE000-\uF8FF]/.test(i.str))
   )
     return null;
-  const { fnArray, argsArray } = await page.getOperatorList();
-  const { OPS } = window.pdfjsLib;
-  if (
-    fnArray.some(
-      (op, i) =>
-        (op === OPS.setTextRenderingMode && argsArray[i][0] !== 0) ||
-        op === OPS.beginGroup ||
-        (op === OPS.beginMarkedContentProps && argsArray[i]?.[0] === 'OC'),
-    )
-  )
-    return null;
+  const ops = await page.getOperatorList();
+  if (hasUnsafeText(ops, window.pdfjsLib.OPS)) return null;
 
   const scale = original._pt.scale;
   const bg = await renderPage(doc, n, { scale, omitText: true });
   try {
+    // Fields and boxes on top of the page keep what was typed into them.
+    for (const { subtype, hidden, noView, rect } of await page.getAnnotations()) {
+      if (hidden || noView || !['Widget', 'FreeText', 'Stamp'].includes(subtype)) continue;
+      const [ax, ay, bx, by] = page.getViewport({ scale }).convertToViewportRectangle(rect).map(Math.round);
+      const area = [Math.min(ax, bx), Math.min(ay, by), Math.abs(ax - bx), Math.abs(ay - by)];
+      if (area[2] && area[3]) bg.getContext('2d').drawImage(original, ...area, ...area);
+    }
     const inch = box.w / width,
+      written = [],
       text = [];
-    let budget = 24000000;
-    for (const { str, origin, angle, size, advance } of items) {
+    let budget = 24000000,
+      drawn = 0;
+    for (const item of items) {
+      const { str, origin, angle, size, advance } = item;
       const cos = Math.cos(angle),
         sin = Math.sin(angle);
       const position = (u, v) => [origin[0] + u * cos - v * sin, origin[1] + u * sin + v * cos];
@@ -74,7 +95,13 @@ export async function editableLayer(doc, n, original, box, objects = true) {
           color = Array.from(a.subarray(i, i + 3), (v) => v.toString(16).padStart(2, '0')).join('');
         }
       }
+      // A letter that is drawn as a picture, such as a coloured check mark, stays in the background.
+      if (!count) {
+        drawn += str.length;
+        continue;
+      }
       if (count < Math.max(1, advance * size * scale * scale * 0.014)) return null;
+      written.push(item);
       // PPT rotates about the shape centre, PDF about the first baseline point.
       const [cx, cy] = position(advance / 2, -0.34 * size);
       text.push([
@@ -96,9 +123,8 @@ export async function editableLayer(doc, n, original, box, objects = true) {
         },
       ]);
     }
-    const result = objects
-      ? await isolate(page, { fnArray, argsArray }, items, text, bg, box, inch)
-      : { text };
+    if (drawn > written.reduce((sum, { str }) => sum + str.length, 0) / 4) return null;
+    const result = objects ? await isolate(page, ops, written, text, bg, box, inch) : { text };
     if (!text.length && !result.parts?.length) return null;
     return { ...result, data: bg.toDataURL('image/jpeg', 0.92) };
   } finally {
@@ -108,8 +134,10 @@ export async function editableLayer(doc, n, original, box, objects = true) {
 
 // For scans, replace only high-confidence words surrounded by flat, light
 // paper. Keep low-confidence regions, pictures and complex backgrounds intact.
-export async function scannedLayer(canvas, box, reader) {
-  const lines = await reader.read(canvas);
+export async function scannedLayer(canvas, box, reader, n) {
+  const key = n + '/' + canvas.width;
+  if (!reader.pages.has(key)) reader.pages.set(key, await reader.read(canvas));
+  const lines = reader.pages.get(key);
   const inch = box.w / canvas.width;
   const ctx = canvas.getContext('2d');
   const text = [],

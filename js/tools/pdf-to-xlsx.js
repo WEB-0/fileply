@@ -1,48 +1,15 @@
 import {typedCell,styleSheets} from './_excel-values.js';
 import { hasModel } from './_ocr-languages.js';
 import { scanReader, recognitionField } from './_scan-reader.js';
-import { scanTable } from './_scan-table.js';
+import { scanTables } from './_scan-table.js';
 import { ruledGrid } from './_ruled-grid.js';
 import { english, uiText, localize } from '../lang.js';
 // PDF 표를 Excel로 — 글자의 위치를 보고 행과 열을 나눠 칸에 옮깁니다
-import { baseName, UserError, tick } from '../core/files.js';
+import { baseName, tick } from '../core/files.js';
 import { openDoc, exportPages } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
-import { pageItems, groupRows, joinItems, median } from './_cv-text.js';
-
-/** 한 행 안에 칸을 나눌 만큼 큰 틈이 있는지 */
-function hasBigGap(row, em) {
-  for (let i = 1; i < row.items.length; i++) if (row.items[i].x - row.items[i - 1].x1 >= em) return true;
-  return false;
-}
-
-/**
- * 표처럼 생긴 행들에서 “어느 행의 글자도 지나가지 않는 세로 띠”를 찾아 열의 경계로 삼습니다.
- * → 경계의 x 좌표 배열(오름차순)
- */
-function findSeparators(rows, em) {
-  const table = rows.filter(r => hasBigGap(r, em));
-  if (!table.length) return [];
-  const lo = Math.floor(Math.min(...table.map(r => r.x0))), hi = Math.ceil(Math.max(...table.map(r => r.x1)));
-  const cover = new Uint16Array(Math.max(1, hi - lo + 1));
-  for (const r of table) for (const it of r.items) {
-    for (let x = Math.max(lo, Math.floor(it.x)); x <= Math.min(hi, Math.ceil(it.x1)); x++) cover[x - lo]++;
-  }
-  // 행이 많으면 한두 행이 삐져나와도 봐줍니다.
-  const allow = Math.floor(table.length * 0.04);
-  const seps = [];
-  let start = -1;
-  for (let i = 0; i <= cover.length; i++) {
-    const empty = i < cover.length && cover[i] <= allow;
-    if (empty && start < 0) start = i;
-    if (!empty && start >= 0) {
-      if (i - start >= em * 0.75 && start > 0 && i < cover.length) seps.push(lo + (start + i) / 2);
-      start = -1;
-    }
-  }
-  return seps;
-}
+import { pageItems, groupRows, joinItems, median, hasBigGap, findSeparators, noText } from './_cv-text.js';
 
 function toValue(s) {
   const t = s.trim();
@@ -52,11 +19,28 @@ function toValue(s) {
 
 /** 행들을 칸 배열(aoa)로 바꿉니다. */
 function toGrid(rows, seps, em,value) {
+  const edges = [Math.min(...rows.map(r => r.x0)), ...seps, Math.max(...rows.map(r => r.x1))];
   const colOf = x => { let c = 0; while (c < seps.length && x > seps[c]) c++; return c; };
+  // 여러 열에 걸친 글자는 제 폭이나 열 폭의 절반을 처음 채우는 열에 둡니다.
+  const colOfPart = (x0, x1) => {
+    for (let c = colOf(x0); c < seps.length; c++) {
+      if (Math.min(x1, edges[c + 1]) - Math.max(x0, edges[c]) >= Math.min(x1 - x0, edges[c + 1] - edges[c]) / 2) return c;
+    }
+    return seps.length;
+  };
   return rows.map(r => {
     const cells = [];
     if (!hasBigGap(r, em)) cells[colOf(r.x0 + 0.5)] = [...r.items];     // 제목·문장 줄은 한 칸에 통째로
-    else for (const it of r.items) (cells[colOf((it.x + it.x1) / 2)] ||= []).push(it);
+    else {
+      // 이어진 낱말은 한 칸에 둡니다. 두 열에 걸친 제목도 나뉘지 않습니다.
+      const parts = [];
+      for (const it of r.items) {
+        const last = parts.at(-1)?.at(-1);
+        if (last && it.x - last.x1 < it.size && !seps.some(x => x > last.x1 - 0.5 && x < it.x + 0.5)) parts.at(-1).push(it);
+        else parts.push([it]);
+      }
+      for (const part of parts) (cells[colOfPart(part[0].x, part.at(-1).x1)] ||= []).push(...part);
+    }
     const out = [];
     for (let c = 0; c <= seps.length; c++) out.push(cells[c] ? value(joinItems(cells[c])) : null);
     return out;
@@ -64,21 +48,28 @@ function toGrid(rows, seps, em,value) {
 }
 
 /** 쪽들을 읽어 표로 만듭니다. → [{ n, grid }] */
-async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue) {
-  const reader=hasModel(recognize)?scanReader(recognize,progress):null;
-  const pages = [];
-  try {
+async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true, recognize, value=toValue, file) {
+  const pages = [], scans = [];
   for (let k = 0; k < idx.length; k++) {
-    if (k % 4 === 0) { progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
+    if (k % 4 === 0) { progress(k / idx.length * (hasModel(recognize) ? 0.1 : 1), uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
     const page = await doc.getPage(idx[k] + 1);
-    let { items } = await pageItems(page);
-    let segments;
-    if(!items.length && reader)({items,segments}=await scanTable(doc,idx[k]+1,reader,rules));
-    const table = rules && await ruledGrid(page, items, value,segments).catch(() => null);
+    const { items, rotation } = await pageItems(page, { upright: true, typed: true });
+    const table = rules && await ruledGrid(page, items, value,undefined,rotation).catch(() => null);
     page.cleanup();
     pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], ...table });
+    if (!items.length) scans.push(pages.at(-1));
   }
-  } finally {await reader?.close();}
+  if (scans.length && hasModel(recognize)) {
+    const reader = scanReader(recognize, progress, file);
+    try {
+      const found = await scanTables(doc, scans.map(p => p.n), reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
+      for (const page of scans) {
+        const { items, segments } = found.get(page.n);
+        const table = rules && await ruledGrid(null, items, value, segments).catch(() => null);
+        Object.assign(page, { rows: table ? [] : groupRows(items) }, table);
+      }
+    } finally { await reader.close(); }
+  }
   const emOf = rows => median(rows.flatMap(r => r.items.map(i => i.size))) || 10;
   if (oneSheet) {
     // 여러 쪽에 걸친 표의 열이 어긋나지 않도록 모든 쪽을 함께 보고 열을 정합니다.
@@ -154,8 +145,9 @@ const def = {
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))];
       const one = opts.sheets === 'one';
-      const pages = (await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s)).filter(p => p.grid.length);
-      if (!pages.length) throw new UserError(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
+      const read = await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s, file);
+      const pages = read.filter(p => p.grid.length), textless = read.filter(p => !p.grid.length).map(p => p.n - 1);
+      if (!pages.length) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
       progress(0.92, uiText('표 파일을 만드는 중'));
       const XLSX = await lib.xlsx();
       const sheets = one
@@ -179,7 +171,7 @@ const def = {
         bytes=await styleSheets(zip,sheets);
       }
       return {
-        name: base + '.xlsx', bytes,
+        name: base + '.xlsx', bytes, textless,
         note: sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0]),
       };
     } finally { doc.destroy(); }

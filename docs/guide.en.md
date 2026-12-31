@@ -127,6 +127,14 @@ For a per-file limit, choose **By size**. Enter 0.5 MB for 500 KB. Fileply keeps
 
 [HWP mail merge](https://fileply.kr/?lang=en#/hwp-mailmerge) accepts a Hangul template and an XLSX, XLS or CSV roster. Choose **Try an example** to load a practice certificate with two sample records. Put `{{Name}}` in a paragraph or table and **Name** in the first row of the sheet. Review each record and set the file name pattern, such as `{{ID}}_{{Name}}`. Hidden rows and columns are skipped. Export individual HWPX or PDF copies or a combined PDF. Only share individual copies with their recipients.
 
+### Convert a PDF right away
+
+Open only PDF files on the home screen to see the common tasks and formats on one page. Press Word, HWPX, Excel, PPT, JPG, PNG or TXT to convert and save right away. **Show more** adds EPUB, WEBP, TIFF, BMP and AVIF. Several files are converted one by one and saved in one ZIP. Set the page range and the resolution under **Pages and quality**.
+
+Word files keep text, tables and pictures in their places, along with form entries and check marks. Fonts become Malgun Gothic and columns become one. The layout can change, so check the result.
+
+For a scan without text, press **Read text and convert**. Language data is downloaded on first use and recognition runs on your device. Compare the text and numbers with the original. A protected file offers **Enter password** and a damaged one **Repair PDF** in the same place.
+
 ### PDF cleanup, splitting and text edits
 
 Review blank and duplicate candidates in [Organize PDF](https://fileply.kr/?lang=en#/organize). [Split PDF](https://fileply.kr/?lang=en#/split) can start a file at an ID, a name, a title or a custom label. Confirm page boundaries and filenames, particularly where no text matches. Scans may require OCR. [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) can replace or delete selected text on supported pages. Replacement fonts, reading order, forms and signatures may differ. Scans and complex layouts may be read-only.
@@ -161,7 +169,7 @@ Only nearby pages keep small preview bitmaps. The export resolution is independe
 
 With skipping enabled, [PDF OCR](https://fileply.kr/?lang=en#/ocr) checks for pages containing over 20 non-space characters before loading the engine. If every page qualifies, the engine is not loaded. On small screens and touch devices OCR handles one page at a time at up to 10 megapixels. For PDF or image OCR, **Stop task** returns to your settings after the current step. Partial results are discarded.
 
-[PDF to Excel](https://fileply.kr/?lang=en#/pdf-to-xlsx) detects merges in separate ruled tables and stacks them in reading order. Enable scan recognition for image-only pages. Faint lines and skewed scans can reduce accuracy. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
+[PDF to Excel](https://fileply.kr/?lang=en#/pdf-to-xlsx) detects merges in separate ruled tables and stacks them in reading order. Enable scan recognition for image-only pages. Slightly tilted scans are straightened first. Faint lines can reduce accuracy. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
 
 **PDF to Excel** recognizes year-first dates, currency amounts and percentages while keeping codes such as 001 as text. Disable automatic typing to preserve text. Borders and alignment apply to tables up to 30,000 cells.
 
@@ -216,7 +224,7 @@ Choose **Check page text** to find pages with possible phone numbers, other numb
 - [Export PowerPoint](https://fileply.kr/?lang=en#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
 - [Image resolution](https://fileply.kr/?lang=en#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
 - [Fonts](https://fileply.kr/?lang=en#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
-- [Create an EPUB](https://fileply.kr/?lang=en#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title. Tables are kept from Hangul files only.
+- [Create an EPUB](https://fileply.kr/?lang=en#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title. Tables are kept from Hangul and PDF files.
 - [Extract EPUB text](https://fileply.kr/?lang=en#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
 - [More ebook formats](https://fileply.kr/?lang=en#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
 - [Picture books](https://fileply.kr/?lang=en#/comic-book) Export CBZ and EPUB pictures in file name order.

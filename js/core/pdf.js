@@ -84,6 +84,7 @@ export async function pdfBytes(src) {
   return bytes;
 }
 
+const locked = message => Object.assign(new UserError(message), { reason: 'locked' });
 async function decrypt(bytes, name) {
   let pw = '';
   for (let i = 0; i < 5; i++) {
@@ -93,10 +94,10 @@ async function decrypt(bytes, name) {
       if (e instanceof LibError) return bytes;           // qpdf 를 못 받으면 원본 그대로(뒤에서 안내)
       if (!/password/i.test(e.message)) return bytes;    // 암호 문제가 아니면 원본 그대로
       pw = await askPassword(name, i > 0);
-      if (pw == null) throw new UserError(uiText('암호를 입력하지 않아 파일을 열 수 없습니다.'));
+      if (pw == null) throw locked(uiText('암호를 입력하지 않아 파일을 열 수 없습니다.'));
     }
   }
-  throw new UserError(uiText('암호가 맞지 않아 파일을 열 수 없습니다.'));
+  throw locked(uiText('암호가 맞지 않아 파일을 열 수 없습니다.'));
 }
 
 // ── pdf.js: 화면에 그리기·글자 읽기 ────────────────────────────────────
@@ -104,7 +105,8 @@ async function decrypt(bytes, name) {
 export async function openDoc(src, options) {
   const pdfjsLib = await lib.pdfjs();
   const preview = options?.promptPassword === false;
-  const bytes = preview ? await readBytes(src) : await pdfBytes(src);
+  // A look never asks for a password, but uses the one already given for this file.
+  const bytes = preview ? plain.get(src) ?? await readBytes(src) : await pdfBytes(src);
   const task = pdfjsLib.getDocument({
     data: bytes.slice(),             // pdf.js 가 버퍼를 가져가므로 사본을 넘깁니다.
     cMapUrl: URLS.pdfjsCMaps, cMapPacked: true,
@@ -117,8 +119,8 @@ export async function openDoc(src, options) {
   };
   try { return await task.promise; }
   catch (e) {
-    if (preview && e.name === 'PasswordException') throw new UserError(uiText('암호가 필요한 PDF는 미리 볼 수 없습니다.'));
-    if (/destroy/i.test(e.message || '')) throw new UserError(uiText('암호를 입력하지 않아 파일을 열 수 없습니다.'));
+    if (preview && e.name === 'PasswordException') throw locked(uiText('암호가 필요한 PDF는 미리 볼 수 없습니다.'));
+    if (/destroy/i.test(e.message || '')) throw locked(uiText('암호를 입력하지 않아 파일을 열 수 없습니다.'));
     throw e;
   }
 }

@@ -254,7 +254,12 @@ export function promptBox({ title, label, value = '', type = 'text', placeholder
     body: h('div', { class: 'field' }, label ? h('div', { class: 'lab' }, label) : null, input, hint ? h('p', { class: 'hint' }, hint) : null),
     actions: [{ label: uiText('취소'), value: null }, { label: okLabel, value: () => input.value, primary: true }],
   });
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) p.close(input.value); });
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    // Closing gives the focus back to the button that opened this. The same key must not press it again.
+    e.preventDefault();
+    p.close(input.value);
+  });
   return p;
 }
 

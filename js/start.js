@@ -238,10 +238,12 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     // Saving a result also updates Work files. Keep the page that is saving it.
     if (!desk?.shows(files)) {
       desk?.close();
-      desk = files.length && files.every(file => kindOf(file) === 'hangul')
-        ? deskPanel(files, { go, leaveOut, openResult, clearQuery, addFiles: () => input.click() }) : null;
+      desk = deskPanel(files, { go, leaveOut, openResult, clearQuery, addFiles: () => input.click() });
       workspace.classList.toggle('desk', !!desk);
-      if (desk) fill(workspace, desk.nodes);
+      if (desk) {
+        workspace.dataset.kind = desk.type;
+        fill(workspace, desk.nodes);
+      }
     }
     if (desk) {
       choices = desk;

@@ -1,11 +1,19 @@
-// What an opened Hangul selection can become, and how it gets there.
+// What an opened selection can become, and how it gets there.
 // Nothing here touches the page, so the order, names and failures can be tested.
 import { uiText } from '../lang.js';
+import { kindOf } from './file-actions.js';
 import { baseName, describeError, extOf, normOutputs, UserError } from './files.js';
+import { formatPages } from './pdf.js';
 import { nameSignals } from './share-review.js';
+
+const isPdf = file => kindOf(file) === 'pdf';
 
 // Most used first. The rest open from the last sheet of the strip.
 export function formatsFor(files) {
+  if (files.every(isPdf)) return {
+    main: ['docx', 'hwpx', 'xlsx', 'pptx', 'jpg', 'png', 'txt'],
+    more: ['epub', 'webp', 'tiff', 'bmp', 'avif'],
+  };
   const other = files.every(file => extOf(file.name) === 'hwpx') ? 'hwp' : 'hwpx';
   return {
     main: ['pdf', 'docx', other, 'jpg', 'png', 'txt', 'html'],
@@ -13,23 +21,40 @@ export function formatsFor(files) {
   };
 }
 
-async function make(file, target, { pages, dpi, searchable }, progress) {
+// What becomes of a PDF page without text in the formats that are made from its text.
+const textless = { docx: 'picture', hwpx: 'picture', pptx: 'picture', xlsx: 'out', txt: 'out', epub: 'out' };
+// These gain from reading the letters of a scan. HWPX keeps its pages as they look.
+export const readable = new Set(['docx', 'xlsx', 'pptx', 'txt', 'epub']);
+
+async function make(file, target, { pages, dpi, searchable, read }, progress) {
+  const recognize = read && isPdf(file) && readable.has(target) ? (await import('../tools/_ocr-languages.js')).defaultModel : undefined;
   if (target === 'epub') {
     const { default: book } = await import('../tools/ebook-create.js');
-    return book.run({ files: [file], opts: { title: '', language: 'ko' }, progress });
+    return book.run({ files: [file], opts: { title: '', language: 'ko', pages: isPdf(file) ? pages : '', recognize }, progress });
   }
   const { convert } = await import('../tools/_batch.js');
-  return convert({ file, target, pages, searchable }, dpi, progress);
+  return convert({ file, target, pages, searchable, recognize }, dpi, progress);
+}
+
+/** Why a file could not be converted, in words, and the reason when there is a way on. */
+export function failureOf(error, read = false) {
+  const reason = error?.reason || { InvalidPDFException: 'damaged', PasswordException: 'locked' }[error?.name];
+  const message = {
+    scan: read ? uiText('스캔한 그림에서 글자를 찾지 못했습니다.') : uiText('글자가 없는 스캔 문서입니다. 글자를 먼저 읽어야 바꿀 수 있습니다.'),
+    damaged: uiText('PDF가 손상되었거나 PDF 형식이 아닙니다.'),
+    locked: uiText('암호가 걸린 PDF입니다.'),
+  }[reason];
+  return { reason, message: message || error?.brief || describeError(error), known: !!message || error instanceof UserError };
 }
 
 /** Convert each file on its own. One bad file never costs the others their result. */
 export async function convertAll(files, target, values, { signal, progress = () => {}, transform = make }) {
-  const outputs = [], failed = [];
+  const outputs = [], failed = [], silent = [];
   for (const [i, file] of files.entries()) {
     // Converters call this between pages. Throwing is how they stop early.
-    const step = done => {
+    const step = (done, message) => {
       signal?.throwIfAborted();
-      progress((i + (done || 0)) / files.length);
+      progress((i + (done || 0)) / files.length, message);
     };
     step(0);
     // An HWPX in a mixed selection is already what was asked for.
@@ -41,16 +66,18 @@ export async function convertAll(files, target, values, { signal, progress = () 
       const made = normOutputs(await transform(file, target, values, step));
       signal?.throwIfAborted();
       if (!made.length || made.some(output => !output.blob.size)) throw new UserError(uiText('변환 결과가 비어 있습니다.'));
+      const empty = made.flatMap(output => output.textless ?? []);
+      if (empty.length) silent.push({ file, pages: formatPages(empty), left: textless[target], read: !!values.read });
       // A single page needs no page number in the name of its picture.
       const plain = baseName(file.name) + '.' + target;
       if (made.length === 1 && !values.pages && made[0].name === baseName(file.name) + '_1.' + target) made[0].name = plain;
       outputs.push(...made.map(output => ({ ...output, source: file })));
     } catch (error) {
       if (signal?.aborted) throw error;
-      failed.push({ file, message: error?.brief || describeError(error) });
+      failed.push({ file, ...failureOf(error, values.read) });
     }
   }
-  return { outputs, failed };
+  return { outputs, failed, textless: silent };
 }
 
 // A phone number or e-mail address in the first name stays out of the archive's name.

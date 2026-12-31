@@ -1,15 +1,16 @@
 import { uiText } from '../lang.js';
 // PDF 글자 추출 — 본문 글자만 뽑아 TXT로
-import { baseName, UserError, tick } from '../core/files.js';
-import { openDoc, pageText, exportPages, formatPages } from '../core/pdf.js';
+import { baseName } from '../core/files.js';
+import { openDoc, exportPages, formatPages } from '../core/pdf.js';
 import { h } from '../core/dom.js';
+import { noText } from './_cv-text.js';
+import { plainBlocks, readPdf } from './_pdf-text.js';
+import { blockLines } from './_text-export.js';
 
-/** 한 쪽의 글자. 줄마다 빈 줄이 끼어 나오는 문서는 빈 줄을 걷어 냅니다. */
-async function readPage(doc, n) {
-  const t = await pageText(doc, n);
-  const lines = t.split('\n').filter(l => l.trim()).length;
-  const gaps = (t.match(/\n\n/g) || []).length;
-  return lines > 2 && gaps >= (lines - 1) * 0.8 ? t.replace(/\n{2,}/g, '\n') : t;
+/** 쪽마다의 글자. 줄은 원본대로 두고, 표의 칸은 탭으로 나눕니다. */
+async function readPages(doc, idx, options) {
+  const { pages } = await readPdf(doc, idx, options);
+  return pages.map(page => blockLines(plainBlocks(page.blocks, true)).join('\n').trim());
 }
 
 export default {
@@ -32,7 +33,7 @@ export default {
     const doc = await openDoc(files[0]);
     try {
       const first = exportPages(opts.pages, doc.numPages)[0];
-      const text = await readPage(doc, first + 1);
+      const [text] = await readPages(doc, [first]);
       return h('div', { class: 'cv-textprev' },
         h('div', { class: 'cv-textprev-cap' }, uiText`${first + 1}쪽에서 찾은 글자`),
         text ? h('pre', null, text.length > 3000 ? text.slice(0, 3000) + '\n…' : text)
@@ -47,16 +48,14 @@ export default {
       const parts = [];
       const empty = [];
       let count = 0;
-      for (let k = 0; k < idx.length; k++) {
-        if (k % 5 === 0) { progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
-        const t = await readPage(doc, idx[k] + 1);
+      for (const [k, t] of (await readPages(doc, idx, { progress, recognize: opts.recognize, file })).entries()) {
         // 합친 TXT가 아닌 원본에서 읽은 본문만 셉니다.
         if (!t) empty.push(idx[k]);
         for (const char of t) if (!/\s/.test(char)) count++;
         if (opts.marks) parts.push(uiText`── ${idx[k] + 1}쪽 ──` + (t ? '\n' + t : ''));
         else if (t || opts.separate || opts.formFeed) parts.push(t);
       }
-      if (!count) throw new UserError(uiText('추출할 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
+      if (!count) throw noText(uiText('추출할 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'));
       if (opts.separate) {
         const width = String(idx.length).length;
         return parts.map((part, i) => ({
@@ -67,7 +66,7 @@ export default {
       // 마지막 쪽이 비어 있으면 끝의 FF 뒤에 줄바꿈을 덧붙이지 않는다.
       const text = opts.formFeed ? parts.join('\f') : parts.join('\n\n') + '\n';
       return {
-        name: baseName(file.name) + '.txt', text,
+        name: baseName(file.name) + '.txt', text, textless: empty,
         note: uiText`본문 ${count.toLocaleString('ko-KR')}자 (공백 제외)`
           + (empty.length ? uiText` · 추출된 글자가 없는 쪽: ${formatPages(empty)}쪽` : ''),
       };

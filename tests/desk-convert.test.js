@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { archiveName, convertAll, fillLevel, formatsFor } from '../js/core/desk-convert.js';
+import { archiveName, convertAll, failureOf, fillLevel, formatsFor, readable } from '../js/core/desk-convert.js';
 import { UserError } from '../js/core/files.js';
 import { targets } from '../js/tools/_batch.js';
 
@@ -17,6 +17,30 @@ test('every format on the page has a converter, and none converts a file to itse
       assert.ok(files.some(f => targets(f).includes(format)), format);
     }
   }
+});
+
+test('a PDF is offered the formats that a PDF can become', () => {
+  const files = [file('a.pdf'), file('b.pdf')], { main, more } = formatsFor(files);
+  assert.deepEqual(main, ['docx', 'hwpx', 'xlsx', 'pptx', 'jpg', 'png', 'txt']);
+  assert.equal(new Set([...main, ...more]).size, 12);
+  for (const format of [...main, ...more].filter(format => format !== 'epub')) assert.ok(targets(files[0]).includes(format), format);
+  assert.ok([...readable].every(format => [...main, ...more].includes(format)));
+});
+
+test('a file that cannot be converted says why and whether there is a way on', () => {
+  const scan = Object.assign(new UserError('No text.'), { reason: 'scan' });
+  assert.deepEqual([failureOf(scan).reason, failureOf(scan).known], ['scan', true]);
+  assert.notEqual(failureOf(scan, true).message, failureOf(scan).message, 'after reading the scan the reason is another one');
+  assert.equal(failureOf(Object.assign(new Error('x'), { name: 'InvalidPDFException' })).reason, 'damaged');
+  assert.equal(failureOf(Object.assign(new Error('x'), { name: 'PasswordException' })).reason, 'locked');
+  assert.deepEqual([failureOf(new Error('x')).reason, failureOf(new Error('x')).known], [undefined, false]);
+});
+
+test('pages without text are reported with what became of them', async () => {
+  const transform = input => input.name === 'b.pdf' ? made('b.txt') : { ...made('a.txt'), textless: [1, 2, 4] };
+  const run = (target, more) => convertAll([file('a.pdf'), file('b.pdf')], target, { ...values, ...more }, { transform });
+  assert.deepEqual((await run('txt')).textless.map(({ file, ...rest }) => [file.name, rest]), [['a.pdf', { pages: '2-3, 5', left: 'out', read: false }]]);
+  assert.deepEqual((await run('docx', { read: true })).textless.map(({ left, read }) => [left, read]), [['picture', true]]);
 });
 
 test('one damaged file never costs the others their result', async () => {

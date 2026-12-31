@@ -1,16 +1,124 @@
 // PDF 글자 조각을 “보이는 그대로의 좌표”(왼쪽 위가 0,0 · 단위 pt)로 읽는 공통 함수
-// pdf-to-docx, pdf-to-xlsx 가 함께 씁니다.
+// _pdf-text, pdf-to-xlsx, _ppt-edit 이 함께 씁니다.
+import { UserError } from '../core/files.js';
+
+const CJK = /[\u1100-\u11FF\u3040-\u30FF\u3131-\u318E\u3400-\u9FFF\uAC00-\uD7A3]/;
+const WESTERN = /[\p{Script=Latin}\p{Nd}]/u;
+const isWidened = (a, b) => CJK.test(a) ? WESTERN.test(b) : WESTERN.test(a) && CJK.test(b);
+
+/**
+ * Word and LibreOffice widen the gap between a digit and a Hangul letter, and pdf.js reads that gap
+ * as a space: “2026 년”. If the page draws its real spaces, take the others out again.
+ */
+async function dropFalseSpaces(page, items) {
+  const texts = items.filter(it => it.str?.trim());
+  const suspect = texts.some((it, i) => /\S\s+\S/.test(it.str) && [...it.str.matchAll(/(\S)\s+(?=(\S))/g)].some(m => isWidened(m[1], m[2]))
+    || i && isWidened(texts[i - 1].str.trim().at(-1), it.str.trim()[0]));
+  if (!suspect) return;
+  const { fnArray, argsArray } = await page.getOperatorList();
+  const letters = [];
+  let space = false;
+  fnArray.forEach((fn, i) => {
+    if (fn !== window.pdfjsLib.OPS.showText) return;
+    for (const glyph of argsArray[i][0]) {
+      const text = glyph?.unicode;
+      if (typeof text !== 'string') continue;
+      if (!text.trim()) { space = true; continue; }
+      for (const char of text.normalize('NFKC')) { letters.push({ char, space }); space = false; }
+    }
+  });
+  // Walk both lists side by side. Give up if they do not show the same letters.
+  const found = [];
+  let at = 0, last = '', drawn = 0, guessed = 0;
+  for (const it of texts) {
+    let gap = !!last, out = '', index = 0;
+    for (const char of it.str) {
+      if (!char.trim()) { gap = true; out += char; index++; continue; }
+      let real = true;
+      for (const part of char.normalize('NFKC')) {
+        if (letters[at]?.char !== part) return;
+        if (part === char.normalize('NFKC')[0]) real = letters[at].space;
+        at++;
+      }
+      if (gap && last) {
+        if (isWidened(last, char)) { if (!real) found.push({ it, index: out.trimEnd().length ? out.length : 0 }); }
+        else if (/\s$/.test(out)) real ? drawn++ : guessed++;
+      }
+      gap = false;
+      last = char;
+      out += char;
+    }
+  }
+  if (drawn <= guessed) return;
+  const cuts = new Map();
+  for (const { it, index } of found) cuts.set(it, [...(cuts.get(it) ?? []), index]);
+  for (const [it, places] of cuts) {
+    if (places.includes(0)) it.joined = true;
+    for (const index of places.filter(Boolean).reverse()) it.str = it.str.slice(0, index).trimEnd() + it.str.slice(index);
+  }
+}
+
+/** What was typed into the fields of a form, and text boxes put on top of a page. */
+async function typedItems(page, vp) {
+  const items = [];
+  for (const note of await page.getAnnotations()) {
+    if (note.hidden || note.noView) continue;
+    let str = '';
+    if (note.subtype === 'FreeText') str = note.contentsObj?.str ?? '';
+    else if (note.subtype !== 'Widget' || note.fieldType === 'Sig' || note.pushButton) continue;
+    else if (note.checkBox) str = note.fieldValue === note.exportValue ? '☑' : '☐';
+    else if (note.radioButton) str = note.fieldValue != null && note.fieldValue === note.buttonValue ? '◉' : '○';
+    else str = [note.fieldValue ?? ''].flat().map(value => note.options?.find(option => option.exportValue === value)?.displayValue ?? value).join(', ');
+    const [ax, ay, bx, by] = vp.convertToViewportRectangle(note.rect);
+    const x = Math.min(ax, bx), top = Math.min(ay, by), width = Math.abs(ax - bx), height = Math.abs(ay - by);
+    const lines = String(str).split(/\r\n?|\n/).map(line => line.trim());
+    const size = note.checkBox || note.radioButton ? Math.min(height, 14)
+      : note.defaultAppearanceData?.fontSize || Math.min(12, height / lines.length * .75);
+    lines.forEach((line, i) => {
+      if (!line) return;
+      const y = lines.length > 1 ? top + (i + 1) * size * 1.2 : top + height / 2 + size * .35;
+      items.push({ str: line, x: x + 2, x1: x + Math.min(width, 2 + size * [...line].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)),
+        y, size, trail: false, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true });
+    });
+  }
+  return items;
+}
+
+/** Put an entry after its label or, if it has none, below the line above it. */
+function addTyped(items, item) {
+  const most = (list, value) => list.reduce((a, b) => value(b) > value(a) ? b : a);
+  const beside = items.filter(other => !other.vertical && Math.abs(other.y - item.y) < Math.max(item.size, other.size) * .7);
+  const before = beside.filter(other => other.x <= item.x), above = items.filter(other => other.y < item.y);
+  if (beside.length) item.y = most(before.length ? before : beside, other => before.length ? other.x : -other.x).y;
+  const at = before.length ? items.indexOf(most(before, other => other.x)) + 1
+    : beside.length ? items.indexOf(most(beside, other => -other.x))
+      : above.length ? items.indexOf(most(above, other => other.y)) + 1 : 0;
+  items.splice(at, 0, item);
+}
 
 /**
  * 한 쪽의 글자 조각들. 쪽이 돌아가 있어도(/Rotate) 화면에 보이는 방향으로 맞춥니다.
  * → { items: [{ str, x, x1, y, size, trail, vertical }], width, height }   (PDF에 적힌 순서 그대로)
  *    x~x1: 가로 범위, y: 글자 밑줄(baseline)의 세로 위치(아래로 갈수록 커짐), size: 글자 크기
- *    trail: 조각 뒤에 빈칸이 있었는지
+ *    trail: 조각 뒤에 빈칸이 있었는지, joined: 틈은 있어도 빈칸 없이 이어지는 앞 조각
+ * typed 이면 서식 칸에 입력한 값과 쪽 위에 적은 글상자도 읽습니다.
+ * upright 이면 글자 대부분이 옆으로 누운 쪽을 바로 세워 읽고, 그때의 회전 각도를 rotation 으로 돌려줍니다.
  */
-export async function pageItems(page) {
-  const vp = page.getViewport({ scale: 1 });
+export async function pageItems(page, { upright = false, typed = false } = {}) {
+  let vp = page.getViewport({ scale: 1 });
   const tc = await page.getTextContent();
   const T = window.pdfjsLib.Util.transform;
+  await dropFalseSpaces(page, tc.items);
+  if (upright) {
+    const turns = [0, 0, 0, 0];
+    for (const it of tc.items) {
+      if (!it.str?.trim()) continue;
+      const m = T(vp.transform, it.transform);
+      turns[(Math.round(Math.atan2(m[1], m[0]) / (Math.PI / 2)) + 4) % 4] += it.str.length;
+    }
+    const most = turns.indexOf(Math.max(...turns));
+    if (most) vp = page.getViewport({ scale: 1, rotation: (vp.rotation - most * 90 + 360) % 360 });
+  }
   const items = [];
   for (const it of tc.items) {
     if (!('str' in it)) continue;
@@ -33,9 +141,10 @@ export async function pageItems(page) {
     const origin=[m[4]+offset*Math.cos(ang),m[5]+offset*Math.sin(ang)];
     const advance=Math.max(0,(it.width||0)-offset-trail*size*.3);
     const unsupported=it.dir!=='ltr' || Math.abs(m[2]*Math.cos(ang)+m[3]*Math.sin(ang))>size*.04;
-    items.push({ origin,advance,angle:ang,unsupported,str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
+    items.push({ origin,advance,angle:ang,unsupported,joined: it.joined && items.at(-1),font: it.fontName,str: str.trim(), x, x1, y: m[5], size, trail: trail > 0, angled: Math.abs(ang) > .015 || it.dir !== 'ltr', vertical: Math.abs(Math.sin(ang)) > 0.7 });
   }
-  return { items, width: vp.width, height: vp.height };
+  if (typed) for (const item of await typedItems(page, vp)) addTyped(items, item);
+  return { items, width: vp.width, height: vp.height, rotation: vp.rotation };
 }
 
 /** 같은 높이에 있는 조각을 한 행으로 묶습니다(위에서 아래로, 왼쪽에서 오른쪽으로 정렬). */
@@ -65,7 +174,7 @@ export function joinItems(list, wideGap = null) {
     if (last) {
       const gap = it.x - last.x1, em = Math.min(it.size, last.size);
       if (wideGap && gap > em * 2.5) s += wideGap;
-      else if (gap > em * 0.18 && !/\s$/.test(s)) s += ' ';
+      else if (gap > em * (it.joined === last ? 0.6 : 0.18) && !/\s$/.test(s)) s += ' ';
     }
     s += it.str;
     last = it;
@@ -73,8 +182,78 @@ export function joinItems(list, wideGap = null) {
   return s;
 }
 
+/** 스캔본은 글자를 먼저 읽으면 바꿀 수 있으므로 다른 오류와 구분합니다. */
+export const noText = message => Object.assign(new UserError(message), { reason: 'scan' });
+
 export const median = arr => {
   if (!arr.length) return 0;
   const a = [...arr].sort((x, y) => x - y);
   return a[a.length >> 1];
 };
+
+/** 한 행 안에 칸을 나눌 만큼 큰 틈이 있는지. 낱말 사이보다 넓은 틈이 셋 넘게 있어도 칸으로 봅니다. */
+/** 한 열의 글자들이 맞춰 선 쪽. 맞춰 서지 않았으면 빈 글자입니다. */
+export function sideOf(cells) {
+  const spread = at => Math.max(...cells.map(at)) - Math.min(...cells.map(at));
+  const left = spread(({ x0 }) => x0), right = spread(({ x1 }) => x1);
+  return Math.min(left, right) < 2 ? right < left ? 'right' : 'left' : spread(({ x0, x1 }) => x0 + x1) < 4 ? 'center' : '';
+}
+export function hasBigGap(row, em) {
+  let narrow = 0;
+  for (let i = 1; i < row.items.length; i++) {
+    const gap = row.items[i].x - row.items[i - 1].x1;
+    if (gap >= em) return true;
+    if (gap >= em * 0.6) narrow++;
+  }
+  return narrow > 2;
+}
+
+/** 좁아도 경계인 틈: 왼쪽은 오른쪽 맞춤, 오른쪽은 왼쪽 맞춤이라 거의 모든 행의 글자가 한자리에서 끝나고 시작합니다. */
+function isAligned(table, x) {
+  const pairs = table.flatMap(({ items }) => {
+    const next = items.findIndex(it => (it.x + it.x1) / 2 > x);
+    return next > 0 ? [[items[next - 1], items[next]]] : [];
+  });
+  const end = median(pairs.map(([a]) => a.x1)), start = median(pairs.map(([, b]) => b.x));
+  const lined = pairs.filter(([a, b]) => Math.abs(a.x1 - end) < 1 && Math.abs(b.x - start) < 1).map(([a]) => a.x);
+  // 길이가 모두 같으면 ‘1반 김하나’처럼 한 칸에 든 낱말일 수 있습니다.
+  return lined.length >= Math.max(5, pairs.length * 0.8) && Math.max(...lined) - Math.min(...lined) > 2;
+}
+
+/**
+ * 표처럼 생긴 행들에서 “어느 행의 글자도 지나가지 않는 세로 띠”를 찾아 열의 경계로 삼습니다.
+ * → 경계의 x 좌표 배열(오름차순)
+ */
+export function findSeparators(rows, em) {
+  const table = rows.filter(r => hasBigGap(r, em));
+  if (!table.length) return [];
+  const STEP = 0.25, lo = Math.min(...table.map(r => r.x0)), at = x => Math.round((x - lo) / STEP);
+  // 자리마다 몇 행이 지나가는지
+  const cover = new Uint16Array(Math.max(1, at(Math.max(...table.map(r => r.x1)))));
+  for (const r of table) for (const it of r.items) for (let i = at(it.x); i < at(it.x1); i++) cover[i]++;
+  // `allow`개 행까지만 지나가는 띠
+  const strips = (allow, from = 0, to = cover.length) => {
+    const out = [];
+    for (let i = from, start = -1; i <= to; i++) {
+      const empty = i < to && cover[i] <= allow;
+      if (empty && start < 0) start = i;
+      if (!empty && start >= 0) {
+        if (start > 0 && i < cover.length) out.push({ start, end: i, width: (i - start) * STEP, middle: lo + (start + i) / 2 * STEP });
+        start = -1;
+      }
+    }
+    return out;
+  };
+  // 행이 많으면 한두 행이 삐져나와도 봐주고, 여러 행이 한자리에서 갈라지는 좁은 틈도 경계로 봅니다.
+  const allow = Math.floor(table.length * 0.04), many = table.length > 4;
+  const enough = many ? em * 0.6 : em * 0.75 + 2;
+  const seps = strips(allow).filter(({ width }) => width >= enough);
+  // 제목은 왼쪽, 숫자는 오른쪽에 맞춘 표에서는 제목 한 줄이 틈을 막습니다. 경계는 그 제목도 비켜 가는 자리에 둡니다.
+  if (many) for (const strip of strips(allow + 1)) {
+    if (seps.some(({ middle }) => middle > lo + strip.start * STEP && middle < lo + strip.end * STEP)) continue;
+    if (strip.width < enough && (strip.width < 1 || !isAligned(table, strip.middle))) continue;
+    const [free] = strips(allow, strip.start, strip.end).sort((a, b) => b.width - a.width);
+    seps.push(free ?? strip);
+  }
+  return seps.map(({ middle }) => middle).sort((a, b) => a - b);
+}

@@ -1,0 +1,424 @@
+// Text of PDF pages in reading order, with their tables. TXT, Word and EPUB files share it, so a
+// table that is right in one of them is right in all.
+//
+// A page is a list of blocks. A paragraph is { lines, text, size, align, … }. A table is
+// { rows, widths, ruled }, where a row holds the cells that start in it:
+// { col, colSpan, rowSpan, align, blocks }.
+import { uiText } from '../lang.js';
+import { tick } from '../core/files.js';
+import { findSeparators, groupRows, joinItems, median, pageItems, sideOf } from './_cv-text.js';
+import { hasModel } from './_ocr-languages.js';
+import { pageTables } from './_ruled-grid.js';
+
+const CJK = '\\u3131-\\u318E\\uAC00-\\uD7A3\\u4E00-\\u9FFF';
+const CJK_END = new RegExp(`[${CJK}]$`), CJK_START = new RegExp(`^[${CJK}]`);
+const BULLET = /^(?:[•·∙ㆍ․‧◦○●◎□■◇◆▶▷※☞\-–—*]|\(?\d{1,2}[.)]|\(?[가-하][.)]|[①-⑳]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)\s?/;
+// These never start a word, so a line that begins with one goes on with the word before it.
+const TAIL = /^(?:(?:[습입합됩]?니)?다[.?!]|(?:을|를|은|는|의|에|로|와|에서|에게|으로|까지|부터|들[은을의이])(?=[\s,.)]))/;
+const clean = s => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
+
+const WIDE = 2.5;       // letters of white space between two cells. Three gaps of one letter say the same.
+const near = (a, b) => Math.abs(a.y - b.y) <= Math.max(2, Math.min(a.size, b.size) * .45);
+const overlap = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+
+function finish({ y, items, order }) {
+  const last = items.at(-1), gaps = items.slice(1).map((item, i) => (item.x - items[i].x1) / Math.min(item.size, items[i].size));
+  return {
+    y, items, order, trail: last.trail,
+    text: clean(joinItems(items, '\t')),
+    x0: Math.min(...items.map(item => item.x)), x1: Math.max(...items.map(item => item.x1)),
+    bold: items.reduce((sum, item) => sum + (item.bold ? item.str.length : -item.str.length), 0) > 0,
+    // The longest piece decides, not a small mark in front of it.
+    size: items.reduce((a, b) => b.str.length > a.str.length ? b : a).size,
+    isRow: gaps.some(gap => gap > WIDE) || gaps.filter(gap => gap > 1).length > 2,
+    // The columns of a spreadsheet can stand close together. It takes several such lines to tell.
+    isTight: gaps.filter(gap => gap > .6).length > 1,
+  };
+}
+
+/** Pieces at one height, in the order of the file. Sorting them would mix the columns of a page. */
+function linesOf(items) {
+  const lines = [];
+  for (const [order, item] of items.entries()) {
+    const line = lines.at(-1);
+    if (line && !item.vertical && near(line, item) && item.x >= line.items.at(-1).x1 - item.size * .6) line.items.push(item);
+    else lines.push({ y: item.y, size: item.size, order, items: [item] });
+  }
+  return fillCells(topDown(fillRows(joinTouching(lines.map(finish).filter(line => line.text)))));
+}
+
+/** If no two lines share a height, the page has one column. Some programs write the foot of it first. */
+function topDown(lines) {
+  const sorted = [...lines].sort((a, b) => a.y - b.y);
+  const shared = sorted.some((line, i) => line.items[0].vertical || i && line.y - line.size * .6 < sorted[i - 1].y);
+  return shared ? lines : sorted;
+}
+
+/** Text in another font can come earlier or later than the rest of its line. */
+function joinTouching(lines) {
+  const out = [];
+  for (const line of lines) {
+    const reach = Math.max(2, line.size * .6);
+    const touches = other => near(other, line) && !line.items[0].vertical && !other.items[0].vertical &&
+      other.items.every(item => overlap({ x0: item.x, x1: item.x1 }, line) < 1) &&
+      other.items.some(item => Math.min(Math.abs(item.x - line.x1), Math.abs(line.x0 - item.x1)) <= reach);
+    const at = out.findIndex(touches);
+    if (at < 0) out.push(line);
+    else out[at] = finish({ ...out[at], items: [...out[at].items, ...line.items].sort((a, b) => a.x - b.x) });
+  }
+  return out;
+}
+
+/**
+ * A spreadsheet can write the cells of a column after all others. Put them back into their rows.
+ * Lines side by side in a page with columns stay apart, because neither of them has cells.
+ */
+function fillRows(lines) {
+  const home = new Map();
+  const isColumn = (line, row) => lines.some(other => other !== row && other.isRow &&
+    other.items.some(item => overlap({ x0: item.x, x1: item.x1 }, line) > Math.min(item.x1 - item.x, line.x1 - line.x0) / 2));
+  for (let start = 0, end = 1; end <= lines.length; end++) {
+    const next = lines[end], last = lines[end - 1];
+    if (next && next.y > last.y && next.isRow === last.isRow) continue;
+    const run = lines.slice(start, end);
+    const rows = run.map(line => lines.slice(0, start).find(row => !home.has(row) && (row.isRow || line.isRow) && near(row, line) &&
+      !row.items.some(item => overlap({ x0: item.x, x1: item.x1 }, line) > 0)));
+    const most = rows.filter(Boolean).length >= Math.max(2, run.length * .6);
+    run.forEach((line, i) => { if (rows[i] && (most || isColumn(line, rows[i]))) home.set(line, rows[i]); });
+    start = end;
+  }
+  if (!home.size) return lines;
+  const added = new Map();
+  for (const [line, row] of home) added.set(row, [...(added.get(row) ?? row.items), ...line.items]);
+  return lines.filter(line => !home.has(line)).map(line => added.has(line)
+    ? finish({ ...line, items: added.get(line).sort((a, b) => a.x - b.x) }) : line);
+}
+
+/**
+ * A cell of two lines can stand half a line above and half a line below the rest of its row.
+ * `own` keeps the lines as they were, in case that the row belongs to no table.
+ */
+function fillCells(lines) {
+  const parts = new Map();
+  for (const line of lines) {
+    const row = !line.isRow && lines.find(row => row.isRow && Math.abs(row.y - line.y) < Math.min(row.size, line.size) &&
+      row.items.every(item => overlap({ x0: item.x, x1: item.x1 }, line) <= 0) &&
+      (line.x0 > row.x0 && line.x1 < row.x1 || line.x1 - line.x0 < line.size * 10 && -overlap(line, row) < line.size * 10));
+    if (row) parts.set(row, [...(parts.get(row) ?? []), line]);
+  }
+  const moved = new Set([...parts.values()].flat());
+  return lines.filter(line => !moved.has(line)).map(line => !parts.has(line) ? line
+    : { ...finish({ ...line, items: [line, ...parts.get(line)].flatMap(({ items }) => items).sort((a, b) => a.x - b.x) }), y: line.y,
+      own: lines.filter(other => other === line || parts.get(line).includes(other)) });
+}
+
+/** Cells of a table without lines. The white gaps that run through its rows are the borders. */
+function openTable(rows) {
+  const isTight = rows.filter(row => row.isRow).length < 2;
+  if (rows.length < (isTight ? 5 : 2)) return null;
+  const separators = findSeparators(rows, median(rows.flatMap(row => row.items.map(item => item.size))));
+  if (separators.length < (isTight ? 2 : 1)) return null;
+  const x0 = Math.min(...rows.map(row => row.x0)), x1 = Math.max(...rows.map(row => row.x1));
+  const edges = [x0, ...separators, x1];
+  const columnAt = x => separators.filter(edge => edge < x).length;
+  const grid = rows.map(({ items, order }) => {
+    const cells = [];
+    for (const item of items) {
+      const col = columnAt(item.x + .5), end = Math.max(col, columnAt(item.x1 - .5));
+      const last = cells.at(-1);
+      if (last && col < last.col + last.colSpan) {
+        last.items.push(item);
+        last.colSpan = Math.max(last.colSpan, end - last.col + 1);
+      } else cells.push({ col, colSpan: end - col + 1, rowSpan: 1, items: [item] });
+    }
+    const row = [];
+    let col = 0;
+    for (const cell of cells) {
+      while (col < cell.col) row.push({ col: col++, colSpan: 1, rowSpan: 1, flow: [] });
+      row.push({ col, colSpan: cell.colSpan, rowSpan: 1, flow: groupRows(cell.items).map(line => finish({ ...line, order })) });
+      col += cell.colSpan;
+    }
+    while (col <= separators.length) row.push({ col: col++, colSpan: 1, rowSpan: 1, flow: [] });
+    return row;
+  });
+  const pitches = rows.slice(1).map((row, i) => row.y - rows[i].y);
+  const table = { rows: grid, widths: edges.slice(1).map((edge, i) => edge - edges[i]), heights: [...pitches, median(pitches)], ruled: false,
+    order: rows[0].order, x0, x1, y: rows[0].y - rows[0].size, bottom: rows.at(-1).y - rows[0].size + median(pitches) };
+  fitColumns(table);
+  return table;
+}
+
+/** Texts line up at the side to which their column is aligned. Its heading can stand elsewhere. */
+function alignColumn(rows, col) {
+  const cells = rows.flatMap(row => row.filter(cell => cell.col === col && cell.colSpan === 1 && cell.flow.length))
+    .map(cell => ({ cell, x0: Math.min(...cell.flow.map(line => line.x0)), x1: Math.max(...cell.flow.map(line => line.x1)) }));
+  if (!cells.length) return null;
+  const all = sideOf(cells), [head, ...body] = cells, below = all || !body.length ? '' : sideOf(body), side = all || below || 'left';
+  const left = Math.min(...cells.map(({ x0 }) => x0));
+  for (const { cell, x0 } of cells) Object.assign(cell, { align: side, indent: side === 'left' ? x0 - left : 0 });
+  return { side, x0: left, x1: Math.max(...cells.map(({ x1 }) => x1)), head: below && { ...head, middle: (body[0].x0 + body[0].x1) / 2 } };
+}
+
+/** A border without a line can stand anywhere in its gap. Close to the text it keeps that text in its place. */
+function fitColumns({ rows, widths, x0 }, isOpen = () => true) {
+  const inner = widths.slice(1).map((_, i) => isOpen(i + 1));
+  const columns = widths.map((_, col) => inner[col - 1] || inner[col] ? alignColumn(rows, col) : null);
+  let border = x0;
+  for (let col = 0; col < inner.length; col++) {
+    border += widths[col];
+    const [a, b] = [columns[col], columns[col + 1]];
+    if (!inner[col] || !a || !b) continue;
+    const move = a.side === 'right' && b.side !== 'left' ? Math.min(0, a.x1 + 3 - border)
+      : b.side === 'left' && a.side !== 'right' ? Math.max(0, b.x0 - 3 - border) : 0;
+    widths[col] += move;
+    widths[col + 1] -= move;
+    border += move;
+  }
+  // A heading that is aligned differently keeps its distance from the texts below it.
+  columns.forEach((column, col) => {
+    if (!column?.head) return;
+    const { side, head } = column, { cell, x0, x1, middle } = head, room = widths[col] - 6, free = room - (x1 - x0);
+    const start = side === 'left' ? x0 - column.x0 : side === 'right' ? room - (column.x1 - x0) : room / 2 - (middle - x0);
+    cell.align = Math.abs(start - free / 2) < 3 ? 'center' : Math.abs(start - free) < 3 ? 'right' : 'left';
+    cell.indent = cell.align === 'left' ? Math.max(0, Math.min(start, free - (x1 - x0) * .1)) : 0;
+  });
+}
+
+/** Put rows that follow each other into a table. A single cell between two rows belongs to it. */
+function openTables(lines) {
+  const out = [];
+  let rows = [], loose = [], pitch = 0;
+  const close = () => {
+    const table = openTable(rows);
+    out.push(...(table ? [table] : rows.flatMap(row => row.own ?? row)), ...loose);
+    rows = [];
+    loose = [];
+    pitch = 0;
+  };
+  for (const line of lines) {
+    const last = loose.at(-1) ?? rows.at(-1), gap = last && line.y - last.y;
+    if (last && !(gap > 0 && gap <= Math.max(line.size * 3, pitch * 1.6))) close();
+    if (line.isRow || line.isTight) {
+      if (rows.length) pitch = gap;
+      rows.push(...loose, line);
+      loose = [];
+    } else if (rows.length && loose.length < 2) loose.push(line);
+    else {
+      close();
+      out.push(line);
+    }
+  }
+  close();
+  return out;
+}
+
+/** A table or picture goes where it best divides the lines above from those below it. */
+export function place(flow, tables) {
+  for (const table of tables) {
+    const side = flow.map(block => overlap(block, table) <= 0 ? 0 : (block.bottom ?? block.y) <= table.y + 2 ? 1 : block.y >= table.bottom - 2 ? -1 : 0);
+    const written = table.order == null ? flow.length : flow.filter(block => block.order < table.order).length;
+    let wrong = side.filter(value => value > 0).length, best = [Infinity], at = 0;
+    for (; at <= flow.length; at++) {
+      const candidate = [wrong, Math.abs(at - written), at];
+      if (candidate[0] < best[0] || candidate[0] === best[0] && candidate[1] < best[1]) best = candidate;
+      wrong -= side[at] ?? 0;
+    }
+    flow.splice(best[2], 0, table);
+  }
+  return flow;
+}
+
+/** Lines and tables of a page in reading order. A cell has no columns, so read it from top to bottom. */
+function flowOf(items, tables, lines = linesOf(items)) {
+  for (const table of tables) for (const cell of table.rows.flat()) if (!cell.flow)
+    cell.flow = flowOf(cell.items, cell.tables, groupRows(cell.items).map((row, order) => finish({ ...row, order })).filter(line => line.text));
+  return place(openTables(lines), tables);
+}
+
+/** Whether the line `b` goes on with the paragraph `p`. `width` is the room in a cell. */
+function continues(p, b, width) {
+  const a = p.lines.at(-1);
+  if (Math.abs(a.size - b.size) > .6) return false;
+  if (a.text.includes('\t') || b.text.includes('\t')) return false;       // looks like a row of a table
+  const gap = b.y - a.y;
+  if (gap < a.size * .6) return false;                                    // up again, in the next column
+  if (gap > (p.pitch ? p.pitch * 1.25 + 1 : a.size * 2.3)) return false;  // space between paragraphs
+  if (b.x0 > a.x1 || b.x1 < a.x0) return false;
+  if (!width && Math.max(p.maxX1, b.x1) - Math.min(a.x0, b.x0) < a.size * 8) return false;  // a list of short words
+  // “다.” starts a line as the end of a sentence far more often than as a number of a list.
+  if (BULLET.test(b.text) && (!/^다\./.test(b.text) || /[.?!:;)\]]$/.test(a.text))) return false;
+  // If the next word had fitted into this line, the paragraph ended here.
+  const first = b.text.split(/\s/)[0];
+  const letter = (b.x1 - b.x0) / Math.max(1, b.text.length);
+  const room = width ? width - (a.x1 - a.x0) : Math.max(p.maxX1, b.x1) - a.x1;
+  return room <= first.length * letter + a.size * .5;
+}
+
+/** Join the lines of each paragraph. `width` is the room inside a cell. */
+function paragraphs(flow, width) {
+  const blocks = [];
+  for (const block of flow) {
+    const last = blocks.at(-1);
+    if (block.rows) blocks.push(block);
+    else if (last?.lines && continues(last, block, width)) {
+      last.lines.push(block);
+      last.maxX1 = Math.max(last.maxX1, block.x1);
+      if (last.lines.length === 2) last.pitch = block.y - last.lines[0].y;
+    } else blocks.push({ lines: [block], size: block.size, maxX1: block.x1, pitch: 0, width });
+  }
+  for (const p of blocks) if (p.lines) Object.assign(p, {
+    x0: Math.min(...p.lines.map(line => line.x0)), x1: Math.max(...p.lines.map(line => line.x1)),
+    y: p.lines[0].y, bottom: p.lines.at(-1).y,
+  });
+  return blocks;
+}
+
+const textOf = (p, trust) => p.lines.slice(1).reduce((text, line, i) => {
+  // A line that broke inside a word goes on without a space. So does one word in a narrow cell.
+  const last = p.lines[i];
+  const cut = trust ? !last.trail : p.width && p.width - (last.x1 - last.x0) < last.size && !/\s/.test(last.text);
+  const glue = (cut || TAIL.test(line.text)) && CJK_END.test(text) && CJK_START.test(line.text);
+  return text + (glue ? '' : ' ') + line.text;
+}, p.lines[0].text);
+
+/** Where a paragraph stands between the edges of its page or cell. */
+function setPlace(p, left, right) {
+  const span = Math.max(1, right - left), [first, ...rest] = p.lines;
+  const x0 = rest.length ? Math.min(...rest.map(line => line.x0)) : first.x0;
+  p.align = 'left';
+  if (!rest.length && !first.text.includes('\t')) {
+    if (Math.abs(first.x0 + first.x1 - left - right) < first.size * 3 && first.x0 - left > first.size * 3) p.align = 'center';
+    else if (right - first.x1 < first.size && first.x0 - left > span * .5) p.align = 'right';
+  }
+  const off = x0 - left, start = first.x0 - x0;
+  // Far to the right is another column, not an indent.
+  p.indent = p.align === 'left' && off > p.size * .8 && off < span * .4 ? off : 0;
+  p.firstLine = p.align === 'left' && rest.length && Math.abs(start) > p.size * .5 && Math.abs(start) < span * .3 ? start : 0;
+}
+
+function setCellPlace(cell) {
+  const lines = cell.blocks.flatMap(block => block.lines ?? []);
+  if (!lines.length) return;
+  const left = Math.min(...lines.map(line => line.x0)) - cell.x, right = cell.x1 - Math.max(...lines.map(line => line.x1));
+  cell.align = Math.abs(left - right) < 4 && left > 4 ? 'center' : right < 8 && left > right * 2 + 4 ? 'right' : 'left';
+  const above = Math.min(...lines.map(line => line.y - line.size)) - cell.y, below = cell.bottom - Math.max(...lines.map(line => line.y));
+  cell.middle = Math.abs(above - below) < 6;
+}
+
+/** Letters of a scan come in many sizes. Those near the size of the running text are running text. */
+function evenSizes(pages) {
+  const items = pages.flatMap(page => page.items).sort((a, b) => a.size - b.size);
+  let half = items.reduce((sum, item) => sum + item.str.length, 0) / 2;
+  const body = Math.round(items.find(item => (half -= item.str.length) <= 0)?.size ?? 0);
+  for (const item of items) item.size = Math.abs(item.size - body) < body * .25 ? body : Math.round(item.size);
+}
+
+const isBold = name => /bold|black|heavy|demi|,b\b|견고딕|헤드라인|headline/i.test(name ?? '');
+
+const inCells = (blocks, visit) => blocks.forEach(block => {
+  if (!block.rows) visit(block);
+  else for (const cell of block.rows.flat()) inCells(cell.blocks, visit);
+});
+function finishCells(blocks) {
+  for (const table of blocks) if (table.rows) {
+    const { hidden } = table, cells = table.rows.flat();
+    // Without a line, half of the gap beside a column counts as its width. Its longest line shows how much text fits.
+    const reach = table.widths.map((_, col) => {
+      if (!hidden?.[0].slice(1, -1).some((isOpen, i) => isOpen && (i === col || i === col - 1))) return Infinity;
+      const lines = cells.filter(cell => cell.col === col && cell.colSpan === 1).flatMap(cell => cell.flow);
+      const width = Math.max(...lines.map(line => line.x1)) - Math.min(...lines.map(line => line.x0));
+      return width > lines[0]?.size * 8 ? width : Infinity;
+    });
+    for (const cell of cells) {
+      const inset = Math.min(...cell.flow.map(block => block.x0)) - cell.x;
+      cell.blocks = finishCells(paragraphs(cell.flow, cell.x == null || !cell.flow.length ? 0
+        : Math.min(cell.colSpan === 1 ? reach[cell.col] : Infinity, cell.x1 - cell.x - 2 * Math.max(2, inset))));
+      if (cell.x != null) setCellPlace(cell);
+    }
+    if (hidden) fitColumns(table, i => hidden[0][i]);
+  }
+  return blocks;
+}
+
+/**
+ * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned }], body }.
+ * `body` is the size of the running text. `recognize` is the language of scanned pages, if they
+ * are to be read as well.
+ */
+export async function readPdf(doc, idx, { progress = () => {}, recognize, file } = {}) {
+  const pages = [];
+  const detect = async (page, { items, rules, rotation }) => pageTables(page, items, rules, rotation).catch(() => []);
+  for (const [k, index] of idx.entries()) {
+    if (k % 4 === 0) { progress(k / idx.length * (recognize ? .1 : 1), uiText`${k + 1} / ${idx.length}쪽 읽는 중`); await tick(); }
+    const page = await doc.getPage(index + 1);
+    const read = { n: index + 1, ...await pageItems(page, { upright: true, typed: true }) };
+    read.tables = await detect(page, read);
+    const bold = new Map();
+    for (const item of read.items) {
+      if (!bold.has(item.font)) bold.set(item.font, page.commonObjs.has(item.font) && isBold(page.commonObjs.get(item.font)?.name));
+      item.bold = bold.get(item.font);
+    }
+    page.cleanup();
+    pages.push(read);
+  }
+  const scans = hasModel(recognize) ? pages.filter(page => !page.items.length) : [];
+  if (scans.length) {
+    const [{ scanReader }, { scanTables }] = await Promise.all([import('./_scan-reader.js'), import('./_scan-table.js')]);
+    const reader = scanReader(recognize, progress, file);
+    try {
+      const found = await scanTables(doc, [...new Set(scans.map(page => page.n))], reader, true, (done, message) => progress(.1 + done * .9, message));
+      for (const page of scans) {
+        const { items, segments } = found.get(page.n);
+        Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true });
+      }
+    } finally { await reader.close(); }
+    evenSizes(scans);
+    for (const page of scans) page.tables = await detect(await doc.getPage(page.n), page);
+  }
+
+  const sizes = new Map(), wrapped = [];
+  for (const page of pages) {
+    const { items, tables, width, height } = page;
+    const taken = new Set(tables.flatMap(table => table.members));
+    const flow = flowOf(items.filter(item => !taken.has(item)), tables.filter(table => !table.inner));
+    const edge = (pick, at, other) => flow.length ? pick(...flow.map(at)) : other;
+    page.left = edge(Math.min, block => block.x0, 0);
+    page.right = edge(Math.max, block => block.x1, width);
+    page.top = edge(Math.min, block => block.rows ? block.y : block.y - block.size, 0);
+    page.bottom = edge(Math.max, block => block.bottom ?? block.y, height);
+    page.blocks = finishCells(paragraphs(flow));
+    inCells(page.blocks, p => {
+      for (const line of p.lines) {
+        const size = Math.round(line.size * 2) / 2;
+        sizes.set(size, (sizes.get(size) || 0) + line.text.length);
+      }
+      wrapped.push(...p.lines.slice(0, -1));
+    });
+  }
+  // A page with little text does not show how wide its text can be. Take that from another page.
+  const isWide = page => page.right - page.left > page.width * .6;
+  for (const page of pages) if (!isWide(page)) {
+    const like = pages.find(other => isWide(other) && Math.abs(other.width - page.width) < 2) ?? { left: page.width * .12, right: page.width * .88 };
+    page.left = Math.min(page.left, like.left);
+    page.right = Math.max(page.right, like.right);
+  }
+  // Hangul documents keep the space at the end of a line. If they do, a line without one broke inside a word.
+  const trust = wrapped.length >= 3 && wrapped.filter(line => line.trail).length >= wrapped.length * .2;
+  for (const page of pages) {
+    inCells(page.blocks, p => {
+      p.text = textOf(p, trust);
+      p.bold = p.lines.filter(line => line.bold).length > p.lines.length / 2;
+    });
+    for (const p of page.blocks) if (!p.rows) setPlace(p, page.left, page.right);
+  }
+  return { pages, body: [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 11 };
+}
+
+/** The blocks of a page for _text-export.js. `lines` keeps the lines of the page as they are. */
+export function plainBlocks(blocks, lines = false) {
+  return blocks.flatMap(block => {
+    if (block.rows) return [{ widths: block.widths, rows: block.rows.map(row => row.map(({ col, colSpan, rowSpan, blocks: inside }) =>
+      ({ col, colSpan, rowSpan, blocks: plainBlocks(inside) }))) }];
+    return lines ? block.lines.map(line => line.text) : [block.text];
+  });
+}

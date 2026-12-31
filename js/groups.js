@@ -51,8 +51,8 @@ export const groups = [
   group(t('PDF 인쇄 배치', 'PDF print layouts'), t('모아 찍기, 소책자, 큰 포스터 나눠 찍기', 'Multiple pages per sheet, booklet or tiled poster'), [
     ['nup','모아 찍기','Multiple per sheet'], ['booklet','소책자','Booklet'], ['poster','포스터','Poster'],
   ], true),
-  group(t('PDF 자르기', 'Crop PDF pages'), t('여백·영역 자르기 또는 펼친 두 쪽 분리', 'Crop margins or split a double-page scan in half'), [
-    ['crop','영역 자르기','Crop area'], ['halve','반으로 자르기','Split in half'],
+  group(t('PDF 자르기·용지 크기', 'Crop & resize PDF pages'), t('여백 자르기, 펼친 두 쪽 나누기, A4·B5로 맞추기', 'Crop margins, split double pages or change the paper size'), [
+    ['crop','영역 자르기','Crop area'], ['halve','반으로 자르기','Split in half'], ['resize','용지 크기','Paper size'],
   ]),
   group(t('쪽 번호·머리글', 'Page numbers & headers'), t('번호, 제목, 날짜를 머리글·바닥글에 넣기', 'Add numbers, titles or dates in headers and footers'), [
     ['page-numbers','쪽 번호','Page numbers'], ['header-footer','머리글·바닥글','Headers & footers'],

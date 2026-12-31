@@ -136,6 +136,7 @@ async function directConvert(job, dpi, progress) {
       notes: true,
       sheets: 'page',
       format: target,
+      recognize: job.recognize,
     });
   }
   if (target === 'hwpx') return run('image-to-hwpx', { caption: 'none', width: 140 });

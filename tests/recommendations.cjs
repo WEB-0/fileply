@@ -18,34 +18,31 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         document.querySelector('.studio-hero').dispatchEvent(new DragEvent('drop',{dataTransfer:d}));
       }, name);
       const first = () => p.locator('.start-grid button').first().getAttribute('data-tool');
-      const checkTasks = async selector => {
+      const task = () => p.locator('.desk-tasks button').first().getAttribute('data-tool');
+      const checkTasks = async (selector, copy = '.choice-copy') => {
         const cards = p.locator(selector);
         assert.ok(await cards.count());
-        assert.ok(await cards.evaluateAll(items => items.every(el =>
-          el.querySelector('.choice-copy strong')?.innerText.trim() &&
-          el.querySelector('.choice-copy small')?.checkVisibility() &&
+        assert.ok(await cards.evaluateAll((items, copy) => items.every(el =>
+          el.querySelector(copy + ' strong')?.innerText.trim() &&
+          el.querySelector(copy + ' small')?.checkVisibility() &&
           el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1
-        )));
+        ), copy));
       };
-      await drop('scan_1.pdf');
-      assert.equal(await first(),'ocr');
+      // PDF files have a page of their own, where every task keeps its place.
       await drop('report.pdf');
-      assert.equal(await first(),'merge');
-      await checkTasks('.start-grid button:visible:not(.choices-more)');
-      assert.match(await p.innerText('.start-grid [data-tool=merge] small'),/2/);
-      assert.match(await p.innerText('.start-grid [data-tool=workflow] small'),/5\s?MB/);
-      assert.match(await p.innerText('.start-grid [data-tool=batch-convert] small'),/파일마다|each file/);
-      assert.equal(await p.locator('.start-grid [data-tool=ocr]').count(),0);
+      assert.equal(await task(),'edit');
+      await checkTasks('.desk-tasks button','.desk-copy');
+      await drop('plan.pdf');
+      assert.equal(await task(),'merge');
+      await checkTasks('.desk-tasks button','.desk-copy');
+      assert.match(await p.innerText('.desk-tasks [data-tool=merge] small'),/2/);
+      assert.match(await p.innerText('.desk-tasks [data-tool=workflow] small'),/5\s?MB/);
       await p.click('#work-files');
       assert.equal(await p.locator('.tray-tools [data-tool]').first().getAttribute('data-tool'),'merge');
       await p.keyboard.press('Escape');
-      await p.locator('.start-row button').first().click();
-      assert.equal(await first(),'edit');
-      assert.match(await p.innerText('.start-grid [data-tool=share-check] small'),/문서 정보|metadata/);
-      await p.click('[data-task=convert]');
-      await checkTasks('.choice-links a');
-      assert.match(await p.innerText('.choice-links a[href="#/pdf-to-image"] strong'),/JPG/);
-      await p.click('.start-top button');
+      await p.locator('.desk-remove').first().click();
+      assert.equal(await task(),'edit');
+      await p.locator('.desk-acts button').last().click();
       await drop('Screenshot 1.png');
       assert.equal(await first(),'image-ocr');
       assert.match(await p.locator('.start-grid [data-tool=share-check] small').textContent(),/위치 정보|location data/);

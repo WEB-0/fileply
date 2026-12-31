@@ -23,8 +23,8 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.ok(await p.evaluate(sel=>document.documentElement.scrollWidth<=innerWidth &&
           [...document.querySelectorAll(sel)].every(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1),selector));
       };
-      await check('.start-row span');
-      await p.click('.start-grid [data-tool=merge]');
+      await check('.desk-file');
+      await p.click('.desk-tasks [data-tool=merge]');
       await check('.fi-name');
       const positions = p.locator('.fi-position');
       await positions.first().focus();

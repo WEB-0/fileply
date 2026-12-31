@@ -122,9 +122,8 @@ const { readFile } = require('node:fs/promises');
     await p.click('[data-format=pdf]');
     await p.locator('.desk-note b', { hasText: '안내.pdf' }).waitFor();
     await p.getByRole('button', { name: '이 파일로 계속' }).click();
-    await p.locator('.start-row span').waitFor();
-    assert.deepEqual(await p.locator('.start-row span').allTextContents(), ['안내.pdf']);
-    assert.equal(await p.locator('.desk').count(), 0);
+    await p.locator('.desk h1', { hasText: '안내.pdf' }).waitFor();
+    assert.equal(await p.locator('.desk-work h2').innerText(), 'PDF 작업');
     console.log('One document: tasks, formats, settings, search and carrying on passed');
   }
 

@@ -1,0 +1,194 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { plainBlocks, readPdf } from '../js/tools/_pdf-text.js';
+
+// The pause between pages uses a message channel, which would keep Node running.
+globalThis.MessageChannel = class {
+  port1 = {};
+  port2 = { postMessage:() => setImmediate(() => this.port1.onmessage()) };
+};
+// The few parts of PDF.js that the reader needs.
+const OPS = Object.fromEntries(['save', 'restore', 'transform', 'constructPath', 'moveTo', 'lineTo', 'rectangle', 'curveTo', 'closePath',
+  'stroke', 'closeStroke', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke', 'fill', 'eoFill', 'endPath',
+  'showText', 'paintFormXObjectBegin', 'paintFormXObjectEnd'].map((name, i) => [name, i + 1]));
+const Util = {
+  transform:(m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3],
+    m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]],
+  applyTransform:([x, y], m) => [x*m[0]+y*m[2]+m[4], x*m[1]+y*m[3]+m[5]],
+};
+globalThis.window = { pdfjsLib:{ OPS, Util } };
+
+const W = 600, H = 800;
+const views = { 0:[1, 0, 0, -1, 0, H], 90:[0, 1, 1, 0, 0, 0], 180:[-1, 0, 0, 1, W, 0], 270:[0, -1, -1, 0, H, W] };
+const view = rotation => {
+  const transform = views[rotation], point = (x, y) => Util.applyTransform([x, y], transform);
+  return { rotation, transform, width:rotation % 180 ? H : W, height:rotation % 180 ? W : H,
+    convertToViewportRectangle:([ax, ay, bx, by]) => [...point(ax, ay), ...point(bx, by)] };
+};
+// Everything is placed from the top left. A PDF counts from the bottom.
+const letters = str => [...str].reduce((sum, char) => sum + (/[\x20-\x7e]/.test(char) ? .5 : 1), 0);
+const word = (str, x, y, { size=10, font='F1' } = {}) =>
+  ({ str, dir:'ltr', fontName:font, width:letters(str) * size, height:size, transform:[size, 0, 0, size, x, H - y] });
+const space = { str:' ', dir:'ltr', width:3, height:10, transform:[10, 0, 0, 10, 0, 0] };
+const rule = (x0, y0, x1, y1) => [[OPS.constructPath, [[OPS.moveTo, OPS.lineTo], [x0, H - y0, x1, H - y1]]], [OPS.stroke, []]];
+const field = (more, x, y, w, h=16) => ({ subtype:'Widget', rect:[x, H - y - h, x + w, H - y], ...more });
+
+function open(...pages) {
+  return { getPage:async n => {
+    const { words, ops=[], notes=[], rotate=0, fonts={} } = pages[n - 1];
+    return {
+      rotate,
+      getViewport:({ rotation=rotate }) => view(rotation),
+      getTextContent:async () => ({ items:words.map(item => ({ ...item })) }),
+      getOperatorList:async () => ({ fnArray:ops.map(([op]) => op), argsArray:ops.map(([, args]) => args) }),
+      getAnnotations:async () => notes,
+      commonObjs:{ has:id => id in fonts, get:id => ({ name:fonts[id] }) },
+      cleanup() {},
+    };
+  } };
+}
+const read = async (...pages) => (await readPdf(open(...pages), pages.map((_, i) => i))).pages;
+// A table as rows of words. A cell over several columns or rows says so.
+const show = blocks => plainBlocks(blocks).map(block => typeof block === 'string' ? block : block.rows.map(row => row.map(cell =>
+  cell.blocks.join(' / ') + (cell.colSpan > 1 ? ' ↔' + cell.colSpan : '') + (cell.rowSpan > 1 ? ' ↕' + cell.rowSpan : ''))));
+const texts = async (...pages) => (await read(...pages)).flatMap(page => show(page.blocks));
+
+test('a line joins the next one without a space only where a word was cut', async () => {
+  // Hangul documents keep the space at the end of a line, so its absence says that a word goes on.
+  const kept = [word('민간임대주택의 임대사업자는 임차인', 50, 100), word('에게 다음 사항을 설명하고 이를 확', 50, 116), word('인받아야 하며 그 밖의 사항은 따로', 50, 132), space,
+    word('정하는 바에 따릅니다.', 50, 148)];
+  assert.deepEqual(await texts({ words:kept }), ['민간임대주택의 임대사업자는 임차인에게 다음 사항을 설명하고 이를 확인받아야 하며 그 밖의 사항은 따로 정하는 바에 따릅니다.']);
+  // Other programs keep none. Then only a particle goes on with the word before it.
+  const none = [word('신청서를 제출한 사람은 접수 결과', 50, 100), word('를 문자로 받으며 문의는 담당 부서', 50, 116), word('민원실에서 받습니다.', 50, 132)];
+  assert.deepEqual(await texts({ words:none }), ['신청서를 제출한 사람은 접수 결과를 문자로 받으며 문의는 담당 부서 민원실에서 받습니다.']);
+});
+
+test('columns stay apart, and cells written column by column return to their rows', async () => {
+  const column = (x, name) => [1, 2, 3].map(i => word(`${name} 단의 ${i}번째 줄입니다.`, x, 100 + i * 40));
+  assert.deepEqual(await texts({ words:[...column(50, '왼쪽'), ...column(320, '오른쪽')] }),
+    [...[1, 2, 3].map(i => `왼쪽 단의 ${i}번째 줄입니다.`), ...[1, 2, 3].map(i => `오른쪽 단의 ${i}번째 줄입니다.`)]);
+  const rows = [['품목', '수량', '금액'], ['연필', '12', '6,000'], ['공책', '3', '4,500']];
+  const cell = (row, col) => word(rows[row][col], 60 + col * 160, 100 + row * 18);
+  assert.deepEqual(await texts({ words:[...[0, 1, 2].flatMap(row => [cell(row, 0), cell(row, 1)]), ...[0, 1, 2].map(row => cell(row, 2))] }), [rows]);
+});
+
+test('a ruled table keeps its merged cells and its place between the paragraphs', async () => {
+  const ops = [
+    ...[100, 160].flatMap(y => rule(50, y, 350, y)), ...rule(150, 120, 350, 120), ...rule(50, 140, 350, 140),
+    ...[50, 150, 350].flatMap(x => rule(x, 100, x, 160)), ...rule(250, 120, 250, 160),
+  ];
+  // The heading below the table was written first.
+  const words = [word('2. 문의처', 50, 200), word('1. 일정', 50, 80), word('구분', 60, 124), word('행사 일정', 200, 114), word('오전', 160, 134), word('오후', 260, 134),
+    word('첫째 날', 60, 154), word('등록', 160, 154), word('강연', 260, 154)];
+  assert.deepEqual(await texts({ words, ops }),
+    ['1. 일정', [['구분 ↕2', '행사 일정 ↔2'], ['오전', '오후'], ['첫째 날', '등록', '강연']], '2. 문의처']);
+});
+
+test('what was typed into a form follows its label', async () => {
+  const words = [word('성명', 50, 100), word('신청 구분', 50, 130), word('신규', 150, 130), word('변경', 220, 130), word('위 내용과 같이 신청합니다.', 50, 170)];
+  const notes = [
+    field({ fieldType:'Tx', fieldValue:'홍길동' }, 90, 88, 120),
+    field({ fieldType:'Btn', checkBox:true, fieldValue:'Yes', exportValue:'Yes' }, 130, 118, 12, 12),
+    field({ fieldType:'Btn', checkBox:true, fieldValue:'Off', exportValue:'Yes' }, 200, 118, 12, 12),
+    field({ fieldType:'Tx', fieldValue:'숨긴 값', hidden:true }, 300, 88, 120),
+    { subtype:'FreeText', rect:[50, H - 260, 300, H - 240], contentsObj:{ str:'접수 완료' } },
+  ];
+  assert.deepEqual(await texts({ words, notes }), ['성명 홍길동', '신청 구분\t☑ 신규\t☐ 변경', '위 내용과 같이 신청합니다.', '접수 완료']);
+});
+
+test('a gap that was only widened between a digit and a Hangul letter is no space', async () => {
+  const draw = str => [OPS.showText, [[...str].map(unicode => ({ unicode }))]];
+  const words = [word('2026 년 12 월 31 일 까지 접수', 50, 100)];
+  assert.deepEqual(await texts({ words, ops:[draw('2026년 12월 31일 까지 접수')] }), ['2026년 12월 31일 까지 접수']);
+  assert.deepEqual(await texts({ words, ops:[draw('2026 년 12 월 31 일 까지 접수')] }), ['2026 년 12 월 31 일 까지 접수']);
+});
+
+test('a page whose text lies on its side is read upright', async () => {
+  // The words run up the page, line by line from the left.
+  const up = (str, x, y) => ({ ...word(str, 0, 0), transform:[0, 10, -10, 0, x, y] });
+  const [page] = await read({ words:[up('첫째 줄입니다.', 100, 60), up('둘째 줄입니다.', 160, 60)] });
+  assert.deepEqual(show(page.blocks), ['첫째 줄입니다.', '둘째 줄입니다.']);
+  assert.deepEqual([page.width, page.height, page.rotation], [H, W, 90]);
+});
+
+test('short words below each other are no paragraph', async () => {
+  assert.deepEqual(await texts({ words:[word('기획', 50, 100), word('개발', 50, 116), word('운영', 50, 132)] }), ['기획', '개발', '운영']);
+});
+
+test('bold text is known by its font, and a page without text has no blocks', async () => {
+  const [page, empty] = await read({ words:[word('제목', 50, 100, { size:16, font:'F2' }), word('본문입니다.', 50, 140)], fonts:{ F1:'ABCDEF+MalgunGothic', F2:'ABCDEF+MalgunGothicBold' } }, { words:[] });
+  assert.deepEqual(page.blocks.map(block => [block.text, block.bold, block.size]), [['제목', true, 16], ['본문입니다.', false, 10]]);
+  assert.deepEqual(empty.blocks, []);
+});
+
+test('a table can leave out the lines at its sides', async () => {
+  const ops = [...[100, 120, 140, 160].flatMap(y => rule(50, y, 350, y)), ...[150, 250].flatMap(x => rule(x, 100, x, 160))];
+  const rows = [['구분', '1학기', '2학기'], ['중간', '4. 21.', '10. 13.'], ['기말', '7. 1.', '12. 8.']];
+  const words = [...rows.flatMap((row, r) => row.map((text, c) => word(text, 60 + c * 100, 114 + r * 20))), word('일정은 바뀔 수 있습니다.', 50, 180)];
+  const [{ blocks }] = await read({ words, ops });
+  assert.deepEqual(show(blocks), [rows, '일정은 바뀔 수 있습니다.']);
+  assert.deepEqual(blocks[0].hidden, [[true, false, false, true], [false, false, false, false]], 'The sides are not drawn');
+});
+
+test('lines between rows are enough for a table', async () => {
+  const right = (str, x1, y) => word(str, x1 - letters(str) * 10, y);
+  const lines = (...ys) => ys.flatMap(y => rule(50, y, 450, y));
+  // The first table has no line above its heading. A cell of two lines stands around the numbers beside it.
+  const long = ['높이를 조절할 수 있고 팔걸이가 있는 회의용', '의자'];
+  const first = [word('품목', 50, 90), word('설명', 110, 90), right('금액', 450, 90), word('의자', 50, 118), word(long[0], 110, 110), word(long[1], 110, 126), right('512,000', 450, 118),
+    word('책상', 50, 150), word('원목 상판', 110, 150), right('80,000', 450, 150)];
+  // Text goes on below it, then a table of the same width with other columns.
+  const second = [word('위 금액에는 부가가치세가 들어 있지 않습니다.', 50, 184), word('표 2. 점수', 50, 230),
+    ...[['항목', '평균', '편차', '비율'], ['교육', '4.21', '0.61', '46.7'], ['강사', '4.35', '0.58', '53.3'], ['시설', '', '0.72', '9.1']].flatMap((row, r) =>
+      row.flatMap((text, c) => text ? [c ? right(text, 180 + c * 90, 256 + r * 20) : word(text, 50, 256 + r * 20)] : []))];
+  const [{ blocks }] = await read({ words:[...first, ...second], ops:lines(96, 132, 160, 240, 262, 326) });
+  assert.deepEqual(show(blocks), [
+    [['품목', '설명', '금액'], ['의자', long.join(' '), '512,000'], ['책상', '원목 상판', '80,000']],
+    '위 금액에는 부가가치세가 들어 있지 않습니다.', '표 2. 점수',
+    [['항목', '평균', '편차', '비율'], ['교육', '4.21', '0.61', '46.7'], ['강사', '4.35', '0.58', '53.3'], ['시설', '', '0.72', '9.1']],
+  ]);
+  const [heading, row] = blocks[0].rows;
+  assert.deepEqual([heading, row].map(cells => cells.map(cell => cell.align)), [['left', 'left', 'right'], ['left', 'left', 'right']]);
+});
+
+test('the columns of a spreadsheet can stand close together', async () => {
+  // Headings stand at the left and numbers at the right, so no gap goes through all rows.
+  const names = ['서울점', '부산점', '대구점', '광주점', '대전점', '울산점'], numbers = [[32190, 78678, 7233], [8301, 77133, 9588], [73192, 3171, 26132], [63436, 53053, 84763], [695, 52109, 98157], [78476, 6608, 40487]];
+  const right = (value, col, y) => word(String(value), 118 + col * 33 - String(value).length * 5, y);
+  const words = [word('지점', 50, 100), ...['1월', '2월', '3월'].map((text, col) => word(text, 87 + col * 33, 100)), word('담당', 186, 100),
+    ...names.flatMap((name, r) => [word(name, 50, 113 + r * 13), ...numbers[r].map((value, col) => right(value, col, 113 + r * 13)), word(r % 2 ? '이영희' : '김민수', 186, 113 + r * 13)])];
+  assert.deepEqual(await texts({ words }), [[['지점', '1월', '2월', '3월', '담당'],
+    ...names.map((name, r) => [name, ...numbers[r].map(String), r % 2 ? '이영희' : '김민수'])]]);
+  // Words that only happen to have one length stay in their cell.
+  const list = [1, 2, 3, 4, 5, 6].flatMap(i => [word('거래처', 50, 100 + i * 13), word(String(i), 83, 100 + i * 13), word('2026', 200, 100 + i * 13)]);
+  assert.deepEqual((await texts({ words:list }))[0][0], ['거래처 1', '2026']);
+});
+
+test('tables below their own headings keep their own columns', async () => {
+  const lines = (...ys) => ys.flatMap(y => rule(50, y, 450, y));
+  const section = (y, heading, xs, ...rows) => [word(heading, 50, y), ...rows.flatMap((row, r) => row.map((text, c) => word(text, xs[c], y + 26 + r * 18)))];
+  const school = [['2015. 3.', '가나다대학교', '컴퓨터공학과'], ['2012. 3.', '라마고등학교', '인문계']], work = [['2021. 5.', '바사아 주식회사', '웹 개발'], ['2019. 3.', '자차카 연구소', '연구원']];
+  const licence = [['2018. 11.', '정보처리기사', '한국산업인력공단']];
+  const words = at => [...section(100, '학력', [54, 200, 320], ...school), ...section(170, '경력', at, ...work), ...section(240, '자격', at, ...licence)];
+  const ops = lines(106, 176, 246, 280);
+  const [{ blocks }] = await read({ words:words([54, 180, 330]), ops });
+  assert.deepEqual(show(blocks), ['학력', school, '경력', [...work, ['자격', '', ''], ...licence]]);
+  assert.deepEqual(blocks.filter(block => block.rows).map(({ widths }) => widths.map(Math.round)), [[147, 120, 133], [127, 150, 123]]);
+  // Where the columns stay at their place, a heading is a row of the table.
+  const [page] = await read({ words:words([54, 200, 320]), ops });
+  assert.deepEqual(show(page.blocks), ['학력', [...school, ['경력', '', ''], ...work, ['자격', '', ''], ...licence]]);
+});
+
+test('a heading that is aligned differently keeps its place', async () => {
+  const right = (str, x1, y) => word(str, x1 - letters(str) * 10, y);
+  const rows = [['매출액', '1,204', '1,390'], ['영업이익', '98', '121'], ['직원 수', '45', '52']];
+  const words = [word('항목', 90, 114), word('2024년', 215, 114), right('2025년', 440, 114),
+    ...rows.flatMap((row, r) => row.map((text, c) => c ? right(text, 160 + c * 140, 134 + r * 20) : word(text, 60, 134 + r * 20)))];
+  const [{ blocks:[table] }] = await read({ words, ops:[100, 120, 190].flatMap(y => rule(50, y, 450, y)) });
+  assert.deepEqual(show([table]), [[['항목', '2024년', '2025년'], ...rows]]);
+  const [item, year, last] = table.rows[0], ends = table.widths.map((_, i) => 50 + table.widths.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  assert.deepEqual([item.align, year.align, last.align], ['left', 'left', 'right']);
+  assert.equal(item.indent, 30, 'It stands 30 pt to the right of the names');
+  // The numbers end 3 pt before their border, and the heading begins 85 pt before their end.
+  assert.ok(Math.abs(ends[1] - 3 - (ends[0] + 3 + year.indent) - 85) < .01, JSON.stringify([ends, year.indent]));
+});

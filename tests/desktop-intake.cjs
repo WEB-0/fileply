@@ -27,7 +27,7 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
       const chooser = await event;
       assert.ok(chooser.isMultiple());
       await chooser.setFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from('sample')});
-      await p.waitForSelector('.start-grid [data-tool=edit]');
+      await p.waitForSelector('.desk-tasks [data-tool=edit]');
       // Start with an empty tray. Deselecting would keep sample.pdf in Work files.
       await p.emulateMedia({reducedMotion:'no-preference'});
       await p.reload();

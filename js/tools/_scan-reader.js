@@ -3,34 +3,68 @@ import { modelChoices, languagesFor } from './_ocr-languages.js';
 import { english, localize } from '../lang.js';
 import { UserError } from '../core/files.js';
 
-// One lazy worker per export. Run only on rendered pages needing recognition.
-export function scanReader(language, progress) {
-  let worker;
+// The engine cuts a Hangul word into its letters. Its text shows which of them belong together.
+function piecesOf({ words = [], text = '', bbox, baseline }) {
+  const pieces = [];
+  let rest = text, apart = true;
+  for (const { text: word, bbox: box, confidence } of words) {
+    const str = word?.trim();
+    if (!str || !box) continue;
+    const at = rest.indexOf(str);
+    if (at !== 0) apart = true;
+    if (at >= 0) rest = rest.slice(at + str.length);
+    if (confidence >= 25) {
+      const last = pieces.at(-1);
+      if (last && !apart) {
+        last.confidence = (last.confidence * last.str.length + confidence * str.length) / (last.str.length + str.length);
+        last.str += str;
+        for (const side of ['x0', 'y0']) last[side] = Math.min(last[side], box[side]);
+        for (const side of ['x1', 'y1']) last[side] = Math.max(last[side], box[side]);
+      } else pieces.push({ str, ...box, confidence });
+      apart = false;
+    }
+    if (/^\s/.test(rest)) apart = true;
+  }
+  // All words of a line stand on one baseline and are as large as the line.
+  const base = baseline ? (baseline.y0 + baseline.y1) / 2 : bbox?.y1;
+  for (const piece of pieces) Object.assign(piece, { base: base ?? piece.y1, height: bbox ? bbox.y1 - bbox.y0 : piece.y1 - piece.y0 });
+  return pieces;
+}
+
+// Reading a page takes seconds. Keep it while its file is open, for the other formats.
+const files = new WeakMap();
+function pagesRead(file, language) {
+  if (!file) return new Map();
+  if (!files.has(file)) files.set(file, new Map());
+  const languages = files.get(file);
+  if (!languages.has(language)) languages.set(language, new Map());
+  return languages.get(language);
+}
+
+// Lazy workers for one export. Run only on rendered pages needing recognition.
+export function scanReader(language, progress, file) {
+  const workers = [], idle = [];
+  async function open() {
+    progress(null, english ? localize('Preparing OCR language data…') : '글자 인식 자료를 준비하는 중…');
+    const T = await lib.tesseract();
+    const worker = await T.createWorker(languagesFor(language), 1, {});
+    workers.push(worker);
+    return worker;
+  }
   return {
+    pages: pagesRead(file, language),
     async read(canvas) {
       try {
-        if (!worker) {
-          progress(null, english ? localize('Preparing OCR language data…') : '글자 인식 자료를 준비하는 중…');
-          const T = await lib.tesseract();
-          worker = await T.createWorker(languagesFor(language), 1, {});
-        }
+        const worker = idle.pop() ?? await open();
         const { data } = await worker.recognize(
           canvas,
           {},
           { text: true, blocks: true, hocr: false, tsv: false },
         );
-        return (data.lines || [])
-          .map((line) =>
-            (line.words || [])
-              .filter((w) => w.bbox && w.text?.trim())
-              .map((w) => ({
-                str: w.text.trim(),
-                ...w.bbox,
-                confidence: w.confidence,
-              })),
-          )
-          .filter((line) => line.length);
-      } catch {
+        idle.push(worker);
+        return (data.lines || []).map(piecesOf).filter((line) => line.length);
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error;
         throw new UserError(
           english
             ? localize('OCR failed. Check connectivity or turn off scan recognition.')
@@ -39,7 +73,7 @@ export function scanReader(language, progress) {
       }
     },
     async close() {
-      if (worker) await worker.terminate().catch(() => {});
+      await Promise.all(workers.map((worker) => worker.terminate().catch(() => {})));
     },
   };
 }

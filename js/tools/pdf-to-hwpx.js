@@ -1,8 +1,14 @@
 import { uiText } from '../lang.js';
 // PDF를 한글(HWPX)로 — rhwp 의 PDF 가져오기 기능을 씁니다 (시험판)
 import { baseName, UserError, tick } from '../core/files.js';
-import { pdfBytes, openDoc, exportPages } from '../core/pdf.js';
+import { pdfBytes, openDoc, exportPages, qpdf } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
+
+/** 색인이 깨진 파일은 qpdf 가 열지 못하므로 내용을 훑어 다시 저장합니다. */
+async function resaved(bytes) {
+  const { PDFDocument } = await lib.pdflib();
+  return (await PDFDocument.load(bytes, { ignoreEncryption: true, throwOnInvalidObject: false, updateMetadata: false })).save();
+}
 
 /** rhwp 가 알려 주는 오류 코드를 쉬운 말로 바꿉니다. */
 function friendly(e) {
@@ -30,13 +36,23 @@ export default {
   resultNote: uiText('HWPX는 한글 2014 이상(한컴오피스)에서 열 수 있습니다. 열었을 때 모양이 많이 어긋나면 다른 변환 방식으로 다시 해 보세요.'),
   async run({ files, opts, progress }) {
     const file = files[0];
-    const bytes = await pdfBytes(file);
+    let bytes = await pdfBytes(file);
     // 쪽 수 확인(쪽 범위를 풀기 위해)
     const pj = await openDoc(file);
-    const total = pj.numPages;
-    pj.destroy();
-    const idx = [...new Set(exportPages(opts.pages, total))].sort((a, b) => a - b);
-    if (idx.length > 1024) throw new UserError(uiText('한 번에 1,024쪽까지만 바꿀 수 있습니다. 쪽 범위를 나눠 주세요.'));
+    const total = pj.numPages, textless = [];
+    let idx, hasEntries = false;
+    try {
+      idx = [...new Set(exportPages(opts.pages, total))].sort((a, b) => a - b);
+      if (idx.length > 1024) throw new UserError(uiText('한 번에 1,024쪽까지만 바꿀 수 있습니다. 쪽 범위를 나눠 주세요.'));
+      for (const i of idx) {
+        const page = await pj.getPage(i + 1);
+        if (!(await page.getTextContent()).items.some(it => it.str?.trim())) textless.push(i);
+        hasEntries ||= (await page.getAnnotations()).some(({ subtype }) => ['Widget', 'FreeText', 'Stamp'].includes(subtype));
+        page.cleanup();
+      }
+    } finally { pj.destroy(); }
+    // 엔진은 본문만 읽으므로 입력칸에 적은 값과 글상자를 본문에 합칩니다.
+    if (hasEntries) bytes = await qpdf(bytes, ['--generate-appearances', '--flatten-annotations=all']).catch(() => bytes);
     progress(null, uiText('한글 문서 엔진을 불러오는 중… (처음 한 번, 약 8MB)'));
     const mod = await lib.rhwp();
     if (typeof mod.HwpDocument?.importPdf !== 'function') throw new UserError(uiText('이 브라우저에서는 PDF 가져오기 기능을 쓸 수 없습니다.'));
@@ -47,13 +63,19 @@ export default {
     try {
       const o = { layout: opts.layout === 'editable' ? 'editable' : 'fidelity' };
       if (idx.length < total) o.sourcePages = idx;
-      doc = mod.HwpDocument.importPdf(bytes.slice(), o);
+      try { doc = mod.HwpDocument.importPdf(bytes.slice(), o); }
+      catch (e) {
+        // 색인이 깨졌거나 돌려 놓은 쪽이 있으면, 내용은 그대로 두고 정리한 사본으로 한 번 더 해 봅니다.
+        if (!/PDF_(PARSE|INVALID|GEOMETRY)/.test(String(e?.message || e))) throw e;
+        const tidy = await qpdf(bytes, ['--flatten-rotation']).catch(() => resaved(bytes)).catch(() => { throw e; });
+        doc = mod.HwpDocument.importPdf(tidy, o);
+      }
     } catch (e) { console.error(e); throw new UserError(friendly(e)); }
     try {
       const pages = doc.pageCount();
       const out = doc.exportHwpx();
       if (!out || !out.length) throw new UserError(uiText('한글 문서를 만들지 못했습니다.'));
-      return { name: baseName(file.name) + '.hwpx', bytes: out, note: uiText`한글 문서 ${pages}쪽` };
+      return { name: baseName(file.name) + '.hwpx', bytes: out, textless, note: uiText`한글 문서 ${pages}쪽` };
     } catch (e) {
       if (e instanceof UserError) throw e;
       console.error(e);
