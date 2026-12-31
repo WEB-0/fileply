@@ -30,6 +30,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const seen = [], random = (seed => () => (seed = seed * 16807 % 2147483647) / 2147483647)(7);
       lib.tesseract = async () => ({ createWorker: async () => ({
         async recognize(canvas) {
+          // It sees nothing more at a second look at some places of the page.
+          if (Math.abs(canvas.width / canvas.height - 595 / 842) > .01) return { data: { lines: [] } };
           // The page comes at 200 DPI. Look for what the engine would see of the lines and of the heading.
           const scale = canvas.width / 595, { data, width } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
           const dark = (x, y) => data[(Math.round(y * scale) * width + Math.round(x * scale)) * 4] < 160;

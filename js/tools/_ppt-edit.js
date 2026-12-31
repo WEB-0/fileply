@@ -1,5 +1,5 @@
 import { isolate } from './_ppt-objects.js';
-import { isBold, median, pageItems, wordsOf } from './_cv-text.js';
+import { isBold, median, pageItems } from './_cv-text.js';
 import { letterPictures } from './_pdf-pictures.js';
 import { renderPage } from '../core/pdf.js';
 
@@ -74,7 +74,8 @@ function textBox(str, { face, low, high }, { x, y, angle = 0, size, advance, bol
 }
 
 // Keep the entire page as an image when the canvas and text layer disagree. → { pictured } if some of its letters are
-// pictures, because the other ones would cover them in another font. These are the words that are text.
+// pictures, because the other ones would cover them in another font. These are the words that are text, and `letters` are
+// the places of those that are not.
 // Suppression applies only to this private second render, never to other canvases.
 export async function editableLayer(doc, n, original, box, objects = true) {
   if (original.width * original.height > 14000000) return null;
@@ -86,7 +87,8 @@ export async function editableLayer(doc, n, original, box, objects = true) {
     items.some((i) => i.unsupported || i.advance <= 0)
   )
     return null;
-  if (items.length && (await letterPictures(doc, n, { items, rotation })).length) return { pictured: items.flatMap(wordsOf), rotation };
+  const letters = items.length ? await letterPictures(doc, n, { items, rotation }) : [];
+  if (letters.length) return { pictured: items, letters, rotation };
   const ops = await page.getOperatorList();
   if (hasUnsafeText(ops, window.pdfjsLib.OPS)) return null;
 
@@ -173,20 +175,6 @@ export async function editableLayer(doc, n, original, box, objects = true) {
   }
 }
 
-/** The engine misreads some words. If the page holds one of them as text too, that is what stands there. */
-function corrected({ str, x, x1 }, words) {
-  if (words.some((word) => str.includes(word.str))) return str;
-  const [whole] = words.filter((word) => Math.abs(word.x - x) + Math.abs(word.x1 - x1) < word.size * 0.6);
-  if (whole) return whole.str;
-  for (const { str: word } of words)
-    for (let at = 0; at + word.length <= str.length; at++) {
-      const wrong = [...str.slice(at, at + word.length)].filter((c, i) => c !== word[i]);
-      // A digit beside a word is one of the letters that are pictures.
-      if (wrong.length <= word.length / 2 && !wrong.some((c) => /\d/.test(c))) return str.slice(0, at) + word + str.slice(at + word.length);
-    }
-  return str;
-}
-
 /**
  * The engine draws its boxes too close or too wide. Fit one to the letters, until only paper lies around it.
  * → { area, paper, ink }, or null if a line or another word is too near, or if there is no writing on even paper.
@@ -236,27 +224,41 @@ function clearBox(ctx, { x0, y0, x1, y1 }) {
 
 /**
  * Text boxes for the words that scanTable read from the picture of a page. Signs, unsure words, and those on a photo or
- * another uneven background stay in it. `known` are the words that the page holds as text.
+ * another uneven background stay in it. If the page holds some of its words as text, `words` are those and what fillIn put
+ * between them. They tell better than the engine what stands in the place of an item.
  */
-export function scannedLayer(canvas, box, { items, tilt }, known = []) {
+export function scannedLayer(canvas, box, { items, tilt }, words) {
   const inch = box.w / canvas.width,
     { scale } = canvas._pt;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const text = [],
     masks = [],
-    font = fontFor([...items, ...known]);
+    font = fontFor([...items, ...(words ?? [])]),
+    left = new Set(words?.filter(({ angled }) => !angled));
   let remaining = 10000000;
-  for (const item of items) {
+  for (const read of items) {
+    let item = read,
+      host,
+      isSure = read.confidence >= 75 && !read.twice;
+    if (words) {
+      const inside = [...left].filter((word) => Math.abs(word.y - read.y) < word.size / 2 && Math.min(word.x1, read.x1) - Math.max(word.x, read.x) > (word.x1 - word.x) / 2).sort((a, b) => a.x - b.x);
+      if (!inside.length) continue;
+      inside.forEach((word) => left.delete(word));
+      const str = inside.reduce((all, word, i) => all + (i && word.x - inside[i - 1].x1 > word.size * 0.25 ? ' ' : '') + word.str, ''),
+        known = inside.filter((word) => !word.read);
+      host = known[0];
+      // What else is drawn there was not read, so it stays in the picture.
+      item = { ...read, y: host?.y ?? read.y, size: host?.size ?? read.size, str, x: inside[0].x, x1: Math.max(...inside.map((word) => word.x1)) };
+      isSure ||= known.reduce((sum, word) => sum + word.str.length, 0) >= str.length / 2;
+    }
     // The page was set straight before it was read. And a box can reach into the line above or below it.
     const [dx, dy] = [-tilt * item.y, tilt * (item.x + item.x1) * 0.5];
     const [x0, y0, x1, y1] = [item.x + dx, Math.max(item.top, item.y - item.size * 1.05) + dy, item.x1 + dx, Math.min(item.bottom, item.y + item.size * 0.35) + dy].map((value) => Math.round(value * scale));
-    const beside = known.filter((word) => Math.abs(word.y - item.y) < word.size / 2 && Math.min(word.x1, item.x1) - Math.max(word.x, item.x) > (word.x1 - word.x) / 2);
-    const str = corrected(item, beside),
-      isKnown = beside.some((word) => str.includes(word.str) && word.str.length >= str.length / 2);
-    const w = x1 - x0,
+    const { str } = item,
+      w = x1 - x0,
       h = y1 - y0;
     if (
-      !(item.confidence >= 75 || isKnown) ||
+      !isSure ||
       !/[\p{L}\p{N}]/u.test(str) ||
       h < 6 ||
       w < 3 ||
@@ -274,11 +276,11 @@ export function scannedLayer(canvas, box, { items, tilt }, known = []) {
     masks.push(clear);
     // All words of a line are as large as the line, unless their letters would not fit into the place. Hangul letters are
     // higher than others, and reach below the baseline, where the engine sees it. Around its ink, a word has a little room.
-    const hasHangul = items.some((other) => other.y === item.y && other.size === item.size && /[가-힣]/.test(other.str)),
+    const hasHangul = items.some((other) => other.y === read.y && other.size === read.size && /[가-힣]/.test(other.str)),
       line = item.size * scale,
       wide = clear.area[2] - 2;
-    const size = Math.min(line * (hasHangul ? 1.06 : 1.21), (wide + line * 0.1) / Math.max(0.1, widthOnSlide(str) - 0.2 * [...str].length)),
-      y = (item.y + dy) * scale - (hasHangul ? size * 0.1 : 0);
+    const size = Math.min(line * (host ? 1 : hasHangul ? 1.06 : 1.21), (wide + line * 0.1) / Math.max(0.1, widthOnSlide(str) - 0.2 * [...str].length)),
+      y = (item.y + dy) * scale - (hasHangul && !host ? size * 0.1 : 0);
     text.push(textBox(str, font, { x: clear.area[0] + 1 + wide / 2, y, size, advance: wide + size * 0.1, color: clear.ink }, box, inch));
   }
   if (!text.length) return null;

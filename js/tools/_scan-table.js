@@ -253,7 +253,7 @@ export async function scanTable(doc, { n, letters, rotation }, reader, detect) {
     const { page, segments, tilt } = detect ? takeRules(canvas) : { page: canvas, segments: [], tilt: 0 };
     try {
       // What is left of a line looks like one of these.
-      const items = (await reader.read(page)).flat().filter((w) => !detect || !/^[_|ㅣ]+$/.test(w.str)).map((w) => ({
+      const items = (await reader.read(page, letters?.map(({ y, bottom, ink }) => ({ y: y * scale, bottom: bottom * scale, ink: ink.map(({ x0, x1 }) => ({ x0: x0 * scale, x1: x1 * scale })) })))).flat().filter((w) => !detect || !/^[_|ㅣ]+$/.test(w.str)).map((w) => ({
         str: w.str,
         spaced: w.spaced,
         x: w.x0 / scale,
@@ -263,6 +263,8 @@ export async function scanTable(doc, { n, letters, rotation }, reader, detect) {
         top: w.y0 / scale,
         bottom: w.y1 / scale,
         confidence: w.confidence,
+        first: w.first,
+        twice: w.twice,
       }));
       reader.pages.set(key, { segments, items, tilt });
     } finally {

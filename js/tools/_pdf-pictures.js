@@ -103,7 +103,12 @@ export function fillIn(items, read, letters) {
   // The text tells the size of the running text exactly, unless it is only a title above letters that are all pictures.
   const usual = median(read.flatMap(({ size, str }) => Array(str.length).fill(size))), off = ({ size }) => Math.abs(size - usual);
   const [near] = [...words].sort((a, b) => off(a) - off(b)), body = near && off(near) < usual * .3 ? near.size : usual;
-  const rowAt = (y, size) => words.filter(word => Math.abs(word.y - y) < Math.min(word.size, size) * .5).sort((a, b) => a.x - b.x);
+  const rowAt = (y, size) => {
+    const row = words.filter(word => Math.abs(word.y - y) < Math.min(word.size, size) * .5).sort((a, b) => a.x - b.x);
+    // The lines of the next cell can stand between those of this one.
+    const least = Math.min(...row.map(word => Math.abs(word.y - y)));
+    return row.filter(word => Math.abs(word.y - y) < least + size * .2);
+  };
   const inkOver = ({ x, x1, y, size }) => letters.filter(place => covers(place, { x, x1, y: y - size * .2 })).flatMap(place => place.ink);
   for (const { str, x, x1, y, size, spaced } of read) {
     if (!letters.some(place => covers(place, { x, x1, y: y - size * .2 }))) continue;

@@ -138,6 +138,26 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const [first, step, width] = [[71, 22, 0.556], [178, 40, 0.92]][i];
       for (const k of [0, 2]) assert.ok(Math.abs(x * 72 + k * (width * fontSize + charSpacing) + (width * fontSize) / 2 - first - k * step) < 2, 'each letter in its place');
     }
+    // In “6월 모의평가” only the “6” is a picture. The engine reads “69” there. The page tells that a “월” stands in it, so
+    // what was read is the “6”, and both go to the slide, as large as the text is. And what is on a photo stays there.
+    const filled = await p.evaluate(async () => {
+      const { scannedLayer } = await import('./js/tools/_ppt-edit.js');
+      const { fillIn } = await import('./js/tools/_pdf-pictures.js');
+      const c = document.createElement('canvas');
+      Object.assign(c, { width: 600, height: 200, _pt: { scale: 1 } });
+      const g = c.getContext('2d');
+      g.fillStyle = 'white';
+      g.fillRect(0, 0, 600, 200);
+      g.lineWidth = 3;
+      for (const [x0, x1, top] of [[62, 80, 71], [84, 120, 67], [142, 178, 67], [182, 218, 67], [222, 258, 67], [262, 298, 67], [400, 420, 71]]) g.strokeRect(x0 + 1.5, top + 1.5, x1 - x0 - 3, 30);
+      const text = (str, x, x1) => ({ str, x, x1, y: 100, size: 40 }), read = (str, x, x1) => ({ str, x, x1, y: 104, size: 38, top: 60, bottom: 110, confidence: 80 });
+      const items = [read('69', 62, 120), read('모의평가', 142, 298), read('B', 400, 420)];
+      const words = fillIn([text('월', 82, 122), text('모의평가', 140, 300)], items, [{ x0: 60, x1: 300, y: 62, bottom: 110, ink: [{ x0: 62, x1: 80 }] }]);
+      const layer = scannedLayer(c, { x: 0, y: 0, w: 600 / 72 }, { items, tilt: 0 }, words);
+      const { data } = g.getImageData(0, 0, 600, 200), dark = (x0, x1) => data.some((value, i) => !(i % 4) && value < 128 && (i / 4) % 600 >= x0 && (i / 4) % 600 < x1);
+      return { words: layer.text.map(([str, { fontSize, y, h }]) => [str, Math.round(fontSize), Math.round((y + h / 2) * 72 + 0.43 * fontSize)]), kept: dark(0, 390), photo: dark(390, 600) };
+    });
+    assert.deepEqual(filled, { words: [['6월', 40, 100], ['모의평가', 40, 100]], kept: false, photo: true });
     // The engine gives the “4” of “14” to the word after it. The words take their own ink back, but not that of a bullet or
     // a letter that nobody read. In a dark cell the letters are bright. Words that touch are parted where the engine did
     // it, and what has no ink stays where it is.
@@ -170,6 +190,69 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     // Between a number and its unit there is some room, too. Only a wider one is a space.
     assert.deepEqual(places, [['점검 ', 60, 112], ['14', 140, 169], ['일, ', 178, 207], ['_ ', 225, 235], ['금액 ', 330, 382], ['12 ', 560, 591], ['34 ', 591, 622], ['자', 674, 698]]);
     assert.equal(Math.round(height), 29, 'a line is as large as its letters, which are 28 high');
+    // Beside a cell with two lines, the engine takes the lower one for a part of the row, and shares out the parts of the
+    // same letters among two lines. So it gets such places once more, each alone on a sheet, and all that it is not sure of
+    // or that it did not see. It counts where it is surer now, but not if a sign or a space is missing, and not for the
+    // words beside such a place. Dashes do not tell where a line is, but the places of drawn letters do.
+    const rows = await p.evaluate(async () => {
+      const { lib } = await import('./js/core/libs.js');
+      const { scanReader } = await import('./js/tools/_scan-reader.js');
+      const c = document.createElement('canvas');
+      Object.assign(c, { width: 400, height: 460 });
+      const g = c.getContext('2d');
+      g.fillStyle = 'white';
+      g.fillRect(0, 0, 400, 460);
+      g.lineWidth = 3;
+      const line = (base, words) => {
+        const all = words.map(([text, x0, x1, confidence = 95, y0 = base - 20, y1 = base]) => ({ text, confidence, bbox: { x0, x1, y0, y1 } })), of = (side, pick) => pick(...all.map(({ bbox }) => bbox[side]));
+        return { text: words.map(([text]) => text).join(' ') + '\n', words: all, baseline: { x0: 0, x1: 400, y0: base, y1: base }, bbox: { x0: of('x0', Math.min), x1: of('x1', Math.max), y0: of('y0', Math.min), y1: of('y1', Math.max) } };
+      };
+      const lines = [line(60, [['34', 20, 44], ['정답', 60, 100, 95, 40, 62], ['이상', 200, 240, 95, 55, 77], ['없음', 250, 290, 95, 55, 77], [',', 300, 304, 95, 56, 64]]),
+        line(142, [['-', 180, 188, 95, 139, 142], ['6', 196, 208, 95, 134, 154], ['-', 216, 224, 95, 139, 142]]),
+        line(220, [['영어', 20, 60], ['바탁으', 200, 262]]), line(223, [['지문', 100, 140], ['lees', 206, 254], ['=', 30, 50]]),
+        line(300, [['4&7', 20, 53, 40], ['1,204', 100, 150], ['3,', 200, 222, 60], ['17:00', 300, 356, 75]]),
+        line(350, [['교시', 20, 60], ['1234|', 100, 170, 90, 321, 341], ['시작', 200, 240], ['5678', 260, 320, 90, 321, 341]]),
+        line(400, [['절차를', 10, 82, 94, 378, 440]]), line(440, [['2026년', 4, 60], ['3월부터', 70, 140]])];
+      g.fillStyle = 'black';
+      for (const { words } of lines) for (const { text, bbox: { x0, y0, x1, y1 } } of words) {
+        // These two are not on the page.
+        if (text === 'lees' || text === '=') continue;
+        // And the box of this one is too high.
+        if (text === '절차를') g.strokeRect(x0 + 1.5, 381.5, x1 - x0 - 3, 17);
+        else if (y1 - y0 < 8) g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        else g.strokeRect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3);
+      }
+      g.strokeRect(121.5, 381.5, 67, 17);
+      const answers = { 90: [['이상', 97], ['없음', 97]], 62: [['바탕으로', 93]], 33: [['소계', 97]], 22: [['A', 30]], 56: [['1700', 93]], 70: [['15:20', 96]], 63: [['12:34', 97]], 72: [['절차를', 97]], 85: [['2026년', 95], ['3', 80]] }, asked = [];
+      const look = (sheet) => {
+        const { width, height } = sheet, { data } = sheet.getContext('2d').getImageData(0, 0, width, height), bands = [];
+        for (let y = 0; y < height; y++) {
+          const dark = Array.from({ length: width }, (_, x) => x).filter((x) => data[(y * width + x) * 4] < 128);
+          if (!dark.length) continue;
+          if (bands.at(-1)?.y1 === y) Object.assign(bands.at(-1), { y1: y + 1, x0: Math.min(bands.at(-1).x0, dark[0]), x1: Math.max(bands.at(-1).x1, dark.at(-1) + 1) });
+          else bands.push({ y0: y, y1: y + 1, x0: dark[0], x1: dark.at(-1) + 1 });
+        }
+        return bands.map(({ x0, x1, y1 }) => {
+          asked.push(x1 - x0);
+          const words = answers[x1 - x0] ?? [['?', 0]], step = (x1 - x0 + 10) / words.length;
+          return line(y1, words.map(([text, confidence], i) => [text, x0 + i * step, x0 + (i + 1) * step - 10, confidence]));
+        });
+      };
+      let first = lines;
+      lib.tesseract = async () => ({ createWorker: async () => ({ recognize: async (canvas) => ({ data: { lines: canvas === c ? first : look(canvas) } }), terminate() {} }) });
+      const drawn = [[376, 404, [120, 150], [155, 190]], [280, 302, [100, 150]], [319, 343, [100, 130], [135, 160]], [319, 343, [260, 285], [290, 318]], [58, 63, [20, 44]]].map(([y, bottom, ...ink]) => ({ y, bottom, ink: ink.map(([x0, x1]) => ({ x0, x1 })) }));
+      const textOf = (read) => read.map((pieces) => [Math.round(pieces[0].base), ...pieces.map(({ str, x0, x1, twice }) => `${str}${twice ? '?' : ''}:${Math.round(x0)}-${Math.round(x1)}`)].join(' '));
+      const read = textOf(await scanReader('eng', () => {}, null).read(c, drawn)), sizes = asked.splice(0).sort((a, b) => a - b);
+      // The letters of a scan are smaller, so they come larger there.
+      first = [line(300, [['4&7', 20, 53, 40], ['1,204', 100, 150]])];
+      answers[50] = [['소계', 97]];
+      return { sizes, read, scan: textOf(await scanReader('eng', () => {}, null).read(c)), asked };
+    });
+    assert.deepEqual(rows.sizes, [22, 33, 56, 60, 62, 63, 70, 72, 85, 90]);
+    assert.deepEqual(rows.read, ['60 34:20-44 정답:60-100 ,:300-304', '142 -:180-188 6:196-208 -:216-224', '220 영어:20-60 바탕으로:200-262', '223 지문:100-140', '300 소계:20-53 1,204:100-150 3,:200-222 17:00:300-356', '350 교시:20-60 시작:200-240', '440 2026년:4-60 3월부터:70-140',
+      '398 절차를:10-82 15:20:120-190', '338 12:34:100-170 5678:260-320', '77 이상:200-240 없음:250-290']);
+    assert.deepEqual(rows.asked, [50]);
+    assert.deepEqual(rows.scan, ['300 소계:20-53 1,204:100-150']);
     console.log(out);
     assert.deepEqual(
       out.map((r) => r.slice(1)),

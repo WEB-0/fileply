@@ -438,10 +438,10 @@ function finishCells(blocks) {
   return blocks;
 }
 
-/** How sure the engine is about the letters of a page, up to 100. Below 70, half of them are wrong. */
+/** How sure the engine is at the first look about the letters of a page, up to 100. Below 70, half of them are wrong. */
 function sureOf(items) {
   const sum = valueOf => items.reduce((total, item) => total + valueOf(item) * item.str.length, 0);
-  return sum(item => item.confidence) / Math.max(1, sum(() => 1));
+  return sum(item => item.first ?? item.confidence) / Math.max(1, sum(() => 1));
 }
 
 /**
