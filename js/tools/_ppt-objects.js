@@ -118,6 +118,7 @@ function slideRows(ctx, grid, scale, styles) {
         const style = styles.get(runs[0]);
         options.color = style.color;
         options.fontFace = style.fontFace;
+        options.bold = style.bold;
         const left = Math.min(...runs.map((t) => t.x)) - grid.xs[c],
           end = grid.xs[right] - Math.max(...runs.map((t) => t.x1));
         options.align = Math.abs(left - end) < 3 ? 'center' : left > end * 2 ? 'right' : 'left';

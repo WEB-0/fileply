@@ -1,5 +1,5 @@
 import { isolate } from './_ppt-objects.js';
-import { median, pageItems, widthIn, wordsOf } from './_cv-text.js';
+import { isBold, median, pageItems, widthIn, wordsOf } from './_cv-text.js';
 import { letterPictures } from './_pdf-pictures.js';
 import { renderPage } from '../core/pdf.js';
 
@@ -22,6 +22,18 @@ export function hasUnsafeText({ fnArray, argsArray }, OPS) {
       (op === OPS.beginMarkedContentProps && args?.[0] === 'OC')
     );
   });
+}
+
+// The fonts of a slide, and how far a line of each reaches above and below its baseline, as a share of its size.
+const HANGUL = { face: 'Malgun Gothic', up: 1.088, down: 0.242 },
+  LATIN = { face: 'Arial', up: 0.905, down: 0.212 };
+
+/** How wide a text is in one of these fonts, as a share of its size. */
+let pen;
+function widthOnSlide(str, bold) {
+  pen ??= document.createElement('canvas').getContext('2d');
+  pen.font = (bold ? 'bold ' : '') + '100px Arial, Helvetica, sans-serif';
+  return [...str].reduce((sum, c) => sum + (/[\u1100-\u11FF\u2190-\uFFEF]/.test(c) ? 0.92 : pen.measureText(c).width / 100), 0);
 }
 
 // Keep the entire page as an image when the canvas and text layer disagree. → { pictured } if some of its letters are
@@ -54,6 +66,8 @@ export async function editableLayer(doc, n, original, box, objects = true) {
     const inch = box.w / width,
       written = [],
       text = [];
+    // Hangul and the digits beside it stand on one line, so they need one font.
+    const { face, up, down } = items.some(({ str }) => /[가-힣]/.test(str)) ? HANGUL : LATIN;
     let budget = 24000000,
       drawn = 0;
     for (const item of items) {
@@ -112,17 +126,23 @@ export async function editableLayer(doc, n, original, box, objects = true) {
       if (/[\p{L}\p{N}]/u.test(str) && count < advance * size * scale * scale * 0.014) return null;
       written.push(item);
       // PPT rotates about the shape centre, PDF about the first baseline point.
-      const [cx, cy] = position(advance / 2, -0.34 * size);
+      const [cx, cy] = position(advance / 2, ((down - up) / 2) * size);
+      const letters = [...str].length,
+        high = (up + down) * size,
+        bold = isBold(page, item);
       text.push([
         str,
         {
           x: box.x + (cx - advance / 2) * inch,
-          y: box.y + (cy - size * 0.62) * inch,
+          y: box.y + (cy - high / 2) * inch,
           w: advance * inch,
-          h: size * inch * 1.24,
+          h: high * inch,
           rotate: ((angle * 180) / Math.PI + 360) % 360,
           fontSize: size * inch * 72,
-          fontFace: /[가-힣]/.test(str) ? 'Malgun Gothic' : 'Arial',
+          fontFace: face,
+          bold,
+          // The letters of another font are wider or narrower. Together they take the place that the text had.
+          charSpacing: letters > 1 ? Math.max(-0.2 * size, (advance - widthOnSlide(str, bold) * size) / (letters - 1)) * inch * 72 : 0,
           color,
           margin: 0,
           wrap: false,

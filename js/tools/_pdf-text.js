@@ -6,7 +6,7 @@
 // { col, colSpan, rowSpan, align, blocks }.
 import { uiText } from '../lang.js';
 import { tick } from '../core/files.js';
-import { findSeparators, groupRows, joinItems, median, pageItems, sideOf, wordsOf } from './_cv-text.js';
+import { findSeparators, groupRows, isBold, joinItems, median, pageItems, sideOf, wordsOf } from './_cv-text.js';
 import { hasModel } from './_ocr-languages.js';
 import { fillIn, letterPictures } from './_pdf-pictures.js';
 import { pageTables } from './_ruled-grid.js';
@@ -361,8 +361,6 @@ function evenSizes(pages) {
   for (const item of items) item.size = Math.abs(item.size - body) < body * .25 ? body : Math.round(item.size);
 }
 
-const isBold = name => /bold|black|heavy|demi|,b\b|견고딕|헤드라인|headline/i.test(name ?? '');
-
 const inCells = (blocks, visit) => blocks.forEach(block => {
   if (!block.rows) visit(block);
   else for (const cell of block.rows.flat()) inCells(cell.blocks, visit);
@@ -410,7 +408,7 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
     read.tables = await detect(page, read);
     const bold = new Map();
     for (const item of read.items) {
-      if (!bold.has(item.font)) bold.set(item.font, page.commonObjs.has(item.font) && isBold(page.commonObjs.get(item.font)?.name));
+      if (!bold.has(item.font)) bold.set(item.font, isBold(page, item));
       item.bold = bold.get(item.font);
     }
     const letters = read.items.length ? await letterPictures(doc, read.n, read).catch(() => []) : [];

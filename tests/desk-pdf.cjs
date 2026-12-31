@@ -18,9 +18,9 @@ const { readFile } = require('node:fs/promises');
     await p.goto(url + query);
     await p.waitForFunction(() => window.PS);
     // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
-    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, lines whose
-    // { numbers } are pictures (on a page that may be { turned }) or, below a { title }, all of whose letters are, an
-    // { outlined } heading below a stamp that lies across
+    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, one { line }
+    // of bold digits and Hangul letters that stand close together, lines whose { numbers } are pictures (on a page that may
+    // be { turned }) or, below a { title }, all of whose letters are, an { outlined } heading below a stamp that lies across
     // the edge of the cropped page, or a name with a seal on it that is { sealed }.
     // No pages stands for a damaged file.
     p.drop = list => p.evaluate(async list => {
@@ -90,6 +90,18 @@ const { readFile } = require('node:fs/promises');
               });
               page.pushOperators(endText());
             });
+          } else if (content.line) {
+            // Hangul prints digits in another font than its own letters, and often sets them closer than the font has them.
+            const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText, setCharacterSpacing } = await PS.lib.pdflib();
+            const [digits, letters] = content.line, bold = await pdf.embedFont(StandardFonts.HelveticaBold), code = i => (65 + i).toString(16);
+            const codes = pdf.context.register(pdf.context.flateStream(`begincmap 1 begincodespacerange <00> <FF> endcodespacerange ${letters.length} beginbfchar ` +
+              [...letters].map((char, i) => `<${code(i)}> <${char.charCodeAt(0).toString(16)}> `).join('') + 'endbfchar endcmap'));
+            page.node.setFontDictionary(PDFName.of('Letters'), pdf.context.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'Arial', FirstChar: 65, LastChar: 64 + letters.length,
+              Widths: [...letters].map(() => 920), ToUnicode: codes }));
+            page.pushOperators(setCharacterSpacing(-1));
+            page.drawText(digits, { x: 60, y: 742, size: 20, font: bold });
+            page.pushOperators(beginText(), setFontAndSize('Letters', 20), moveText(60 + bold.widthOfTextAtSize(digits, 20) - digits.length, 742),
+              showText(PDFHexString.of([...letters].map((_, i) => code(i)).join(''))), endText());
           } else if (content.numbers) {
             // Windows prints the letters of a font that it cannot embed as one clear picture for each line, over the words.
             const wide = (text, size = 12) => font.widthOfTextAtSize(text, size);
@@ -177,9 +189,9 @@ const { readFile } = require('node:fs/promises');
     };
     return p;
   }
-  // The name of a saved file and its bytes.
+  // The name of a saved file and its bytes. Reading a page takes a while on a busy computer.
   async function last(p, count) {
-    for (let i = 0; i < 100 && p.saved.length < count; i++) await p.waitForTimeout(50);
+    for (let i = 0; i < 400 && p.saved.length < count; i++) await p.waitForTimeout(50);
     assert.equal(p.saved.length, count);
     const download = p.saved.at(-1);
     return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) };
@@ -231,6 +243,24 @@ const { readFile } = require('node:fs/promises');
     await p.locator('.desk-lists button', { hasText: '쪽 번호' }).click();
     assert.deepEqual(await p.tool('#/page-numbers'), ['report.pdf']);
     console.log('One document: tasks, lists, eight formats and a page range passed');
+  }
+
+  async function line() {
+    const p = await open();
+    await p.drop([['line.pdf', [{ line: ['2027', '학년도'] }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=pptx]');
+    await p.done('pptx');
+    const boxes = (await p.inside(await last(p, 1), 'ppt/slides/slide1.xml')).split('<p:sp>').slice(1).map(box => ({
+      text: box.match(/<a:t>([^<]*)/)[1], font: box.match(/<a:latin typeface="([^"]*)/)[1], isBold: / b="1"/.test(box),
+      top: box.match(/<a:off x="\d+" y="(\d+)/)[1] / 12700, spacing: box.match(/ spc="(-?\d+)/)[1] / 100 }));
+    // In one font the pieces of a line stand on one height, and they take the place that they had.
+    assert.deepEqual(boxes.map(({ text, font, isBold }) => [text, font, isBold]), [['2027', 'Malgun Gothic', true], ['학년도', 'Malgun Gothic', false]]);
+    for (const { top, spacing } of boxes) {
+      assert.ok(Math.abs(top - (842 - 742 - 1.088 * 20)) < .1, `top ${top}`);
+      assert.ok(Math.abs(spacing + 1) < .06, `spacing ${spacing}`);
+    }
+    console.log('PowerPoint: the pieces of a line keep their height, their width and their weight passed');
   }
 
   async function bullets() {
@@ -516,7 +546,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   try {
-    await Promise.all([oneFile(), bullets(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
+    await Promise.all([oneFile(), line(), bullets(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

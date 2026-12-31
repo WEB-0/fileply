@@ -199,6 +199,9 @@ export function joinItems(list, wideGap = null) {
 /** 글이 차지하는 폭. 너비가 높이와 같은 글자(한글·한자·가나)가 1입니다. */
 export const spanOf = str => [...str].reduce((sum, c) => sum + (/[\u3040-\u30FF\u3131-\u318E\u4E00-\u9FFF\uAC00-\uD7A3]/.test(c) ? 1 : /[.,;:'|!il·()[\]~*-]/.test(c) ? 0.35 : 0.6), 0);
 
+/** 이름으로 보아 굵은 글꼴로 적은 조각인지. 논문을 만드는 TeX은 굵은 글꼴을 Medi 나 CMBX 라고 부릅니다. */
+export const isBold = (page, { font }) => page.commonObjs.has(font) && /bold|black|heavy|demi|-medi(?!um)|cmbx|,b\b|견고딕|헤드라인|headline/i.test(page.commonObjs.get(font)?.name ?? '');
+
 /** 맑은 고딕으로 적은 글의 폭 */
 export const widthIn = (text, size) => size * [...text].reduce((total, c) => total + (/[\u1100-\uFFEF]/.test(c) ? 0.92 : /[A-Z%&@]/.test(c) ? 0.68 : /[ .,;:'|!il·()[\]~-]/.test(c) ? 0.33 : 0.58), 0);
 
