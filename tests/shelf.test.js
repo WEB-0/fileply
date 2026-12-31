@@ -35,3 +35,15 @@ test('linked comparisons follow file identity across edits and never retain remo
   s.remove(b);
   assert.equal(s.sourceOf(renamed), undefined);
 });
+
+test('results made on the page of an opened document leave that document selected', () => {
+  const s = makeShelf();
+  const a = new File(['a'], 'a.hwp'), other = new File(['b'], 'b.jpg'), pdf = new File(['p'], 'a.pdf');
+  s.remember([other]);
+  s.remember([a]);
+  s.select([a]);
+  s.remember([pdf], true, [a], { selected: false });
+  assert.deepEqual(s.selection, [a]);
+  assert.deepEqual(s.rows.map(r => [r.file.name, r.result]), [['b.jpg', false], ['a.hwp', false], ['a.pdf', true]]);
+  assert.equal(s.sourceOf(pdf), a);
+});

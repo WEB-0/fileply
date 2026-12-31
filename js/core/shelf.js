@@ -28,9 +28,9 @@ export function makeShelf() {
         entries.set(file, row);
       }
       if (fresh.length) {
-        if (result) {
-          const selected = new Set(fresh);
-          for (const row of entries.values()) row.selected = selected.has(row);
+        if (result && selected) {
+          const chosen = new Set(fresh);
+          for (const row of entries.values()) row.selected = chosen.has(row);
         }
         notify();
       }

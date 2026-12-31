@@ -3,6 +3,7 @@ import { h, icon, fill, toast } from './core/dom.js';
 import { extOf, fmtBytes } from './core/files.js';
 import { fileGroups, kindOf, pickAccept } from './core/file-actions.js';
 import { selectionPanel } from './selection.js';
+import { deskPanel } from './desk.js';
 import { system, labelShortcut } from './platform.js';
 
 import { shelf } from './core/shelf.js';
@@ -64,7 +65,7 @@ function folderArt(input, onCleanup) {
 }
 
 export function startPanel(go, onCleanup, changed, clearQuery) {
-  let choices, subset;
+  let choices, subset, desk;
   const input = h('input', {
     id: 'home-files', type: 'file', multiple: true, hidden: true, accept: pickAccept,
     onchange() { add(input.files); input.value = ''; },
@@ -152,7 +153,7 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     if (intro.classList.contains('receiving')) hide();
   }, { passive:true, signal:controller.signal });
   window.addEventListener('blur', hide, {signal:controller.signal});
-  onCleanup(() => { controller.abort(); overlay.remove(); });
+  onCleanup(() => { controller.abort(); overlay.remove(); desk?.close(); });
 
   // A new pick starts a fresh selection. Resume uses the same selection as Work files.
   function sync() {
@@ -178,6 +179,23 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
       shelf.select(list);
       resumeSelection();
     }
+  }
+
+  function leaveOut(file) {
+    const files = shelf.selection;
+    const remaining = files.filter(f => f !== file);
+    // Keep the type filters available without reselecting the removed file under All.
+    if (subset) subset = { original:subset.original.filter(f => f !== file), selected:remaining };
+    shelf.select(remaining);
+    const buttons = workspace.querySelectorAll('.start-row button,.desk-remove');
+    (buttons[Math.min(files.indexOf(file), buttons.length - 1)] || workspace.querySelector('h1'))?.focus();
+  }
+
+  // Go on with a file that was just made, as if it had been chosen first.
+  function openResult(file) {
+    shelf.select([file]);
+    workspace.querySelector('h1')?.focus({ preventScroll:true });
+    window.scrollTo({ top:0 });
   }
 
   function scopes(files) {
@@ -217,6 +235,20 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     const files = shelf.selection;
     intro.hidden = !!files.length;
     workspace.hidden = !files.length;
+    // Saving a result also updates Work files. Keep the page that is saving it.
+    if (!desk?.shows(files)) {
+      desk?.close();
+      desk = files.length && files.every(file => kindOf(file) === 'hangul')
+        ? deskPanel(files, { go, leaveOut, openResult, clearQuery, addFiles: () => input.click() }) : null;
+      workspace.classList.toggle('desk', !!desk);
+      if (desk) fill(workspace, desk.nodes);
+    }
+    if (desk) {
+      choices = desk;
+      desk.setScopes(scopes(files));
+      changed();
+      return;
+    }
     if (!files.length) {
       choices = subset = null;
       fill(workspace);
@@ -228,16 +260,10 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     const total = fmtBytes(files.reduce((n, f) => n + f.size, 0));
     const heading = h('h1', { tabIndex: -1 }, english ? localize('Selected files') : '선택한 파일',
       h('small', null, files.length > 1 ? count + ' · ' + total : count));
-    const rows = files.map((file, i) => {
+    const rows = files.map(file => {
       const kind = kindOf(file);
       const remove = h('button', { type: 'button', 'aria-label': file.name + uiText(' 빼기'),
-        onclick() {
-          const remaining = files.filter(f => f !== file);
-          // Keep the type filters available without reselecting the removed file under All.
-          if (subset) subset = { original:subset.original.filter(f => f !== file), selected:remaining };
-          shelf.select(remaining);
-          workspace.querySelectorAll('.start-row button')[Math.min(i, remaining.length - 1)]?.focus();
-        } }, icon('close'));
+        onclick: () => leaveOut(file) }, icon('close'));
       return h('li', { class: 'start-row', dataset: { kind } },
         h('b', { 'aria-hidden': 'true' }, kind ? extOf(file.name).slice(0, 5).toUpperCase() || kind : '?'),
         h('span', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)), remove);

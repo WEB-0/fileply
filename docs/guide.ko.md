@@ -113,6 +113,12 @@ Windows용 Fileply **2.2.2부터** 파일 탐색기에서 HOX·ODT 파일을 선
 
 ## 한글과 Word 문서
 
+### 한글 파일을 바로 바꾸기
+
+처음 화면에서 HWP·HWPX만 열면 한글 작업과 저장 형식이 한 화면에 나옵니다. PDF, Word, HWP·HWPX, JPG, PNG, TXT, HTML 중 하나를 누르면 바로 바꿔서 저장합니다. **더 보기**에는 PPT, EPUB, MD, WEBP, TIFF, BMP, AVIF가 있습니다. 여러 파일은 파일마다 따로 바꿔 ZIP 하나로 저장합니다. 열지 못한 파일은 이름과 이유를 알려 주고 나머지만 저장합니다.
+
+**쪽·화질 설정**에서 바꿀 쪽과 화질, PDF에 넣을 검색용 글자를 정하세요. TXT·HTML·MD·EPUB에는 글자와 표를 담고 그림은 뺍니다. 쪽을 정하면 Word도 글자와 표만 담으며, HWP·HWPX·EPUB은 항상 전체를 바꿉니다. 결과는 **작업 파일**에 남습니다. **이 파일로 계속**을 누르면 방금 만든 파일로 다음 작업을 고를 수 있습니다.
+
 ### 한글 문서 편집
 
 [한글 문서 편집](https://fileply.kr/?lang=ko#/hwp-edit)에서 HWP·HWPX를 열거나 새 문서로 시작해 글자, 서식, 표를 고칩니다. 한글 프로그램은 필요 없습니다. 처음 열 때 약 10MB를 받으며 인터넷에 연결되어 있어야 합니다. PC 앱에서는 브라우저로 열립니다.
@@ -262,7 +268,7 @@ PDF에서 **본문에서 개인정보 찾기**를 누르면 번호나 이메일 
 - [PPT·PPTX 내보내기](https://fileply.kr/?lang=ko#/slides-export) PPT·PPTX·PPSX에서 원하는 슬라이드를 골라 이미지 PDF 또는 PNG·JPG로 저장합니다. 구형 PPT는 글꼴과 도형 위치가 달라질 수 있습니다.
 - [그림 해상도](https://fileply.kr/?lang=ko#/pdf-dpi) PDF 속 일반 이미지의 가로·세로 DPI를 측정하거나 쪽을 다시 그립니다.
 - [글꼴 변환](https://fileply.kr/?lang=ko#/font-convert) TTF·OTF 글꼴과 WOFF·WOFF2 사이에서 포장 형식을 바꿉니다. 글자 윤곽은 변환하지 않습니다.
-- [전자책 만들기](https://fileply.kr/?lang=ko#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다.
+- [전자책 만들기](https://fileply.kr/?lang=ko#/ebook-create) 한글·PDF·DOCX·TXT의 본문을 파일 순서에 따라 목차가 있는 EPUB으로 묶습니다. 원본 파일명이 각 장의 제목으로 들어갑니다. 표는 한글 파일에서만 옮깁니다.
 - [EPUB 본문 변환](https://fileply.kr/?lang=ko#/ebook-export) 암호화되지 않은 EPUB에서 본문을 순서대로 꺼내 Word·Markdown·HTML·TXT로 저장합니다. 그림과 원래 서식은 빠집니다.
 - [다른 전자책 형식](https://fileply.kr/?lang=ko#/ebook-export) 일반 MOBI 6·FB2·EPUB 본문을 읽어 FB2·EPUB·Word 등으로 내보냅니다.
 - [그림책](https://fileply.kr/?lang=ko#/comic-book) CBZ·EPUB의 그림을 파일명 순서로 내보냅니다.

@@ -68,6 +68,14 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const epub = await Zip.loadAsync(book.blob);
       const text = (await Promise.all(epub.file(/\.xhtml$/).map(entry => entry.async('string')))).join('');
       if (!text.includes('오프라인') || text.includes('SECRET')) throw Error('Unexpected EPUB text');
+      // The page for opened documents needs both packs. Three picture formats also need a
+      // download that no pack holds, and have to say so.
+      const { convertAll, formatsFor } = await import('./js/core/desk-convert.js');
+      for (const format of Object.values(formatsFor([input])).flat()) {
+        const { failed } = await convertAll([input], format, { pages: '', dpi: 96, searchable: false }, {});
+        const reason = failed[0]?.message;
+        if (['tiff', 'bmp', 'avif'].includes(format) ? !reason?.includes('인터넷 연결') : reason) throw Error(format + ': ' + reason);
+      }
       const { openHwp } = await import('./js/tools/hwp-to-pdf.js');
       const reopened = await openHwp(new File([out.blob], 'out.hwpx'));
       try {

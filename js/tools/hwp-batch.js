@@ -22,7 +22,7 @@ export default {
     { ...searchOption, showIf:o => o.output === 'pdf' },
     { id: 'marks', type: 'check', label: uiText('쪽 구분 표시 넣기'), default: false, showIf: o => o.output === 'txt' },
   ],
-  note: uiText('Word는 전체 문서의 글자·표·그림을 옮깁니다. 쪽 범위를 지정하면 글자만 옮깁니다. 수식이나 배치가 중요하면 쪽 그림을 고르세요.'),
+  note: uiText('Word는 전체 문서의 글자·표·그림을 옮깁니다. 쪽 범위를 지정하면 글자와 표만 옮깁니다. 수식이나 배치가 중요하면 쪽 그림을 고르세요.'),
   async run({ files, opts, progress }) {
     const results = [];
     // Process one document at a time. Release the WASM handle before opening the next.

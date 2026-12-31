@@ -326,7 +326,7 @@ async function switchTo(next) {
           file:row.file, result:row.result, source:row.source?.file,
           checked:row.selected, sheet:sheetHints.get(row.file),
         })),
-        home:!!document.querySelector('.start-row'),
+        home:!!document.querySelector('.start-work:not([hidden])'),
         tool:ctx?.id, inputs:ctx?.currentFiles?.(), settings:ctx?.readOptions?.(),
       }),url, () => ctx === activeTool && location.hash === url.hash);
       if (ctx !== activeTool || location.hash !== url.hash) return;

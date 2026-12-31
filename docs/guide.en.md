@@ -111,6 +111,10 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 
 ## Hangul and Word documents
 
+Open only HWP or HWPX files on the home screen to see every task and format on one page. Press PDF, Word, HWP or HWPX, JPG, PNG, TXT or HTML to convert and save right away. **Show more** adds PPT, EPUB, MD, WEBP, TIFF, BMP and AVIF. Several files are converted one by one and saved in one ZIP. If a file cannot be opened, the page names it with the reason and saves the rest.
+
+**Pages and quality** sets the page range, the resolution and searchable text for PDFs. TXT, HTML, MD and EPUB keep text and tables but leave out images. With a page range, Word does the same. HWP, HWPX and EPUB always convert the whole document. Results stay in **Work files**. Choose **Use this file** to continue with the file just made.
+
 [Edit HWP & HWPX](https://fileply.kr/?lang=en#/hwp-edit) opens a Hangul document or a blank page so you can change text, formatting and tables without Hangul installed. The first visit downloads about 10 MB and needs a connection. The PC apps open it in your browser.
 
 Press <kbd>Ctrl</kbd> + <kbd>S</kbd> or choose **Save as HWP** or **Save as HWPX** to download a copy. The original stays unchanged. There is no autosave, so save before closing. Saved copies stay in your work files for other tools, such as HWP to PDF.
@@ -212,7 +216,7 @@ Choose **Check page text** to find pages with possible phone numbers, other numb
 - [Export PowerPoint](https://fileply.kr/?lang=en#/slides-export) Choose slides from PPT, PPTX or PPSX for an image PDF, PNG or JPG. Check fonts and positions in legacy files.
 - [Image resolution](https://fileply.kr/?lang=en#/pdf-dpi) Report the effective DPI of standard PDF images or rasterize pages.
 - [Fonts](https://fileply.kr/?lang=en#/font-convert) Repackage TTF or OTF as WOFF or WOFF2, or recover the native format. Glyph outlines stay in their original format.
-- [Create an EPUB](https://fileply.kr/?lang=en#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title.
+- [Create an EPUB](https://fileply.kr/?lang=en#/ebook-create) Use Hangul, PDF, DOCX and TXT files as chapters in a text-based EPUB. Each file name becomes a chapter title. Tables are kept from Hangul files only.
 - [Extract EPUB text](https://fileply.kr/?lang=en#/ebook-export) Export unencrypted EPUB chapters in reading order as DOCX, Markdown, HTML or TXT. Images and styles are omitted.
 - [More ebook formats](https://fileply.kr/?lang=en#/ebook-export) Read unencrypted MOBI 6, FB2 and EPUB text, then export FB2, EPUB or Word.
 - [Picture books](https://fileply.kr/?lang=en#/comic-book) Export CBZ and EPUB pictures in file name order.

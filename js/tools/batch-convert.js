@@ -307,7 +307,7 @@ export default {
         warnings.push(uiText('문서 변환은 서식이나 줄바꿈이 달라질 수 있습니다. 배포 전에 결과를 확인하세요.'));
       }
       if (supported.some(job => kindOf(job.file) === 'hangul' && (['md', 'html'].includes(job.target) || job.target === 'docx' && job.pages.trim()))) {
-        warnings.push(english ? 'Hangul text only. Layout and images are omitted.' : '한글은 본문 글자만 옮깁니다. 그림과 표 배치는 빠집니다.');
+        warnings.push(english ? 'Hangul text and tables only. Images and page layout are omitted.' : '한글은 글자와 표만 옮깁니다. 그림과 쪽 배치는 빠집니다.');
       }
       if (supported.some(job => ['txt', 'docx', 'xlsx'].includes(job.target))) {
         warnings.push(uiText('스캔본은 먼저 OCR로 글자를 인식하세요.'));

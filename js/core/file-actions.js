@@ -149,7 +149,8 @@ export function selectionActions(files, defaults = actionsFor(files)) {
       'extract-images','unlock','flatten','resize','bookmarks','batch-convert');
   }
   if (only('image')) add('image-rotate','batch-convert');
-  if (only('hangul')) add('batch-convert');
+  // More documents can be added after opening, as with one PDF.
+  if (only('hangul')) add('batch-convert','hwp-merge');
   if (files.length === 2 && (only('image') ||
     files.every(file => filterAccept([file], '.pdf,.hwp,.hwpx,.docx,.xls,.xlsx,.txt,.csv,.md').length && file.size <= 40 * 1024 ** 2)))
     add('file-diff');

@@ -44,6 +44,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     uiText('전체 도구'), ' ', String(directory().length), icon('arrowR')) : null;
   const workspace = landing ? startPanel(go, onCleanup, paint, clearQuery) : null;
   const start = workspace?.panel;
+  const chosen = () => !!start?.querySelector('.start-work:not([hidden])');
   const catalog = h('section', { class: landing ? 'catalog' : 'catalog directory' });
   function filter() {
     const top = queries.get(mode)?.top ?? window.scrollY;
@@ -136,7 +137,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
       if (event.key === 'Escape') { event.preventDefault(); clearQuery(); return; }
       if (!['Enter','ArrowDown','ArrowUp'].includes(event.key)) return;
       // Never jump to an unrelated tool when no match accepts the entire selection.
-      const target = start?.querySelector('.start-row') ? start : list;
+      const target = chosen() ? start : list;
       const links = target.querySelectorAll('.tool-link');
       event.preventDefault();
       if (!links.length) return;
@@ -211,7 +212,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
           go(tool.id, [], new Map([[tool.id, tool.settings]]));
           return;
         }
-        if (!start?.querySelector('.start-row')) return;
+        if (!chosen()) return;
         const files = shelf.selection;
         if (!acceptsSelection(tool.id, files)) return;
         event.preventDefault();
@@ -248,7 +249,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     const query = search.value.trim();
     hint.textContent = query ? (english ? '↓ Select' : '↓ 선택') : '/';
     const matching = workspace?.find(query);
-    const selected = !!start?.querySelector('.start-row');
+    const selected = chosen();
     if (landing) search.placeholder = selected ? (english ? localize('Find a task') : '가능한 작업 검색') : uiText('도구 검색');
     const homeSection = landing && !query ? section : null;
     const pinned = favorites || homeSection === 'favorites';
@@ -266,7 +267,8 @@ export function renderHome(app, mode, { isFav, toggleFav, go, category, title, f
     let hit = browsing ? directory(category?.id) : searchCatalog(options.filter(tool => (!pinned || isFav(tool.id))
       && (!category || tool.cat === category.id || tool.also?.includes(category.id))), query, pinned || past);
     if (matching) hit = hit.filter(tool => !matching.has(groupFor(tool.id)?.id ?? tool.id));
-    catalog.hidden = !!matching && !hit.length;
+    // The page for an opened document already shows every task it fits.
+    catalog.hidden = matching ? !hit.length : !query && !!start?.querySelector('.desk');
     if (browse) browse.hidden = !homeSection || !hit.length;
     others.hidden = !matching;
     if (matching) {

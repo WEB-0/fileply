@@ -125,7 +125,7 @@ async function directConvert(job, dpi, progress) {
         doc.free();
       }
     }
-    return run('hwp-to-pdf', { output: target });
+    return run('hwp-to-pdf', { output: target, searchable: job.searchable });
   }
   if (kind === 'pdf') {
     if (images.includes(target)) return run('pdf-to-image', { format: target, quality: 90 });

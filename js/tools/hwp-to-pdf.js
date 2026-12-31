@@ -22,9 +22,10 @@ export async function openHwp(file) {
   try { doc = new mod.HwpDocument(bytes); }
   catch (e) {
     const m = String(e?.message || e);
-    throw new UserError(/암호|password|encrypt/i.test(m)
-      ? uiText('암호가 걸린 한글 문서는 열 수 없습니다. 한글 프로그램에서 암호를 푼 뒤 다시 넣어 주세요.')
-      : uiText`한글 문서를 열지 못했습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다. (${m.slice(0, 120)})`);
+    if (/암호|password|encrypt/i.test(m)) throw new UserError(uiText('암호가 걸린 한글 문서는 열 수 없습니다. 한글 프로그램에서 암호를 푼 뒤 다시 넣어 주세요.'));
+    // The engine's own reason helps on the tool's page. A single line has room only for the first part.
+    throw Object.assign(new UserError(uiText`한글 문서를 열지 못했습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다. (${m.slice(0, 120)})`),
+      { brief: uiText('한글 문서를 열지 못했습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다.') });
   }
   const count = doc.pageCount();
   if (!count) { doc.free(); throw new UserError(uiText('쪽이 없는 문서입니다.')); }
@@ -49,7 +50,7 @@ function missingFonts(names) {
 }
 
 /** 한 쪽을 캔버스로 그립니다(흰 바탕). */
-async function pageCanvas(hw, i, dpi) {
+export async function pageCanvas(hw, i, dpi) {
   const scale = dpi / 96;
   let c = document.createElement('canvas');
   try {
@@ -134,24 +135,11 @@ async function toPdf(hw, idx, dpi, progress, searchable) {
 }
 
 async function toText(hw, idx, base, marks, progress, format) {
-  const pages = [];
-  let hasText = false;
-  for (const [k, i] of idx.entries()) {
-    if (k % 10 === 0) {
-      progress(k / idx.length, uiText`${k + 1} / ${idx.length}쪽 읽는 중`);
-      await tick();
-    }
-    // rhwp 0.9.1 returns a JSON-encoded string, including line breaks.
-    const text = JSON.parse(hw.doc.getPageText(i)).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-    if (text.trim()) hasText = true;
-    pages.push(marks ? uiText`── ${i + 1}쪽 ──` + (text ? '\n' + text : '') : text);
-  }
-  if (!hasText) throw new UserError(uiText('선택한 쪽에서 글자를 찾지 못했습니다. 그림 문서는 PDF로 저장한 뒤 OCR을 이용하세요.'));
-  if (format !== 'txt') {
-    const { exportText } = await import('./_text-export.js');
-    return exportText(base, pages, format);
-  }
-  return { name: base + '.txt', text: pages.join('\n\n') + '\n', note: uiText`${idx.length}쪽` };
+  const { readPages } = await import('./_hwp-text.js');
+  const { exportText } = await import('./_text-export.js');
+  const pages = await readPages(hw, idx, progress);
+  const out = await exportText(base, marks ? pages.map((page, k) => [uiText`── ${idx[k] + 1}쪽 ──`, ...page]) : pages, format);
+  return format === 'txt' ? { ...out, note: uiText`${idx.length}쪽` } : out;
 }
 
 async function toImages(hw, idx, dpi, base, progress, format = 'png') {

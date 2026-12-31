@@ -1,5 +1,6 @@
 import { english } from '../lang.js';
 import { UserError } from './files.js';
+import { LibError } from './libs.js';
 
 // One worker per conversion. Termination also releases the WASM heap.
 export function workerTask(url, input, ctx, timeout = 120000, progress) {
@@ -17,7 +18,8 @@ export function workerTask(url, input, ctx, timeout = 120000, progress) {
       if (data.error) finish(reject, new UserError(english ? data.error[1] : data.error[0]));
       else finish(resolve, data);
     };
-    worker.onerror = cancel;
+    // A worker that could not be downloaded fires an event without a message.
+    worker.onerror = event => event.message === undefined ? finish(reject, new LibError(String(url))) : cancel();
     ctx?.onCleanup?.(cancel);
     worker.postMessage(input);
   });

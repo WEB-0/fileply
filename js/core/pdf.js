@@ -244,7 +244,7 @@ export function parsePages(str, total, { strict = false } = {}) {
 
 // 변환할 쪽을 비우면 전체를 선택하되, 입력한 번호는 모두 실제 쪽이어야 한다.
 export function exportPages(value, total) {
-  return parsePages(String(value ?? '').trim() || uiText('전체'), total, { strict: true });
+  return parsePages(String(value ?? '').trim() || 'all', total, { strict: true });
 }
 
 /** 번호 배열을 "1-3, 5" 같은 문자열로 */
