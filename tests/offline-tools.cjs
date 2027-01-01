@@ -12,7 +12,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     p.on('pageerror', (e) => console.error(e.message));
     const cdp = await p.context().newCDPSession(p);
     await p.waitForSelector('#offline-state');
-    await p.getByText('오프라인 준비됨', { exact: true }).waitFor();
+    await p.locator('#offline-state[data-ready="true"]').waitFor();
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
     const { manifest } = await cdp.send('Page.getAppManifest');
     const expected = new URL('./', base).href;
@@ -29,6 +29,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
         return b.dataset.ready === 'true' || b.parentElement.innerText.includes('못했어요');
       }, id);
       assert.equal(await btn.getAttribute('data-ready'), 'true', id);
+      assert.equal(await btn.innerText(), '설치됨');
     }
     const inventory = await p.evaluate(async () =>
       Promise.all(
@@ -102,7 +103,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     }
     await p.click('#offline-state');
     await p.locator('.offline-options section').last().getByText('삭제').click();
-    await p.waitForSelector('[data-pack=raw][data-ready=false]');
+    assert.equal(await p.locator('[data-pack=raw][data-ready=false]').innerText(), '설치');
     assert.deepEqual(installabilityErrors, []);
     console.log('Offline removal OK');
   } finally {

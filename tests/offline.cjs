@@ -7,7 +7,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     const p = await browser.newPage();
     await p.goto(base + '?dev&lang=ko');
     await p.waitForFunction(() => window.PS);
-    await p.getByText('오프라인 준비됨', { exact: true }).waitFor();
+    await p.locator('#offline-state[data-ready="true"]').waitFor();
     const keys = await p.evaluate(async () =>
       (
         await Promise.all(

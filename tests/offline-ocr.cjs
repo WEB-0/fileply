@@ -11,7 +11,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       if (r.url().includes('tesseract')) failures.push(r.url());
     });
     await p.goto(base + '?dev&lang=ko');
-    await p.getByText('오프라인 준비됨', { exact: true }).waitFor();
+    await p.locator('#offline-state[data-ready="true"]').waitFor();
     await p.click('#offline-state');
     await p.click('[data-pack=ocr]');
     await p.waitForSelector('[data-pack=ocr][data-ready=true]', { timeout: 60000 });

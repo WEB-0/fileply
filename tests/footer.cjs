@@ -21,10 +21,17 @@ async function checkFooter(foot) {
         await p.goto(url + path + '?lang=' + lang);
         await p.waitForSelector(path ? '.stamp-links' : '.studio-hero');
         const foot = p.locator('footer');
-        assert.equal(await foot.locator('a').count(), 4);
-        const policy = foot.locator('.policy-link');
-        assert.equal(await policy.innerText(), lang === 'ko' ? '개인정보 처리방침' : 'Privacy Policy (Korean)');
-        assert.equal(await policy.evaluate(a => a.href), url + 'about/privacy.html');
+        assert.equal(await foot.locator('a').count(), 2);
+        if (!path) {
+          const tools = foot.locator('#offline-state');
+          const label = lang === 'ko' ? '확장 도구 설치' : 'Install extra tools';
+          assert.equal(await tools.innerText(), label);
+          await tools.click();
+          const dialog = p.getByRole('dialog', { name: label, exact: true });
+          const install = dialog.locator('[data-pack=pdf][data-ready=false]');
+          assert.equal(await install.innerText(), lang === 'ko' ? '설치' : 'Install');
+          await p.keyboard.press('Escape');
+        }
         await checkFooter(foot);
         assert.equal(await foot.locator('a[href^="mailto:"]').count(), 0);
         assert.equal(await foot.locator('.privacy-link').innerText(),lang==='ko'?'개인정보 안내':'Privacy');
@@ -33,6 +40,8 @@ async function checkFooter(foot) {
         assert.equal(await foot.locator('.issue-link').getAttribute('href'),'https://github.com/WEB-0/fileply/issues');
         await p.goto(privacy);
         await p.waitForSelector('#privacy details[open]');
+        assert.ok(await p.locator('a[href="https://github.com/WEB-0/fileply"]').isVisible());
+        assert.ok(await p.locator('#privacy a[href="privacy.html"]').isVisible());
         assert.equal(await p.locator('#privacy a[href="privacy.html"]').evaluate(a => a.href), url + 'about/privacy.html');
         await checkFooter(p.locator('footer'));
       }
