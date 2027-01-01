@@ -1,4 +1,4 @@
-// Drawings for the page of an opened file and for the groups of tools. Colours come
+// Drawings for the page of an opened file, the groups of tools and the tools. Colours come
 // from the tone around them (--a1 light, --a2 body, --a3 mark), so one set can serve
 // every kind of file.
 import { h, icon } from './dom.js';
@@ -54,12 +54,14 @@ export function sheetArt(mark, name, colour) {
 
 // ── Icons, 32 × 32: a coloured shape, a frosted one before it, a mark on top ──
 // The coloured shape shows softly through the frosted one, and can carry white lines of its own.
+// The shadow and the blur are in index.html, since Safari has no CSS filters for a part of a drawing.
 const icon32 = ([back, front, mark, lines = ''], id, tone, frost, defs = '') => `<svg viewBox="0 0 32 32" aria-hidden="true">${defs}` +
   `<clipPath id="${id}">${front}</clipPath><g fill="url(#${tone})">${back}</g>${lines && `<g class="lines">${lines}</g>`}` +
-  `<g class="solid" fill="#fff">${front}</g><g clip-path="url(#${id})"><g class="seen" fill="url(#${tone})">${back}</g></g>` +
+  `<g fill="#fff" filter="url(#glass-shadow)">${front}</g><g clip-path="url(#${id})"><g class="seen" fill="url(#${tone})" filter="url(#glass-blur)">${back}</g></g>` +
   `<g fill="url(#${frost})" stroke="#fff" stroke-width=".9">${front}</g><g class="m">${mark}</g></svg>`;
-const box = (x, y, w, height, r = 4.5) => `<rect x="${x}" y="${y}" width="${w}" height="${height}" rx="${r}"/>`;
-const tasks = {
+export const box = (x, y, w, height, r = 4.5) => `<rect x="${x}" y="${y}" width="${w}" height="${height}" rx="${r}"/>`;
+export const disc = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+export const tasks = {
   merge: [box(3, 3, 17, 19), box(11, 9, 18, 20), '<path d="M20 14.5v9M15.5 19h9"/>'],
   split: [box(3, 9, 18, 20), box(12, 3, 17, 20), '<path d="M17.5 16.5l6-6M18.7 9.8h5.5v5.5"/>'],
   compress: ['<rect x="2.5" y="11" width="27" height="10" rx="5"/>', box(7, 2.5, 18, 27),
@@ -90,7 +92,7 @@ const tasks = {
     '<path d="M10.3 14.6l3 3 5.6-6"/>'],
 };
 export function taskArt(name) {
-  return h('span', { class: 'desk-chip', html: icon32(tasks[name], 'desk-task-' + ++count, 'desk-tone', 'desk-frost') });
+  return h('span', { class: 'desk-chip glass-icon', html: icon32(tasks[name], 'desk-task-' + ++count, 'desk-tone', 'desk-frost') });
 }
 
 const sheet = '<path d="M7.5 2h7.9l6.1 6.1V21a4.5 4.5 0 0 1-4.5 4.5H7.5A4.5 4.5 0 0 1 3 21V6.5A4.5 4.5 0 0 1 7.5 2Z"/>';
@@ -115,11 +117,13 @@ const groups = {
     '<path stroke-width="1.65" d="M14.6 24.4c2.1-.2 4.9-3 4.9-5.4 0-1.4-1.6-1.6-2.1.2-.5 2.3-.2 5.9 1.7 5.9s1.7-3 2.9-3c1 0 .3 2.8 1.6 2.8 1.1 0 1.1-1.9 4.2-1.6"/>' +
       '<path stroke-width="1.2" opacity=".7" d="M15.4 28h11.6"/>'],
 };
-/** The icon of a group in the menu. Each one brings its own paints, since every group has its own tone. */
-export function groupArt(id) {
-  const own = 'group-' + ++count;
-  return h('span', { class: 'group-art', html: icon32(groups[id], own, own + '-tone', own + '-frost', tonePaint(own + '-tone') + frostPaint(own + '-frost')) });
+/** An icon that brings its own paints, for pages where several tones meet. */
+export function glass(name, drawing) {
+  const own = 'glass-' + ++count;
+  return h('span', { class: name + ' glass-icon', html: icon32(drawing, own, own + '-tone', own + '-frost', tonePaint(own + '-tone') + frostPaint(own + '-frost')) });
 }
+/** The icon of a group in the menu */
+export const groupArt = id => glass('group-art', groups[id]);
 
 // ── The first task carries a small scene instead of an icon ─────────────
 const grey = 'fill="none" stroke="#c3cedd" stroke-width="4.5" stroke-linecap="round"';

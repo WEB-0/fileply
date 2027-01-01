@@ -55,8 +55,6 @@ a{color:inherit;text-decoration:none}
 .chip{border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink-2);font-weight:540;font-size:12.5px;padding:6px 11px}
 .chip:hover{border-color:#99999f}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.catalog-empty{grid-column:1/-1;display:grid;justify-items:center;gap:10px;padding:46px 16px;border:1px dashed var(--line);border-radius:12px}
-.catalog-empty>.ui-icon{color:var(--muted)}
 .privacy-note{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:12px;padding-top:22px}
 .privacy-note .ui-icon{width:15px;height:15px}
 .empty{text-align:center;color:var(--muted);padding:44px 20px}

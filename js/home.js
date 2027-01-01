@@ -3,9 +3,9 @@ import { english, uiText, localize } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
 import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
-import { toolArt } from './core/tool-art.js';
 import { groupArt } from './core/desk-art.js';
-import { directory, groupFor, listed, partsOf } from './groups.js';
+import { toolIcon } from './core/tool-icons.js';
+import { directory, groupFor, listed, partsOf, placeOf } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { savedTasks } from './core/presets.js';
@@ -93,21 +93,24 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
     fold.textContent = list.querySelector('details[open]')
       ? (english ? localize('Collapse all') : '전체 접기') : (english ? localize('Expand all') : '전체 펼치기');
   }
-  function grid(tools) {
-    return h('div', { class: 'tool-grid' + (asList ? ' as-list' : '') }, tools.map(tile));
-  }
+  // The tools of a list lie on one pane. It has the colour of their group, if they share one.
+  const pane = (tone, ...content) => h('div', { class: 'tool-pane', dataset: tone && { tone } }, content);
+  const grid = tiles => h('div', { class: 'tool-grid' + (asList ? ' as-list' : '') }, tiles);
   // A group with several parts gets a heading for each one.
-  function partList(parts) {
-    return parts.map(({ id, title, tools }) => parts.length < 2 ? grid(tools)
-      : h('section', { class: 'tool-part', dataset: { part: id } }, h('h2', { tabindex: '-1' }, title), grid(tools)));
+  function partList(parts, tone) {
+    return parts.map(({ id, title, tools }) => {
+      const tiles = grid(tools.map(tool => tile(tool, tone)));
+      return parts.length < 2 ? tiles
+        : h('section', { class: 'tool-part', dataset: { part: id } }, h('h2', { tabindex: '-1' }, title), tiles);
+    });
   }
   function sectionList(tools) {
     const expanded = !matchMedia('(max-width:660px)').matches;
     return sectionsFor(tools).map(({ id, title, hint, parts, tools }) => {
-      const details = h('details', { class: 'catalog-section', dataset: { section: id }, open: sectionState.get(id) ?? expanded },
+      const details = h('details', { class: 'catalog-section', dataset: { section: id, tone: id }, open: sectionState.get(id) ?? expanded },
         h('summary', null, groupArt(id),
           h('span', { class:'section-title' }, title, h('small', null, tools.length),
-            h('span', { class:'catalog-hint' }, hint)), icon('down')), partList(parts));
+            h('span', { class:'catalog-hint' }, hint)), icon('down')), partList(parts, id));
       details.addEventListener('toggle', () => {
         if (!list.contains(details)) return;
         sectionState.set(id, details.open);
@@ -197,14 +200,17 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
   }
   layout(store.get('layout', 'grid') === 'list' ? 'list' : 'grid');
 
-  function tile(tool) {
+  const toneOf = tool => placeOf(tool.cat).group.id;
+  // No line begins with a middle dot. An invisible joiner holds it at the word before.
+  const joined = text => text.replaceAll('·', '\u2060·');
+  function tile(tool, tone = toneOf(tool)) {
     const mark = h('button', {
       type: 'button', class: 'save-tool', dataset: { tool: tool.id }, 'aria-label': toolTitle(tool) + uiText(' 즐겨찾기'),
       title: isFav(tool.id) ? (english ? localize('Remove from favorites') : '즐겨찾기에서 빼기')
         : (english ? localize('Add to favorites') : '즐겨찾기에 추가'), 'aria-pressed': String(isFav(tool.id)),
       onclick() { toggleFav(tool.id); refresh(); },
     }, icon('star'));
-    return h('article', { class: 'tool-tile' },
+    return h('article', { class: 'tool-tile', dataset: { tone } },
       h('a', { class: 'tool-link', href: toolUrl(tool), onclick(event) {
         // Only the visible home selection is in scope. Keep ordinary links in other views.
         if (tool.href || event.button || event.metaKey || event.ctrlKey || event.altKey ||
@@ -221,8 +227,8 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
         event.preventDefault();
         go(tool.id, files);
       } },
-        h('span', { class: 'card-icon' }, toolArt(tool.icon)),
-        h('span', { class: 'tile-text' }, h('strong', null, tool.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('small', null, tool.desc))),
+        toolIcon(tool),
+        h('span', { class: 'tile-text' }, h('strong', null, tool.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('small', null, joined(tool.desc)))),
       mark);
   }
 
@@ -231,15 +237,15 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
       (name+' '+getTool(id)?.title).toLowerCase().includes(query.toLowerCase()));
     if (!tasks.length) return null;
     const files = selected ? shelf.selection : [];
-    return h('section', { class:'saved-tasks' },
+    return h('section', { class:'saved-tasks tool-pane' },
       h('h2', null, english ? localize('My tasks') : '내 작업'),
-      h('div', { class:'tool-grid' }, tasks.map(({id,name}) => {
+      grid(tasks.map(({id,name}) => {
         const tool = getTool(id);
         if (!tool) return null;
         const ready = !files.length || acceptsSelection(id,files);
-        return h('button', { type:'button', class:'saved-task', disabled:!ready,
+        return h('button', { type:'button', class:'saved-task', dataset:{ tone:toneOf(tool) }, disabled:!ready,
           onclick() { go(id, files.slice(), new Map([['presetName',name]])); } },
-          icon('bookmark'), h('span', null, h('strong', null, name),
+          toolIcon(tool), h('span', { class:'tile-text' }, h('strong', null, name),
             h('small', null, toolTitle(tool), ready ? '' : english ? ' · Check file types' : ' · 파일 형식 확인')),
           icon('arrowR'));
       })));
@@ -306,10 +312,12 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
     }
     if (jump) jump.hidden = !browsing;
     if (fold) { rememberSections(); fold.hidden = !browsing; }
+    const tone = group?.id;
     if (fold && browsing) {
       fill(list, sectionList(hit));
       updateFold();
-    } else fill(list, tasks, group && browsing ? partList(partsOf(group, hit)) : grid(hit), empty);
+    } else fill(list, tasks, hit.length ? pane(tone, group && browsing ? partList(partsOf(group, hit), tone)
+      : grid(hit.map(tool => tile(tool, tone)))) : null, empty);
   }
   function refresh() {
     const active = document.activeElement;

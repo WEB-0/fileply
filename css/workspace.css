@@ -227,16 +227,6 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
 .recovery-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;border-radius:12px;background:var(--surface);padding:12px 16px;font-size:14px;line-height:1.5}
 .recovery-banner span{flex:1 1 210px;overflow-wrap:anywhere}
 .recovery-banner .text-button{min-height:36px}
-.saved-tasks{margin:8px 0 22px}
-.saved-tasks h2{font-size:14px;letter-spacing:-.02em;margin-bottom:10px}
-.saved-task{display:flex;align-items:center;gap:12px;text-align:left;border-radius:14px;padding:15px;min-width:0;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
-.saved-task:not(:disabled):hover{border-color:var(--muted)}
-.saved-task:disabled{opacity:.6}
-.saved-task span{min-width:0;flex:1;overflow-wrap:anywhere}
-.saved-task strong,.saved-task small{display:block}
-.saved-task strong{font-size:14px;font-weight:620}
-.saved-task small{font-size:12px;color:var(--muted);margin-top:4px}
-.saved-task .ui-icon{width:17px;flex:none}
 .catalog-heading{display:flex;gap:9px;align-items:center;margin-bottom:15px}
 .catalog-heading :is(h1,h2){font-size:19px;font-weight:680;letter-spacing:-.04em}
 .catalog-heading small{color:var(--muted);font-size:14px;margin-right:auto}
@@ -245,27 +235,6 @@ body.at-home:not(.with-rail) .compact-brand{display:inline-flex;align-items:cent
 .layout-toggle button{border:0;display:grid;place-items:center;background:none;border-radius:6px;color:var(--muted);width:33px;height:24px}
 .layout-toggle .ui-icon{width:16px;height:16px}
 .layout-toggle button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #0002;color:var(--ink)}
-.tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,60px)}
-.tool-tile{position:relative;display:flex;align-items:center;min-width:0;border-bottom:1px solid var(--line-2)}
-.tool-link{display:flex;min-width:0;flex:1;align-items:center;gap:15px;border-radius:8px;padding:16px 44px 16px 4px}
-.tool-link:hover{background:#f7f7f8}
-.tool-link:hover .tool-art{transform:translateY(-1px)}
-.card-icon{display:grid;place-items:center;width:34px;flex-shrink:0;color:#333336}
-.card-icon .tool-art{width:23px;height:23px;stroke-width:1.55}
-.tool-head .card-icon{width:50px;height:50px;border-radius:12px;background:var(--surface)}
-.tool-head .card-icon .tool-art{width:27px;height:27px}
-.tile-text{display:flex;min-width:0;flex-direction:column;gap:3px}
-.tile-text strong{font-size:15px;font-weight:635;letter-spacing:-.025em;line-height:1.35}
-.tile-text small{overflow-wrap:anywhere;font-size:13px;line-height:1.4;color:var(--muted)}
-.save-tool{display:grid;place-items:center;position:absolute;right:0;width:34px;height:34px;border:0;border-radius:7px;background:none;color:#a1a1a7}
-.save-tool .ui-icon{width:16px;height:16px}
-.save-tool:hover{background:#e9e9eb}
-.save-tool[aria-pressed=true]{color:#4f4f54}
-.save-tool[aria-pressed=true] .ui-icon{fill:currentColor}
-.as-list{grid-template-columns:minmax(0,1fr)}
-.as-list .tile-text{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);align-items:baseline;width:100%}
-.as-list .tool-link{padding-block:12px}
-.as-list .card-icon .ui-icon{width:19px;height:19px}
 html[lang=en] body{word-break:normal;letter-spacing:0}
 html[lang=en] :is(.btn,.chip,.seg button){line-height:1.3;white-space:normal}
 html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anywhere}
@@ -284,7 +253,6 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .hero-cta{padding-inline:24px}
  .hero-actions{gap:8px}
  .hero-intro p{max-width:50%}
- .tool-link{gap:9px}
 }
 @media(max-width:660px){
  :root{--gutter:18px;--bar:56px}
@@ -304,12 +272,7 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .local-note{font-size:11.5px}
  .catalog{margin-top:23px}.catalog-heading{margin-bottom:4px}
  .catalog-heading :is(h1,h2){font-size:17px}
- .tool-grid{grid-template-columns:minmax(0,1fr)}
- .tool-link{padding-block:14px;gap:12px;padding-left:0}
- .save-tool{width:40px;height:40px;right:-5px}
  .layout-toggle button{width:36px;height:28px}
- .as-list .tile-text{display:flex}.as-list .tile-text small{display:none}
- .as-list .tool-link{padding-block:13px}
  .start-work{padding:14px}
  .start-work :is(h1,h2){font-size:17px}
  .start-top button{min-height:40px}
@@ -347,31 +310,7 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .browse-all{display:flex;gap:7px;align-items:center;width:fit-content;margin:23px auto 0;color:#505055;font-size:13px;font-weight:570;padding:6px 10px}
 .browse-all:hover{color:#111;text-decoration:underline;text-underline-offset:3px}
 .browse-all .ui-icon{width:15px;height:15px}
-.tool-grid:not(.as-list){grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-.tool-grid:not(.as-list) .tool-tile{
- border:1px solid #e6e6e8;border-radius:18px;background:white;
- box-shadow:0 1px 2px #28283105,0 6px 14px -9px #2323321a;
-}
-.tool-grid:not(.as-list) .tool-link{height:100%;align-items:flex-start;flex-direction:column;gap:16px;padding:19px;border-radius:inherit}
-.tool-grid:not(.as-list) .save-tool{top:11px;right:10px}
-.tool-grid:not(.as-list) .tile-text{gap:5px}
-.tool-grid:not(.as-list) .card-icon{
- width:39px;height:39px;border-radius:12px;color:#333438;
- background:linear-gradient(#fafafa,#eeeef0);border:1px solid #dfdfe3;
- box-shadow:var(--glass-edge),0 2px 4px #15151b0d;
-}
-.tool-grid:not(.as-list) .tool-art{width:22px;height:22px}
-.tool-grid:not(.as-list) .tool-tile:hover{border-color:#cfcfd3}
-@media(max-width:1150px) and (min-width:1021px),(max-width:910px) and (min-width:761px){
- .tool-grid:not(.as-list) .tool-link{padding:16px 13px}
- .tool-grid:not(.as-list){gap:10px}
-}
 @media(max-width:760px){
- .tool-grid:not(.as-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .tool-grid:not(.as-list) .tool-link{padding:15px;gap:13px}
- .tool-grid:not(.as-list) .save-tool{top:6px;right:5px}
- .tool-grid:not(.as-list) .tile-text small{font-size:12px}
- .tool-grid:not(.as-list) .tile-text strong{font-size:14px}
  .home-switch button{font-size:14px;min-height:40px}
  .catalog-heading{margin-bottom:14px}
  .layout-toggle button{width:30px;height:28px}
@@ -380,7 +319,6 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  :root{--gutter:13px}
  .home-switch{gap:11px}
  .home-switch button{font-size:13px}
- .tool-grid:not(.as-list) .tool-link{padding:13px 11px}
  .catalog-heading{gap:5px}
  .layout-toggle button{width:27px}
 }
@@ -407,67 +345,19 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .directory .layout-toggle button{width:36px;height:29px;border-radius:8px}
 .directory .catalog-heading .text-button,.catalog-jump{
  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;
- margin:0;padding:0 12px;background:white;box-shadow:0 1px 3px #18182008;
- border:1px solid var(--line);border-radius:11px;color:var(--ink-2);font-size:13px;font-weight:555
+ margin:0;padding:0 12px;background:var(--pane);box-shadow:0 10px 15px -12px #1c355c73,var(--pane-edge);
+ border:1px solid transparent;border-radius:12px;color:var(--ink-2);font-size:13px;font-weight:555
 }
 .catalog-jump{position:relative}
 .catalog-jump .ui-icon{width:15px;height:15px}
 .catalog-jump select{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
 .catalog-jump:focus-within{outline:2px solid var(--ink);outline-offset:2px}
-.directory .catalog-heading .text-button:hover,.catalog-jump:hover{background:#f6f6f7;border-color:#d0d0d3}
+.directory .catalog-heading .text-button:hover,.catalog-jump:hover{background:#ffffffc9;color:var(--silver-accent)}
 @media(min-width:761px) and (min-height:610px){
  .directory .catalog-heading:has(.catalog-fold:not([hidden])){
   position:sticky;top:var(--bar);z-index:3;box-shadow:0 8px 8px -4px #fff
  }
  .catalog-section summary,.catalog-section .save-tool{scroll-margin-top:68px}
-}
-.catalog-section+.catalog-section{margin-top:11px}
-.catalog-section summary{
- display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;
- min-height:72px;padding:14px 16px 14px 15px;line-height:1.35;letter-spacing:-.025em;
- font-size:17px;font-weight:675
-}
-.catalog-section summary::-webkit-details-marker{display:none}
-.catalog-section summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.section-title{flex:1;min-width:0}
-.section-title small{margin-left:8px;vertical-align:1px;min-width:21px;padding-inline:6px;line-height:20px;font-size:12px}
-.catalog-hint{display:block;color:var(--muted);font-size:13px;font-weight:450;letter-spacing:-.005em;line-height:1.4;margin-top:4px;text-wrap:pretty}
-.catalog-section[open]{padding-bottom:20px}
-.catalog-section[open] summary{margin-bottom:20px}
-.catalog-section[open] .catalog-hint{display:none}
-.catalog-section summary>.ui-icon{width:18px;height:18px;color:var(--muted)}
-.catalog-section:not([open]) summary>.ui-icon{transform:rotate(-90deg)}
-.catalog-section summary:hover>.ui-icon{color:var(--ink)}
-.directory .tool-grid:not(.as-list){gap:11px;grid-template-columns:repeat(auto-fill,minmax(min(295px,100%),1fr))}
-.directory .tool-grid:not(.as-list) .tool-tile{border-radius:16px;background:linear-gradient(150deg,#fff 40%,#fafafb);border-color:#e4e4e7}
-.directory .tool-grid:not(.as-list) .tool-link{
- align-items:center;flex-direction:row;gap:13px;padding:17px 43px 17px 16px;min-height:88px
-}
-.directory .tool-grid:not(.as-list) .save-tool{top:50%;right:5px;transform:translateY(-50%)}
-.directory .tile-text{overflow-wrap:anywhere;text-wrap:pretty}
-.directory .tile-text small{font-size:13px;line-height:1.45}
-.directory .tool-grid:not(.as-list) .tile-text{gap:4px}
-.directory .tool-grid:not(.as-list) .card-icon{width:38px;height:38px;border-radius:11px}
-.directory .tool-grid:not(.as-list) .tool-art{width:21px;height:21px}
-.directory .save-tool{color:#86868e;border-radius:50%}
-.directory .save-tool[aria-pressed=true]{color:#28282c}
-.directory .save-tool:hover{color:var(--ink);background:#eaeaec}
-.tool-part+.tool-part{margin-top:28px}
-.tool-part h2{margin-bottom:12px;outline:0;color:var(--ink-2);font-size:15px;font-weight:650;letter-spacing:-.025em;line-height:1.4}
-.directory .as-list{gap:0;border-block:1px solid var(--line)}
-.directory .as-list .tool-tile:last-child{border-bottom:0}
-.directory .as-list .tool-link{min-height:55px;padding-left:5px}
-.directory .as-list .tile-text{gap:14px}
-.directory .as-list .save-tool{right:2px}
-@media(hover:hover){
- .directory .tool-grid:not(.as-list) .tool-tile:has(.tool-link:hover,.tool-link:focus-visible){
-  border-color:#cdced3;box-shadow:var(--glass-edge),var(--glass-shadow)
- }
-}
-@media(prefers-reduced-motion:no-preference){
- .catalog-section summary>.ui-icon,.directory .tool-art{transition:transform .18s}
- .directory .tool-tile{transition:border-color .18s,box-shadow .18s}
- .directory .tool-link:hover .tool-art{transform:translateY(-2px)}
 }
 @media(max-width:760px){
  .directory{margin-top:12px}
@@ -478,22 +368,12 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .directory .catalog-heading:has(.catalog-fold:not([hidden])){margin-bottom:12px}
  .directory .catalog-heading .text-button{font-size:12px;min-height:38px;padding:0 9px}
  .directory .layout-toggle button{width:34px;height:30px}
- .catalog-section summary{font-size:15px}
- .catalog-section[open]{padding-bottom:10px}
- .catalog-section[open] summary{margin-bottom:14px}
- .catalog-hint{font-size:12.5px}
- .directory .tool-grid:not(.as-list){gap:9px}
- .directory .tool-grid:not(.as-list) .tool-link{padding:14px 47px 14px 12px;gap:11px;min-height:76px}
- .directory .tool-grid:not(.as-list) .tile-text strong{font-size:15px}
- .directory .tool-grid:not(.as-list) .tile-text small{font-size:12.5px}
- .directory .save-tool{width:42px;height:42px}
 }
 @media(max-width:375px){
  .directory .catalog-heading{gap:5px}
  .directory .catalog-heading .text-button,.catalog-jump{padding-inline:7px}
  .directory .layout-toggle button{width:30px}
  .directory h1{font-size:17px}
- .catalog-section summary{gap:11px;padding-inline:13px}
 }
 
 /* Actions for the current selection */

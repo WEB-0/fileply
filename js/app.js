@@ -4,7 +4,7 @@ import { english, uiText, localize, locale } from './lang.js';
 // 홈 화면, 주소(#/도구) 이동, 도구 화면 틀
 import { SITE, CATEGORIES, getTool, toolTitle, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
-import { toolArt } from './core/tool-art.js';
+import { toolIcon } from './core/tool-icons.js';
 import { directory, groupFor, headingOf, placeOf } from './groups.js';
 import { modeNav } from './modes.js';
 import { mountRail } from './rail.js';
@@ -180,8 +180,8 @@ async function renderTool(tool) {
 
   fill(app,
     h('div', { class: 'tool-page hue-' + c.hue },
-      h('header', { class: 'tool-head' },
-        h('span', { class: 'card-icon lg' }, toolArt(tool.icon)),
+      h('header', { class: 'tool-head', dataset: { tone: placeOf(tool.cat).group.id } },
+        toolIcon({ id: tool.id, title: heading.title }),
         h('div', { class: 'tool-head-text' }, h('h1', null, heading.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('p', null, heading.desc)),
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
       helpBox,

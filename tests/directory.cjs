@@ -26,13 +26,17 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       // Every section has a picture of its own, in colours of its own.
       const pictures = await p.locator('.catalog-section summary .group-art').evaluateAll(list => list.map(art => {
         const { width, height } = art.getBoundingClientRect();
-        return { size: [width, height], shape: art.querySelector('.solid').innerHTML + art.querySelector('.m').innerHTML,
+        return { size: [width, height], shape: art.querySelector('clipPath').innerHTML + art.querySelector('.m').innerHTML,
           tone: getComputedStyle(art.querySelector('stop')).stopColor };
       }));
       assert.equal(pictures.length, 6);
       assert.ok(pictures.every(({ size }) => size[0] === 42 && size[1] === 42), JSON.stringify(pictures));
       assert.equal(new Set(pictures.map(({ shape }) => shape)).size, 6);
       assert.equal(new Set(pictures.map(({ tone }) => tone)).size, 6);
+      // Its tools have icons in the same colours.
+      const colours = await p.locator('.catalog-section').evaluateAll(list => list.map(section =>
+        [...new Set([...section.querySelectorAll('.tool-icon')].map(art => getComputedStyle(art.querySelector('stop')).stopColor))]));
+      assert.deepEqual(colours, pictures.map(({ tone }) => [tone]));
       for (const { hash, tools, parts } of dir.menu) {
         await p.click('.top-nav a[href="' + hash + '"]');
         await p.waitForSelector('.top-nav a[aria-current][href="' + hash + '"]');
@@ -41,6 +45,9 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.equal(Number(await p.innerText('.catalog-heading small')), tools.length);
         assert.deepEqual(await p.locator('.tool-part h2').allInnerTexts(), parts.length > 1 ? parts : []);
         assert.equal(await p.locator('.catalog-jump option').count(), parts.length > 1 ? parts.length + 1 : 0);
+        // All of them lie on one pane.
+        assert.equal(await p.locator('.tool-pane').count(), 1);
+        assert.equal(await p.locator('.tool-pane .tool-icon').count(), tools.length);
       }
       // Addresses from before the groups open the group at their heading.
       for (const [old, hash, part] of [['organize','pdf',''], ['security','pdf','security'], ['to-pdf','pdf','from-pdf'],

@@ -145,11 +145,6 @@
 @media(min-width:761px){
   .at-home .catalog{margin-top:31px}
   .at-home .catalog-heading{margin-bottom:19px}
-  .at-home .tool-grid:not(.as-list){gap:clamp(10px,1.05vw,15px)}
-  .at-home .tile-text strong{font-size:16px;font-weight:665}
-}
-@media(min-width:1180px){
-  .at-home .tool-grid:not(.as-list) .tool-link{padding:19px 20px;gap:17px}
 }
 @media(max-width:660px){
   .home-switch{gap:1px;padding:3px}
@@ -158,17 +153,6 @@
   .layout-toggle{margin-left:auto}
 }
 @media(max-width:350px){.home-switch button{font-size:12px;padding-inline:5px}}
-.tool-grid:not(.as-list) .tool-tile{
-  border-color:#1d344918;box-shadow:0 5px 14px -8px #14355316;border-radius:20px
-}
-.tool-grid:not(.as-list) .card-icon{
-  width:29px;height:29px;color:var(--silver-icon);
-  background:none;border:0;box-shadow:none;justify-items:start
-}
-.tool-grid:not(.as-list) .tool-art{width:26px;height:26px;stroke-width:1.6}
-.tool-grid .save-tool{color:#748294;border-radius:50%}
-.tool-grid .save-tool[aria-pressed=true]{color:var(--silver-accent)}
-.tool-head .card-icon{color:var(--silver-icon);background:linear-gradient(155deg,#fff,#e6edf5);border-color:var(--silver-line)}
 .tool-modes,.work .seg{background:var(--silver-control)}
 .tool-modes a[aria-current],.work .seg-pill{box-shadow:var(--silver-light)}
 .tool-head-actions .btn,.work .btn{border-radius:13px}
@@ -182,8 +166,6 @@
 :is(.top-nav,.languages,.top,.studio-hero,.tool-head,.tool-modes,.work,.catalog,.foot) :focus-visible{
   outline-color:var(--silver-accent)
 }
-.tool-grid .tool-link:focus-visible{outline:2px solid var(--silver-accent);outline-offset:2px}
-.tool-grid .tool-tile:focus-within .tool-art{color:var(--silver-accent)}
 @media(hover:hover) and (pointer:fine){
   .top-nav a:not([aria-current]):hover,.languages>*:hover,#toggle-rail:hover,#view-name :is(a,button):hover{
     color:var(--silver-accent);background:#fff9
@@ -199,13 +181,9 @@
     background:linear-gradient(175deg,#44536b,#202a37 75%);
     box-shadow:inset 0 1px 1px #fff5,0 5px 13px -4px #172b494a
   }
-  .tool-grid .tool-link:hover{background:#fff;box-shadow:none}
-  .tool-grid:not(.as-list) .tool-tile:hover{
-    border-color:#b3c6df;box-shadow:0 8px 18px -9px #193d6633
-  }
-  .tool-grid .tool-link:hover .tool-art,.tool-page .tool-modes a:not([aria-current]):hover,
+  .tool-page .tool-modes a:not([aria-current]):hover,
   .tool-page :is(.chip,.seg-b:not(.on)):not(:disabled):hover{color:var(--silver-accent)}
-  .save-tool:hover,.start-row button:hover,
+  .start-row button:hover,
   :is(.choice-tabs,.layout-toggle,.home-switch) button:not([aria-pressed=true]):hover,
   .tool-page .icon-btn:not(:disabled):hover{
     background:#e1eaf6;color:var(--silver-accent)
@@ -215,20 +193,20 @@
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .top-nav a,.languages>*,#view-name :is(a,button),.top :is(#work-files,#desktop-install),
-  .tool-tile,.tool-art,.tool-link,.save-tool,.start-grid button,.choice-links .tool-link,
+  .save-tool,.start-grid button,.choice-links .tool-link,
   .hero-actions .try-sample,.start-add,.start-row,.start-row button,.input-panel .fileitem,
   .tool-page :is(.btn,.chip,.icon-btn,.dropzone),.tool-modes a,
   :is(.choice-tabs,.layout-toggle,.home-switch) button{
     transition:background-color .16s,border-color .16s,box-shadow .18s,color .16s
   }
-  .tool-tile .tool-art,.start-grid .start-arrow,.choice-links .start-arrow,.tool-head-actions .ui-icon{
+  .start-grid .start-arrow,.choice-links .start-arrow,.tool-head-actions .ui-icon{
     transition:transform .18s var(--ease),color .16s
   }
   .start-grid button:hover .start-arrow,.choice-links a:hover .start-arrow{transform:translateX(2px)}
   .tool-head-actions button:hover .ui-icon{transform:translateY(-1px)}
 }
 @media(prefers-reduced-motion:reduce),(hover:none){
-  .tool-grid .tool-link:hover .tool-art,.top-nav a:hover .ui-icon:first-child{transform:none}
+  .top-nav a:hover .ui-icon:first-child{transform:none}
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
   .rail,.rail:modal,.top{background:#f7f9fc;backdrop-filter:none}

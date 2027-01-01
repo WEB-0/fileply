@@ -51,15 +51,6 @@
   box-shadow:0 14px 20px -12px #0b1a38a6,inset 0 1px 1px #ffffff8c,inset 0 -8px 10px -8px #6fa4e859
 }
 
-/* ── All tools: a pane for each group, lit in its colour ── */
-.catalog-section{--a1:#8ea5c8;--a2:#435c86;--a3:#2f4263;--glow:#7f9cc84d;--shade:#38507a5e}
-.catalog-section[data-section=pdf]{--a1:#f0937c;--a2:#cf3f3a;--a3:#86201f;--glow:#c0394430;--shade:#4a34505c}
-.catalog-section[data-section=hangul]{--a1:#67c6ff;--a2:#1a6cf0;--a3:#0a469f;--glow:#67c6ff57;--shade:#1b54af66}
-.catalog-section[data-section=image]{--a1:#a3a9ff;--a2:#5b56e8;--a3:#332c98;--glow:#8f94ff4d;--shade:#3c4dac66}
-.catalog-section[data-section=media]{--a1:#5fe0cd;--a2:#0f9b95;--a3:#075b5e;--glow:#54d8c84d;--shade:#1c7a7a5e}
-.catalog-section[data-section=cad]{--a1:#ffcb6e;--a2:#ee8a2c;--a3:#85400b;--glow:#f7a94a40;--shade:#7a552e5c}
-.catalog-section .group-art{width:42px;height:42px}
-
 /* ── Opened document ── */
 .desk{
   --a1:#67c6ff;--a2:#1a6cf0;--a3:#0a469f;
@@ -84,12 +75,12 @@
 .desk button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;letter-spacing:inherit}
 .desk :is(button,input):focus-visible{outline:2px solid #1260bc;outline-offset:3px;border-radius:8px}
 .desk h2{margin:0;color:#17191f;font-size:20px;font-weight:720;letter-spacing:-.04em;line-height:1.4}
-.desk-paints{position:absolute;width:0;height:0;overflow:hidden}
+.desk-paints,.glass-filters{position:absolute;width:0;height:0;overflow:hidden}
 
 /* Thickness comes from the edge: a bright rim, a clear bevel, and the colour
    of the file where the light leaves at the lower right. */
 .desk .desk-glass{position:relative;isolation:isolate}
-.desk .desk-glass,.catalog-section summary{
+.desk .desk-glass{
   border-radius:22px;
   background:radial-gradient(95% 95% at 90% 120%,var(--glow),transparent 72%),linear-gradient(160deg,#ffffff94,#ffffff1f 42%,#ffffff45);
   box-shadow:0 16px 22px -14px var(--shade),var(--pane-edge)
@@ -196,17 +187,18 @@
 .desk-scene .plus{fill:none;stroke:var(--a2);stroke-width:4;stroke-linecap:round}
 .desk-scene .ink{fill:none;stroke:var(--a2);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 .desk-scene .nib{fill:var(--a3)}
-.desk-chip,.group-art{display:block;flex:none;width:33px;height:33px;margin-left:-2px}
-:is(.desk-chip,.group-art) svg{display:block;width:100%;height:100%;overflow:visible}
-:is(.desk-chip,.group-art) .solid{filter:drop-shadow(0 1.5px 1.8px #0a2a6040)}
-:is(.desk-chip,.group-art) .seen{filter:blur(2.2px);opacity:.62}
-:is(.desk-chip,.group-art) .m{fill:none;stroke:var(--a3);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-:is(.desk-chip,.group-art) .d{fill:var(--a3);stroke:none}
-.desk-chip .w{stroke:#fff;stroke-width:3}
-.desk-chip .t{stroke-width:1.8}
-.group-art .f{fill:var(--a3);stroke-width:1.6}
-.group-art .lines{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.group-art text{font-weight:800;text-anchor:middle}
+.desk-chip{width:33px;height:33px;margin-left:-2px}
+/* The icons of tasks, tools and groups */
+.glass-icon{display:block;flex:none}
+.glass-icon svg{display:block;width:100%;height:100%;overflow:visible}
+.glass-icon .seen{opacity:.62}
+.glass-icon .m{fill:none;stroke:var(--a3);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.glass-icon .d{fill:var(--a3);stroke:none}
+.glass-icon .f{fill:var(--a3);stroke-width:1.6}
+.glass-icon .w{stroke:#fff;stroke-width:3}
+.glass-icon .t{stroke-width:1.8}
+.glass-icon .lines{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.glass-icon text{font-weight:800;text-anchor:middle}
 @media(hover:hover){
   .desk .desk-tile:hover{transform:translateY(-2px);box-shadow:0 22px 28px -15px var(--lifted),var(--pane-edge)}
   .desk .desk-hero:hover{transform:translateY(-2px)}
@@ -424,12 +416,12 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
   .rail,.top .tool-search,.top :is(#work-files,#desktop-install),.studio-hero,.hero-actions :is(.try-sample,.resume-files){background:#f7f9fc;backdrop-filter:none}
   .top::before{background:#f3f6fb;backdrop-filter:none}
-  .desk .desk-glass,.catalog-section summary{background:#fff}
+  .desk .desk-glass{background:#fff}
   .desk .desk-hero{background:#1a212d}
 }
 @media(forced-colors:active){
-  .desk .desk-glass,.desk .desk-more button,.desk-note button,.desk-page,.catalog-section summary{border:1px solid ButtonBorder}
-  .group-art{forced-color-adjust:none}
+  .desk .desk-glass,.desk .desk-more button,.desk-note button,.desk-page{border:1px solid ButtonBorder}
+  .glass-icon,.glass-icon text{forced-color-adjust:none}
   .desk-ok{forced-color-adjust:none;background:Highlight}
   .desk-ok .ui-icon{color:HighlightText}
   .desk .desk-hero{background:ButtonFace}

@@ -1,10 +1,7 @@
 /* Tool pages share the same entry and navigation, including full canvas editors. */
 .tool-page{padding-top:0}
 .tool-head{margin:30px 0 24px;gap:15px}
-.tool-head .card-icon{
- width:54px;height:54px;border-radius:16px;border:1px solid #1b1b2217;
- background:linear-gradient(145deg,#fff,#ededf0);box-shadow:var(--glass-edge),var(--glass-shadow)
-}
+.tool-head .tool-icon{width:48px;height:48px;margin-left:-4px}
 .tool-head h1{font-size:clamp(24px,2.05vw,30px);letter-spacing:-.045em}
 .tool-head p{font-size:14.5px;line-height:1.45;color:#606066}
 .tool-head-actions .btn{min-height:36px;gap:6px;border-radius:11px;padding-inline:12px;font-size:13px}
@@ -21,12 +18,11 @@
  .tool-head-actions span{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}
  .tool-head h1{font-size:22px}
  .tool-head p{font-size:13px}
- .tool-head .card-icon{width:44px;height:44px;border-radius:13px}
- .tool-head .card-icon .tool-art{width:24px;height:24px}
+ .tool-head .tool-icon{width:40px;height:40px}
 }
 @media(max-width:540px){
  .tool-head{align-items:flex-start}
- .tool-head .card-icon{display:none}
+ .tool-head .tool-icon{display:none}
  .tool-head-text{padding-top:2px}
 }
 @media(max-width:400px){
