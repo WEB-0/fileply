@@ -1,7 +1,7 @@
 import { goalResults } from './goals.js';
 import { CATEGORIES, MENU, TOOLS, getTool } from './registry.js';
-import { byOrder, groupFor, groups, modeOf, pageOf, partsOf, placeOf } from './groups.js';
-import { catalogMatcher, searchWords } from './search.js';
+import { byOrder, formerText, groupFor, groups, modeOf, pageOf, partsOf, placeOf } from './groups.js';
+import { catalogMatcher, searchWords, withoutParticles } from './search.js';
 
 // All tools has the same sections as the side menu, and each entry has one home there. A merged tool
 // for two kinds of files, such as PDFs and photos, also stands in the other section, and opens at that tab.
@@ -27,14 +27,15 @@ const index = new Map(TOOLS.map(tool => {
   const label = family?.items.find(item => item.id === tool.id)?.label;
   const category = CATEGORIES.find(c => c.id === tool.cat);
   const categoryTerms = category.searchTitle ?? category.title;
-  const raw = [tool.id, tool.title, label, tool.kw, tool.desc, categoryTerms,
+  const former = formerText(tool.id);
+  const raw = [tool.id, tool.title, label, former, tool.kw, tool.desc, categoryTerms,
     family?.id === tool.id ? family.title : ''].join(' ');
   const words = raw.normalize('NFKC').toLowerCase().match(/[a-z0-9]+/g) || [];
   for (const word of words) vocabulary.add(word);
   const name = normalize(tool.title);
   const id = normalize(tool.id);
   const terms = normalize([id, name, label, tool.kw].join(' '));
-  return [tool.id, { id, name, terms, words, full: normalize([terms, tool.desc, categoryTerms].join(' ')) }];
+  return [tool.id, { id, name, terms, words, full: normalize([terms, tool.desc, former, categoryTerms].join(' ')) }];
 }));
 
 // Broad searches return one result per family. A specific operation still opens
@@ -59,6 +60,12 @@ export function searchCatalog(tools, query, individual = false, files = []) {
     if (!score) continue;
     const key = family?.id ?? tool.id;
     found.set(key, [...found.get(key) ?? [], { tool, family, score, named, whole: !exact && (score === 6 || score === 2), place }]);
+  }
+  const plain = found.size ? query : withoutParticles(query);
+  if (plain !== query) {
+    // “PDF를 한글로” asks for a tool that starts from a PDF, as in the names of the converters.
+    const starts = tool => normalize(tool.title).startsWith(searchWords(plain)[0]);
+    return [...searchCatalog(tools, plain, individual, files)].sort((a, b) => starts(b) - starts(a));
   }
   return [...found.values()].map(hits => hits[0].family ? oneEntry(hits) : hits[0])
     .sort((a, b) => b.score - a.score || a.place - b.place).map(entry => entry.tool);

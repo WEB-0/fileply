@@ -34,7 +34,7 @@ export const groups = [
     ['redact','PDF','PDF'], ['image-mosaic','사진','Photos'],
   ]),
   merged(t('파일 정보 수정·삭제', 'Edit or remove metadata'), t('PDF의 제목·작성자, 사진의 위치·촬영 시각', 'Titles and authors in PDFs, location and capture time in photos'), [
-    ['metadata','PDF','PDF'], ['image-exif','사진','Photos'], ['remove-metadata','PDF 정보 지우기','Remove from PDF', { inside: 'metadata' }],
+    ['metadata','PDF','PDF'], ['image-exif','사진','Photos'], ['remove-metadata','정보 지우기','Remove metadata', { inside: 'metadata' }],
   ], true),
   merged(t('문서 스캔', 'Scan documents'), t('종이를 찍거나 사진을 골라 반듯한 PDF로', 'Photograph paper or choose photos for a straight, clean PDF'), [
     ['image-scan','사진 선택','Choose photos', { whole: true }],
@@ -125,6 +125,17 @@ export const groups = [
 
 const byId = new Map(groups.flatMap(group => group.items.map(({ id }) => [id, group])));
 export const groupFor = id => byId.get(id);
+
+// What these tools, or the groups they were in, were called and said before. A search still finds them by
+// it, after those that match by what they say now.
+const former = [
+  ['ai-cutout','AI 사진 보정','AI photo tools'], ['ai-enhance','AI 사진 보정','AI photo tools'], ['ai-enhance','화질 개선','Enhance'],
+  ['image-adjust','사진·스캔 보정','Photo & scan adjustments'], ['overlay','PDF·이미지 겹치기','Overlay PDF or image'],
+  ['metadata','PDF 문서 정보','PDF metadata'], ['metadata','정보 보기·수정','View & edit'],
+  ['batch-rename','공문 자동 정리, 대표 파일 범위 선택, 직접 설정','Clean up Korean document names, select a range or set rules'],
+];
+export const formerText = id => former.filter(([tool]) => tool === id).map(([, ko, en]) => t(ko, en)).join(' ');
+
 export const modeOf = id => groupFor(id)?.items.find(item => item.id === id);
 /** The tool whose page opens at this address. */
 export const pageOf = id => modeOf(id)?.inside ?? id;

@@ -59,7 +59,7 @@ export const MENU = [
 export const TOOLS = [
   // ── 정리 ──
   { id: 'official-rename', cat: 'formats', also: ['hangul'], icon: 'files', title: english ? localize('Clean up official document names') : '공문 파일명 정리', desc: english ? localize('Remove leading and trailing Korean document stamps') : '제목 앞뒤의 발신부서와 문서번호를 한꺼번에 제거', kw: 'hox odt 자동 문서정보 문서번호 발신부서 공문용 공문파일 공문서 파일명 이름 변경 제목 정리 업무관리 공람 본문 첨부 붙임 시행문 저장 형식 소괄호 대괄호 official document rename' },
-  { id: 'batch-rename', cat: 'formats', also: ['organize', 'hangul'], icon: 'files', title: english ? localize('Batch rename files') : '파일 이름 일괄 변경', desc: english ? localize('Cut a range you pick in a sample name, or find and replace') : '대표 파일에서 범위를 골라 지우거나 문자를 찾아 바꾸기', kw: '파일명 파일이름 일괄변경 이름바꾸기 범위 선택 직접 설정 제목 앞뒤 삭제 접두사 접미사 구분자 자르기 바꾸기 rename filenames trim remove prefix suffix replace' },
+  { id: 'batch-rename', cat: 'formats', also: ['organize', 'hangul'], icon: 'files', title: english ? localize('Batch rename files') : '파일 이름 일괄 변경', desc: english ? localize('Cut a range picked in one name, or find and replace') : '대표 파일에서 범위를 골라 지우거나 찾아 바꾸기', kw: '파일명 파일이름 일괄변경 이름바꾸기 제목 앞뒤 삭제 접두사 접미사 구분자 자르기 바꾸기 rename filenames trim remove prefix suffix replace' },
   { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image', 'formats'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
   { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: t('내용·쪽 수·범위·책갈피로 분할', 'Split by content, count, range or bookmark'), kw: '분할 쪼개기 학번 성명 이름 제목 내용 기준 자동 분할 split by content text names' },
@@ -84,7 +84,7 @@ export const TOOLS = [
   { id: 'header-footer', cat: 'edit', icon: 'header', title: uiText('머리글·바닥글'), desc: uiText('기관명·날짜·문서 제목을 쪽마다'), kw: '머리말 꼬리말 header footer 날짜' },
   { id: 'crop', cat: 'edit', icon: 'crop', title: uiText('PDF 자르기'), desc: uiText('여백을 잘라내거나 영역만 남기기'), kw: '자르기 여백 제거 crop 트리밍' },
   { id: 'resize', cat: 'edit', icon: 'resize', title: uiText('용지 크기 바꾸기'), desc: uiText('A4·B5·A3로 맞추고 여백 주기'), kw: '페이지 크기 변경 용지 A4 B4 B5 A3 확대 축소 여백 resize' },
-  { id: 'overlay', cat: 'edit', icon: 'layers', title: uiText('PDF 겹치기'), desc: uiText('서식·테두리 PDF를 위나 아래에 깔기'), kw: 'PDF·이미지 겹치기 오버레이 배경 레터헤드 overlay PDF or image' },
+  { id: 'overlay', cat: 'edit', icon: 'layers', title: uiText('PDF 겹치기'), desc: uiText('서식·테두리 PDF를 위나 아래에 깔기'), kw: '오버레이 겹치기 배경 레터헤드 overlay' },
   { id: 'metadata', cat: 'edit', icon: 'info', title: uiText('문서 정보 보기·수정'), desc: uiText('제목·작성자·쪽 크기 확인하고 고치기'), kw: '메타데이터 문서 정보 속성 작성자 제목 info' },
 
   // ── 보안·개인정보 ──
@@ -138,7 +138,7 @@ export const TOOLS = [
   { id: 'image-remove-bg', cat: 'image', icon: 'remove-bg', title: uiText('배경 투명하게'), desc: uiText('도장·서명 스캔의 흰 배경 지우기'), kw: '배경 제거 투명 도장 서명 직인 누끼 png' },
   { id: 'ai-cutout', mod: 'image-ai', cat: 'image', icon: 'remove-bg', title: t('AI 배경 제거', 'AI background removal'), desc: t('피사체를 찾아 투명 PNG로 저장', 'Isolate the subject as a transparent PNG'), kw: '이미지 사진 인물 사물 제품 자동 배경 지우기 누끼 따기 투명 cutout remove background' },
   { id: 'ai-enhance', mod: 'image-ai', cat: 'image', icon: 'sliders', title: t('AI 화질 개선', 'AI image enhancement'), desc: t('작은 사진을 더 선명하게 3배 확대', 'Upscale a small image 3× with sharper detail'), kw: '이미지 사진 업스케일 고화질 저해상도 선명도 노이즈 보정 복원 upscale super resolution' },
-  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? localize('RAW, brightness, contrast and color') : 'RAW 현상·밝기·대비·색상', kw: '사진·스캔 보정 밝기 대비 채도 흑백 필터 photo & scan adjustments adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
+  { id: 'image-adjust', cat: 'image', icon: 'sliders', title: uiText('밝기·색 보정'), desc: english ? localize('RAW, brightness, contrast and color') : 'RAW 현상·밝기·대비·색상', kw: '밝기 대비 채도 흑백 필터 adjust raw dng arw nef cr2 cr3 raf 카메라 현상' },
   { id: 'image-scan', cat: 'image', also: ['to-pdf'], icon: 'scan', title: t('문서 스캔', 'Scan documents'), desc: t('종이를 찍거나 사진을 골라 반듯한 PDF로', 'Photograph paper or choose photos for a straight, clean PDF'), kw: uiText('문서 사진 보정') + ' ' + uiText('휴대폰으로 찍은 문서를 스캔본처럼') + ' 스캔 보정 기울기 문서 사진 흑백 선명 그림자 제거 deskew' },
   { id: 'image-watermark', cat: 'image', icon: 'image-watermark', title: uiText('이미지 워터마크'), desc: uiText('기관명·로고를 사진에 한꺼번에'), kw: '워터마크 로고 글자 넣기 watermark 출처' },
   { id: 'image-merge', cat: 'image', icon: 'stitch', title: uiText('이미지 이어 붙이기'), desc: uiText('가로·세로·바둑판으로 한 장에'), kw: '이미지 합치기 이어붙이기 콜라주 캡처 붙이기 collage' },

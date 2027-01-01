@@ -5,6 +5,7 @@ import { getTool, moduleOf, TOOLS } from '../js/registry.js';
 import { directory, groupFor, groups, headingOf, modeOf } from '../js/groups.js';
 import { searchCatalog } from '../js/catalog.js';
 import { commonSettings, passFiles } from '../js/mode-files.js';
+import { withoutParticles } from '../js/search.js';
 
 // The addresses of every tool before similar ones were merged. Favorites, recent items, presets,
 // links in documents and the desktop apps hold them, so none of them may go.
@@ -70,6 +71,26 @@ test('a search for words of several tabs names the tool, and one for a single ta
     ['카메라로 스캔', 'camera'], ['AI 배경 제거', 'ai-cutout'], ['움짤 동영상', 'video-gif'], ['PDF 겹치기', 'overlay']]) {
     assert.equal(first(query).id, id, query);
   }
+});
+
+test('tools are still found by the names of their old groups and tabs', () => {
+  for (const [query, ...ids] of [['AI 사진 보정', 'ai-cutout', 'ai-enhance'], ['화질 개선', 'ai-enhance'], ['사진·스캔 보정', 'image-adjust'],
+    ['PDF 문서 정보', 'metadata'], ['정보 보기·수정', 'metadata'], ['PDF·이미지 겹치기', 'overlay'], ['문서 사진 보정', 'image-scan'],
+    ['공문 자동 정리', 'official-rename']]) {
+    const found = searchCatalog(TOOLS, query).map(tool => tool.id);
+    for (const id of ids) assert.ok(found.includes(id), query + ': ' + found);
+  }
+});
+
+test('a search with Korean particles finds what it means, and only when nothing has those words', () => {
+  for (const [query, id] of [['PDF를 한글로', 'pdf-to-hwpx'], ['한글을 PDF로', 'hwp-to-pdf'], ['사진을 한글로', 'image-to-hwpx'],
+    ['PDF를 워드로', 'pdf-to-docx'], ['PDF를 엑셀로', 'pdf-to-xlsx'], ['동영상을 GIF로', 'video-gif'], ['사진대지를', 'photo-report']]) {
+    assert.equal(searchCatalog(TOOLS, query)[0]?.id, id, query);
+  }
+  assert.deepEqual(searchCatalog(TOOLS, '없는말을'), []);
+  assert.equal(withoutParticles('PDF를 한글로 바꾸기'), 'PDF 한글 바꾸기');
+  assert.equal(withoutParticles('지도와 속도'), '지도 속도');
+  assert.equal(searchCatalog(TOOLS, '해상도')[0].id, 'pdf-dpi');
 });
 
 const file = name => ({ name, type: '' });
