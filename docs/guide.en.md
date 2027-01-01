@@ -83,7 +83,7 @@ Export a named preset as JSON and import it in the same tool. Check the preset n
 
 In **Combine tasks**, use the arrows to set task order, then save a preset. In **Batch converter**, add a sample for each file type and select the outputs. Browsers with directory access can apply those choices to a folder. Watch mode checks top-level files every 30 seconds for new names or changes in size or modification time as you switch tools in the same tab. Inactive tabs may pause. Stop from the banner or reload or close the tab.
 
-Once the footer says **Offline ready**, JPG, PNG and WebP conversion, resizing and compression work offline. Click the button to save or remove PDF, Hangul/Word, OCR and RAW tools individually. To recognize scans while exporting PPTX or Excel offline, save both PDF and OCR. Use **Install app** when offered or add the site to your home screen. AI models, protected PDFs and some fonts may need a connection. The offline cache excludes user files.
+Choose **Install extra tools** in the footer to install or remove PDF, Hangul/Word, OCR and RAW tools for offline use. JPG, PNG and WebP conversion, resizing and compression are set up automatically. To recognize scans while exporting PPTX or Excel offline, install both PDF and OCR. Use **Install app** when offered or add the site to your home screen. AI models, protected PDFs and some fonts may need a connection. The offline cache excludes user files.
 
 ## Meet an attachment limit
 

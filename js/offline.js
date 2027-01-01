@@ -1,16 +1,15 @@
 import { english, localize } from './lang.js';
-import { offlinePanel } from './offline-tools.js';
+import { offlinePanel, offlineTitle } from './offline-tools.js';
 
 const t = (ko, en) => (english ? localize(en) : ko);
 const status = document.getElementById('offline-state');
 let ready = false;
 function refresh() {
-  status.textContent = !navigator.onLine
-    ? t('오프라인 도구', 'Offline tools')
-    : ready
-      ? t('오프라인 준비됨', 'Offline ready')
-      : t('오프라인 안내', 'Offline help');
-  status.title = t('오프라인 도구 관리', 'Manage offline tools');
+  status.textContent = offlineTitle();
+  status.dataset.ready = String(ready);
+  status.title = ready
+    ? t('기본 사진 도구는 오프라인에서도 쓸 수 있어요.', 'Basic photo tools are available offline.')
+    : t('오프라인 도구 관리', 'Manage offline tools');
 }
 status.onclick = offlinePanel;
 refresh();

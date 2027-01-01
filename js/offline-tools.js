@@ -48,8 +48,8 @@ export function bundles() {
       label: t('글자 인식 · OCR', 'Text recognition · OCR'),
       mb: 18.6,
       help: t(
-        '사진·스캔 PDF에서 한국어와 영어 읽기, 검색 가능한 PDF 만들기. PPTX·Excel 변환에는 PDF 도구도 저장하세요.',
-        'Read Korean and English in pictures and scans or create searchable PDFs. Save the PDF tools too for PPTX and Excel export.',
+        '사진·스캔 PDF에서 한국어와 영어 읽기, 검색 가능한 PDF 만들기. PPTX·Excel 변환에는 PDF 도구도 설치하세요.',
+        'Read Korean and English in pictures and scans or create searchable PDFs. Install the PDF tools too for PPTX and Excel export.',
       ),
       urls: [
         ...tools('ocr image-ocr _im-util _ocr-languages _upright _pdf-pictures _cv-text _symbols'),
@@ -91,6 +91,10 @@ export function bundles() {
   ];
 }
 
+export function offlineTitle() {
+  return navigator.onLine ? t('확장 도구 설치', 'Install extra tools') : t('오프라인 도구', 'Offline tools');
+}
+
 // Cache separate optional groups. The only keys used here are predefined static
 // files. No open document, user-selected path or arbitrary URL is accepted.
 export function offlinePanel() {
@@ -101,8 +105,8 @@ export function offlinePanel() {
       'p',
       null,
       t(
-        '기본 사진 변환·크기·용량 조절은 준비가 끝나면 바로 쓸 수 있어요. 더 필요한 도구만 온라인일 때 저장하세요.',
-        'Basic photo conversion, resizing and compression are available once ready. Save additional tools while online.',
+        '인터넷 없이 쓸 도구를 미리 설치하세요. 기본 사진 변환과 크기·용량 조절 기능은 자동으로 준비돼요.',
+        'Install the tools you want to use offline. Basic photo conversion, resizing and compression are set up automatically.',
       ),
     ),
   );
@@ -124,7 +128,7 @@ export function offlinePanel() {
         const done = pack.urls.filter((url) => saved.has(url)).length;
         const ready = done === pack.urls.length;
         button.disabled = ready || working;
-        button.textContent = ready ? t('저장됨', 'Saved') : t('오프라인 저장', 'Save offline');
+        button.textContent = ready ? t('설치됨', 'Installed') : t('설치', 'Install');
         button.dataset.ready = String(ready);
         remove.hidden = !saved.size;
         state.textContent = ready
@@ -155,8 +159,8 @@ export function offlinePanel() {
         working = false;
         await update();
         state.textContent = t(
-          '저장하지 못했어요. 인터넷 연결과 여유 공간을 확인하세요.',
-          'Could not save. Check your connection and free space.',
+          '설치하지 못했어요. 인터넷 연결과 여유 공간을 확인하세요.',
+          'Could not install. Check your connection and free space.',
         );
       }
     };
@@ -198,7 +202,7 @@ export function offlinePanel() {
     ),
   );
   modal({
-    title: t('오프라인 도구', 'Offline tools'),
+    title: offlineTitle(),
     body: el,
     actions: [{ label: t('닫기', 'Close'), value: true, primary: true }],
   });
