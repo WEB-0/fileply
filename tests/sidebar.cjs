@@ -1,7 +1,7 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const site = process.argv[2] || 'http://127.0.0.1:19743/';
-const pages = ['', 'tools', 'favorites', 'recent', 'tools/hangul', 'tools/pdf', 'tools/image', 'tools/media', 'tools/other'];
+const pages = ['', 'tools', 'favorites', 'recent', 'tools/pdf', 'tools/hangul', 'tools/image', 'tools/media', 'tools/other'];
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });

@@ -37,12 +37,12 @@ export const CATEGORIES = [
 // 왼쪽 메뉴의 다섯 묶음. 분류는 하나의 묶음에만 들어가고, 묶음 화면에서 소제목이 됩니다.
 const part = (...categories) => ({ title: CATEGORIES.find(c => c.id === categories[0]).title, categories });
 export const MENU = [
-  { id: 'hangul', icon: 'hwp', title: uiText('한글'), parts: [part('hangul')],
-    hint: t('편집, PDF로 변환, 양식 채우기, 메일머지', 'Edit, convert to PDF, fill forms and mail merge') },
   { id: 'pdf', icon: 'layers', title: 'PDF',
     parts: [part('organize'), part('edit'), { title: t('변환', 'Convert'), categories: ['from-pdf', 'to-pdf'] },
       part('security'), part('optimize'), part('view')],
     hint: t('합치기, 나누기, 편집, 변환, 보안', 'Merge, split, edit, convert and protect') },
+  { id: 'hangul', icon: 'hwp', title: uiText('한글'), parts: [part('hangul')],
+    hint: t('편집, PDF로 변환, 양식 채우기, 메일머지', 'Edit, convert to PDF, fill forms and mail merge') },
   { id: 'image', icon: 'image', title: uiText('이미지'), parts: [part('image')],
     hint: t('용량 줄이기, 자르기, 보정, 증명사진', 'Compress, crop, retouch and size ID photos') },
   { id: 'media', icon: 'sliders', title: t('영상·소리', 'Video & audio'), parts: [part('media')],

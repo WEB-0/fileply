@@ -21,7 +21,7 @@ test('category cards point to operations that belong to that category', () => {
   }
 });
 test('the menu has five groups, and every category has one place in them', () => {
-  assert.deepEqual(MENU.map(group => group.title), ['한글', 'PDF', '이미지', '영상·소리', '기타 도구']);
+  assert.deepEqual(MENU.map(group => group.title), ['PDF', '한글', '이미지', '영상·소리', '기타 도구']);
   const placed = MENU.flatMap(group => group.parts.flatMap(part => part.categories));
   assert.deepEqual([...placed].sort(), CATEGORIES.map(category => category.id).sort());
   for (const { id } of CATEGORIES) {

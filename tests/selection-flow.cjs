@@ -44,6 +44,13 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForSelector('.fileitem');
       assert.equal(await p.innerText('.fi-name'), 'photo.jpg');
       assert.equal(await p.locator('.related').isVisible(), true);
+      // The names stay in the middle of the links, which are taller on a phone.
+      assert.ok(await p.locator('.related-list .chip').evaluateAll(links => links.length > 3 && links.every(link => {
+        const words = document.createRange();
+        words.selectNodeContents(link);
+        const text = words.getBoundingClientRect(), box = link.getBoundingClientRect();
+        return Math.abs(text.top + text.bottom - box.top - box.bottom) < 2;
+      })));
       await p.click('.work-side .btn-primary');
       await p.fill('.name-inp', 'out');
       assert.equal(await p.locator('.related').isVisible(), false);
