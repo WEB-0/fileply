@@ -63,6 +63,8 @@
   scrollbar-width:thin;
 }
 .simple[data-tool="photo-report"] .fileitem {flex-shrink:0}
+/* Up to this width the tip about the order has a row of its own: as many files as before still fit. */
+@media(max-width:1150px){.simple[data-tool="photo-report"] .filelist {max-height:clamp(250px,35dvh,392px)}}
 .mail-sample {
   display:none;
   flex-wrap:wrap;

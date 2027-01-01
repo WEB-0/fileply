@@ -33,8 +33,10 @@ async function layout(files, opts, ctx, signal) {
   const size = perPage.includes(Number(opts.perPage)) ? Number(opts.perPage) : 4;
   const title = clean(opts.title || titleDefault) || titleDefault;
   if (Array.from(title).length > 42) throw new UserError(t('제목을 42자 이내로 줄여 주세요.', 'Use at most 42 characters for the title.'));
-  const session = notes.get(ctx) || { fields: new WeakMap(), page: 0 };
-  if (ctx) notes.set(ctx, session);
+  // The drafts stay the same when the tab changes, and the captions with them.
+  const key = ctx?.modeDrafts ?? ctx;
+  const session = notes.get(key) || { fields: new WeakMap(), page: 0 };
+  if (key) notes.set(key, session);
   const photos = [];
   for (const [i, file] of files.entries()) {
     signal?.throwIfAborted();

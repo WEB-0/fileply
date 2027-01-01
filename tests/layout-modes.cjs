@@ -31,11 +31,16 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
     }
     await p.evaluate(async () => PS.go('image-to-pdf', [await PS.sample.image(100,120),await PS.sample.image(110,180)]));
     await wait('image-to-pdf');
-    await change('image-to-hwpx');
+    await change('photo-report');
     await p.locator('.fileitem').nth(1).waitFor();
     await change('image-to-pdf');
     await p.click('.work-side .btn-primary');
     await p.waitForSelector('.result-item');
+    // The address of the former tool for Hangul documents opens the same page with that format.
+    await p.evaluate(async () => PS.go('image-to-hwpx', [await PS.sample.image(100,120),await PS.sample.image(110,180)]));
+    await wait('image-to-pdf');
+    await p.click('.work-side .btn-primary');
+    await p.locator('.result-item', { hasText: '.hwpx' }).waitFor();
     await p.evaluate(async () => PS.go('image-split',[await PS.sample.image(80,80),await PS.sample.image(90,80)]));
     await wait('image-split');
     await p.click('.tool-modes a[href="#/social-grid"]');

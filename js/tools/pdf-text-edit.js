@@ -24,6 +24,10 @@ async function mount(root, ctx) {
     edits.clear();
   }
   ctx.onCleanup(close);
+  ctx.shareForm?.(() => file ? [file] : []);
+  const discard = title => !count() && !dirty() || confirmBox(title,
+    t('저장하지 않은 변경 사항이 사라집니다. 계속할까요?', 'Unsaved edits will be lost. Continue?'), title);
+  ctx.canChangeMode = () => discard(t('다른 탭으로 이동', 'Switch tabs'));
   bindSaveShortcut(ctx, host, () => !busy && !!ui?.work.isConnected, () => save());
 
   function start() {
@@ -74,8 +78,7 @@ async function mount(root, ctx) {
     const prev = arrow(-1, uiText('앞 쪽')), next = arrow(1, uiText('다음 쪽'));
     const summary = h('span', { class: 'hint', role: 'status' });
     const other = button(uiText('다른 파일 열기'), async () => {
-      if (!count() && !dirty() || await confirmBox(uiText('다른 파일 열기'),
-        t('저장하지 않은 변경 사항이 사라집니다. 계속할까요?', 'Unsaved edits will be lost. Continue?'), uiText('다른 파일 열기'))) start();
+      if (await discard(uiText('다른 파일 열기'))) start();
     }, 'btn-ghost');
     const saveBtn = button(t('수정본 저장', 'Save copy'), save, 'btn-primary po-save', 'download');
     const paper = h('div', { class: 'po-paper' });

@@ -132,7 +132,9 @@ export default {
   mount(root, ctx) {
     const removeMode = ctx.preset && ctx.preset.mode === 'remove';
     const dz = dropzone({ accept: ACCEPT.pdf, title: uiText('PDF를 골라 주세요'), hint: removeMode ? uiText('작성자·프로그램 기록을 지울 PDF를 끌어다 놓거나 눌러서 고르세요') : uiText('문서 정보를 볼 PDF를 끌어다 놓거나 눌러서 고르세요'), onFiles: fs => open(fs[0]) });
-    const showEmpty = () => fill(root, dz);
+    let shown = null;
+    const showEmpty = () => { shown = null; fill(root, dz); };
+    ctx.shareForm?.(() => shown ? [shown.file] : [], () => shown && { file: shown.file, ...shown.typed() });
 
     const row = (k, v, cls) => h('tr', cls ? { class: cls } : null, h('th', null, k), h('td', null, v || h('span', { class: 'muted' }, uiText('없음'))));
 
@@ -169,7 +171,12 @@ export default {
         row(uiText('숨은 정보(XMP)'), d.xmp ? uiText('있음') : '', removeMode && d.xmp ? 'ly-hit' : '')));
 
       const again = h('button', { class: 'btn', onclick: showEmpty }, icon('plus'), uiText('다른 파일'));
-      const author = h('input', { type: 'checkbox', checked: true });
+      const kept = ctx.modeDrafts?.get(ctx.id);
+      const last = kept?.file === file ? kept : {};
+      const author = h('input', { type: 'checkbox', checked: last.author ?? true });
+      for (const k in inputs) inputs[k].value = last.info?.[k] ?? inputs[k].value;
+      const typed = () => Object.fromEntries(Object.entries(inputs).map(([k, input]) => [k, input.value]));
+      shown = { file, typed: () => ({ author: author.checked, info: typed() }) };
       const doRemove = async () => {
         try {
           const res = await withProgress(root, () => stripInfo(file, { annotAuthors: author.checked }), uiText('문서 정보를 지우고 있어요…'));
@@ -193,7 +200,7 @@ export default {
         } catch (e) { console.error(e); toast(describeError(e), 'error', 6000); }
       };
       const doSave = async () => {
-        const values = Object.fromEntries(EDIT.map(([k]) => [k, inputs[k].value]));
+        const values = typed();
         try {
           const bytes = await withProgress(root, () => editInfo(file, values), uiText('저장하고 있어요…'));
           showResult(root, { outputs: { name: baseName(file.name) + uiText('_정보수정.pdf'), bytes }, inputs: [file], ctx, onBack: () => open(file), onReset: showEmpty });

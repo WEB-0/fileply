@@ -88,7 +88,7 @@
 .vw-tdiff .eq{color:var(--muted)}
 @media(max-width:860px){.vw-cmp-pick,.vw-cmp-body{grid-template-columns:1fr}.vw-cmp-listbox{position:static}.vw-cmp-list{max-height:220px}.vw-cmp-bar .seg{min-width:0;width:100%}.vw-cmp-file{min-height:0}}
 
-/* ── 카메라로 스캔 ── */
+/* ── 문서 스캔의 카메라 ── */
 .vw-cam-start{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:36px 16px}
 .vw-cam-start>.ui-icon{width:40px;height:40px;color:var(--blue);stroke-width:1.3}
 .vw-cam-start h3{font-size:20px;font-weight:650;letter-spacing:-.6px}
@@ -97,15 +97,6 @@
 .vw-cam-video video{max-width:100%;max-height:62vh;display:block}
 .vw-cam-video.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:vw-flash .22s ease-out forwards}
 @keyframes vw-flash{from{opacity:.85}to{opacity:0}}
-.vw-cam-list{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto}
-.vw-cam-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:10px;padding:6px;cursor:pointer;background:#fff}
-.vw-cam-row.on{border-color:var(--blue);background:var(--blue-50)}
-.vw-cam-th{width:44px;height:56px;display:grid;place-items:center;background:var(--surface);border-radius:5px;overflow:hidden;flex-shrink:0}
-.vw-cam-th canvas{max-width:100%;max-height:100%;display:block}
-.vw-cam-row .grow{font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;flex-direction:column}
-.vw-cam-row .grow small{font-weight:400;color:var(--muted);font-size:11.5px}
-.vw-cam-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:112px}
-.vw-cam-out{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 
 /* ── QR 코드 ── */
 .vw-qr-stage{display:grid;place-items:center;border-radius:var(--r-md);padding:14px;min-height:240px;border:1px solid var(--line-2)}

@@ -1,14 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nameParts, inferRule, planNames, officialParts } from '../js/core/name-cleanup.js';
+import { officialPlan } from '../js/core/official-names.js';
 import { zipCopies } from '../js/core/disk-zip.js';
 import { searchCatalog } from '../js/catalog.js';
 import { TOOLS } from '../js/registry.js';
 import { acceptsSelection, actionsFor, kindOf, pickAccept } from '../js/core/file-actions.js';
 import { rankChoices } from '../js/core/recommendations.js';
 
-const plan = (names, rule = { mode: 'official' }) => planNames(names.map(name => ({ name })), rule);
+const plan = (names, rule) => planNames(names.map(name => ({ name })), rule);
 const rename = (...args) => plan(...args).map(row => row.name);
+const clean = (names, options = { labels: 'attachments' }) => officialPlan(names.map(name => ({ name })), options).map(row => row.name);
 const names = [
   '교육지원청 행정지원과_2026년 학교 안내 (여의도중-123 (본문)).HWP',
   '교육청_운영_자료(수정안) (가상학교-42 (붙임 2)).hwpx',
@@ -17,16 +19,17 @@ const names = [
   '기관_제목 (예시학교-123 (본문))',
 ];
 test('preserve subject punctuation, attachment labels, extension case and extensionless files', () => {
-  assert.deepEqual(rename(names), ['2026년 학교 안내.HWP','운영_자료(수정안) (붙임 2).hwpx','회의 (안).pdf','연수 (첨부1).xlsx','제목']);
-  assert.deepEqual(rename(['기관_제목 （학교-1 （본문））.hwp'.normalize('NFD')]), ['제목.hwp']);
-  assert.equal(rename([names[1]], { mode: 'official', attachments: false })[0], '운영_자료(수정안).hwpx');
-  assert.equal(rename([names[0]], { mode: 'official', sender: true, body: true })[0], '교육지원청 행정지원과_2026년 학교 안내 (본문).HWP');
-  assert.equal(rename([names[0]], { mode: 'official', route: true })[0], '2026년 학교 안내 (여의도중-123).HWP');
+  assert.deepEqual(clean(names), ['2026년 학교 안내.HWP','운영_자료(수정안) (붙임 2).hwpx','회의 (안).pdf','연수 (첨부1).xlsx','제목']);
+  assert.deepEqual(clean(['기관_제목 （학교-1 （본문））.hwp'.normalize('NFD')]), ['제목.hwp']);
+  assert.equal(clean([names[1]], {})[0], '운영_자료(수정안).hwpx');
+  assert.equal(clean([names[0]], { front: false, labels: 'all' })[0], '교육지원청 행정지원과_2026년 학교 안내 (본문).HWP');
+  assert.deepEqual(clean(names, { labels: 'number' }), ['2026년 학교 안내 (여의도중-123).HWP',
+    '운영_자료(수정안) (가상학교-42 (붙임 2)).hwpx','회의 (안) (기관명-12).pdf','연수 (기관명-24 (첨부1)).xlsx','제목 (예시학교-123)']);
 });
 test('leave ambiguous, empty or unrelated names alone', () => {
-  const input = ['비용_정산(안).pdf', '수업 (학교-42 (본문)).hwp', 'a_ (학교-1).hwp','a_자료 (2025-2026).pdf',
+  const input = ['비용_정산(안).pdf', '수업 (학교-42).hwp', 'a_ (학교-1).hwp','a_자료 (2025-2026).pdf',
     '가_나 (학교-12 (본문).hwp','IMG_2026.jpg', '과제.pdf','자료_표 (학교-1 (미완성)).png', '.gitignore'];
-  assert.deepEqual(rename(input), input);
+  assert.deepEqual(clean(input), input);
   assert.equal(officialParts('안내 (시안)'), null);
 });
 test('a representative subject generalizes across sender lengths, nested groups and suffix numbers', () => {
@@ -57,7 +60,7 @@ test('custom literal and counted cuts treat graphemes as characters and reject e
   assert.ok(plan(['file.pdf'],{mode:'manual',prefix:'한'.repeat(90)})[0].long);
 });
 test('resolve collisions after protecting original names, independent of case', () => {
-  const rows = plan(['부서_제목 (학교-4).pdf','제목.PDF','부서_제목 (학교-5).pdf','제목 (2).pdf']);
+  const rows = plan(['부서_제목.pdf','제목.PDF','기관_제목.pdf','제목 (2).pdf'], { mode: 'manual', left: { type: 'marker', value: '_' } });
   assert.deepEqual(rows.map(r=>r.name), ['제목 (3).pdf','제목.PDF','제목 (4).pdf','제목 (2).pdf']);
   assert.deepEqual(rows.map(r=>r.numbered), [true,false,true,false]);
 });
@@ -65,8 +68,10 @@ test('search by title or keyword and accept mixed selections', () => {
   for (const q of ['파일 이름 일괄 변경','batch rename']) {
     assert.equal(searchCatalog(TOOLS,q)[0].id,'batch-rename');
   }
-  for (const q of ['공문', '공문 파일명 정리']) assert.equal(searchCatalog(TOOLS,q)[0].id, 'official-rename');
-  assert.ok(searchCatalog(TOOLS,'파일명').some(x => x.id === 'batch-rename'));
+  for (const q of ['공문', '공문 파일명 정리', '업무관리', '문서번호', '붙임']) assert.equal(searchCatalog(TOOLS,q)[0].id, 'official-rename');
+  // Words for both kinds of names lead to the tool that has a tab for each of them.
+  assert.equal(searchCatalog(TOOLS,'파일명')[0].title, '파일 이름 바꾸기');
+  assert.ok(searchCatalog(TOOLS,'파일명',true).some(x => x.id === 'batch-rename'));
   assert.ok(acceptsSelection('batch-rename',[{name:'a.hwp'},{name:'b.unknown'}]));
 });
 test('ZIP copies preserve original bytes and cancellation', async () => {

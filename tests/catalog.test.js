@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { searchCatalog, compactChoices, sectionsFor } from '../js/catalog.js';
-import { directory, groupFor, partsOf } from '../js/groups.js';
+import { directory, groupFor, modeOf, partsOf, placeOf } from '../js/groups.js';
 import { CATEGORIES, getTool, MENU, TOOLS } from '../js/registry.js';
 import { acceptsSelection, actionsFor, commonActions, fileGroups } from '../js/core/file-actions.js';
 
-test('all menus appear in one section each', () => {
+// A mode with a name of its own in the lists stands for itself there.
+const entryOf = ({ id }) => modeOf(id)?.own ? id : groupFor(id)?.id ?? id;
+
+test('every menu has its home in one section, and only merged tools stand in another one as well', () => {
   const entries = directory();
   const sections = sectionsFor(entries);
-  const listed = sections.flatMap(section => section.tools);
-  assert.deepEqual(listed.map(t => t.id).sort(), entries.map(t => t.id).sort());
+  for (const entry of entries) {
+    const places = sections.filter(section => section.tools.some(tool => entryOf(tool) === entry.id));
+    assert.ok(places.some(section => section.id === placeOf(entry.cat).group.id && section.tools.includes(entry)), entry.id);
+    assert.ok(places.length === 1 || groupFor(entry.id).merged, entry.id);
+  }
+  for (const { tools } of sections) assert.equal(new Set(tools.map(entryOf)).size, tools.length);
+  // For photos, such an entry opens at the tab for photos.
+  const photos = sections.find(section => section.id === 'image').tools.map(tool => tool.id);
+  for (const id of ['image-mosaic', 'image-watermark', 'image-exif', 'image-ocr', 'photo-report']) assert.ok(photos.includes(id), id);
   assert.deepEqual(sections.map(section => section.id), MENU.map(group => group.id));
   for (const { tools, parts, hint } of sections) {
     assert.deepEqual(parts.flatMap(part => part.tools), tools);
@@ -37,7 +47,7 @@ test('each original tool name and URL id is searchable, with one result per grou
     for (const query of [tool.title, tool.id]) {
       const hits = searchCatalog(TOOLS, query);
       assert.equal(hits[0].id, tool.id, query);
-      assert.equal(new Set(hits.map(t => groupFor(t.id)?.id ?? t.id)).size, hits.length);
+      assert.equal(new Set(hits.map(entryOf)).size, hits.length);
     }
   }
   assert.equal(searchCatalog(TOOLS, '서명')[0].id, 'sign');

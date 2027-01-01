@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOLS, CATEGORIES, MENU, getTool } from '../js/registry.js';
-import { directory, groups, groupFor, partsOf, placeOf } from '../js/groups.js';
+import { directory, groups, groupFor, headingOf, modeOf, partsOf, placeOf } from '../js/groups.js';
 
 test('every operation has exactly one entry in the directory', () => {
   const grouped = groups.flatMap(group => group.items.map(item => item.id));
@@ -16,7 +16,7 @@ test('category cards point to operations that belong to that category', () => {
     const entries = directory(id);
     const visible = tool => tool.cat === id || tool.also?.includes(id);
     assert.ok(entries.every(tool => visible(getTool(tool.id))), id);
-    const key = tool => groupFor(tool.id)?.id ?? tool.id;
+    const key = tool => modeOf(tool.id)?.own ? tool.id : groupFor(tool.id)?.id ?? tool.id;
     assert.deepEqual(entries.map(key).sort(), [...new Set(TOOLS.filter(visible).map(key))].sort());
   }
 });

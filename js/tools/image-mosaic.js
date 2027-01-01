@@ -78,10 +78,10 @@ export function applyMosaic(canvas, boxes, { effect = 'mosaic', strength = 5, co
 }
 
 async function open(files, api) {
-  const items = [];
-  const load = async f => ({ ...(await loadItem(f)), boxes: [] });
-  for (const f of files) items.push(await load(f));
-  let cur = 0;
+  const items = [], kept = api.kept(files);
+  const load = async (f, boxes = []) => ({ ...(await loadItem(f)), boxes });
+  for (const f of files) items.push(await load(f, kept?.boxes.get(f)));
+  let cur = Math.max(0, files.indexOf(kept?.current));
 
   const view = newCanvas(1, 1);
   const stageEl = h('div', { class: 'box-stage ix-stage' }, view);
@@ -95,7 +95,7 @@ async function open(files, api) {
     { id: 'color', type: 'color', label: uiText('덮는 색'), default: '#000000', swatches: ['#000000', '#ffffff'], showIf: o => o.effect === 'fill' },
     { id: 'shape', type: 'seg', label: uiText('모양'), default: 'rect', choices: [['rect', uiText('사각형')], ['ellipse', uiText('타원 (얼굴)')]] },
     { type: 'note', label: uiText('주민등록번호처럼 중요한 정보는 ‘색으로 덮기’가 가장 안전합니다.') },
-  ], {}, () => render());
+  ], kept, () => render());
 
   function render() {
     const it = items[cur];
@@ -203,7 +203,9 @@ async function open(files, api) {
   const el = h('div', { class: 'work' }, main, side);
 
   show();
-  return { el, add, shown: fit, destroy: () => { fit.stop(); ed.destroy(); } };
+  return { el, add, shown: fit, destroy: () => { fit.stop(); ed.destroy(); },
+    files: () => items.map(it => it.file), current: () => items[cur].file,
+    settings: () => ({ ...form.values, current: items[cur].file, boxes: new Map(items.map(it => [it.file, it.boxes])) }) };
 }
 
 export default {

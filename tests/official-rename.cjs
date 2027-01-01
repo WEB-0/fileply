@@ -45,7 +45,7 @@ const files = [
     const picker = tool.locator('input[type=file]');
     const front = tool.getByRole('checkbox', { name: '앞부분 지우기' });
     const back = tool.getByRole('checkbox', { name: '뒷부분 지우기' });
-    const keep = tool.getByRole('checkbox', { name: /구분 남기기/ });
+    const keep = tool.getByLabel('본문·첨부 표시');
     const save = tool.locator('.rn-save');
     const clear = tool.getByRole('button', { name: '목록 비우기' });
     const preview = () => tool.locator('.rn-entry bdi').allTextContents();
@@ -72,11 +72,15 @@ const files = [
         el.scrollWidth <= el.clientWidth + 1), 'overflow at ' + width);
       if (width === 320 || width === 1280) await capture('preview-' + width);
     }
-    await keep.check();
-    assert.deepEqual((await preview()).slice(0, 3), [
-      '(정보) 안내(수정안).hox', '수업(STEAM)_안내 (본문).pdf', '신청서(서식) (붙임 2).xlsx',
-    ]);
-    await keep.uncheck();
+    for (const [choice, names] of [
+      ['본문·첨부·정보 모두 남기기', ['(정보) 안내(수정안).hox', '수업(STEAM)_안내 (본문).pdf', '신청서(서식) (붙임 2).xlsx']],
+      ['붙임·첨부만 남기기', ['안내(수정안) (2).hox', '수업(STEAM)_안내.pdf', '신청서(서식) (붙임 2).xlsx']],
+      ['번호까지 남기고 본문 표시만 지우기', ['(예시기관-21) 안내(수정안).hox', '수업(STEAM)_안내 (예시기관-22).pdf', '신청서(서식) (예시기관-23 (붙임 2)).xlsx']],
+    ]) {
+      await keep.selectOption({ label: choice });
+      assert.deepEqual((await preview()).slice(0, 3), names);
+    }
+    await keep.selectOption({ label: '모두 지우기' });
     await front.uncheck();
     assert.deepEqual((await preview()).slice(0, 2), [files[0].name, '가상부서_수업(STEAM)_안내.pdf']);
     await back.uncheck();

@@ -76,7 +76,8 @@ export default {
     const output = panel(),
       trim = check('앞뒤 공백 무시', 'Ignore surrounding spaces'),
       threshold = h('input', { class: 'inp', type: 'number', min: 0, max: 255, value: 10 });
-    const initial = [...(ctx.initialFiles || [])];
+    const initial = [...(ctx.initialFiles || [])], kept = ctx.modeDrafts?.get(ctx.id);
+    if (initial.length === 1 && initial[0] === kept?.after) initial.unshift(null);
     let revision = 0;
     function invalidate() {
       revision++;
@@ -84,6 +85,8 @@ export default {
     }
     output.setAttribute('aria-live','polite');
     threshold.required = true;
+    if (kept?.threshold) threshold.value = kept.threshold;
+    trim.input.checked = !!kept?.trim;
     threshold.addEventListener('input',invalidate);
     trim.input.addEventListener('change',invalidate);
     const inputs = [0, 1].map((i) => {
@@ -113,9 +116,10 @@ export default {
         invalidate();
       }
       picker.addEventListener('change', () => show(true));
-      show(true);
+      text.value = kept?.texts?.[i] ?? '';
+      show(!kept?.pasted?.[i]);
       return {
-        text, file:() => text.hidden ? current() : null,
+        text, current, pasted:() => !text.hidden, file:() => text.hidden ? current() : null,
         reset() {
           initial[i] = null;
           label.textContent = picker.value = text.value = '';
@@ -192,6 +196,8 @@ export default {
     const reset = btn(t('비우기', 'Clear'), () => {
       inputs.forEach(input => input.reset());
     });
+    ctx.shareForm?.(() => inputs.map(v => v.current()).filter(Boolean), () => ({ after: inputs[1].current() ?? null,
+      texts: inputs.map(v => v.text.value), pasted: inputs.map(v => v.pasted()), trim: trim.input.checked, threshold: threshold.value }));
     fill(
       root,
       h(

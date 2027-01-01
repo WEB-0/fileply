@@ -52,6 +52,11 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
         name: '교육지원청_동아리 운영 계획(수정안) (여의도중-124 (본문)).hwp',
         mimeType: 'application/octet-stream', buffer: Buffer.from('offline copy'),
       });
+      if (tool === 'batch-rename') {
+        await p.getByRole('button', { name: '직접 설정', exact: true }).click();
+        await p.getByLabel('앞부분 기준값').fill('_');
+        await p.getByLabel('뒷부분 기준값').fill('(');
+      }
       assert.deepEqual(await p.locator('.rn-entry bdi').allTextContents(), ['동아리 운영 계획(수정안).hwp']);
       const [download] = await Promise.all([p.waitForEvent('download'), p.locator('.rn-save').click()]);
       assert.equal(await download.failure(), null);

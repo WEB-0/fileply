@@ -34,17 +34,7 @@ export function officialParts(stem) {
   if (!match || !/\p{L}/u.test(match[1])) return null;
   const subject = stem.slice(split + 1, end);
   if (!subject.trim()) return null;
-  return { sender: stem.slice(0, split + 1), subject, route: match[1], label: match[2]?.trim() || '', end };
-}
-
-function official(stem, rule) {
-  const doc = officialParts(stem);
-  if (!doc) return null;
-  const { sender, subject, route, label } = doc;
-  const keep = label === '본문' ? rule.body : rule.attachments !== false;
-  const tag = label && keep ? '(' + label + ')' : '';
-  const tail = rule.route ? '(' + route + (tag ? ' ' + tag : '') + ')' : tag;
-  return (rule.sender ? sender : '') + subject.trim() + (tail ? ' ' + tail : '');
+  return { sender: stem.slice(0, split + 1), subject, number: match[1].trim(), end };
 }
 
 // A repeated delimiter is counted from the corresponding outside edge.
@@ -104,7 +94,6 @@ function distance(stem, side, left) {
 }
 
 function editedStem(stem, rule) {
-  if (rule.mode === 'official') return official(stem, rule);
   if (rule.mode === 'range' && rule.find) {
     const i = stem.indexOf(rule.find);
     if (i < 0 || i !== stem.lastIndexOf(rule.find)) return null;

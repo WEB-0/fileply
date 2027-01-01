@@ -20,7 +20,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf _photo-slides pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
+          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf image-to-hwpx _photo-slides pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx docx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(

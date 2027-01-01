@@ -255,6 +255,13 @@ function mount(root,ctx) {
   ctx.currentFiles=()=>source?[source.file]:[];
   bindSaveShortcut(ctx,root,()=>!editor.hidden,exportGif);
   ctx.onCleanup(release);
-  if (ctx.initialFiles?.length) open(ctx.initialFiles[0],ctx.modeDrafts.get(ctx.id));
+  ctx.shareForm?.(ctx.currentFiles,()=>({file:duration ? source?.file : null,
+    start:start.value,end:end.value,size:size.value,fps:fps.value}));
+  const kept=ctx.modeDrafts.get(ctx.id);
+  if (kept?.size) { size.value=kept.size; fps.value=kept.fps; }
+  if (ctx.initialFiles?.length) {
+    const [file]=ctx.initialFiles;
+    open(file,kept?.file===undefined || kept.file===file ? kept : undefined);
+  }
 }
 export default {mount,help:[t.tip,t.help,t.note]};

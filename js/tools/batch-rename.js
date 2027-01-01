@@ -12,7 +12,6 @@ const select = (label, choices, onchange) => h('select', { class: 'inp', 'aria-l
 const field = (label, ...kids) => h('label', { class: 'rn-field' }, label, ...kids);
 const hint = (...text) => h('p', { class: 'rn-hint' }, ...text);
 const modes = [
-  ['official', t('공문 자동 정리', 'Korean documents')],
   ['range', t('범위 선택', 'Select a range')],
   ['manual', t('직접 설정', 'Custom rules')],
 ];
@@ -33,13 +32,13 @@ export default {
   multiple: true,
   accept: '',
   help: [
-    t('공문은 기관명_제목 (학교-번호 (본문)) 형식에서 제목과 붙임 정보를 남깁니다.', 'Recognizes Korean official document names with a sender, subject and routing stamp.'),
     t('범위 선택에서 대표 파일을 고르고 남길 부분을 드래그하세요. 구분자가 다르면 글자 수 기준을 써 보세요.', 'Choose a sample and drag across the text to keep. Try character counts when separators differ.'),
     t('직접 설정에서는 구분자도 함께 지웁니다. 입력한 글자는 정규식 없이 그대로 찾습니다.', 'Custom cuts include the separator. Find and replace uses literal text.'),
     t('변경되지 않은 파일도 ZIP에 들어갑니다. 뺄 파일은 목록에서 지우세요.', 'The ZIP includes unchanged files. Remove any files you do not want.'),
   ],
   mount(root, ctx) {
-    let files = [], rows = [], mode = 'official', sample, range, page = 0, job;
+    const kept = ctx.modeDrafts?.get(ctx.id);
+    let files = [], rows = [], mode = kept?.mode ?? 'range', sample, range, page = 0, job;
     const perPage = 50;
     const view = h('div', { class: 'rn' });
     const zone = dropzone({ multiple: true, onFiles: add,
@@ -50,19 +49,6 @@ export default {
     const bar = h('div', { class: 'rn-bar' }, zone, total);
     const tabs = modes.map(([id, text]) => button(text, () => switchMode(id), 'rn-mode'));
     const nav = h('div', { class: 'rn-tabs', role: 'group', 'aria-label': t('변경 방식', 'Rename mode') }, tabs);
-    const flags = {};
-    function toggle(id, text) {
-      flags[id] = h('input', { type: 'checkbox', checked: true, onchange: update });
-      return h('label', null, flags[id], text);
-    }
-    const demo = h('div', { class: 'rn-example' });
-    const auto = h('div', { class: 'rn-pane' }, demo,
-      h('div', { class: 'rn-checks' },
-        toggle('sender', t('발신기관 제거', 'Remove sender')),
-        toggle('route', t('수신기관·문서번호 제거', 'Remove recipient and number')),
-        toggle('body', t('본문 표시 제거', 'Remove body label')),
-        toggle('attachments', t('붙임 번호 유지', 'Keep attachment labels'))),
-      hint(t('공문 형식이 아닌 파일은 그대로 둡니다. 다른 형식은 범위 선택이나 직접 설정을 이용하세요.', 'Other names stay unchanged. Use range selection or custom rules for other formats.')));
 
     const picker = select(t('대표 파일', 'Sample file'), [], () => {
       sample = files[picker.selectedIndex];
@@ -134,18 +120,20 @@ export default {
         ['marker', left ? t('첫 구분자까지', 'Through first separator') : t('마지막 구분자부터', 'From last separator')],
         ['count', t('글자 수', 'Character count')],
         ['literal', t('일치하는 문구만', 'Exact text at edge')],
-      ], () => {
-        input.value = '';
-        input.type = type.value === 'count' ? 'number' : 'text';
-        input.placeholder = type.value === 'count' ? '0' : type.value === 'literal' ? title : left ? '_' : '(';
-        update();
-      });
+      ], () => { set(type.value, ''); update(); });
+      function set(by, value) {
+        type.value = by;
+        input.type = by === 'count' ? 'number' : 'text';
+        input.placeholder = by === 'count' ? '0' : by === 'literal' ? title : left ? '_' : '(';
+        input.value = value;
+      }
       const input = text(left ? '_' : '(');
       input.min = 0;
       input.step = 1;
       input.setAttribute('aria-label', title + t(' 기준값', ' value'));
       return {
         el: h('div', { class: 'rn-cut' }, field(title + t(' 삭제', ' cut'), type), input),
+        set, entered: () => [type.value, input.value],
         read: () => !input.value ? null : { type: type.value, value: type.value === 'count' ? input.valueAsNumber : input.value.normalize('NFC') },
       };
     }
@@ -159,10 +147,8 @@ export default {
       hint(t('필요한 칸만 채우세요. 구분자도 함께 지웁니다. 기준이 맞지 않거나 이름이 비면 원래 이름을 유지합니다.', 'Fill only the fields you need. Cuts include separators. Unmatched or empty results keep their original names.')));
     function readRule() {
       if (mode === 'range') return selectionRule();
-      if (mode === 'manual') return { mode, left: left.read(), right: right.read(),
+      return { mode, left: left.read(), right: right.read(),
         find: find.value.normalize('NFC'), replace: replace.value, prefix: prefix.value, suffix: suffix.value };
-      return { mode, sender: !flags.sender.checked, route: !flags.route.checked, body: !flags.body.checked,
-        attachments: flags.attachments.checked };
     }
 
     const stats = h('span', { class: 'rn-stats', role: 'status' });
@@ -178,16 +164,18 @@ export default {
       h('div', { class: 'rn-row rn-actions' },
         h('div', null, hint(t('변경 없는 파일도 포함합니다. 같은 이름에는 번호가 붙습니다.', 'Includes unchanged files. Duplicates are numbered.')), notice),
         save, stop));
-    const settings = h('div', { class: 'rn-settings' }, nav, auto, rangePane, manual);
+    const settings = h('div', { class: 'rn-settings' }, nav, rangePane, manual);
     const content = h('div', { class: 'rn-content' }, bar, settings);
     view.append(content, preview);
     root.append(view);
+    const plain = { operation, strategy, find, replace, prefix, suffix };
     ctx.currentFiles = () => files.slice();
+    ctx.shareForm?.(ctx.currentFiles, () => ({ mode, sample, range, left: left.entered(), right: right.entered(),
+      plain: Object.fromEntries(Object.entries(plain).map(([k, input]) => [k, input.value])) }));
     ctx.onCleanup(() => { job?.abort(); files = []; rows = []; });
     function switchMode(id) {
       mode = id;
       tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(modes[i][0] === id)));
-      auto.hidden = id !== 'official';
       rangePane.hidden = id !== 'range' || !files.length;
       manual.hidden = id !== 'manual';
       page = 0;
@@ -220,10 +208,6 @@ export default {
     function update() {
       const rule = readRule();
       rows = planNames(files, rule);
-      if (mode === 'official') {
-        const name = '교육지원청_동아리 운영 계획(수정안) (여의도중-124 (본문)).hwp';
-        fill(demo, h('span', null, name), icon('arrowR'), h('b', null, planNames([{name}], rule)[0].name));
-      }
       if (mode === 'range' && rule) {
         inferred.append(h('strong', null, icon('arrowR'), rows[picker.selectedIndex].name));
       }
@@ -283,6 +267,17 @@ export default {
         job = null;
         stop.hidden = true;
         content.inert = table.inert = pages.inert = clear.disabled = save.disabled = false;
+      }
+    }
+    if (kept) {
+      left.set(...kept.left);
+      right.set(...kept.right);
+      for (const k in plain) plain[k].value = kept.plain[k];
+      if (ctx.initialFiles?.includes(kept.sample)) {
+        sample = kept.sample;
+        resetRange();
+        range = kept.range;
+        if (range) example.setSelectionRange(...range);
       }
     }
     add(ctx.initialFiles || []);

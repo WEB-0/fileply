@@ -30,11 +30,11 @@ The direct EXE downloads updates automatically when **앱 자동 업데이트** 
 
 `여의도중_융합교육(STEAM) 연수 안내 [여의도중-123 (본문)].pdf` → `융합교육(STEAM) 연수 안내.pdf`
 
-When the document number comes at the end, Fileply also removes everything through the first underscore. Turn off **Remove prefix** if that text belongs to the title. Select **Keep document type labels** to retain attachment numbers.
+When the document number comes at the end, Fileply also removes everything through the first underscore. Turn off **Remove prefix** if that text belongs to the title. To retain attachment numbers, set **Document type labels** to **Keep attachment labels**. **Keep the number without the body label** retains the document number as well.
 
-In [Batch rename files](https://fileply.kr/?lang=en#/batch-rename), choose **Select a range** and drag over the text to keep in a sample filename. Use **Custom rules** to replace text or add a prefix or suffix.
+For other files, open the [Batch rename](https://fileply.kr/?lang=en#/batch-rename) tab, choose **Select a range** and drag over the text to keep in a sample filename. Use **Custom rules** to replace text or add a prefix or suffix.
 
-Both tools save copies with the original contents and extensions. Review the **New name** column. Fileply numbers duplicate names and includes unchanged files in the ZIP. Remove any files you want to exclude. For a single official document, choose **Save one copy** to skip the ZIP.
+Both tabs save copies with the original contents and extensions. Review the **New name** column. Fileply numbers duplicate names and includes unchanged files in the ZIP. Remove any files you want to exclude. For a single official document, choose **Save one copy** to skip the ZIP.
 
 ## Storage cleanup
 
@@ -74,6 +74,8 @@ Duplicate detection compares same-size ordinary files byte for byte and shows wh
 ## Settings and folders
 
 Use **Save settings** in a tool and open it again from **Favorites → My tasks** on Home. Select compatible files first or add them in the tool. Only the preset name and supported settings are saved in your browser. Avoid sensitive names. Select the preset and use the trash icon to delete it.
+
+In tools with tabs, your files and settings stay when you switch to another tab.
 
 After a reload in a tool with presets, reselect your sources to reuse compatible options or choose **Start with defaults**. Temporary tab settings exclude files, names, passwords, text, page ranges and results.
 
@@ -161,7 +163,7 @@ Only nearby pages keep small preview bitmaps. The export resolution is independe
 
 [Hangul to Word](https://fileply.kr/?lang=en#/hwp-batch) preserves basic text and paragraph styles, tables and supported pictures in whole-document exports. [Word to Hangul](https://fileply.kr/?lang=en#/word-batch) retains editable text, emphasis and basic tables. Local pictures are embedded in paragraphs and table cells. Unsupported pictures become descriptions.
 
-[Images to HWPX](https://fileply.kr/?lang=en#/image-to-hwpx) puts one photo on each page. Optional headings use photo numbers or file names and remain editable as text.
+[Images to document](https://fileply.kr/?lang=en#/image-to-hwpx) puts one photo on each page when you choose the HWPX format. Optional headings use photo numbers or file names and remain editable as text.
 
 [Fill an HWP template](https://fileply.kr/?lang=en#/hwp-copies) makes a separate HWPX file for each line. Enter the exact placeholder, such as `{{name}}`, then one name per line. Check the formatting before sharing.
 
@@ -189,11 +191,15 @@ For PDF, HWPX and PPT, several photos go into one file, one on each page. For ot
 
 Under **Quality**, **High** gives a better picture in a larger file. JPG, PPM, PBM, PCX and HDR have no transparency, so clear areas become white.
 
+### Scan paper documents
+
+In [Scan documents](https://fileply.kr/?lang=en#/image-scan), choose photos or press **Use the camera** to take one page after another. Fileply finds the four corners, straightens the page and clears shadows. Drag a handle if a corner is off. Combine the pages in one PDF or save them as JPG. Photos stay on the device.
+
 ### Enhance and create
 
 [Photo report](https://fileply.kr/?lang=en#/photo-report) places 1, 2, 4, 6 or 8 photos per page. Sort by capture time, add captions and export editable HWPX and PDF.
 
-[AI photo tools](https://fileply.kr/?lang=en#/ai-cutout) isolate a subject on a transparent background or enlarge small images 3×. Check details against the original before saving a PNG. The output limit is 16 MP and 8,192 pixels per side. On first use the browser downloads the model and runtime. Photos stay on the device.
+The **Keep the subject** tab of [Remove background](https://fileply.kr/?lang=en#/ai-cutout) isolates a subject on a transparent background. The **AI enhance** tab of [Adjust photos](https://fileply.kr/?lang=en#/ai-enhance) enlarges small images 3×. Check details against the original before saving a PNG. The output limit is 16 MP and 8,192 pixels per side. On first use the browser downloads the model and runtime. Photos stay on the device.
 
 [Develop RAW](https://fileply.kr/?lang=en#/image-adjust) with exposure and white balance controls. Export 8-bit JPG, PNG or WebP, or save the current development as a 16-bit RGB TIFF before applying color filters. Full size is limited to 100 MB and 60 MP. Half size accepts up to 200 MB and 160 MP on supported hardware. If RAW decoding fails, you can opt into an embedded JPEG when available.
 

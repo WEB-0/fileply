@@ -85,6 +85,8 @@ async function mount(root, ctx) {
     hist: [], hi: -1, dirty: false, edit: null, drag: null, token: 0, images: new Map(), clip: null, urls: [], uid: 0,
   };
   let source, measure, scan, forms, navigation = 0;
+  // While a file is open, this screen has the tools of all its tabs, and the tabs are hidden.
+  ctx.currentFiles = () => st.doc ? [st.file] : [];
   ctx.hasUnsavedChanges = () => !!st.doc && (st.dirty || !!st.edit || !!source?.dirty() || !!measure?.dirty());
   const style = {
     text: { color: '#111111', size: 14, bold: false, align: 'left', underline: false },

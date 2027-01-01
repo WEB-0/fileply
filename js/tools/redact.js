@@ -93,6 +93,10 @@ async function mount(root, ctx) {
     ed = strip = ui = null; st.doc = null;
   }
   ctx.onCleanup(close);
+  ctx.shareForm?.(() => st.doc ? [st.file] : [], () => {
+    const { file, pageNo, boxes, color, dpi, all, rrnBack } = st;
+    return { file: st.doc && file, pageNo, boxes, color, dpi, all, rrnBack };
+  });
 
   function showStart() {
     fill(host, dropzone({ accept: ACCEPT.pdf, title: uiText('PDF를 골라 주세요'), hint: uiText('이름·주민등록번호·연락처 등을 가릴 PDF를 여기로 끌어다 놓거나 눌러서 고르세요'), onFiles: fs => load(fs[0]) }));
@@ -104,9 +108,12 @@ async function mount(root, ctx) {
       if (!ctx.active) { doc.destroy(); return; }
       close();
       Object.assign(st, { file, doc, pageNo: 1, boxes: Array.from({ length: doc.numPages }, () => []) });
-      build();
       const review = ctx.modeDrafts?.get('reviewPages');
-      await goPage(review?.file === file ? review.hits[0] : 1);
+      const kept = ctx.modeDrafts?.get(ctx.id);
+      if (kept?.file === file) Object.assign(st, kept);
+      else if (review?.file === file) st.pageNo = review.hits[0];
+      build();
+      await goPage(st.pageNo);
     } catch (e) { toast(describeError(e), 'error'); }
   }
 

@@ -97,7 +97,9 @@ async function open([file], api) {
   const cutout = api.ctx.id === 'ai-cutout';
   const {prev, W, H} = await loadItem(file);
   if (!api.ctx.active) throw new DOMException('Stopped','AbortError');
-  let active = null, result = null, mask, showingOriginal = false, closed = false;
+  // Keep the work of the model while another tab is open.
+  const kept = api.kept([file]);
+  let active = null, mask = kept?.mask, result = mask ? prev : kept?.result ?? null, showingOriginal = false, closed = false, handed;
   const view = newCanvas(1,1);
   view.className='checker';
   view.style.maxWidth='100%';
@@ -110,8 +112,8 @@ async function open([file], api) {
   const status = h('p',{class:'note',role:'status'});
   const meter = h('progress',{max:1,hidden:true,style:{width:'100%'}});
   const compare = holdButton(t('원본과 비교','Compare original'), () => {showingOriginal=true; paint();}, () => {showingOriginal=false; paint();});
-  const noise = h('input',{type:'checkbox',checked:true});
-  const amount = h('input',{type:'range',min:-65,max:65,value:0,style:{width:'100%'}, oninput:paint});
+  const noise = h('input',{type:'checkbox',checked:kept?.noise ?? true});
+  const amount = h('input',{type:'range',min:-65,max:65,value:kept?.amount ?? 0,style:{width:'100%'}, oninput:paint});
   const tuning = h('label',{class:'field',hidden:true},t('피사체 영역 조절','Adjust subject boundary'),amount);
   const action = h('button',{class:'btn btn-primary btn-block btn-lg',onclick:run},
     cutout ? t('AI로 배경 제거','Remove background') : t('AI로 3배 확대','Enhance 3×'));
@@ -154,7 +156,7 @@ async function open([file], api) {
     else if (!result && !active) status.textContent = cutout ? 'PNG · '+dims(W,H) : 'PNG · '+dims(W*3,H*3);
   }
   function discard() {
-    if (result && result !== prev) result.width=0;
+    if (result && result !== prev && result !== handed) result.width=0;
     result=null; mask=null; showingOriginal=false;
   }
   noise.onchange = () => { discard(); refresh(); paint(); };
@@ -204,9 +206,11 @@ async function open([file], api) {
       save.disabled=noise.disabled=amount.disabled=false;
     }
   }
-  api.ctx.shareInputs?.(() => closed ? [] : [file]);
   refresh(); paint();
-  return {el:layout,shown:fit,destroy() {
+  return {el:layout,shown:fit,files:() => [file],settings() {
+    handed=result;
+    return {noise:noise.checked,amount:+amount.value,mask,result:cutout ? null : result};
+  },destroy() {
     closed=true; active?.abort(); fit.stop(); discard(); prev.width=view.width=0;
   }};
 }

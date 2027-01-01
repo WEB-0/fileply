@@ -7,6 +7,7 @@ import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
 import { english, uiText, localize } from '../lang.js';
+import { pageOf } from '../groups.js';
 import { recoveryBanner } from './reload.js';
 import { formPresets, choosePreset, safeSettings, supportsSettings } from './presets.js';
 import { fileChoices } from './file-choices.js';
@@ -71,7 +72,7 @@ async function offerFiles(list, accept, multiple, receive, host) {
 
 // ── 파일 놓는 곳 ───────────────────────────────────────────────────────
 /** dropzone({ accept, multiple, title, hint, onFiles, compact, includeUnsupported }) → 요소 */
-export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, onFiles, compact = false, includeUnsupported = false }) {
+export function dropzone({ accept = '', multiple = false, title = uiText('파일 선택'), hint, pick = uiText('파일 선택'), onFiles, compact = false, includeUnsupported = false }) {
   const receive = files => { shelf.remember(files); onFiles(files); };
   const input = h('input', {
     type: 'file', accept, multiple, hidden: true,
@@ -91,7 +92,7 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
   }, input, icon(compact ? 'plus' : 'upload', 'dz-icon'),
     h('div', { class: 'dz-title' }, title),
     compact ? null : h('div', { class: 'dz-hint' }, hint || uiText('여기로 끌어다 놓거나 눌러서 고르세요')),
-    compact ? null : h('span', { class: 'dz-pick' }, uiText('파일 선택'), icon('plus')));
+    compact ? null : h('span', { class: 'dz-pick' }, pick, icon('plus')));
   // Compact pickers can replace an active selection or edit a secondary field.
   if (!compact) intakes.set(el, { accept, multiple, receive });
   return el;
@@ -514,7 +515,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   const single = inputs.length === 1 && outputs.length === 1;
   const paired = inputs.length === outputs.length && (ctx?.id === 'compress' ||
     ['image-resize','image-compress','image-convert','image-adjust','image-rotate','image-crop','image-exif',
-      'image-mosaic','image-scan','image-watermark','image-remove-bg'].includes(ctx?.id));
+      'image-mosaic','image-scan','camera','image-watermark','image-remove-bg'].includes(ctx?.id));
   const sources = single || paired ? inputs : [];
   if (ctx?.active && inputs.length) {
     shelf.remember(results, true, sources);
@@ -633,7 +634,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
   // 이 결과로 다른 도구 이어 하기
   let next = null;
   if (ctx && ctx.go) {
-    const available = files => actionsFor(files).filter(id => (!review || id !== 'share-check') && (id !== ctx.id || id === 'share-check') && ctx.tool(id));
+    const available = files => actionsFor(files).filter(id => (!review || id !== 'share-check') && (pageOf(id) !== pageOf(ctx.id) || id === 'share-check') && ctx.tool(id));
     const all = available(results);
     if (all.length || (results.length > 1 && results.some(file => available([file]).length))) {
       const buttons = h('div', { class: 'next-buttons' });
@@ -706,7 +707,7 @@ function textPreview(text) {
  * def (도구 모듈의 export default):
  *   accept        받을 파일(기본 PDF)            multiple   여러 개 받기
  *   min           최소 파일 수(기본 1)           sortable   순서 바꾸기(기본: multiple 이면 켬)
- *   dropTitle, dropHint                         action     실행 단추 글자
+ *   dropTitle, dropHint                         action     실행 단추 글자(문자열 또는 (옵션) => 문자열)
  *   options       필드 배열 또는 (ctx) => 배열
  *   preview       async ({ files, opts, ctx }) => 캔버스|요소   (옵션을 바꿀 때마다 다시 그림)
  *   run           async ({ files, opts, progress, ctx }) => 결과 | 결과 배열   결과 = { name, blob | bytes | text }
@@ -719,7 +720,7 @@ export function mountSimpleTool(root, def, ctx) {
   const multi = !!def.multiple;
   const sortable = def.sortable ?? multi;
   const fields = (typeof def.options === 'function' ? def.options(ctx) : def.options) || [];
-  const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { updatePreview(); }, () => st.files);
+  const form = optionsForm(fields, { ...ctx.preset, ...ctx.modeDrafts?.get(ctx.id) }, () => { nameAction(); updatePreview(); }, () => st.files);
   let previous = ctx.modeDrafts?.get('recovered');
   ctx.currentFiles = () => st.files.slice();
   if (supportsSettings(ctx.id)) ctx.readOptions = () => safeSettings(fields, form.values);
@@ -742,7 +743,10 @@ export function mountSimpleTool(root, def, ctx) {
         dialog.then(() => { copy.width = copy.height = 0; });
       }}, icon('zoomIn'), t('크게 보기','Enlarge'))),
     h('div', { class:'preview-stage' })) : null;
-  const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run }, def.action || uiText('실행하기'));
+  const runBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: run });
+  function nameAction() {
+    runBtn.textContent = (typeof def.action === 'function' ? def.action(form.values) : def.action) || uiText('실행하기');
+  }
   const options = h('div', { class: 'work-options', tabIndex: -1 },
     fields.length ? h('div', { class: 'settings-head' },
       h('h2', {class:'panel-h'}, icon('sliders'), t('작업 설정','Settings')),
@@ -920,7 +924,7 @@ export function mountSimpleTool(root, def, ctx) {
     st.files = [];
     fill(stage, previous ? recoveryBanner(()=>{ previous = null; big.focus(); }) : null, big);
    }
-  function showWork() { fill(stage, work); renderList(); updatePreview(); }
+  function showWork() { nameAction(); fill(stage, work); renderList(); updatePreview(); }
 
   function revealStage() {
     if (stage.isConnected && matchMedia('(max-width:660px)').matches &&

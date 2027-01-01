@@ -1,13 +1,19 @@
 import { goalResults } from './goals.js';
-import { CATEGORIES, MENU, TOOLS } from './registry.js';
-import { groupFor, partsOf, placeOf } from './groups.js';
+import { CATEGORIES, MENU, TOOLS, getTool } from './registry.js';
+import { byOrder, groupFor, groups, modeOf, pageOf, partsOf, placeOf } from './groups.js';
 import { catalogMatcher, searchWords } from './search.js';
 
-// All tools has the same sections as the side menu, and each entry has one home there.
+// All tools has the same sections as the side menu, and each entry has one home there. A merged tool
+// for two kinds of files, such as PDFs and photos, also stands in the other section, and opens at that tab.
 export function sectionsFor(entries) {
+  const merged = groups.filter(family => family.merged && entries.some(tool => tool.id === family.id));
   return MENU.map(group => {
     const own = entries.filter(tool => placeOf(tool.cat).group === group);
-    const parts = partsOf(group, own);
+    for (const { id, items } of merged) {
+      const mode = items.find(item => placeOf(getTool(item.id).cat).group === group);
+      if (mode && !own.some(tool => tool.id === id)) own.push(getTool(pageOf(mode.id)));
+    }
+    const parts = partsOf(group, own.sort(byOrder));
     return { ...group, parts, tools: parts.flatMap(part => part.tools) };
   }).filter(section => section.tools.length);
 }
@@ -41,25 +47,41 @@ export function searchCatalog(tools, query, individual = false, files = []) {
   const needle = normalize(query);
   const tokens = searchWords(query).filter(word => /^[a-z][a-z0-9]{2,}$/.test(word) && vocabulary.has(word));
   const found = new Map();
-  for (const tool of tools) {
-    const family = groupFor(tool.id);
+  for (const [place, tool] of tools.entries()) {
+    const family = individual || modeOf(tool.id)?.own ? null : groupFor(tool.id);
     const { id, name, terms, full, words } = index.get(tool.id);
-    const key = !individual && family ? family.id : tool.id;
-    const primary = family?.id === tool.id;
     const exact = needle === name || needle === id;
     if (!exact && !tokens.every(token => words.some(word => word.startsWith(token)))) continue;
-    const score = exact ? 6 : matches(name) ? 4 : matches(terms) ? 3 : matches(full) ? 1 : 0;
-    const grouped = primary && matches(normalize(family.title));
-    if (!score && !grouped) continue;
-    const previous = found.get(key);
-    const rank = Math.max(score, grouped ? 2 : 0);
-    if (previous && previous.rank > rank) continue;
-    const tied = previous?.rank === rank;
-    const best = tied && !primary ? previous.tool : tool;
-    const showGroup = !individual && family && !exact && (tied || (grouped && score <= 2));
-    found.set(key, { rank, tool: showGroup ? { ...best, title: family.title, desc: family.desc } : best });
+    // The name of a group counts for the first of its tools.
+    const title = family?.id === tool.id ? normalize(family.title) : '';
+    const named = !!title && matches(title);
+    const score = exact || needle === title ? 6 : matches(name) ? 4 : matches(terms) ? 3 : named ? 2 : matches(full) ? 1 : 0;
+    if (!score) continue;
+    const key = family?.id ?? tool.id;
+    found.set(key, [...found.get(key) ?? [], { tool, family, score, named, whole: !exact && (score === 6 || score === 2), place }]);
   }
-  return [...found.values()].sort((a, b) => b.rank - a.rank).map(entry => entry.tool);
+  return [...found.values()].map(hits => hits[0].family ? oneEntry(hits) : hits[0])
+    .sort((a, b) => b.score - a.score || a.place - b.place).map(entry => entry.tool);
+}
+
+// The entry for a group opens the best of its tools, and has the name of that one or of the group.
+function oneEntry(hits) {
+  const { family } = hits[0], named = hits.some(hit => hit.named);
+  // A page without a tab has no name of its own here, when the name of its tool says it as well.
+  if (named) for (const hit of hits) if (hit.score === 4 && modeOf(hit.tool.id).inside) hit.score = 3;
+  const top = Math.max(...hits.map(hit => hit.score));
+  const equal = hits.filter(hit => hit.score === top);
+  const best = equal.find(hit => hit.tool.id === family.id) ?? equal[0];
+  let whole = best.whole || equal.length > 1, score = top, { place } = hits[0];
+  // The title of a merged tool is the one on its page, so it counts as much as that of a tab.
+  if (family.merged && named) {
+    score = Math.max(top, 4);
+    whole ||= top < 4;
+  } else if (family.merged) {
+    place = best.place;
+    whole ||= top < 6 && hits.filter(hit => hit.score > 2).length > 1;
+  }
+  return { tool: whole ? { ...best.tool, title: family.title, desc: family.desc } : best.tool, score, place };
 }
 
 // Only combine suggestions when the current selection can be used in every
@@ -68,9 +90,9 @@ export function compactChoices(tools) {
   const ids = new Set(tools.map(tool => tool.id));
   return tools.flatMap(tool => {
     const family = groupFor(tool.id);
-    if (!family?.shared || !ids.has(family.id)) return [tool];
+    if (!family?.shared || !ids.has(family.id) || modeOf(tool.id).own) return [tool];
     if (family.id !== tool.id) return [];
-    if (!family.items.slice(1).some(item => ids.has(item.id))) return [tool];
+    if (!family.items.slice(1).some(item => ids.has(item.id) && !item.own)) return [tool];
     return [{ ...tool, title: family.title, desc: family.desc }];
   });
 }

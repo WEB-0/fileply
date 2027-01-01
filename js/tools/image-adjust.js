@@ -67,8 +67,8 @@ export function adjustCanvas(src, s) {
 }
 
 async function open(files, api) {
-  const items = [];
-  let raw = {ev:0,wb:'camera',half:false};
+  const items = [], kept = api.kept(files);
+  let raw = kept?.raw ?? {ev:0,wb:'camera',half:false};
   const load = async (f, options = raw) => {
     let it;
     if(isRaw(f)) {
@@ -89,7 +89,7 @@ async function open(files, api) {
     return it;
   };
   for (const f of files) items.push(await load(f));
-  let cur = 0, holding = false;
+  let cur = Math.max(0, files.indexOf(kept?.current)), holding = false;
 
   const view = newCanvas(1, 1);
   const wrap = h('div', { class: 'ix-wrap checker' }, view);
@@ -105,9 +105,9 @@ async function open(files, api) {
     { id: 'invert', type: 'check', label: uiText('색 반전'), default: false },
     { type: 'heading', label: uiText('저장') },
     ...FORMAT_FIELDS,
-  ], {}, (v, id) => { if (id !== 'format' && id !== 'quality') render(); });
+  ], kept, (v, id) => { if (id !== 'format' && id !== 'quality') render(); });
 
-  let auto = false;
+  let auto = !!kept?.auto;
   const settings = () => ({ ...form.values, auto });
   const draw = () => {
     const it = items[cur], c = holding ? it.small : adjustCanvas(it.small, settings());
@@ -138,7 +138,7 @@ async function open(files, api) {
       choices:[['camera',english?'As shot':'카메라 설정'],['auto',english?'Auto':'자동']]},
     {type:'range',id:'ev',label:english?'Exposure':'노출',min:-3,max:3,step:.25,default:0,unit:' EV'},
     {type:'check',id:'half',default:false,label:english?'Half width and height':'가로·세로 절반 크기',hint:english?'Required for very large files (up to 200 MB / 160 MP input).':'큰 파일은 이 설정이 필요해요. 최대 200MB · 1억 6천만 화소까지 시도할 수 있어요.'},
-  ],{},()=>{ develop.disabled = false; runBtn.disabled = depth.disabled = true; });
+  ],raw,()=>{ develop.disabled = false; runBtn.disabled = depth.disabled = true; });
   const develop = h('button',{class:'btn btn-block',type:'button',disabled:true,async onclick(){
     const next={...rawForm.values};
     if(!next.half && items.some(it=>it.large))return toast(english?'Enable half size for large RAW images.':'큰 RAW 파일은 절반 크기를 선택해 주세요.','warn');
@@ -160,7 +160,7 @@ async function open(files, api) {
   const rawPanel=h('div',{class:'panel'},rawForm.el,develop,depth,h('p',{class:'note'},english
     ? 'Applies to RAW files only. Original format saves an 8-bit JPG. Camera and compression support varies.'
     : 'RAW에만 적용해요. 원래 형식을 선택하면 8비트 JPG로 저장해요. 카메라 기종과 압축 방식에 따라 열리지 않을 수 있어요.'));
-  const autoBtn = h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { auto = !auto; autoBtn.classList.toggle('on', auto); draw(); } }, icon('spark'), uiText('자동 보정'));
+  const autoBtn = h('button', { type: 'button', class: 'btn btn-sm' + (auto ? ' on' : ''), onclick: () => { auto = !auto; autoBtn.classList.toggle('on', auto); draw(); } }, icon('spark'), uiText('자동 보정'));
   const resetBtn = h('button', {
     type: 'button', class: 'btn btn-sm',
     onclick: () => {
@@ -233,7 +233,8 @@ async function open(files, api) {
       h('button', { class: 'btn btn-block ix-again', onclick: api.reset }, uiText('다른 이미지'))));
   const el = h('div', { class: 'work' }, main, side);
   show();
-  return { el, add, shown: fit, destroy: () => fit.stop() };
+  return { el, add, shown: fit, destroy: () => fit.stop(), files: () => items.map(it => it.file),
+    current: () => items[cur].file, settings: () => ({ ...settings(), raw, current: items[cur].file }) };
 }
 
 export default {

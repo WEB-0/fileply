@@ -1,9 +1,15 @@
-/* 이미지 편집형 도구(자르기·모자이크·배경 투명·보정·문서 사진) — ix- */
+/* 이미지 편집형 도구(자르기·모자이크·배경 투명·보정·문서 스캔) — ix- */
+/* A second way in, drawn inside the same card but outside the card's own button */
+.dz-pair{display:grid}
+.dz-pair>*{grid-area:1/1}
+.dz-pair .dropzone{justify-content:flex-end;padding-bottom:110px}
+.dz-also{z-index:1;place-self:end center;margin-bottom:44px;padding:13px 23px;border:1.5px solid var(--ink);border-radius:30px;font-size:14px;font-weight:650;color:var(--ink)}
 .ix-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 20px}
 .ix-pane{display:flex;flex-direction:column;gap:14px;padding:16px}
 .ix-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ix-bar .spacer{flex:1}
 .ix-tip{font-size:12.5px;color:var(--muted)}
+.ix-scan .ix-tip{flex:1 1 260px}
 .ix-wrap{display:flex;justify-content:center;align-items:center;background:var(--surface);border-radius:var(--r-md);padding:16px;min-height:240px;position:relative}
 .ix-wrap canvas{display:block;box-shadow:0 2px 14px #23416b1f}
 .ix-wrap.bg-white{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}

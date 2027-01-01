@@ -35,6 +35,7 @@ function mount(root,ctx) {
   const left = h('section',{class:'ig-left'},h('div',{class:'ig-preview'},preview),player,header,strip);
 
   const fields = {};
+  const values = ()=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
   function field(name,label,options,value) {
     const select = h('select',{class:'inp',name,onchange:()=>rebuild()});
     if (options) {
@@ -65,7 +66,7 @@ function mount(root,ctx) {
   root.append(sheet,app);
 
   function setBusy() {
-    const busy = reading || !!job;
+    const busy = !!reading || !!job;
     left.inert = options.inert = empty.inert = save.disabled = busy;
     cancel.hidden = !job;
     save.hidden = !!job;
@@ -74,7 +75,7 @@ function mount(root,ctx) {
   async function add(files) {
     if (job || reading || !files.length) return;
     if (sources.length+files.length>imageGifLimit) return ctx.toast(t.limit,'warn');
-    reading=true;
+    reading=files;
     setBusy();
     const skipped=[];
     try {
@@ -173,12 +174,11 @@ function mount(root,ctx) {
     rebuild(index);
   }
   function rebuild(index=0) {
-    const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
-    sequence=imageSequence(sources,values);
+    sequence=imageSequence(sources,values());
     const {width,height,frames,total}=sequence;
     preview.width=width;
     preview.height=height;
-    paint=imagePainter(sources,sequence,{...values,background:bg.value});
+    paint=imagePainter(sources,sequence,{...values(),background:bg.value});
     timeline.max=frames.length-1;
     summary.textContent=width+' × '+height+' px  ·  '+total/100+t.sec+'  ·  ∞';
     status.textContent='';
@@ -220,7 +220,8 @@ function mount(root,ctx) {
       if (ctx.active) { setBusy(); show(position); }
     }
   }
-  ctx.currentFiles=()=>sources.map(s=>s.file);
+  ctx.currentFiles=()=>[...new Set([...sources.map(s=>s.file),...reading || []])];
+  ctx.shareForm?.(ctx.currentFiles,()=>({...values(),background:bg.value}));
   bindSaveShortcut(ctx,root,()=>!!sources.length,exportGif);
   ctx.onCleanup(()=>{
     clearTimeout(timer);
@@ -228,7 +229,15 @@ function mount(root,ctx) {
     for (const s of sources) s.width=0;
     preview.width=0;
   });
-  if (ctx.initialFiles?.length) add(ctx.initialFiles);
+  if (ctx.initialFiles?.length) add(ctx.initialFiles).then(()=>{
+    const kept=ctx.modeDrafts?.get(ctx.id);
+    if (!kept || !ctx.active || !sources.length) return;
+    bg.value=kept.background;
+    for (const [k,field] of Object.entries(fields)) {
+      if ([...field.options].some(o=>o.value===kept[k])) field.value=kept[k];
+    }
+    rebuild();
+  });
 }
 
 export default {mount,help:[t.hint,t.order,t.help,t.still]};

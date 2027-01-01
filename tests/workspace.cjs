@@ -50,7 +50,11 @@ const assert = require('node:assert/strict');
       }
       await p.click('.browse-all');
       await p.waitForSelector('.catalog h1');
-      assert.equal(await p.locator('.tool-link').count(), Number(await p.locator('.top-nav a[href="#/tools"] small').textContent()));
+      // Merged tools for two kinds of files stand in both sections. The menu counts them once.
+      assert.equal(await p.evaluate(async () => {
+        const { groupFor } = await import('./js/groups.js');
+        return new Set([...document.querySelectorAll('.catalog .tool-link')].map(a => a.getAttribute('href').slice(2)).map(id => groupFor(id)?.id ?? id)).size;
+      }), Number(await p.locator('.top-nav a[href="#/tools"] small').textContent()));
       await p.goto(home + '#/pdf-ask');
       await p.waitForSelector('#search-mode');
       assert.equal(await p.isChecked('form input[type=checkbox]'), false);

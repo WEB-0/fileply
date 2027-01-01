@@ -165,8 +165,8 @@ export function guessMode(canvas) {
 }
 
 async function open(files, api) {
-  const it = await loadItem(files[0]);
-  let bg = null, picking = false, holding = false, result = it.prev, seq = 0;
+  const it = await loadItem(files[0]), kept = api.kept(files);
+  let bg = kept?.bg ?? null, picking = false, holding = false, result = it.prev, seq = 0;
   const srcData = it.prev.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, it.prev.width, it.prev.height);
   const autoBg = detectBg(srcData.data, it.prev.width, it.prev.height);
 
@@ -211,7 +211,7 @@ async function open(files, api) {
     { id: 'ink', type: 'seg', label: uiText('잉크 색'), default: 'orig', choices: [['orig', uiText('원래 색')], ['black', uiText('검정')], ['blue', uiText('파랑')]], showIf: isG },
     { id: 'trim', type: 'check', label: uiText('여백 자동으로 잘라내기'), default: true },
     { id: 'pbg', type: 'seg', label: uiText('미리 보기 배경'), default: 'checker', choices: [['checker', uiText('투명 무늬')], ['white', uiText('흰색')], ['paper', uiText('문서색')], ['dark', uiText('어두운색')]] },
-  ], {}, (v, id) => {
+  ], kept, (v, id) => {
     if (id === 'pbg') return setBg();
     bgRow.hidden = !isC(v);
     if (!isC(v) && picking) setPick(false);
@@ -256,7 +256,7 @@ async function open(files, api) {
       h('button', { class: 'btn btn-block ix-again', onclick: api.reset }, uiText('다른 이미지'))));
   const el = h('div', { class: 'work' }, main, side);
   syncBg(); setBg(); paint(it.prev); update();
-  return { el, shown: fit, destroy: () => fit.stop() };
+  return { el, shown: fit, destroy: () => fit.stop(), files: () => [it.file], settings: opts };
 }
 
 export default {

@@ -34,8 +34,11 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
       g.fillStyle=bulb;g.beginPath();g.arc(160,126,84,0,Math.PI*2);g.fill();
       g.fillStyle='#264611';g.beginPath();g.ellipse(186,40,36,11,-.42,0,Math.PI*2);g.fill();
       const file = new File([await new Promise(r=>canvas.toBlob(r))],'귤.png',{type:'image/png'});
-      window.PS.go('ai-cutout',[file]);
+      window.PS.photo = file;
+      window.PS.go('image-remove-bg',[file]);
     });
+    await p.locator('.tool-modes [href="#/ai-cutout"]').click();
+    await p.getByRole('button',{name:'AI로 배경 제거'}).waitFor();
     await p.waitForSelector('.ix-pane canvas');
     assert.equal(requests.length,0);
     const action = p.locator('.ix-side .btn-primary:visible').first();
@@ -43,7 +46,11 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
     await p.getByRole('button',{name:'중지',exact:true}).click();
     await p.getByRole('button',{name:'AI로 배경 제거'}).waitFor();
     for (const mode of ['cutout','enhance']) {
-      if (mode==='enhance') await p.locator('.tool-modes [href="#/ai-enhance"]').click();
+      // Both are a tab of another tool now. The photo goes along within one tool only.
+      if (mode==='enhance') {
+        await p.evaluate(() => window.PS.go('image-adjust',[window.PS.photo]));
+        await p.locator('.tool-modes [href="#/ai-enhance"]').click();
+      }
       await p.waitForSelector('.ix-pane canvas');
       await action.click();
       await p.waitForSelector('.ix-side button:has-text("PNG로 저장"):visible, .toast.error');

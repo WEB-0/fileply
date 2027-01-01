@@ -43,9 +43,11 @@ function permitted(f, value) {
   return false;
 }
 
+// `was` is the name that a field had when older presets were saved.
 export function safeSettings(fields, values) {
+  const saved = (f) => values?.[f.id] ?? values?.[f.was];
   return Object.fromEntries(
-    fields.filter((f) => f.id && permitted(f, values?.[f.id])).map((f) => [f.id, values[f.id]]),
+    fields.filter((f) => f.id && permitted(f, saved(f))).map((f) => [f.id, saved(f)]),
   );
 }
 

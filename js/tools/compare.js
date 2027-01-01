@@ -99,6 +99,10 @@ function mount(root, ctx) {
   const stage = h('div', { class: 'vw-stage' });
   root.append(stage);
   ctx.onCleanup(() => { dead = true; closeDocs(); });
+  const kept = ctx.modeDrafts?.get(ctx.id);
+  if (kept?.mode) ({ mode, tol } = kept);
+  ctx.shareForm?.(() => [files.a, files.b].filter(Boolean),
+    () => ({ after: files.b, before: files.a, mode, tol, onlyDiff, cur: docs ? cur : undefined }));
 
   function closeDocs() {
     if (docs) { docs.A.destroy(); docs.B.destroy(); docs = null; }
@@ -144,9 +148,12 @@ function mount(root, ctx) {
       return;
     }
     if (dead) return closeDocs();
-    cur = Math.max(0, rows.findIndex(r => !r.same));
     const k = rows.filter(r => !r.same).length;
-    onlyDiff = k > 0 && k < rows.length && rows.length > 8;
+    if (kept?.cur !== undefined && kept.before === files.a && kept.after === files.b) ({ cur, onlyDiff } = kept);
+    else {
+      cur = Math.max(0, rows.findIndex(r => !r.same));
+      onlyDiff = k > 0 && k < rows.length && rows.length > 8;
+    }
     mainView();
   }
 
@@ -302,6 +309,7 @@ function mount(root, ctx) {
   function reset() { closeDocs(); files.a = files.b = null; pickView(); }
 
   const init = filterAccept(ctx.initialFiles || [], ACCEPT.pdf);
+  if (init.length === 1 && init[0] === kept?.after) init.unshift(null);
   files.a = init[0] || null; files.b = init[1] || null;
   if (files.a && files.b) start(); else pickView();
 }

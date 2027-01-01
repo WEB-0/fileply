@@ -44,24 +44,10 @@ const files = names.map((name, index) => ({
     const picker = p.locator('.rn input[type=file]');
     await picker.waitFor({state:'attached'});
     await capture('empty');
-    assert.equal(await p.locator('.rn-mode[aria-pressed=true]').innerText(),'공문 자동 정리');
+    assert.equal(await p.locator('.rn-mode[aria-pressed=true]').innerText(),'범위 선택');
     await picker.setInputFiles(files);
-    const expected = ['연수 안내.hwp','학교 생활(수정안) (붙임 1).xlsx','일반 문서.pdf','연수 안내 (2).hwp'];
-    assert.deepEqual(await preview(), expected);
+    assert.deepEqual(await preview(), names);
     await fit();
-    await capture('official');
-    await p.getByLabel('붙임 번호 유지').uncheck();
-    assert.equal((await preview())[1], '학교 생활(수정안).xlsx');
-    await p.getByLabel('붙임 번호 유지').check();
-    const [download] = await Promise.all([p.waitForEvent('download'),p.locator('.rn-save').click()]);
-    assert.match(download.suggestedFilename(), /\.zip$/);
-    const bytes = await readFile(await download.path());
-    const JSZip = require('jszip');
-    const zip = await JSZip.loadAsync(bytes, {checkCRC32:true});
-    assert.deepEqual(Object.keys(zip.files),expected);
-    for(const [i,name] of expected.entries()) assert.deepEqual(await zip.file(name).async('nodebuffer'),files[i].buffer);
-
-    await p.getByRole('button',{name:'범위 선택',exact:true}).click();
     const sample = p.locator('.rn-example-name');
     assert.ok(await p.locator('.rn-save').isDisabled());
     // Use real mouse events, including Korean text with a space in the middle.
@@ -80,9 +66,17 @@ const files = names.map((name, index) => ({
     await p.mouse.move(b,y,{steps:10});
     await p.mouse.up();
     await p.locator('.rn-inferred strong').waitFor();
-    assert.deepEqual(await preview(),['연수 안내.hwp','학교 생활(수정안).xlsx','일반 문서.pdf','연수 안내 (2).hwp']);
+    const expected = ['연수 안내.hwp','학교 생활(수정안).xlsx','일반 문서.pdf','연수 안내 (2).hwp'];
+    assert.deepEqual(await preview(), expected);
     await capture('range');
     await fit();
+    const [download] = await Promise.all([p.waitForEvent('download'),p.locator('.rn-save').click()]);
+    assert.match(download.suggestedFilename(), /\.zip$/);
+    const bytes = await readFile(await download.path());
+    const JSZip = require('jszip');
+    const zip = await JSZip.loadAsync(bytes, {checkCRC32:true});
+    assert.deepEqual(Object.keys(zip.files),expected);
+    for(const [i,name] of expected.entries()) assert.deepEqual(await zip.file(name).async('nodebuffer'),files[i].buffer);
     await p.getByLabel('대표 파일',{exact:true}).selectOption('1');
     assert.ok(await p.locator('.rn-save').isDisabled());
     await sample.focus();
@@ -108,10 +102,12 @@ const files = names.map((name, index) => ({
       await p.goto(base+'?lang=ko');
       await p.locator('#home-files').setInputFiles([files[0],files[1]]);
       // A Hangul file with a spreadsheet is offered the mail merge first. The names still bring this tool.
-      assert.equal(await p.locator('.start-grid [data-tool=official-rename]').count(), 1);
-      await p.locator('.start-grid [data-tool=batch-rename]').click();
+      await p.locator('.start-grid [data-tool=official-rename]').click();
+      await p.locator('.of-view .rn-entry bdi').first().waitFor();
+      await p.locator('.tool-modes a', { hasText: '일괄 이름 변경' }).click();
+      await p.locator('.rn-mode').first().waitFor();
       await p.locator('.rn-entry bdi').first().waitFor();
-      assert.deepEqual(await preview(),expected.slice(0,2));
+      assert.deepEqual(await preview(),names.slice(0,2));
       await p.reload();
       await picker.waitFor({state:'attached'});
       assert.deepEqual(await preview(),[]);

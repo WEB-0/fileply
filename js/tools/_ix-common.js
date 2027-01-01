@@ -45,25 +45,46 @@ export function rotateCanvas(src, deg) {
 
 /**
  * 도구의 바깥 틀: 파일 고르기 → (open 이 만든) 작업 화면 → 결과.
- * open(files, api) → Promise<{ el, add?(files), shown?(), destroy?() }>
- * api: { reset(), busy(fn, 문구), result(outputs, { inputs, note }) }
+ * open(files, api) → Promise<{ el, add?(files), shown?(), destroy?(), files?(), current?(), settings?() }>
+ *   files·current·settings: 탭을 바꿀 때 함께 옮길 사진 목록, 보고 있는 사진, 설정
+ * api: { reset(), busy(fn, 문구), result(outputs, { inputs, note }), kept(files) }
+ *   kept: 이 사진들을 다른 탭에 가져가기 전에 settings() 가 돌려준 것. 없으면 undefined
+ *   instead: 작업 화면 자리에 다른 화면(카메라)을 잠시 띄웁니다. view: { el, done: Promise, take(files), close() }
+ * pick·also: 시작 화면의 고르기 단추 이름과, 그 아래에 둘 단추
  */
-export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
+export function imageShell(root, ctx, { multiple = false, title, hint, pick, also, open }) {
   const stage = h('div', { class: 'ix-tool' });
   root.append(stage);
   const accept = ACCEPT.image;
-  let cur = null, loading = false;
-  const big = dropzone({
-    accept, multiple, onFiles: start,
+  let cur = null, loading = false, opening = [], other = null;
+  ctx.shareForm?.(() => cur?.files?.() ?? opening, () => ({ files: cur?.files?.(), ...cur?.settings?.() }), () => cur?.current?.());
+  const zone = dropzone({
+    accept, multiple, pick, onFiles: start,
     title: title || uiText('이미지를 골라 주세요'),
     hint: hint || uiText('여기로 끌어다 놓거나 눌러서 고르세요. Ctrl+V 로 붙여 넣어도 됩니다.'),
   });
+  const big = also ? h('div', { class: 'dz-pair' }, zone, also) : zone;
 
-  const close = () => { if (cur && cur.destroy) cur.destroy(); cur = null; };
+  const close = () => { if (cur && cur.destroy) cur.destroy(); cur = null; opening = []; };
   const api = {
-    ctx,
+    ctx, start,
     reset() { close(); fill(stage, big); },
+    async instead(view) {
+      other = view;
+      fill(stage, view.el);
+      const result = await view.done;
+      other = null;
+      if (!ctx.active) return [];
+      fill(stage, cur ? cur.el : big);
+      cur?.shown?.();
+      return result;
+    },
     busy: (fn, message) => withProgress(stage, fn, message),
+    kept(files) {
+      const draft = ctx.modeDrafts?.get(ctx.id);
+      ctx.modeDrafts?.delete(ctx.id);
+      return draft?.files?.some(file => files.includes(file)) ? draft : undefined;
+    },
     result(outputs, opts = {}) {
       const my = cur;
       const out = showResult(stage, {
@@ -80,6 +101,7 @@ export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
     if (loading) return;
     loading = true;
     close();
+    opening = files;
     fill(stage, h('div', { class: 'panel ix-loading' }, h('div', { class: 'spinner' }), h('div', { class: 'muted' }, uiText('이미지를 여는 중…'))));
     try {
       cur = await open(multiple ? files : files.slice(0, 1), api);
@@ -87,7 +109,7 @@ export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
       cur.shown && cur.shown();
     } catch (e) {
       console.error(e);
-      cur = null;
+      close();
       fill(stage, big);
       toast(describeError(e), 'error', 6000);
     } finally { loading = false; }
@@ -97,7 +119,8 @@ export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
     const fs = filterAccept(list, accept);
     if (!fs.length) return toast(uiText('이 도구에서 쓸 수 없는 파일 형식입니다.'), 'warn');
     shelf.remember(multiple ? fs : fs.slice(0, 1));
-    if (cur && cur.add && stage.contains(cur.el)) cur.add(fs); else start(fs);
+    if (other) other.take(fs);
+    else if (cur && cur.add && stage.contains(cur.el)) cur.add(fs); else start(fs);
   }
   const busyNow = () => loading || stage.classList.contains('has-cover');
   const onDragOver = e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); };
@@ -113,7 +136,7 @@ export function imageShell(root, ctx, { multiple = false, title, hint, open }) {
   root.addEventListener('dragover', onDragOver);
   root.addEventListener('drop', onDrop);
   document.addEventListener('paste', onPaste);
-  ctx.onCleanup(() => { document.removeEventListener('paste', onPaste); close(); });
+  ctx.onCleanup(() => { document.removeEventListener('paste', onPaste); other?.close(); close(); });
 
   const first = ctx.initialFiles && ctx.initialFiles.length ? filterAccept(ctx.initialFiles, accept) : [];
   if (first.length) start(first); else api.reset();
@@ -142,8 +165,9 @@ export function autoFit(wrap, canvas, { maxVh = 0.7, minH = 260, zoom = 3 } = {}
   return fit;
 }
 
-/** 여러 장일 때 아래에 깔리는 작은 그림 줄. badge(item) → 글자(없으면 안 보임) */
-export function thumbStrip({ items, current, onPick, onRemove, onAdd, badge }) {
+/** 여러 장일 때 아래에 깔리는 작은 그림 줄. badge(item) → 글자(없으면 안 보임). onMove(from, to): 끌어서 순서 바꾸기 */
+export function thumbStrip({ items, current, onPick, onRemove, onAdd, onMove, badge, also }) {
+  let dragged = -1;
   const input = onAdd ? h('input', {
     type: 'file', accept: ACCEPT.image, multiple: true, hidden: true,
     onchange: () => {
@@ -163,11 +187,16 @@ export function thumbStrip({ items, current, onPick, onRemove, onAdd, badge }) {
     const cur = current();
     fill(el, items.map((it, i) => {
       const b = badge ? badge(it) : '';
-      return h('div', { class: 'ix-th' + (i === cur ? ' on' : '') },
+      const drag = onMove && {
+        draggable: true, ondragstart: e => { dragged = i; e.dataTransfer.setData('text/plain', String(i + 1)); }, ondragend: () => { dragged = -1; },
+        ondragover: e => { if (dragged >= 0) e.preventDefault(); },
+        ondrop: e => { if (dragged < 0) return; e.preventDefault(); e.stopPropagation(); if (dragged !== i) onMove(dragged, i); },
+      };
+      return h('div', { class: 'ix-th' + (i === cur ? ' on' : ''), ...drag },
         h('button', { type: 'button', class: 'ix-th-b', title: it.file.name, 'aria-label': uiText`${i + 1}번째 이미지`, onclick: () => onPick(i) }, thumb(it)),
         b ? h('span', { class: 'ix-th-badge' }, b) : null,
         onRemove && items.length > 1 ? h('button', { type: 'button', class: 'ix-th-x', 'aria-label': uiText('이 이미지 빼기'), onclick: () => onRemove(i) }, '×') : null);
-    }), onAdd ? h('button', { type: 'button', class: 'ix-th-add', onclick: () => input.click() }, icon('plus'), h('span', null, uiText('더 넣기'))) : null, input);
+    }), onAdd ? h('button', { type: 'button', class: 'ix-th-add', onclick: () => input.click() }, icon('plus'), h('span', null, uiText('더 넣기'))) : null, also, input);
   }
   render();
   return { el, render };

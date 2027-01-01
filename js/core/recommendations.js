@@ -31,7 +31,7 @@ function priorities(files) {
       if (one && /증명사진|여권사진|passport[ _-]?photo|id[ _-]?photo/i.test(first.name.normalize('NFC')))
         hints.push('photo-form','id-photo');
       return one
-        ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','ai-cutout','image-ocr','share-check']
+        ? [...hints,'image-compress','image-crop','image-to-pdf','photo-form','image-remove-bg','image-ocr','share-check']
         : [...hints,'image-to-pdf','image-merge','photo-report','image-gif','image-compress','batch-convert','share-check','image-crop'];
     }
     case 'hangul':
@@ -55,7 +55,7 @@ const followUp = new Map([
   ['image-to-pdf', ['organize','page-numbers','compress']],
   ['pdf-to-image', ['image-compress','image-crop','image-merge']],
   ['image-scan', ['ocr','image-ocr','image-to-pdf']],
-  ['camera', ['ocr','image-scan','image-ocr']],
+  ['camera', ['ocr','image-ocr','image-to-pdf']],
   ['image-crop', ['image-compress','photo-form','image-to-pdf']],
   ['image-resize', ['image-compress','image-to-pdf','image-watermark']],
   ['image-compress', ['image-to-pdf','image-resize','image-convert']],

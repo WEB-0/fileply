@@ -25,9 +25,15 @@ export default {
   mount(root, ctx) {
     let files = [], rows = [], job, page = 0;
     const size = 40;
-    const front = h('input', { type:'checkbox', checked:true, onchange:update });
-    const back = h('input', { type:'checkbox', checked:true, onchange:update });
-    const keepLabel = h('input', { type:'checkbox', onchange:update });
+    const kept = ctx.modeDrafts?.get(ctx.id) ?? { front:true, back:true, labels:'' };
+    const front = h('input', { type:'checkbox', checked:kept.front, onchange:update });
+    const back = h('input', { type:'checkbox', checked:kept.back, onchange:update });
+    const labels = h('select', { class:'inp', onchange:update }, [
+      ['', t('모두 지우기', 'Remove all')],
+      ['attachments', t('붙임·첨부만 남기기', 'Keep attachment labels')],
+      ['all', t('본문·첨부·정보 모두 남기기', 'Keep all labels')],
+      ['number', t('번호까지 남기고 본문 표시만 지우기', 'Keep the number without the body label')],
+    ].map(([value, text]) => h('option', { value, selected:value === kept.labels }, text)));
     const frontText = t('앞부분 지우기', 'Remove prefix');
     const backText = t('뒷부분 지우기', 'Remove suffix');
     const place = (box, label, details) => {
@@ -37,7 +43,7 @@ export default {
     const choices = h('div', { class:'of-options' },
       place(front, frontText, t('발신부서와 밑줄 또는 맨 앞의 문서번호 묶음', 'Sender and underscore or a leading document stamp')),
       place(back, backText, t('제목 뒤 소괄호·대괄호 안의 문서번호 묶음', 'Trailing document stamp in parentheses or brackets')),
-      h('label', { class:'of-keep' }, keepLabel, t('본문·첨부·정보 등 구분 남기기', 'Keep document type labels')));
+      h('label', { class:'of-keep' }, t('본문·첨부 표시', 'Document type labels'), labels));
     const zone = dropzone({ multiple:true, onFiles:add,
       title:t('공문 파일을 여기에 놓으세요', 'Drop documents here'),
       hint:t('본문과 첨부파일을 함께 선택하세요. 저장 형식은 자동으로 구분합니다.', 'Select documents and attachments together. Formats are recognized automatically.') });
@@ -59,6 +65,7 @@ export default {
     const view = h('div', { class:'rn of-view' }, bar, choices, preview);
     root.append(view);
     ctx.currentFiles = () => files.slice();
+    ctx.shareForm?.(ctx.currentFiles, () => ({ front:front.checked, back:back.checked, labels:labels.value }));
     ctx.onCleanup(() => { job?.abort(); files = []; rows = []; });
 
     function add(incoming) {
@@ -80,9 +87,9 @@ export default {
     function update() {
       const empty = !files.length;
       const enabled = front.checked || back.checked;
-      keepLabel.disabled = !enabled;
+      labels.disabled = !enabled;
       rows = officialPlan(empty ? samples : files, {
-        front:front.checked, back:back.checked, keepLabel:keepLabel.checked,
+        front:front.checked, back:back.checked, labels:labels.value,
       });
       const changed = rows.filter(row => row.changed).length;
       const numbered = rows.filter(row => row.numbered).length;

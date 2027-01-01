@@ -65,12 +65,23 @@ test('표시 유지 옵션은 지운 문서 정보 중 본문과 첨부 또는 �
     '교육청_신청서 (여의도중-123 (붙임 2)).hwp',
   ];
   assert.deepEqual(rename(sources), ['자료.xlsx', '안내.pdf', '신청서.hwp']);
-  const kept = rename(sources, { keepLabel: true });
+  const kept = rename(sources, { labels: 'all' });
   for (const [i, label] of ['첨부', '본문', '붙임 2'].entries()) {
     assert.ok(kept[i].includes(label));
     assert.doesNotMatch(kept[i], /여의도중|교육청|123/);
     assert.ok(kept[i].includes(['자료', '안내', '신청서'][i]));
   }
+  assert.deepEqual(rename(sources, { labels: 'attachments' }), ['(첨부) 자료.xlsx', '안내.pdf', '신청서 (붙임 2).hwp']);
+  assert.deepEqual(rename(sources, { labels: 'number' }),
+    ['(여의도중-123 (첨부)) 자료.xlsx', '안내 (여의도중-123).pdf', '신청서 (여의도중-123 (붙임 2)).hwp']);
+});
+
+test('문서 종류가 적히지 않은 문서번호는 발신부서가 있을 때만 지운다', () => {
+  assert.deepEqual(rename(['기관_회의 (안) (학교-12).pdf', '회의 (학교-12).pdf', '수학_문제 (3-1).pdf']),
+    ['회의 (안).pdf', '회의 (학교-12).pdf', '수학_문제 (3-1).pdf']);
+  const [row] = plan(['기관_회의 (안) (학교-12).pdf'], { labels: 'all' });
+  assert.equal(row.name, '회의 (안).pdf');
+  assert.deepEqual([row.parts.number, row.parts.label], ['학교-12', '']);
 });
 
 test('HOX 공문의 정보·문서정보 표시는 양쪽에서 인식하고 일반 제목의 괄호는 유지한다', () => {
@@ -82,7 +93,7 @@ test('HOX 공문의 정보·문서정보 표시는 양쪽에서 인식하고 일
     '제목(정보).hox',
   ];
   assert.deepEqual(rename(sources), ['연수 안내.hox', '운영 계획.hox', '신청서.hox', '접수 안내.hox', '제목(정보).hox']);
-  assert.deepEqual(rename(sources, { keepLabel: true }), [
+  assert.deepEqual(rename(sources, { labels: 'all' }), [
     '(정보) 연수 안내.hox', '운영 계획 (정보).hox', '신청서 (정보).hox', '접수 안내 (문서정보).hox', '제목(정보).hox',
   ]);
 });

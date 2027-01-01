@@ -1,5 +1,5 @@
 import { ACCEPT, extOf, filterAccept } from './files.js';
-import { nameParts, officialParts } from './name-cleanup.js';
+import { nameParts } from './name-cleanup.js';
 import { parseOfficial } from './official-names.js';
 
 export const documents = ['docx', 'xlsx', 'xls', 'csv', 'txt', 'md', 'markdown', 'html', 'htm'];
@@ -94,10 +94,6 @@ export function actionsFor(files) {
     choices.push('workflow');
   }
   if (files.length && files.every(f => filterAccept([f], bookAccept).length)) choices.push('ebook-create');
-  if (files.every(f => officialParts(nameParts(f.name).stem))) {
-    if (!choices.length) choices.push(...commonActions(files));
-    choices.unshift('batch-rename');
-  }
   // Only promote cleanup when every name matches. Keep it accessible for
   // mixed folders, including files with no registered reader (e.g. HOX).
   const stamped = files.filter(f => parseOfficial(nameParts(f.name).stem)).length;

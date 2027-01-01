@@ -5,7 +5,7 @@ import { english, uiText, localize, locale } from './lang.js';
 import { SITE, CATEGORIES, getTool, toolTitle, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
-import { directory, groupFor, placeOf } from './groups.js';
+import { directory, groupFor, headingOf, placeOf } from './groups.js';
 import { modeNav } from './modes.js';
 import { mountRail } from './rail.js';
 import { renderHome, resetHome } from './home.js';
@@ -66,10 +66,12 @@ let pendingFiles = null;   // 다른 도구에서 넘겨받은 파일
 const scrollPositions = new Map();
 let view = '';
 
-function go(id, files, drafts) {
+/** replace: 뒤로 가기에 남기지 않고 옮깁니다. 한 도구 안에서 탭을 바꿀 때 씁니다. */
+function go(id, files, drafts, { replace = false } = {}) {
   pendingDrafts = drafts ? { id, drafts } : null;
   pendingFiles = files && files.length ? files : null;
   if (pendingFiles) shelf.remember(pendingFiles);
+  if (replace) history.replaceState(history.state, '', location.pathname + location.search + '#/' + id);
   if (location.hash === '#/' + id) route(); else location.hash = '#/' + id;
 }
 
@@ -145,7 +147,7 @@ function route() {
 // 한컴이 공개한 HWP 형식 문서의 고지 조건에 따라 한글 문서를 다루는 도구의 사용법에 표시합니다.
 // 본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 const NOTICES = 'https://github.com/WEB-0/fileply/blob/main/THIRD_PARTY_NOTICES.md';
-const hwpTools = ['pdf-to-hwpx', 'image-to-hwpx'];
+const hwpTools = ['pdf-to-hwpx', 'image-to-pdf', 'image-to-hwpx'];
 const hwpCredit = () => h('p', { class: 'help-credit' },
   english ? localize('This product was developed with reference to Hancom’s public documentation of the Hangul document file format (.hwp).')
     : '본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.', ' ',
@@ -173,13 +175,14 @@ async function renderTool(tool) {
     helpBtn.setAttribute('aria-expanded', String(!helpBox.hidden));
   } }, icon('help'), h('span', null, uiText('사용법')));
   const family = groupFor(tool.id);
+  const heading = headingOf(tool);
   const related = directory(tool.cat).filter(t => t.id !== tool.id && (!family || groupFor(t.id) !== family)).slice(0, 8);
 
   fill(app,
     h('div', { class: 'tool-page hue-' + c.hue },
       h('header', { class: 'tool-head' },
         h('span', { class: 'card-icon lg' }, toolArt(tool.icon)),
-        h('div', { class: 'tool-head-text' }, h('h1', null, tool.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('p', null, tool.desc)),
+        h('div', { class: 'tool-head-text' }, h('h1', null, heading.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('p', null, heading.desc)),
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
       helpBox,
       root,

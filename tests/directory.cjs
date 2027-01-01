@@ -13,11 +13,15 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForFunction(() => window.PS);
       const dir = await p.evaluate(async () => {
         const { groups, directory } = await import('./js/groups.js');
+        const { sectionsFor } = await import('./js/catalog.js');
         const { MENU } = await import('./js/registry.js');
-        return { count: directory().length, groups, menu: MENU.map(({ id, parts }) =>
+        return { count: directory().length, groups, all: sectionsFor(directory()).flatMap(section => section.tools.map(tool => tool.href || '#/' + tool.id)), menu: MENU.map(({ id, parts }) =>
           ({ hash: '#/tools/' + id, tools: directory(id).map(tool => tool.href || '#/' + tool.id).sort(), parts: parts.map(part => part.title) })) };
       });
-      assert.equal(await p.locator('.tool-link').count(), dir.count);
+      // A merged tool for two kinds of files stands in both sections, and counts as one.
+      assert.deepEqual(await p.locator('.tool-link').evaluateAll(links => links.map(a => a.getAttribute('href'))), dir.all);
+      assert.equal(Number(await p.innerText('.catalog-heading small')), dir.count);
+      assert.ok(dir.all.length > dir.count);
       assert.equal(await p.locator('.top-nav a[href^="#/tools/"]').count(), 6);
       // Every section has a picture of its own, in colours of its own.
       const pictures = await p.locator('.catalog-section summary .group-art').evaluateAll(list => list.map(art => {
@@ -77,12 +81,15 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.waitForFunction(() => location.hash === '#/web-optimize');
       await p.locator('.fileitem').nth(1).waitFor();
       await p.setViewportSize({width:320,height:740});
-      for (const group of dir.groups) for (const { id } of group.items) {
+      for (const group of dir.groups) for (const { id, inside } of group.items) {
+        const tabs = group.items.filter(item => !item.inside);
         await p.evaluate(id => PS.go(id),id);
-        await p.waitForSelector('.tool-modes a[href="#/' + id + '"][aria-current]');
-        await p.waitForSelector('.tool-body > :not(.tool-loading)');
-        assert.ok(await p.locator('.tool-modes').isVisible(), id);
-        assert.equal(await p.locator('.tool-modes a').count(), group.items.length);
+        if (tabs.length > 1) await p.waitForSelector('.tool-modes a[href="#/' + (inside ?? id) + '"][aria-current]');
+        else await p.waitForFunction(title => document.querySelector('.tool-head h1')?.textContent === title, group.title);
+        await p.waitForSelector('.tool-body > :not(.tool-loading, link)');
+        assert.equal(await p.locator('.tool-modes:visible').count(), tabs.length > 1 ? 1 : 0, id);
+        assert.equal(await p.locator('.tool-modes a').count(), tabs.length > 1 ? tabs.length : 0);
+        if (group.merged) assert.equal(await p.innerText('.tool-head h1'), group.title, id);
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
       }
       assert.deepEqual(errors, []);

@@ -66,7 +66,7 @@
 .input-panel .fileitem.drop-to{border-color:var(--ink);background:#ededf1}
 .simple .input-panel .fi-name{font-size:14.5px;font-weight:610;line-height:1.4}
 .input-panel .fi-meta{font-size:12.5px;font-variant-numeric:tabular-nums}
-.simple .filelist-head{flex-wrap:wrap;gap:4px 12px;min-height:32px;margin:0;color:var(--muted);font-weight:500}
+.simple .filelist-head{flex:none;flex-wrap:wrap;gap:4px 12px;min-height:32px;margin:0;color:var(--muted);font-weight:500}
 .input-hint{font-size:12.5px;font-weight:450;color:#606067}
 .input-size{font-variant-numeric:tabular-nums}
 .input-panel .filelist-head .link{min-height:32px;color:#444448}

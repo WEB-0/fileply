@@ -1,12 +1,16 @@
-import { uiText } from '../lang.js';
-// 문서 사진 보정 — 휴대폰으로 찍은 문서를 네 귀퉁이에 맞춰 펴고, 스캔본처럼 깨끗하게
+import { english, localize, uiText } from '../lang.js';
+// 문서 스캔 — 종이를 찍거나 사진을 골라, 네 귀퉁이에 맞춰 펴고 깨끗하게. 주소는 #/image-scan 과 #/camera
 import { h, icon, toast, debounce, clamp, modal } from '../core/dom.js';
-import { baseName, describeError, tick } from '../core/files.js';
+import { baseName, describeError, padNum, tick } from '../core/files.js';
 import { fileToCanvas, newCanvas, scaleCanvas, encode } from '../core/image.js';
 import { newPdf, savePdf, embedCanvas, PAPER } from '../core/pdf.js';
 import { optionsForm } from '../core/ui.js';
-import { imageShell, loadItem, autoFit, thumbStrip, lumaOf, percentileOf, paperGrid, gridRows } from './_ix-common.js';
+import { imageShell, loadItem, autoFit, rotateCanvas, thumbStrip, lumaOf, percentileOf, paperGrid, gridRows } from './_ix-common.js';
+import { isShot, openCamera, today } from './_scan-camera.js';
 
+const t = (ko, en) => english ? localize(en) : ko;
+/** 카메라로 찍은 사진들. 그만두면 빈 목록 */
+const shoot = (api, options) => api.instead(openCamera(options));
 const A4 = 210 / 297;
 const INSET = () => [{ x: 0.04, y: 0.04 }, { x: 0.96, y: 0.04 }, { x: 0.96, y: 0.96 }, { x: 0.04, y: 0.96 }];   // 왼쪽 위부터 시계 방향
 
@@ -188,7 +192,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 async function open(files, api) {
   const items = [];
-  const load = async f => { const it = await loadItem(f); const found = findPaperQuad(it.prev); it.quad = found || INSET(); it.auto = !!found; it.angle = 0; return it; };
+  const load = async f => { const it = await loadItem(f); const found = findPaperQuad(it.prev); it.quad = found || INSET(); it.auto = !!found; it.angle = it.turn = 0; return it; };
   for (const f of files) items.push(await load(f));
   let cur = 0;
 
@@ -250,7 +254,15 @@ async function open(files, api) {
     { id: 'filter', type: 'seg', label: uiText('보정'), default: 'color', choices: [['orig', uiText('원본')], ['color', uiText('선명한 컬러')], ['gray', uiText('회색')], ['bw', uiText('흑백')]] },
     { id: 'strength', type: 'range', label: uiText('보정 강도'), min: 0, max: 100, step: 5, default: 50, showIf: o => o.filter !== 'orig' },
     { id: 'angle', type: 'range', label: uiText('기울기 미세 조정'), min: -10, max: 10, step: 0.1, default: 0, fmt: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + '°', hint: uiText('사진마다 따로 기억합니다.') },
-  ], {}, (v, id) => { if (id === 'angle') items[cur].angle = v.angle; update(); });
+    { id: 'paper', type: 'seg', label: uiText('PDF 용지'), default: 'A4', choices: [['A4', uiText('A4에 맞춤')], ['photo', uiText('사진 크기 그대로')]] },
+    { id: 'bwImage', type: 'seg', label: t('이미지 형식', 'Image format'), default: 'png', choices: [['png', 'PNG'], ['jpg', 'JPG']], showIf: o => o.filter === 'bw' },
+  ], {}, (v, id) => {
+    label();
+    if (id === 'paper' || id === 'bwImage') return;
+    if (id === 'angle') items[cur].angle = v.angle;
+    update();
+  });
+  const imageFormat = () => form.values.filter === 'bw' ? form.values.bwImage : 'jpg';
   const opts = it => ({ aspect: form.values.aspect, filter: form.values.filter, strength: form.values.strength, angle: it.angle });
 
   let seq = 0;
@@ -274,12 +286,38 @@ async function open(files, api) {
     } catch (e) { toast(describeError(e), 'error'); }
   }
 
+  // ── 쪽: 더 찍기, 순서, 돌리기, 다시 찍기 ──
   const strip = thumbStrip({
     items, current: () => cur,
     onPick: i => { cur = i; show(); },
     onRemove: i => { items.splice(i, 1); cur = Math.min(cur, items.length - 1); show(); },
-    onAdd: add,
+    onAdd: add, onMove: move,
+    also: h('button', { type: 'button', class: 'ix-th-add', onclick: async () => { const files = await shoot(api); if (files.length) add(files); } }, icon('camera'), h('span', null, t('카메라', 'Camera'))),
   });
+  function move(from, to) {
+    items.splice(to, 0, ...items.splice(from, 1));
+    cur = to;
+    show();
+  }
+  function turn() {
+    const it = items[cur], [a, b, c, d] = it.quad.map(p => ({ x: 1 - p.y, y: p.x }));
+    it.quad = [d, a, b, c];
+    it.prev = rotateCanvas(it.prev, 90);
+    it.turn += 90;
+    it._th = null;
+    show();
+  }
+  async function retake() {
+    const old = items[cur], [file] = await shoot(api, { one: true });
+    if (!file) return;
+    try { items[items.indexOf(old)] = await load(file); }
+    catch (e) { toast(describeError(e), 'error', 6000); }
+    show();
+  }
+  const tool = (symbol, label, onclick) => h('button', { type: 'button', class: 'icon-btn sm', title: label, 'aria-label': label, onclick }, icon(symbol));
+  const before = tool('arrowL', t('앞으로 옮기기', 'Move earlier'), () => move(cur, cur - 1));
+  const after = tool('arrowR', t('뒤로 옮기기', 'Move later'), () => move(cur, cur + 1));
+  const label = () => { imageBtn.lastChild.textContent = imageFormat() === 'png' ? t('이미지로 저장 (PNG)', 'Save as PNG') : uiText('이미지로 저장 (JPG)'); };
   function show() {
     const it = items[cur];
     photo.width = it.prev.width; photo.height = it.prev.height;
@@ -287,17 +325,23 @@ async function open(files, api) {
     fit(); drawQuad();
     if (form.values.angle !== it.angle) form.set('angle', it.angle);
     strip.render();
+    before.hidden = after.hidden = items.length < 2;
+    before.disabled = !cur;
+    after.disabled = cur === items.length - 1;
     pdfBtn.lastChild.textContent = items.length > 1 ? uiText`PDF 한 개로 저장 (${items.length}쪽)` : uiText('PDF로 저장');
+    label();
     update();
   }
   async function add(fs) {
-    try { for (const f of fs) items.push(await load(f)); }
+    const first = items.length;
+    try { for (const f of fs) { items.push(await load(f)); strip.render(); } }
     catch (e) { toast(describeError(e), 'error', 6000); }
+    if (items[first]) cur = first;
     show();
   }
 
   async function run(kind) {
-    const base = { aspect: form.values.aspect, filter: form.values.filter, strength: form.values.strength };
+    const { paper, aspect, filter, strength } = form.values, base = { aspect, filter, strength }, fmt = imageFormat();
     try {
       const outputs = await api.busy(async progress => {
         const outs = [], doc = kind === 'pdf' ? await newPdf() : null;
@@ -305,21 +349,21 @@ async function open(files, api) {
           const it = items[i], msg = items.length > 1 ? uiText`${i + 1} / ${items.length}장 보정하는 중` : uiText('보정하는 중');
           progress(i / items.length, msg);
           await tick();
-          const full = await fileToCanvas(it.file, { maxSide: 4000 });
+          const full = rotateCanvas(await fileToCanvas(it.file, { maxSide: 4000 }), it.turn);
           const c = await scanCanvas(full, it.quad, { ...base, angle: it.angle, onRow: async f => { progress((i + f * 0.8) / items.length, msg); await tick(); } });
           full.width = full.height = 0;
           if (doc) {
-            const land = c.width > c.height, [pw, ph] = land ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
+            const land = c.width > c.height, whole = PAPER.A4[1] / Math.max(c.width, c.height);
+            const [pw, ph] = paper === 'photo' ? [c.width * whole, c.height * whole] : land ? [PAPER.A4[1], PAPER.A4[0]] : PAPER.A4;
             const emb = await embedCanvas(doc, c, { format: 'jpeg', quality: base.filter === 'color' || base.filter === 'orig' ? 0.85 : 0.8 });
             const k = Math.min(pw / c.width, ph / c.height), w = c.width * k, hh = c.height * k;
             doc.addPage([pw, ph]).drawImage(emb, { x: (pw - w) / 2, y: (ph - hh) / 2, width: w, height: hh });
           } else {
-            const fmt = base.filter === 'bw' ? 'png' : 'jpg';
-            outs.push({ name: uiText`${baseName(it.file.name)}_스캔.${fmt}`, blob: await encode(c, fmt, 0.9), note: `${c.width}×${c.height}px` });
+            outs.push({ name: isShot(it.file) ? uiText`스캔_${today()}_${padNum(i + 1, items.length)}.${fmt}` : uiText`${baseName(it.file.name)}_스캔.${fmt}`, blob: await encode(c, fmt, 0.9), note: `${c.width}×${c.height}px` });
           }
           c.width = c.height = 0;
         }
-        if (doc) { progress(1, uiText('PDF로 묶는 중')); outs.push({ name: uiText`${baseName(items[0].file.name)}_스캔.pdf`, bytes: await savePdf(doc), note: uiText`${items.length}쪽` }); }
+        if (doc) { progress(1, uiText('PDF로 묶는 중')); outs.push({ name: isShot(items[0].file) ? uiText`스캔_${today()}.pdf` : uiText`${baseName(items[0].file.name)}_스캔.pdf`, bytes: await savePdf(doc), note: uiText`${items.length}쪽` }); }
         return outs;
       }, uiText('보정하고 있어요…'));
       api.result(outputs, { inputs: items.map(i => i.file) });
@@ -328,16 +372,21 @@ async function open(files, api) {
 
   const setQuad = q => { items[cur].quad = q; items[cur].auto = false; drawQuad(); update(); };
   const pdfBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', onclick: () => run('pdf') }, icon('download'), uiText('PDF로 저장'));
+  const imageBtn = h('button', { class: 'btn btn-block', onclick: () => run('image') }, icon('image'), uiText('이미지로 저장'));
   const main = h('div', { class: 'work-main' },
     h('div', { class: 'panel ix-pane' },
-      h('div', { class: 'ix-bar' }, tip, h('span', { class: 'spacer' }),
+      h('div', { class: 'ix-bar ix-scan' }, tip,
         h('button', { class: 'btn btn-sm', onclick: () => { const q = findPaperQuad(items[cur].prev); if (q) { setQuad(q); items[cur].auto = true; } else toast(uiText('자동으로 찾지 못했습니다. 귀퉁이를 직접 맞춰 주세요.'), 'warn'); } }, icon('scan'), uiText('자동으로 찾기')),
         h('button', { class: 'btn btn-sm', onclick: () => setQuad(INSET()) }, uiText('사진 전체'))),
-      wrap, strip.el));
+      wrap,
+      h('div', { class: 'ix-bar' }, before, after,
+        h('button', { class: 'btn btn-sm', onclick: turn }, icon('rotate'), uiText('오른쪽으로 90°')),
+        h('button', { class: 'btn btn-sm', onclick: retake }, icon('camera'), uiText('다시 찍기'))),
+      strip.el));
   const side = h('aside', { class: 'work-side ix-side' },
     h('div', { class: 'panel' },
       h('div', { class: 'panel-h' }, uiText('보정 결과')), outBox, form.el, pdfBtn,
-      h('button', { class: 'btn btn-block', onclick: () => run('image') }, icon('image'), uiText('이미지로 저장')),
+      imageBtn,
       h('button', { class: 'btn btn-block ix-again', onclick: api.reset }, uiText('다른 이미지'))));
   const el = h('div', { class: 'work' }, main, side);
   show();
@@ -346,11 +395,17 @@ async function open(files, api) {
 
 export default {
   help: [
-    uiText('휴대폰으로 찍은 문서 사진을 넣습니다(여러 장이면 PDF 한 개로 묶을 수 있어요).'),
+    t('문서 사진을 고르거나 ‘카메라로 찍기’로 한 장씩 찍습니다. 여러 장이면 PDF 한 개로 묶입니다.', 'Choose photos of your pages, or take them one by one with the camera. Several pages become one PDF.'),
     uiText('사진 위의 동그라미 네 개를 종이의 귀퉁이에 맞춥니다. 오른쪽에 편 결과가 바로 보입니다.'),
     uiText('보정 방법(선명한 컬러·회색·흑백)을 고르고 PDF나 이미지로 저장합니다.'),
   ],
   mount(root, ctx) {
-    imageShell(root, ctx, { multiple: true, open, title: uiText('문서를 찍은 사진을 골라 주세요'), hint: uiText('비스듬히 찍혔거나 그림자가 진 사진도 스캔본처럼 펴 줍니다. 여러 장도 됩니다.') });
+    const api = imageShell(root, ctx, {
+      multiple: true, open, pick: t('사진 선택', 'Choose photos'),
+      title: t('종이를 찍거나 사진을 골라 주세요', 'Photograph paper or choose photos'),
+      hint: t('네 모서리를 찾아 반듯하게 펴고, 그림자를 걷어 PDF나 사진으로 저장합니다.', 'Finds the four corners, straightens the page and clears shadows. Save as PDF or images.'),
+      also: h('button', { type: 'button', class: 'btn dz-also', onclick: async () => { const files = await shoot(api); if (files.length) api.start(files); } },
+        t('카메라로 찍기', 'Use the camera')),
+    });
   },
 };

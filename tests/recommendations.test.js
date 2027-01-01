@@ -56,8 +56,10 @@ test('follow-ups adapt to the actual output and keep the print-sheet shortcut fi
     return rankChoices(choices, files, { after:id, sheet })[0].id;
   }
   assert.equal(after('merge','combined.pdf'), 'page-numbers');
-  assert.equal(after('image-scan','page.pdf'), 'ocr');
-  assert.equal(after('image-scan','page.png'), 'image-ocr');
+  for (const scan of ['image-scan', 'camera']) {
+    assert.equal(after(scan,'page.pdf'), 'ocr');
+    assert.equal(after(scan,'page.png'), 'image-ocr');
+  }
   assert.equal(after('photo-form','page.jpg',true), 'id-photo');
   assert.equal(after('audio-edit','sound.wav'), 'media-player');
 });
@@ -75,7 +77,9 @@ test('match a Hangul template with exactly one roster, in either order', () => {
   for (const id of ['hwp-merge','hwp-split','hwp-replace','hwp-extract']) assert.ok(raw.includes(id));
   assert.equal(suggest('a.jpg','b.png').includes('photo-report'),true);
   assert.equal(suggest('a.jpg','b.png').includes('ai-cutout'),false);
-  assert.ok(suggest('scan.png').includes('ai-cutout'));
+  // Both ways to remove a background are one choice, and each stays available on its own.
+  assert.ok(suggest('scan.png').includes('image-remove-bg') && !suggest('scan.png').includes('ai-cutout'));
+  assert.ok(actionsFor([{ name:'scan.png' }]).includes('ai-cutout'));
   assert.ok(suggest('x.pdf').includes('pdf-text-edit'));
   assert.ok(!suggest('x.pdf','y.pdf').includes('pdf-text-edit'));
 });

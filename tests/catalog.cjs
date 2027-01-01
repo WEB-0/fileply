@@ -21,7 +21,13 @@ const site = process.argv[2] || 'http://127.0.0.1:19743/';
       assert.equal(await open.count(),0);
       assert.ok(await fits());
       await p.click('.catalog-fold');
-      assert.equal(await shown.count(), total);
+      // Merged tools for two kinds of files stand in both sections. The number above counts them once.
+      const counts = (await p.locator('.catalog-section summary small').allInnerTexts()).map(Number);
+      assert.equal(await shown.count(), counts.reduce((sum, n) => sum + n, 0));
+      assert.equal(total, await p.evaluate(async () => {
+        const { groupFor } = await import('./js/groups.js');
+        return new Set([...document.querySelectorAll('.catalog .tool-link')].map(a => a.getAttribute('href').slice(2)).map(id => groupFor(id)?.id ?? id)).size;
+      }));
       const headings = await p.locator('.tool-part h2').count();
       assert.ok(headings > 5);
       await p.click('.layout-toggle [data-id=list]');
