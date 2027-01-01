@@ -117,9 +117,15 @@ export async function scanOf(doc, n) {
   } finally { drawn.width = drawn.height = 0; }
 }
 
-/** The text that lies on a scan, where it stands on the page as scanTable turned it. */
-export async function textOn(doc, { n, scan }, { turn, rotation }) {
-  return !scan ? [] : !turn ? scan.items : (await pageItems(await doc.getPage(n), { typed: true, ends: true, rotation })).items;
+/** The text that lies on a scan, where it stands on the page as scanTable turned it and laid it flat. */
+export async function textOn(doc, { n, scan }, { turn, rotation, there }) {
+  if (!scan) return [];
+  const { items } = turn ? await pageItems(await doc.getPage(n), { typed: true, ends: true, rotation }) : scan;
+  return !there ? items : items.map(item => {
+    const { x0, x1, y, bottom } = placeOf(item), [left, line] = there(item.x, item.y), [right] = there(item.x1, item.y), corners = [[x0, y], [x1, y], [x1, bottom], [x0, bottom]].map(corner => there(...corner));
+    const [xs, ys] = [0, 1].map(axis => corners.map(corner => corner[axis])), area = { x0: Math.min(...xs), x1: Math.max(...xs), y: Math.min(...ys), bottom: Math.max(...ys) };
+    return { ...item, x: left, x1: right, y: line, size: item.size * (area.bottom - area.y) / (bottom - y), area };
+  });
 }
 
 /**

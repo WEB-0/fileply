@@ -11,6 +11,7 @@ const FAINT = 8;      // of 255. A line is darker than the paper by this much at
 const BLOCK = 8;      // pixels. No letter is so large that it fills a block.
 const NODE = 16;      // pixels between the places for which a bend is noted
 const LIGHT = 215;    // of 255. Letters are hard to tell from darker paper.
+const ASKEW = .03;    // A scanner seldom takes the paper in so far askew. That is a drop of 18 points across A4.
 
 const mean = (list, valueOf) => list.reduce((sum, item) => sum + valueOf(item), 0) / list.length;
 
@@ -95,6 +96,25 @@ function slopesOf(lines, half) {
   return length(agree) > length(lines) * .7 ? fit : null;
 }
 
+/**
+ * A table is often open at its sides, and then the ends of its rows tell how they lean → [{ at, slope, steps }] as followLines gives
+ * lines, for the left and the right ends. `w` and `h` are the sides of the picture.
+ */
+function sidesOf(rows, w, h) {
+  return [0, -1].flatMap((end) => {
+    const ends = rows.map(({ places, steps }) => ({ x: places.at(end)[0], y: places.at(end)[1], steps })), all = ends.reduce((sum, { steps }) => sum + steps, 0);
+    let best = { count: 0 };
+    for (const a of ends) for (const b of ends) if (b.y - a.y > LONG * STEP) {
+      const slope = (b.x - a.x) / (b.y - a.y), on = ends.filter(({ x, y }) => Math.abs(a.x + slope * (y - a.y) - x) < STEP), count = on.reduce((sum, { steps }) => sum + steps, 0);
+      if (Math.abs(slope) < .5 && on.length > 2 && count > best.count) best = { count, on };
+    }
+    if (best.count < all / 2) return [];
+    const { on } = best, x = mean(on, (place) => place.x), y = mean(on, (place) => place.y), slope = mean(on, (place) => (place.x - x) * (place.y - y)) / mean(on, (place) => (place.y - y) ** 2);
+    const ys = on.map((place) => place.y);
+    return [{ at: x + slope * (h / 2 - y) - w / 2, slope, steps: (Math.max(...ys) - Math.min(...ys)) / STEP }];
+  });
+}
+
 /** What lies beside the paper → whether a place does. The paper is where the lines are, and at its edge the light drops at once. */
 function besides(gray, w, h, places) {
   const cols = Math.ceil(w / BLOCK), light = new Uint8Array(cols * Math.ceil(h / BLOCK)), blockOf = (x, y) => (y / BLOCK | 0) * cols + (x / BLOCK | 0);
@@ -173,12 +193,13 @@ function evenGray(canvas, paper, k, usual, isBeside) {
 }
 
 /**
- * Follow the lines of the tables on a page → { page, scale, lines, back }, or null if it has none. `scale` is the number of pixels
- * for a point, also of the new `page`. This is the canvas itself if its lines are straight. `lines` are those that were seen, if
- * they are long or reach from one of these to another: [{ axis, pos, min, max }] in points.
- * `back(x, y)` leads from a place on the new page to the one on the old, in points.
+ * Follow the lines of the tables on a page → { page, scale, lines, back, there }, or null if it has none. `scale` is the number of
+ * pixels for a point, also of the new `page`. This is the canvas itself if there is no shadow on it and its lines are straight, also
+ * if all of them lie a little askew. In a scan (`isScan`), a dark place is a filled cell, and not a shadow.
+ * `lines` are those that were seen, if they are long or reach from one of these to another: [{ axis, ends }] with the places of both
+ * ends, in points. `back(x, y)` leads from a place on the new page to the one on the old, in points, and `there(x, y)` the other way.
  */
-export function levelPage(canvas, scale) {
+export function levelPage(canvas, scale, isScan = false) {
   const { width, height } = canvas, k = Math.min(1, FINE / scale), small = newCanvas(Math.round(width * k), Math.round(height * k)), w = small.width, h = small.height;
   const ctx = small.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingQuality = 'high';
@@ -191,10 +212,16 @@ export function levelPage(canvas, scale) {
   const spots = [columns, rows].flatMap((lines, axis) => lines.flatMap(({ places }) => places.map(([along, beside]) => (axis ? [along, beside] : [beside, along]))));
   const paper = paperGrid((p) => gray[p], w, h, 32, .96), lit = spots.map(([x, y]) => paper.g[(y / paper.cell | 0) * paper.gw + (x / paper.cell | 0)]).sort((a, b) => a - b);
   const offOf = (path) => { const at = mean(path, ([, y]) => y); return Math.max(...path.map(([, y]) => Math.abs(y - at))); };
-  const slopes = [rows, columns].map((lines) => (lines.length > 1 ? slopesOf(lines, half) : [0, 0]));
-  const isLevel = !slopes.every(Boolean) || lit[lit.length * .05 | 0] > LIGHT && [...rows, ...columns].every(({ places }) => offOf(places) < 2);
+  const sides = columns.length > 1 ? [] : sidesOf(rows, w, h), slopes = [rows, [...columns, ...sides]].map((lines) => (lines.length > 1 ? slopesOf(lines, half) : [0, 0]));
   // If there are too few columns to tell how they lean, the page is only turned.
-  const lean = isLevel ? [0, 0, 0, 0] : [...slopes[0], ...(columns.length > 1 ? slopes[1] : [-slopes[0][0], 0])], [a, b, c, d] = lean, flat = flatOf(lean);
+  const leaning = slopes.every(Boolean) ? [...slopes[0], ...(columns.length + sides.length > 1 ? slopes[1] : [-slopes[0][0], 0])] : [0, 0, 0, 0];
+  // Paper on a scanner can lie askew, but it is not bent. So all lines drop alike, by `tilt` for each pixel. Later, it is set straight.
+  // Where a line meets another one, it can seem to go astray for a few steps.
+  const mostlyOff = (places, tilt) => { const at = mean(places, ([x, y]) => y - tilt * x); return places.map(([x, y]) => Math.abs(y - tilt * x - at)).sort((a, b) => a - b)[places.length * .95 | 0]; };
+  const isTilted = (tilt) => Math.abs(tilt) < ASKEW && [columns, rows].every((lines, axis) => lines.every(({ places }) => mostlyOff(places, axis ? tilt : -tilt) < 2))
+    && sides.every(({ slope, steps }) => Math.abs(slope + tilt) * steps * STEP < 8);
+  const tilt = !slopes.every(Boolean) ? 0 : isScan || lit[lit.length * .05 | 0] > LIGHT ? [0, (leaning[0] - leaning[2]) / 2].find(isTilted) : undefined, isLevel = tilt !== undefined;
+  const lean = isLevel ? [tilt, 0, -tilt, 0] : leaning, [a, b, c, d] = lean, flat = flatOf(lean);
   const [X, Y] = [w / 2 / half, h / 2 / half], corners = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]].map(([x, y]) => flat(x, y));
   // From very far aside, nobody can read it.
   if (corners.some(([, , near]) => near < .5)) return null;
@@ -219,16 +246,20 @@ export function levelPage(canvas, scale) {
   // Two lines meet where they were not followed quite to the end. A short one without that, or with a gap, is a stroke of letters.
   const meets = (line, at) => lines.find((other) => other.isLong && other.axis !== line.axis && Math.abs(other.pos - at) < (line.isLong ? 4 : 2) && other.min < line.pos + 4 && other.max > line.pos - 4)?.pos;
   const seen = lines.filter(({ isStraight }) => isStraight).map((line) => [line, meets(line, line.min), meets(line, line.max)]).filter(([line, min, max]) => line.isLong || line.isWhole && min != null && max != null)
-    .map(([{ axis, pos, ...line }, min = line.min, max = line.max]) => ({ axis, pos, min, max }));
-  if (isLevel) return { page: canvas, scale, lines: seen, back: (x, y) => [x, y] };
+    .map(([{ axis, pos, ...line }, min = line.min, max = line.max]) => ({ axis, ends: [min, max].map((at) => (axis ? [at, pos] : [pos, at])) }));
 
   const [bendX, bendY] = paths.map((list, axis) => {
-    const long = list.filter((path, i) => isLong(found[axis][i]) && offOf(path) < 1), size = axis ? [across, down] : [down, across];
+    const long = isLevel ? [] : list.filter((path, i) => isLong(found[axis][i]) && offOf(path) < 1), size = axis ? [across, down] : [down, across];
     return long.length ? bendsOf(long, ...size) : [new Float32Array(size[1]), new Float32Array(size[1])];
   });
   const back = (...point) => {
     const [x, y] = point.map((at) => at / points), u = u0 + (x + between(bendX, y, x)) * node, v = v0 + (y + between(bendY, x, y)) * node, z = 1 - b * u - d * v;
     return [((u + c * v) / z * whole + width / 2) / scale, ((a * u + v) / z * whole + height / 2) / scale];
+  };
+  if (isLevel) return { page: canvas, scale, lines: seen.map(({ axis, ends }) => ({ axis, ends: ends.map((end) => back(...end)) })), back: (x, y) => [x, y], there: (x, y) => [x, y] };
+  const there = (x, y) => {
+    const [u, v] = flat((x * scale - width / 2) / whole, (y * scale - height / 2) / whole), col = (u - u0) / node, row = (v - v0) / node;
+    return [(col - between(bendX, row, col)) * points, (row - between(bendY, col, row)) * points];
   };
 
   // Some browsers cannot draw more pixels than the photo has.
@@ -249,5 +280,5 @@ export function levelPage(canvas, scale) {
     }
   }
   page.getContext('2d').putImageData(image, 0, 0);
-  return { page, scale: size / whole * scale, lines: seen, back };
+  return { page, scale: size / whole * scale, lines: seen, back, there };
 }

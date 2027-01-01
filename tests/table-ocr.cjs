@@ -18,13 +18,17 @@ const rows = ['Item\tCount\tPrice\tNote', 'Pencil\t120\t3,500\tfor the', '\t\t\t
       const size = [595, 842], columns = [70, 190, 290, 400, 525], lines = [200, 240, 290, 330, 370, 410];
       const table = [['Item', 'Count', 'Price', 'Note'], ['Pencil', '120', '3,500', 'for the|first grade'], ['Paper', '345', '12,000', 'white'], ['Scissors', '67', '8,900', 'keep here'], ['Total', '532', '24,400', '']];
       const cells = table.flatMap((row, i) => row.flatMap((cell, k) => cell.split('|').map((text, n, { length }) => ({ text, x: columns[k] + 10, y: (lines[i] + lines[i + 1]) / 2 + 5 + (n - (length - 1) / 2) * 18 }))).filter(({ text }) => text));
-      // A page can hold nothing but the table, whose first cell is empty.
-      const draw = ({ hasTable = true, isBare = false, line = 'black' } = {}) => {
+      // A page can hold nothing but the table, whose first cell is empty. Its first row can have a fill, or its first column, too, or all of it.
+      const draw = ({ hasTable = true, isBare = false, line = 'black', row = '', column = '', every = '', ink = 'black' } = {}) => {
         const k = 200 / 72, canvas = document.createElement('canvas'), g = canvas.getContext('2d');
         [canvas.width, canvas.height] = size.map(side => Math.round(side * k));
         g.fillStyle = 'white';
         g.fillRect(0, 0, canvas.width, canvas.height);
         g.scale(k, k);
+        for (const [fill, width, height] of [[row, 455, hasTable ? 40 : 60], [column, 120, 210], [every, 455, 210]]) if (fill) {
+          g.fillStyle = fill;
+          g.fillRect(70, 200, width, height);
+        }
         g.fillStyle = 'black';
         g.font = 'bold 24px Arial';
         if (!isBare) g.fillText('Yearly report', 70, 100);
@@ -33,6 +37,7 @@ const rows = ['Item\tCount\tPrice\tNote', 'Pencil\t120\t3,500\tfor the', '\t\t\t
         if (!isBare) g.fillRect(150, 153, 120, .8);
         if (hasTable) for (const { text, x, y } of cells.slice(isBare ? 1 : 0)) g.fillText(text, x, y);
         else {
+          g.fillStyle = ink;
           g.fillText('This page has a frame and no table.', 90, 230);
           g.strokeRect(70, 200, 455, 60);
         }
@@ -123,6 +128,96 @@ const rows = ['Item\tCount\tPrice\tNote', 'Pencil\t120\t3,500\tfor the', '\t\t\t
     assert.deepEqual(scans.text.split('\n').filter(line => line.includes('\t')), [...rows, ...rows]);
     for (const { text, n, far, turn } of scans.off) assert.ok(far < 4 && turn < .02, `“${text}” on page ${n}: ${far} pt, ${turn}`);
 
+    // The conversions lay a photo flat, too, also if it lies on its side or is kept as a page of a few feet. Then it is like a scan.
+    const files = await p.evaluate(async () => {
+      const { draw, photoOf, seenAt, pdfOf, run, rotateCanvas } = window.trial, { lib } = await import('./js/core/libs.js'), XLSX = await lib.xlsx(), JSZip = await lib.jszip();
+      const { newPdf, savePdf } = await import('./js/core/pdf.js'), photo = photoOf(draw()), opts = { recognize: 'eng', pages: '', rules: true };
+      const photoPdf = async (k, typed = '') => {
+        const pdf = await newPdf(), size = [photo.width * k, photo.height * k], page = pdf.addPage(size), [x, y] = seenAt(410, 395).map((share, i) => share * size[i]);
+        page.drawImage(await pdf.embedPng(photo.toDataURL()), { width: size[0], height: size[1] });
+        // Somebody typed a word into the empty cell.
+        if (typed) page.drawText(typed, { x, y: size[1] - y, size: 12, font: await pdf.embedFont('Helvetica') });
+        return new File([await savePdf(pdf)], 'photo.pdf', { type: 'application/pdf' });
+      };
+      const partsOf = (el, name) => [...el.getElementsByTagName(name)], textOf = cell => partsOf(cell, 'w:p').map(line => partsOf(line, 'w:t').map(part => part.textContent).join('')).join('\n');
+      return Promise.all([await pdfOf(draw()), await photoPdf(595 / photo.width, 'checked'), await pdfOf(rotateCanvas(photo, 90)), await photoPdf(1)].map(async file => {
+        const [{ text }] = await run('pdf-to-text', file, opts), [sheet] = await run('pdf-to-xlsx', file, { ...opts, format: 'xlsx', sheets: 'page' }), [word] = await run('pdf-to-docx', file, { ...opts, mode: 'rich' });
+        const book = XLSX.read(await new Blob([sheet.blob ?? sheet.bytes]).arrayBuffer(), { type: 'array' }), zip = await JSZip.loadAsync(word.blob ?? word.bytes);
+        const xml = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'text/xml'), [size] = partsOf(xml, 'w:pgSz');
+        return {
+          text: text.split('\n').filter(line => line.includes('\t')),
+          excel: XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, raw: false, defval: '' }).slice(-5),
+          word: partsOf(xml, 'w:tbl').map(table => partsOf(table, 'w:tr').map(row => partsOf(row, 'w:tc').map(textOf))),
+          widths: partsOf(xml, 'w:gridCol').map(column => column.getAttribute('w:w') / 20), page: ['w:w', 'w:h'].map(side => size.getAttribute(side) / 20),
+        };
+      }));
+    });
+    for (const [i, { text, excel, word, widths, page }] of files.entries()) {
+      const typed = i === 1 ? 'checked' : '', cells = [['Item', 'Count', 'Price', 'Note'], ['Pencil', '120', '3,500', 'for the\nfirst grade'], ['Paper', '345', '12,000', 'white'], ['Scissors', '67', '8,900', 'keep here'], ['Total', '532', '24,400', typed]];
+      assert.deepEqual(text, [...rows.slice(0, -1), [rows.at(-1), typed].filter(Boolean).join('\t')], `text ${i + 1}`);
+      assert.deepEqual(excel, cells, `sheet ${i + 1}`);
+      assert.deepEqual(word, [cells], `Word file ${i + 1}`);
+      const size = widths.reduce((sum, width) => sum + width, 0) / 455;
+      assert.ok(widths.every((width, k) => Math.abs(width / size - [120, 100, 110, 125][k]) < 2), `columns ${i + 1}: ${widths}`);
+      assert.ok(size > .8 && size < 1.1 && page[0] > 594 && page[0] < 640 && page[1] > 790 && page[1] < 845, `page ${i + 1}: ${page}, ${size}`);
+    }
+
+    // On a slide, the words stay where they stand in the photo. Those that the engine is not sure of stay in the picture.
+    const slide = await p.evaluate(async () => {
+      const { cells, draw, photoOf, seenAt, pdfOf, run } = window.trial, { lib } = await import('./js/core/libs.js');
+      const [{ blob }] = await run('pdf-to-pptx', await pdfOf(photoOf(draw())), { mode: 'editable', recognize: 'eng', dpi: 144 }), zip = await (await lib.jszip()).loadAsync(blob);
+      const [xml, deck] = await Promise.all(['slides/slide1', 'presentation'].map(async name => new DOMParser().parseFromString(await zip.file(`ppt/${name}.xml`).async('string'), 'text/xml')));
+      const numberOf = (node, tag, name) => +node.getElementsByTagName(tag)[0].getAttribute(name), sides = ['cx', 'cy'].map(side => numberOf(deck, 'p:sldSz', side));
+      // Shares of the slide, and the middle of a line.
+      const words = [...xml.getElementsByTagName('p:sp')].map(node => ({ text: node.textContent.trim(), at: [numberOf(node, 'a:off', 'x') / sides[0], (numberOf(node, 'a:off', 'y') + numberOf(node, 'a:ext', 'cy') / 2) / sides[1]] }));
+      // A box holds one word or all of the line.
+      return cells.flatMap(({ text, x, y }) => {
+        const place = seenAt(x, y - 5), found = words.filter(word => word.text && `${text} `.startsWith(`${word.text} `)).map(({ at }) => Math.hypot((at[0] - place[0]) * 595, (at[1] - place[1]) * 793));
+        return found.length ? [{ text, far: Math.min(...found) }] : [];
+      });
+    });
+    assert.ok(slide.length >= 17, `words on the slide: ${slide.map(({ text }) => text)}`);
+    for (const { text, far } of slide) assert.ok(far < 5, `“${text}” on the slide: ${far} pt`);
+
+    // To the engine, yellow and green are as dark as ink. It gets them white, in a table, also if white lines part its cells, and in a box without one. It reads white letters by itself.
+    const filled = await p.evaluate(async () => {
+      const { draw, fileOf, pdfOf, run, openDoc } = window.trial, { recognizePage } = await import('./js/tools/_ed-ocr.js');
+      const yellow = '#ffe699', box = draw({ hasTable: false, row: yellow }), white = draw({ hasTable: false, row: '#6ec6cf', ink: 'white' }), doc = await openDoc(await pdfOf(box));
+      const toText = async page => (await run('pdf-to-text', await pdfOf(page), { recognize: 'eng', pages: '' }))[0].text, read = async page => (await run('image-ocr', await fileOf(page), { out: 'each' }))[0].text;
+      const [[parted, ...tables], boxes, edited] = await Promise.all([Promise.all([draw({ every: yellow, line: 'white' }), draw({ row: yellow, column: yellow }), draw({ row: '#00b050' })].map(toText)), Promise.all([box, white].map(read)), recognizePage(doc, 1, { lang: 'eng' })]);
+      await doc.destroy();
+      return { parted, tables, boxes: [...boxes, edited.map(({ text }) => text).join('\n')] };
+    });
+    for (const text of filled.tables) assert.deepEqual(text.split('\n').filter(line => line.includes('\t')), rows);
+    for (const text of filled.boxes) assert.match(text, /This page has a frame and no table\./);
+    for (const word of rows.join(' ').split(/\s+/)) assert.ok(filled.parted.includes(word), `“${word}” in ${filled.parted}`);
+    // The gray of a table head goes, too. On the paper of an old scan, which is gray itself and has a grain, nothing gets lighter than the paper. A very light fill can stay.
+    const grainy = await p.evaluate(async () => {
+      const { areasOf, clearFills } = await import('./js/tools/_scan-fills.js'), scale = 200 / 72;
+      return ['#d9d9d9', '#ffe699', '#f2f2f2'].map(row => {
+        const page = window.trial.draw({ row }), g = page.getContext('2d'), image = g.getImageData(0, 0, page.width, page.height);
+        for (let i = 0, grain = 1; i < image.data.length; i += 4) {
+          grain = grain * 16807 % 2147483647;
+          for (let k = i; k < i + 3; k++) image.data[k] = image.data[k] * .92 + grain / 2147483647 * 24 - 12;
+        }
+        g.putImageData(image, 0, 0);
+        const areas = areasOf(page, scale);
+        return { isCleared: clearFills(areas, page.width, page.height, scale), lightest: areas.image.data.reduce((most, level, i) => (i % 4 < 3 && level > most ? level : most), 0) };
+      });
+    });
+    assert.deepEqual(grainy.map(({ isCleared }) => isCleared), [true, true, false]);
+    for (const { lightest } of grainy) assert.ok(lightest < 250, `white on gray paper: ${lightest}`);
+
+    // In a heading of heavy type, strokes of letters side by side look like one line. They stay on the page, and the lines of the table go.
+    const heading = await p.evaluate(async () => {
+      const { takeRules } = await import('./js/tools/_scan-table.js'), { draw, lines } = window.trial, scale = 200 / 72, drawn = draw(), strokes = [300, 326, 352];
+      for (const x of strokes) drawn.getContext('2d').fillRect(x, 60, 24.5, 3.4);
+      const g = takeRules(drawn, scale).page.getContext('2d'), isDark = (...place) => g.getImageData(...place.map(at => Math.round(at * scale)), 1, 1).data[0] < 128;
+      return { strokes: strokes.map(x => isDark(x + 12, 61.7)), lines: lines.map(y => isDark(130, y + .4)) };
+    });
+    assert.ok(heading.strokes.every(Boolean), 'The strokes of a heading were taken off.');
+    assert.ok(!heading.lines.some(Boolean), 'A line of the table was left.');
+
     // The editor outlines every line of a cell, and none reaches over a line of the table.
     const edited = await p.evaluate(async () => {
       const { cells, columns, lines, draw, pdfOf, openDoc } = window.trial, { recognizePage } = await import('./js/tools/_ed-ocr.js'), doc = await openDoc(await pdfOf(draw()));
@@ -142,6 +237,6 @@ const rows = ['Item\tCount\tPrice\tNote', 'Pencil\t120\t3,500\tfor the', '\t\t\t
     assert.deepEqual([plain.looks, plain.isSame, plain.isFreed], [1, true, true]);
     assert.match(plain.text, /rules below before you start/);
     assert.deepEqual(errors, []);
-    console.log('Recognizing tables: pictures, photos from aside, faint lines, searchable PDF and the editor passed');
+    console.log('Recognizing tables: pictures, photos from aside, faint lines, filled cells, headings, searchable PDF, text, Excel, Word, slides and the editor passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

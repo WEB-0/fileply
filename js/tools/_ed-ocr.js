@@ -7,8 +7,9 @@ import { lib } from '../core/libs.js';
 import { UserError, tick } from '../core/files.js';
 import { detectFields } from './_ed-detect.js';
 import { defaultModel, languagesFor } from './_ocr-languages.js';
-import { readCells, withoutRules } from './_ocr-page.js';
+import { readCells } from './_ocr-page.js';
 import { linesIn } from './_pdf-text.js';
+import { withoutFills, withoutRules } from './_scan-table.js';
 import { readUpright } from './_upright.js';
 
 const t = (ko, en) => english ? localize(en) : ko;
@@ -229,7 +230,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
   const reading = t('글자와 위치를 인식하는 중…', 'Recognizing text and positions…');
   const preparing = t('글자 인식 자료를 준비하는 중…', 'Preparing OCR language data…');
   const compact = matchMedia('(max-width: 800px), (pointer: coarse)').matches || navigator.deviceMemory <= 4;
-  let canvas, worker, flat;
+  let canvas, plain, worker, flat;
   const scratch = document.createElement('canvas');
   try {
     progress(0, t('인식할 쪽을 준비하는 중…', 'Preparing page…'));
@@ -243,6 +244,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     check(signal);
     clearBlanks(canvas,scratch);
     flat = withoutRules(canvas,canvas._pt.scale);
+    plain = flat ? canvas : withoutFills(canvas,canvas._pt.scale);
     let refining = false;
     progress(null, preparing);
     check(signal);
@@ -269,7 +271,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     const look = async page => (await abortable(worker.recognize(page, {},
       { blocks: true, text: true, hocr: false, tsv: false }), signal)).data;
     const upright = async () => {
-      const { data, page, turn } = await readUpright(async (turn, page) => ({ page: page ? rotateCanvas(page, turn) : canvas }), look);
+      const { data, page, turn } = await readUpright(async (turn, page) => ({ page: page ? rotateCanvas(page, turn) : plain }), look);
       if (turn) release(page);
       return { turn, lines: data.lines || [] };
     };
@@ -281,7 +283,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     }
     check(signal);
     refining = true;
-    const lines = flat ? read : await resolveOverlaps(read,canvas,worker,signal);
+    const lines = flat ? read : await resolveOverlaps(read,plain,worker,signal);
     await terminate(worker);
     worker = null;
     const regions = lines.flatMap(lineRegions);
@@ -303,6 +305,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
   } finally {
     if (worker) await terminate(worker);
     if (flat) release(flat.page);
+    if (plain) release(plain);
     if (canvas) release(canvas);
     release(scratch);
   }

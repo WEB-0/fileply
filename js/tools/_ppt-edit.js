@@ -227,7 +227,7 @@ function clearBox(ctx, { x0, y0, x1, y1 }) {
  * another uneven background stay in it. If the page holds some of its words as text, `words` are those and what fillIn put
  * between them. They tell better than the engine what stands in the place of an item.
  */
-export function scannedLayer(canvas, box, { items, tilt }, words) {
+export function scannedLayer(canvas, box, { items, tilt, back = (x, y) => [x - tilt * y, y + tilt * x] }, words) {
   const inch = box.w / canvas.width,
     { scale } = canvas._pt;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -251,9 +251,10 @@ export function scannedLayer(canvas, box, { items, tilt }, words) {
       item = { ...read, y: host?.y ?? read.y, size: host?.size ?? read.size, str, x: inside[0].x, x1: Math.max(...inside.map((word) => word.x1)) };
       isSure ||= known.reduce((sum, word) => sum + word.str.length, 0) >= str.length / 2;
     }
-    // The page was set straight before it was read. And a box can reach into the line above or below it.
-    const [dx, dy] = [-tilt * item.y, tilt * (item.x + item.x1) * 0.5];
-    const [x0, y0, x1, y1] = [item.x + dx, Math.max(item.top, item.y - item.size * 1.05) + dy, item.x1 + dx, Math.min(item.bottom, item.y + item.size * 0.35) + dy].map((value) => Math.round(value * scale));
+    // The page was set straight or laid flat before it was read. And a box can reach into the line above or below it.
+    const [[from], [, base], [to]] = [item.x, (item.x + item.x1) / 2, item.x1].map((x) => back(x, item.y)),
+      k = (to - from) / (item.x1 - item.x) || 1;
+    const [x0, y0, x1, y1] = [from, base - Math.min(item.y - item.top, item.size * 1.05) * k, to, base + Math.min(item.bottom - item.y, item.size * 0.35) * k].map((value) => Math.round(value * scale));
     const { str } = item,
       w = x1 - x0,
       h = y1 - y0;
@@ -277,10 +278,10 @@ export function scannedLayer(canvas, box, { items, tilt }, words) {
     // All words of a line are as large as the line, unless their letters would not fit into the place. Hangul letters are
     // higher than others, and reach below the baseline, where the engine sees it. Around its ink, a word has a little room.
     const hasHangul = items.some((other) => other.y === read.y && other.size === read.size && /[가-힣]/.test(other.str)),
-      line = item.size * scale,
+      line = item.size * k * scale,
       wide = clear.area[2] - 2;
     const size = Math.min(line * (host ? 1 : hasHangul ? 1.06 : 1.21), (wide + line * 0.1) / Math.max(0.1, widthOnSlide(str) - 0.2 * [...str].length)),
-      y = (item.y + dy) * scale - (hasHangul && !host ? size * 0.1 : 0);
+      y = base * scale - (hasHangul && !host ? size * 0.1 : 0);
     text.push(textBox(str, font, { x: clear.area[0] + 1 + wide / 2, y, size, advance: wide + size * 0.1, color: clear.ink }, box, inch));
   }
   if (!text.length) return null;

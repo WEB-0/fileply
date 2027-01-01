@@ -20,7 +20,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf image-to-hwpx _photo-slides pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _upright _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
+          'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf image-to-hwpx _photo-slides pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _scan-fills _level-page _ix-common _upright _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
         ),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx docx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
@@ -53,7 +53,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'ocr image-ocr _im-util _ocr-languages _ocr-page _level-page _ix-common _upright _scan-reader _scan-table _ruled-grid _pdf-text _pdf-pictures _cv-text _text-export _cv-print _symbols',
+          'ocr image-ocr _im-util _ocr-languages _ocr-page _level-page _ix-common _upright _scan-reader _scan-table _scan-fills _ruled-grid _pdf-text _pdf-pictures _cv-text _text-export _cv-print _symbols',
         ),
         import.meta.resolve('./core/pdf-limit.js'),
         ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),

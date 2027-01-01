@@ -158,7 +158,9 @@ function openTable(rows) {
   const isTight = rows.filter(row => row.isRow).length < 2;
   if (rows.length < (isTight ? 5 : 2)) return null;
   const separators = findSeparators(rows, median(rows.flatMap(row => row.items.map(item => item.size))));
-  if (separators.length < (isTight ? 2 : 1)) return null;
+  // In running text, gaps line up by chance, and so do the marks of a list. But few lines have words on both sides of such a gap.
+  const isFull = edge => rows.filter(row => row.x0 < edge && row.x1 > edge).length >= rows.length / 2;
+  if (separators.filter(edge => !isTight || isFull(edge)).length < (isTight ? 2 : 1)) return null;
   const x0 = Math.min(...rows.map(row => row.x0)), x1 = Math.max(...rows.map(row => row.x1));
   const edges = [x0, ...separators, x1];
   const columnAt = x => separators.filter(edge => edge < x).length;
