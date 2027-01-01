@@ -52,4 +52,14 @@ if [[ ${GITHUB_ACTIONS:-} == true || -n ${FILEPLY_TEST_APP_MANIFEST:-} ]]; then
     "$bin" --verify-app-update "$receipt" "$image"
   fi
 fi
+# A branch has no signed workspace, so the published app shows the pages of an earlier release.
+# Open the files once more in an app that is built with the pages of this checkout.
+if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} != refs/heads/main && -n ${1:-} ]]; then
+  ./build.sh "$tmp/branch"
+  branch="$tmp/branch/Fileply.app/Contents/MacOS/Fileply"
+  "$branch" --self-test
+  "$branch" --verify "$tmp/유니코드 '한글' #.png"
+  "$branch" --verify "$tmp/two/그림 (1) & 2.png" "$tmp/one/그림 (1) & 2.png"
+  echo "The app with the pages of this branch passed."
+fi
 echo "Fileply for Mac checks passed."
