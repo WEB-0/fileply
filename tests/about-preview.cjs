@@ -35,8 +35,8 @@ const base = process.argv[2] || 'http://127.0.0.1:19743/';
           assert.equal(await range.getAttribute('aria-valuetext'), id === 'photo' ? '1760 × 1100 px' : '0:00 – 0:09');
         }
       }
-      // The guide shares the platform and shortcut labels, never the editing tools.
-      const allowed = ['js/folder.js','js/platform.js'].map(path => new URL(path, base).pathname);
+      // The guide shares the year of the copyright, the platform and shortcut labels, never the editing tools.
+      const allowed = ['js/copyright.js','js/folder.js','js/platform.js'].map(path => new URL(path, base).pathname);
       const paths = assets.map(url => new URL(url).pathname);
       assert.deepEqual(paths.filter(path => /\/js\/|\/vendor\/|\.wasm|\.mp4/.test(path)).sort(), allowed);
       assert.deepEqual(paths.filter(path => path.includes('/assets/folder/')), [new URL('assets/folder/still.webp', base).pathname]);
