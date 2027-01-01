@@ -24,10 +24,11 @@ const site = process.argv[2] || 'http://127.0.0.1:4173/';
       const missing = await p.evaluate(async () => {
         const { TOOLS, CATEGORIES, MENU } = await import('./js/registry.js');
         const { groups } = await import('./js/groups.js');
+        const same = ['PDF', '3D・CAD']; // These names are the same in Japanese.
         return [...TOOLS, ...CATEGORIES, ...groups]
           .flatMap((t) => [t.title, t.desc])
-          .concat(MENU.flatMap((g) => [g.id === 'pdf' ? g.hint : g.title, g.hint, ...g.parts.map((part) => part.title)]))
-          .filter((s) => !/[ぁ-んァ-ヶ一-龥]/u.test(s));
+          .concat(MENU.flatMap((g) => [g.title, g.hint, ...g.parts.map((part) => part.title)]))
+          .filter((s) => !same.includes(s) && !/[ぁ-んァ-ヶ一-龥]/u.test(s));
       });
       assert.deepEqual(missing, []);
       await p.evaluate(async () => {

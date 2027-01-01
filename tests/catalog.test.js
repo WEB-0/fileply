@@ -17,17 +17,18 @@ test('all menus appear in one section each', () => {
   }
 });
 
-test('the creation tools share their first four cards in every list without broadening 3D search', () => {
+test('the creation tools share their first cards in every list, and 3D tools have their own group', () => {
   const category = CATEGORIES.find(c => c.id === 'make');
   const other = MENU.find(group => group.id === 'other');
-  assert.equal(category.title, '3D·제작 도구');
-  const first = ['model-viewer', 'qr', 'stamp', 'network-check'];
+  assert.equal(category.title, '제작·편의 도구');
+  const first = ['qr', 'stamp', 'network-check'];
   const parts = [partsOf(other, directory('other')), sectionsFor(directory()).find(s => s.id === 'other').parts]
     .map(list => list.find(part => part.title === category.title));
   for (const { tools } of [{ tools: directory('make') }, ...parts]) {
     assert.deepEqual(tools.slice(0, first.length).map(t => t.id), first);
     assert.equal(tools.some(t => t.id === 'qr-read'), false);
   }
+  assert.deepEqual(directory('cad').map(t => t.id), ['model-viewer', 'model-convert', 'dwg-convert']);
   assert.deepEqual(searchCatalog(TOOLS, '3D').map(t => t.id), ['model-viewer', 'model-convert']);
 });
 

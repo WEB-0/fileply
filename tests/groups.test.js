@@ -20,8 +20,8 @@ test('category cards point to operations that belong to that category', () => {
     assert.deepEqual(entries.map(key).sort(), [...new Set(TOOLS.filter(visible).map(key))].sort());
   }
 });
-test('the menu has five groups, and every category has one place in them', () => {
-  assert.deepEqual(MENU.map(group => group.title), ['PDF', '한글', '이미지', '영상·소리', '기타 도구']);
+test('the menu has six groups, and every category has one place in them', () => {
+  assert.deepEqual(MENU.map(group => group.title), ['PDF', '한글', '이미지', '영상·소리', '3D·CAD', '기타 도구']);
   const placed = MENU.flatMap(group => group.parts.flatMap(part => part.categories));
   assert.deepEqual([...placed].sort(), CATEGORIES.map(category => category.id).sort());
   for (const { id } of CATEGORIES) {
@@ -43,5 +43,5 @@ test('a group shows each of its tools once under its headings, its own ones firs
   }
   // The tasks that people look for most open each list.
   for (const [id, first] of [['organize', 'merge'], ['edit', 'edit'], ['optimize', 'compress'], ['view', 'viewer'],
-    ['image', 'image-compress'], ['hangul', 'hwp-edit']]) assert.equal(directory(id)[0].id, first);
+    ['image', 'image-compress'], ['hangul', 'hwp-edit'], ['cad', 'model-viewer']]) assert.equal(directory(id)[0].id, first);
 });

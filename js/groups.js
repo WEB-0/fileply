@@ -110,8 +110,8 @@ const categoriesOf = id => MENU.find(group => group.id === id)?.parts.flatMap(pa
 export const listed = (tool, id) => !id
   || categoriesOf(id).some(category => tool.cat === category || tool.also?.includes(category));
 
-// These lead the creation tools. All other entries follow the order of the registry.
-const leading = ['model-viewer', 'qr', 'stamp', 'network-check'];
+// These lead the lists that hold them. All other entries follow the order of the registry.
+const leading = ['model-viewer', 'model-convert', 'qr', 'stamp', 'network-check'];
 const order = new Map([...leading, ...TOOLS.map(tool => tool.id).filter(id => !leading.includes(id))].map((id, i) => [id, i]));
 
 // Apply the category filter first so a category-specific shortcut opens the

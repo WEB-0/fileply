@@ -17,7 +17,7 @@ const site = process.argv[2] || 'http://127.0.0.1:19743/';
       const shown = p.locator('.tool-link:visible');
       const total = Number(await p.innerText('.catalog-heading small'));
       const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-      assert.equal(await sections.count(),5);
+      assert.equal(await sections.count(),6);
       assert.equal(await open.count(),0);
       assert.ok(await fits());
       await p.click('.catalog-fold');

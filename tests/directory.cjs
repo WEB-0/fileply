@@ -18,7 +18,17 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
           ({ hash: '#/tools/' + id, tools: directory(id).map(tool => tool.href || '#/' + tool.id).sort(), parts: parts.map(part => part.title) })) };
       });
       assert.equal(await p.locator('.tool-link').count(), dir.count);
-      assert.equal(await p.locator('.top-nav a[href^="#/tools/"]').count(), 5);
+      assert.equal(await p.locator('.top-nav a[href^="#/tools/"]').count(), 6);
+      // Every section has a picture of its own, in colours of its own.
+      const pictures = await p.locator('.catalog-section summary .group-art').evaluateAll(list => list.map(art => {
+        const { width, height } = art.getBoundingClientRect();
+        return { size: [width, height], shape: art.querySelector('.solid').innerHTML + art.querySelector('.m').innerHTML,
+          tone: getComputedStyle(art.querySelector('stop')).stopColor };
+      }));
+      assert.equal(pictures.length, 6);
+      assert.ok(pictures.every(({ size }) => size[0] === 42 && size[1] === 42), JSON.stringify(pictures));
+      assert.equal(new Set(pictures.map(({ shape }) => shape)).size, 6);
+      assert.equal(new Set(pictures.map(({ tone }) => tone)).size, 6);
       for (const { hash, tools, parts } of dir.menu) {
         await p.click('.top-nav a[href="' + hash + '"]');
         await p.waitForSelector('.top-nav a[aria-current][href="' + hash + '"]');
@@ -28,9 +38,9 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.deepEqual(await p.locator('.tool-part h2').allInnerTexts(), parts.length > 1 ? parts : []);
         assert.equal(await p.locator('.catalog-jump option').count(), parts.length > 1 ? parts.length + 1 : 0);
       }
-      // Addresses from before the five groups open the group at their heading.
+      // Addresses from before the groups open the group at their heading.
       for (const [old, hash, part] of [['organize','pdf',''], ['security','pdf','security'], ['to-pdf','pdf','from-pdf'],
-        ['formats','other',''], ['make','other','make'], ['image','image','']]) {
+        ['formats','other',''], ['make','other','make'], ['cad','cad',''], ['image','image','']]) {
         await p.goto(url + '?lang=' + lang + '&dev#/tools/' + old);
         await p.waitForSelector('.top-nav a[aria-current][href="#/tools/' + hash + '"]');
         await p.locator('.catalog h1').waitFor();
@@ -76,7 +86,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id);
       }
       assert.deepEqual(errors, []);
-      console.log(lang, dir.count, 'cards, all five groups, old addresses, deep links, favorites, extraction and mobile modes passed');
+      console.log(lang, dir.count, 'cards, all six groups, old addresses, deep links, favorites, extraction and mobile modes passed');
       await p.close();
     }
   } finally { await b.close(); }

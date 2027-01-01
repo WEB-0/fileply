@@ -1,7 +1,7 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const site = process.argv[2] || 'http://127.0.0.1:19743/';
-const pages = ['', 'tools', 'favorites', 'recent', 'tools/pdf', 'tools/hangul', 'tools/image', 'tools/media', 'tools/other'];
+const pages = ['', 'tools', 'favorites', 'recent', 'tools/pdf', 'tools/hangul', 'tools/image', 'tools/media', 'tools/cad', 'tools/other'];
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
@@ -50,7 +50,7 @@ const pages = ['', 'tools', 'favorites', 'recent', 'tools/pdf', 'tools/hangul', 
       await p.click('#toggle-rail');
       assert.equal(await p.locator('#rail').isVisible(), false);
       await p.close();
-      console.log(lang, 'five groups, drawer, active page, way back and counts passed');
+      console.log(lang, 'six groups, drawer, active page, way back and counts passed');
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

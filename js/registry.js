@@ -13,9 +13,8 @@ export const SITE = {
 
 export const makeCategory = {
   id: 'make', hue: 'slate',
-  title: t('3D·제작 도구', '3D & creation'),
-  desc: t('3D 뷰어, QR 코드, 서명·도장, 인터넷 속도 측정', '3D viewer, QR codes, signatures and speed test'),
-  // Include the original category keywords without matching every tool to “3D”.
+  title: t('제작·편의 도구', 'Creation & utilities'),
+  desc: t('QR 코드, 서명·도장, 메모장, 인터넷 속도 측정', 'QR codes, signatures, notes and speed test'),
   searchTitle: uiText('만들기'),
 };
 
@@ -31,10 +30,13 @@ export const CATEGORIES = [
   { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로'), hue: 'green' },
   { id: 'view', title: t('보기·비교', 'View & compare'), desc: t('열어 보고, 비교하고, 내용을 찾습니다', 'Read, compare and find answers'), hue: 'blue' },
   { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다'), hue: 'pink' },
+  { id: 'cad', title: t('3D·CAD', '3D & CAD'), desc: t('3D 모델과 도면을 보고 변환합니다', 'View and convert 3D models and drawings'), hue: 'slate',
+    // Drawings are no answer to “3D”, but these tools still are file conversions.
+    searchTitle: 'CAD ' + t('파일 변환', 'File conversions') },
   makeCategory,
 ];
 
-// 왼쪽 메뉴의 다섯 묶음. 분류는 하나의 묶음에만 들어가고, 묶음 화면에서 소제목이 됩니다.
+// 왼쪽 메뉴의 여섯 묶음. 분류는 하나의 묶음에만 들어가고, 묶음 화면에서 소제목이 됩니다.
 const part = (...categories) => ({ title: CATEGORIES.find(c => c.id === categories[0]).title, categories });
 export const MENU = [
   { id: 'pdf', icon: 'layers', title: 'PDF',
@@ -47,9 +49,11 @@ export const MENU = [
     hint: t('용량 줄이기, 자르기, 보정, 증명사진', 'Compress, crop, retouch and size ID photos') },
   { id: 'media', icon: 'sliders', title: t('영상·소리', 'Video & audio'), parts: [part('media')],
     hint: t('편집, 형식 변환, 자막, 화면 녹화', 'Edit, convert, subtitle and record') },
+  { id: 'cad', icon: 'cube', title: t('3D·CAD', '3D & CAD'), parts: [part('cad')],
+    hint: t('3D 모델 보기와 변환, DWG·DXF 도면', '3D models, DWG and DXF drawings') },
   { id: 'other', icon: 'pen', title: t('기타 도구', 'Other tools'),
     parts: [{ title: t('파일 변환·압축', 'File formats & archives'), categories: ['formats'] }, part('make')],
-    hint: t('압축 파일, 전자책, CAD, 3D, QR 코드', 'Archives, ebooks, CAD, 3D and QR codes') },
+    hint: t('압축, 이름 바꾸기, QR 코드, 서명·도장', 'Archives, renaming, QR and signatures') },
 ];
 
 export const TOOLS = [
@@ -161,15 +165,15 @@ export const TOOLS = [
   { id: 'ebook-export', cat: 'formats', icon: 'badge:EPUB', title: uiText('전자책 본문 변환'), desc: uiText('전자책을 Word·TXT·HTML·Markdown으로'), kw: 'epub 전자책 epub book' },
   { id: 'archive-create', cat: 'formats', icon: 'files', title: uiText('압축 파일 만들기'), desc: uiText('여러 파일을 ZIP·7Z·TAR로 묶기'), kw: ' 파일 압축하기 archive pack zip tar 7z' },
   { id: 'archive-open', cat: 'formats', icon: 'badge:ZIP', title: uiText('압축 풀기·다시 압축'), desc: uiText('ZIP·7Z·RAR·TAR을 열고 다시 묶기'), kw: 'zip 7z rar tar 압축해제 archive unzip' },
-  { id: 'dwg-convert', cat: 'formats', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
-  { id: 'drawing-convert', cat: 'formats', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('DWG·SVG·PNG·PDF로 내보내기'), kw: 'dxf cad 2d 선 도면' },
+  { id: 'dwg-convert', cat: 'cad', icon: 'badge:DWG', title: uiText('DWG 도면 변환'), desc: uiText('DWG를 DXF·SVG·PNG·PDF로'), kw: 'dwg cad 도면 캐드' },
+  { id: 'drawing-convert', cat: 'cad', icon: 'badge:DXF', title: uiText('DXF 도면 변환'), desc: uiText('DWG·SVG·PNG·PDF로 내보내기'), kw: 'dxf cad 2d 선 도면' },
   {
-    id: 'model-viewer', module: '../js/studio/model-viewer.js', cat: 'make', also: ['formats'], icon: 'cube',
+    id: 'model-viewer', module: '../js/studio/model-viewer.js', cat: 'cad', icon: 'cube',
     title: t('3D 뷰어', '3D viewer'),
     desc: t('거리 측정·단면 보기·3면도 PDF와 프로그램별 내보내기', 'Measure distances, view sections and export three-view PDFs'),
     kw: '3d viewer model preview step stp iges igs brep stl obj ply glb gltf 3mf dae collada fbx fcstd freecad bim dotbim 3dm rhino 3ds 라이노 프리캐드 cad 모델 보기 미리보기 뷰어 회전 확대 와이어프레임 blender 블렌더 onshape 온셰이프 autocad dxf svg section measure 단면도 치수 삼면도 정투상도 레이저 커터 3d 프린터 bambu lab studio p2s p3c 뱀부랩 뱀부스튜디오 unity 유니티 unreal 언리얼 godot 고도 게임 엔진 게임 에셋 스프라이트 sprite 아이콘 game assets 로우폴리 lod 경량화 피벗 콜라이더 충돌 애니메이션 animation gif 움짤 gif생성기 회전 모션',
   },
-  { id: 'model-convert', cat: 'formats', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
+  { id: 'model-convert', cat: 'cad', icon: 'cube', title: uiText('3D 모델 변환'), desc: uiText('STEP·IGES와 메시를 STL·GLB·3MF 등으로'), kw: 'step stp iges igs brep stl obj ply glb 3mf cad 설계 3d 프린팅' },
   { id: 'font-convert', cat: 'formats', icon: 'badge:Aa', title: uiText('글꼴 형식 변환'), desc: uiText('TTF·OTF와 웹 글꼴 WOFF·WOFF2'), kw: 'ttf otf woff woff2 폰트 웹폰트 font' },
 
   { id: 'video-edit', cat: 'media', icon: 'badge:▶', title: uiText('동영상 편집·압축'), desc: uiText('자르기·분할·자막·가리기·프레임 속도'), kw: ' WhatsApp status cutter resize video FPS 30초 동영상 로고 크기 용량' },

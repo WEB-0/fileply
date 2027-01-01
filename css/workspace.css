@@ -20,7 +20,7 @@ body:has(.rail:modal){overflow:hidden}
 .top-nav{--row:clamp(31px,4.17vh,40px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;margin-inline:-12px;padding:6px 12px 14px;scroll-padding:8px}
 .top-nav a,.languages>*{display:flex;align-items:center;gap:10px;min-height:var(--row,36px);padding:5px 11px;border:0;border-radius:11px;background:transparent;color:#404045;font-size:14px;font-weight:535;letter-spacing:-.015em}
 .rail .ui-icon{width:18px;height:18px;stroke-width:1.65}
-/* The five groups of tools stand apart from the pages above them. */
+/* The groups of tools stand apart from the pages above them. */
 .top-nav a[href="#/recent"]+a{margin-top:18px}
 @media(prefers-reduced-motion:no-preference){
  .top-nav a .ui-icon{transition:transform .18s}
@@ -401,7 +401,7 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .directory .catalog-heading{min-height:68px;gap:9px;margin-bottom:12px;flex-wrap:wrap;background:#fff}
 .directory h1{font-size:clamp(21px,2vw,27px);letter-spacing:-.04em;line-height:1.25}
 .directory .catalog-heading small,.section-title small{
- display:inline-block;background:#f0f0f2;border-radius:8px;color:#55555d;font-size:13px;line-height:22px;
+ display:inline-block;background:#1c355c12;border-radius:8px;color:#3f4d63;font-size:13px;line-height:22px;
  font-weight:560;letter-spacing:0;text-align:center;min-width:24px;padding-inline:7px;font-variant-numeric:tabular-nums
 }
 .directory .layout-toggle button{width:36px;height:29px;border-radius:8px}
@@ -421,10 +421,11 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  }
  .catalog-section summary,.catalog-section .save-tool{scroll-margin-top:68px}
 }
+.catalog-section+.catalog-section{margin-top:11px}
 .catalog-section summary{
- display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;
- min-height:65px;padding:10px 6px 10px 0;line-height:1.35;letter-spacing:-.025em;
- font-size:17px;font-weight:675;border-radius:12px
+ display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;
+ min-height:72px;padding:14px 16px 14px 15px;line-height:1.35;letter-spacing:-.025em;
+ font-size:17px;font-weight:675
 }
 .catalog-section summary::-webkit-details-marker{display:none}
 .catalog-section summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -432,15 +433,8 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
 .section-title small{margin-left:8px;vertical-align:1px;min-width:21px;padding-inline:6px;line-height:20px;font-size:12px}
 .catalog-hint{display:block;color:var(--muted);font-size:13px;font-weight:450;letter-spacing:-.005em;line-height:1.4;margin-top:4px;text-wrap:pretty}
 .catalog-section[open]{padding-bottom:20px}
+.catalog-section[open] summary{margin-bottom:20px}
 .catalog-section[open] .catalog-hint{display:none}
-.catalog-section:not([open]){border-bottom:1px solid var(--line-2)}
-.catalog-section:not([open]) summary{padding-block:15px}
-.section-symbol{
- display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:11px;color:white;
- background:linear-gradient(150deg,#55555a,#252529 75%);
- box-shadow:inset 0 1px 1px #ffffff61,inset 0 0 0 1px #1a1a1e45,0 2px 4px #16162119
-}
-.section-symbol .ui-icon{width:19px;height:19px}
 .catalog-section summary>.ui-icon{width:18px;height:18px;color:var(--muted)}
 .catalog-section:not([open]) summary>.ui-icon{transform:rotate(-90deg)}
 .catalog-section summary:hover>.ui-icon{color:var(--ink)}
@@ -481,11 +475,12 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .directory h1{font-size:19px}
  .directory .catalog-heading small{font-size:12px}
  .catalog-heading:has(.catalog-fold) .catalog-jump{display:none}
+ .directory .catalog-heading:has(.catalog-fold:not([hidden])){margin-bottom:12px}
  .directory .catalog-heading .text-button{font-size:12px;min-height:38px;padding:0 9px}
  .directory .layout-toggle button{width:34px;height:30px}
- .catalog-section summary{font-size:15px;min-height:59px;gap:11px}
+ .catalog-section summary{font-size:15px}
  .catalog-section[open]{padding-bottom:10px}
- .catalog-section:not([open]) summary{padding-block:14px}
+ .catalog-section[open] summary{margin-bottom:14px}
  .catalog-hint{font-size:12.5px}
  .directory .tool-grid:not(.as-list){gap:9px}
  .directory .tool-grid:not(.as-list) .tool-link{padding:14px 47px 14px 12px;gap:11px;min-height:76px}
@@ -498,8 +493,7 @@ html[lang=en] :is(.tool-page,.tool-head,.card,.catalog-empty){overflow-wrap:anyw
  .directory .catalog-heading .text-button,.catalog-jump{padding-inline:7px}
  .directory .layout-toggle button{width:30px}
  .directory h1{font-size:17px}
- .section-symbol{width:32px;height:32px}
- .catalog-section summary{gap:9px}
+ .catalog-section summary{gap:11px;padding-inline:13px}
 }
 
 /* Actions for the current selection */

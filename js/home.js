@@ -4,6 +4,7 @@ import { english, uiText, localize } from './lang.js';
 import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
 import { h, fill, icon } from './core/dom.js';
 import { toolArt } from './core/tool-art.js';
+import { groupArt } from './core/desk-art.js';
 import { directory, groupFor, listed, partsOf } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
@@ -102,9 +103,9 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
   }
   function sectionList(tools) {
     const expanded = !matchMedia('(max-width:660px)').matches;
-    return sectionsFor(tools).map(({ id, title, icon: glyph, hint, parts, tools }) => {
+    return sectionsFor(tools).map(({ id, title, hint, parts, tools }) => {
       const details = h('details', { class: 'catalog-section', dataset: { section: id }, open: sectionState.get(id) ?? expanded },
-        h('summary', null, h('span', { class:'section-symbol' }, icon(glyph)),
+        h('summary', null, groupArt(id),
           h('span', { class:'section-title' }, title, h('small', null, tools.length),
             h('span', { class:'catalog-hint' }, hint)), icon('down')), partList(parts));
       details.addEventListener('toggle', () => {

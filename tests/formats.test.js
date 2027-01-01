@@ -38,10 +38,11 @@ test('suggest viewing first, then conversion when supported, for one model only'
   }
 });
 
-test('the 3D viewer has its own search result and appears in both relevant categories', () => {
+test('the 3D viewer has its own search result and appears in one group', () => {
   const viewer = getTool('model-viewer');
   assert.equal(moduleOf(viewer), '../js/studio/model-viewer.js');
-  for (const category of ['make', 'formats']) assert.ok(directory(category).includes(viewer));
+  assert.ok(directory('cad').includes(viewer));
+  for (const id of ['make', 'formats', 'other']) assert.ok(!directory(id).includes(viewer), id);
   for (const query of ['3D 뷰어', '3D viewer', 'STL 보기', 'STEP preview', 'FreeCAD', 'Rhino', ...viewOnly]) {
     assert.equal(searchCatalog(TOOLS, query)[0]?.id, viewer.id, query);
   }

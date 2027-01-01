@@ -1,21 +1,25 @@
-// Drawings for the page of an opened file. Colours come from that page's tone
-// (--a1 light, --a2 body, --a3 mark), so one set can serve every kind of file.
+// Drawings for the page of an opened file and for the groups of tools. Colours come
+// from the tone around them (--a1 light, --a2 body, --a3 mark), so one set can serve
+// every kind of file.
 import { h, icon } from './dom.js';
 
 // Clip paths need their own name on a page that shows several copies.
 let count = 0;
 
-/** Paints shared by the drawings below. Keep them inside the element that sets the tone. */
+const stops = list => list.map(([at, colour, alpha = 1]) =>
+  `<stop offset="${at}" style="stop-color:${colour};stop-opacity:${alpha}"/>`).join('');
+const paint = (id, list, way = 'x1="0" y1="0" x2=".6" y2="1"') =>
+  `<linearGradient id="${id}" ${way}>${stops(list)}</linearGradient>`;
+const tonePaint = id => paint(id, [[0, 'var(--a1)'], [1, 'var(--a2)']], 'x1=".1" y1="0" x2=".8" y2="1"');
+const frostPaint = id => paint(id, [[0, '#fff', .82], [1, '#fff', .34]], 'x1="0" y1="0" x2=".8" y2="1"');
+
+/** Paints shared by the drawings of one page. Keep them inside the element that sets the tone. */
 export function paints() {
-  const stops = list => list.map(([at, colour, alpha = 1]) =>
-    `<stop offset="${at}" style="stop-color:${colour};stop-opacity:${alpha}"/>`).join('');
-  const paint = (id, list, way = 'x1="0" y1="0" x2=".6" y2="1"') =>
-    `<linearGradient id="${id}" ${way}>${stops(list)}</linearGradient>`;
   return h('span', { class: 'desk-paints', 'aria-hidden': 'true', html: `<svg width="0" height="0"><defs>${
     paint('desk-paper', [[0, '#fff'], [1, '#edf2f9']])}${
     paint('desk-corner', [[0, '#fff'], [1, '#d3deec']])}${
-    paint('desk-tone', [[0, 'var(--a1)'], [1, 'var(--a2)']], 'x1=".1" y1="0" x2=".8" y2="1"')}${
-    paint('desk-frost', [[0, '#fff', .82], [1, '#fff', .34]], 'x1="0" y1="0" x2=".8" y2="1"')}${
+    tonePaint('desk-tone')}${
+    frostPaint('desk-frost')}${
     paint('desk-lens', [[0, '#fff', .94], [.55, '#eef5ff', .74], [1, '#fff', .9]], 'x1="0" y1="0" x2="0" y2="1"')}${
     paint('desk-rim', [[0, '#fff'], [.5, '#fff', .35], [1, '#fff']])
   }<filter id="desk-soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs></svg>` });
@@ -48,7 +52,12 @@ export function sheetArt(mark, name, colour) {
   h('span', { class: 'desk-ok' }, icon('check')));
 }
 
-// ── Task icons, 32 × 32: a coloured shape, a frosted one before it, a mark on top ──
+// ── Icons, 32 × 32: a coloured shape, a frosted one before it, a mark on top ──
+// The coloured shape shows softly through the frosted one, and can carry white lines of its own.
+const icon32 = ([back, front, mark, lines = ''], id, tone, frost, defs = '') => `<svg viewBox="0 0 32 32" aria-hidden="true">${defs}` +
+  `<clipPath id="${id}">${front}</clipPath><g fill="url(#${tone})">${back}</g>${lines && `<g class="lines">${lines}</g>`}` +
+  `<g class="solid" fill="#fff">${front}</g><g clip-path="url(#${id})"><g class="seen" fill="url(#${tone})">${back}</g></g>` +
+  `<g fill="url(#${frost})" stroke="#fff" stroke-width=".9">${front}</g><g class="m">${mark}</g></svg>`;
 const box = (x, y, w, height, r = 4.5) => `<rect x="${x}" y="${y}" width="${w}" height="${height}" rx="${r}"/>`;
 const tasks = {
   merge: [box(3, 3, 17, 19), box(11, 9, 18, 20), '<path d="M20 14.5v9M15.5 19h9"/>'],
@@ -81,12 +90,35 @@ const tasks = {
     '<path d="M10.3 14.6l3 3 5.6-6"/>'],
 };
 export function taskArt(name) {
-  const [back, front, mark] = tasks[name];
-  const id = 'desk-task-' + ++count;
-  return h('span', { class: 'desk-chip', html: `<svg viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}">${front}</clipPath>` +
-    `<g fill="url(#desk-tone)">${back}</g><g class="solid" fill="#fff">${front}</g>` +
-    `<g clip-path="url(#${id})"><g class="seen" fill="url(#desk-tone)">${back}</g></g>` +
-    `<g fill="url(#desk-frost)" stroke="#fff" stroke-width=".9">${front}</g><g class="m">${mark}</g></svg>` });
+  return h('span', { class: 'desk-chip', html: icon32(tasks[name], 'desk-task-' + ++count, 'desk-tone', 'desk-frost') });
+}
+
+const sheet = '<path d="M7.5 2h7.9l6.1 6.1V21a4.5 4.5 0 0 1-4.5 4.5H7.5A4.5 4.5 0 0 1 3 21V6.5A4.5 4.5 0 0 1 7.5 2Z"/>';
+const corner = '<path d="M15.4 2v3.9a2.2 2.2 0 0 0 2.2 2.2h3.9z" fill="#fff" stroke="none" opacity=".62"/>';
+// A corner square of a QR code.
+const eye = (x, y) => `<rect x="${x}" y="${y}" width="4.4" height="4.4" rx="1.3" stroke-width="1.1"/>` +
+  `<rect class="d" x="${x + 1.2}" y="${y + 1.2}" width="2" height="2" rx=".6"/>`;
+const groups = {
+  pdf: [sheet, box(7.5, 14, 22, 13.6, 4.6), '<text class="d" x="18.5" y="24" font-size="8.8" letter-spacing="-.2">PDF</text>', corner],
+  hangul: [sheet, box(11.5, 11.5, 18, 17.5, 5), '<text class="d" x="20.5" y="24.4" font-size="11.6">한</text>', corner],
+  image: ['<rect x="3.5" y="4" width="20" height="17" rx="4.6" transform="rotate(-9 13.5 12.5)"/>', box(8, 9.8, 21.5, 18.4, 5),
+    '<path d="M11.8 23.9l4.7-5 3.4 3.4 2.2-2 3.7 3.6"/><circle class="d" cx="24" cy="15" r="1.9"/>'],
+  media: [box(2.5, 4.5, 23.5, 18.5, 5), '<circle cx="21" cy="19.6" r="9"/>', '<path class="f" d="M18.8 15.9v7.4l6-3.7z"/>',
+    '<path d="M6.5 11.4v4.6M10.1 8.9v9.2M13.7 9v2.8"/>'],
+  cad: ['<circle cx="21.6" cy="10.6" r="8.2"/>',
+    '<path d="M15 5.4l8.2 4.1a3 3 0 0 1 1.7 2.7v8.9a3 3 0 0 1-1.7 2.7L15 28a3 3 0 0 1-2.6 0l-8.1-4.2a3 3 0 0 1-1.7-2.7v-8.9a3 3 0 0 1 1.7-2.7l8.1-4.1a3 3 0 0 1 2.6 0z"/>',
+    '<path d="M7 12.7l6.7 3.4 6.8-3.4M13.7 16.1v7.6"/>'],
+  // A QR code and a signature on a line.
+  other: [box(11.6, 13.4, 19, 17, 4.6), box(1.8, 1.8, 15.8, 15.8, 4.3),
+    eye(4.1, 4.1) + eye(10.9, 4.1) + eye(4.1, 10.9) +
+      '<rect class="d" x="10.9" y="10.9" width="1.9" height="1.9" rx=".6"/><rect class="d" x="13.4" y="13.4" width="1.8" height="1.8" rx=".6"/>',
+    '<path stroke-width="1.65" d="M14.6 24.4c2.1-.2 4.9-3 4.9-5.4 0-1.4-1.6-1.6-2.1.2-.5 2.3-.2 5.9 1.7 5.9s1.7-3 2.9-3c1 0 .3 2.8 1.6 2.8 1.1 0 1.1-1.9 4.2-1.6"/>' +
+      '<path stroke-width="1.2" opacity=".7" d="M15.4 28h11.6"/>'],
+};
+/** The icon of a group in the menu. Each one brings its own paints, since every group has its own tone. */
+export function groupArt(id) {
+  const own = 'group-' + ++count;
+  return h('span', { class: 'group-art', html: icon32(groups[id], own, own + '-tone', own + '-frost', tonePaint(own + '-tone') + frostPaint(own + '-frost')) });
 }
 
 // ── The first task carries a small scene instead of an icon ─────────────
