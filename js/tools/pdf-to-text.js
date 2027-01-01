@@ -1,10 +1,10 @@
 import { uiText } from '../lang.js';
 // PDF 글자 추출 — 본문 글자만 뽑아 TXT로
 import { baseName } from '../core/files.js';
-import { openDoc, exportPages, formatPages } from '../core/pdf.js';
+import { openDoc, exportPages } from '../core/pdf.js';
 import { h } from '../core/dom.js';
-import { noText } from './_cv-text.js';
-import { plainBlocks, readPdf, unread } from './_pdf-text.js';
+import { leftOut, noText, partHint } from './_cv-text.js';
+import { isUnread, plainBlocks, readPdf, unread } from './_pdf-text.js';
 import { blockLines } from './_text-export.js';
 
 /** 한 쪽의 글자. 줄은 원본대로 두고, 표의 칸은 탭으로 나눕니다. */
@@ -30,11 +30,12 @@ export default {
     const doc = await openDoc(files[0]);
     try {
       const first = exportPages(opts.pages, doc.numPages)[0];
-      const text = textOf((await readPdf(doc, [first])).pages[0]);
+      const { pages: [page] } = await readPdf(doc, [first]), text = textOf(page);
       return h('div', { class: 'cv-textprev' },
         h('div', { class: 'cv-textprev-cap' }, uiText`${first + 1}쪽에서 찾은 글자`),
         text ? h('pre', null, text.length > 3000 ? text.slice(0, 3000) + '\n…' : text)
-          : h('p', { class: 'muted' }, uiText('이 쪽에는 추출할 수 있는 글자가 없습니다.')));
+          : h('p', { class: 'muted' }, uiText('이 쪽에는 추출할 수 있는 글자가 없습니다.')),
+        page.scan && h('p', { class: 'muted' }, partHint));
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress, signal }) {
@@ -44,7 +45,8 @@ export default {
       const idx = exportPages(opts.pages, doc.numPages);
       const parts = [];
       const { pages } = await readPdf(doc, idx, { progress, recognize: opts.recognize, file, signal });
-      const missing = unread(pages), empty = Object.values(missing).flat().sort((a, b) => a - b);
+      const missing = unread(pages), empty = [], partly = [];
+      for (const page of pages) if (page.scan || !page.blocks.length) (page.scan ? partly : empty).push(page.n - 1);
       let count = 0;
       for (const [k, t] of pages.map(textOf).entries()) {
         // 합친 TXT가 아닌 원본에서 읽은 본문만 셉니다.
@@ -52,7 +54,7 @@ export default {
         if (opts.marks) parts.push(uiText`── ${idx[k] + 1}쪽 ──` + (t ? '\n' + t : ''));
         else if (t || opts.separate || opts.formFeed) parts.push(t);
       }
-      if (!count) throw noText(uiText('추출할 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), missing.pictured.length > 0);
+      if (!count || isUnread(pages)) throw noText(uiText('추출할 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), missing.pictured.length > 0);
       if (opts.separate) {
         const width = String(idx.length).length;
         return parts.map((part, i) => ({
@@ -64,8 +66,7 @@ export default {
       const text = opts.formFeed ? parts.join('\f') : parts.join('\n\n') + '\n';
       return {
         name: baseName(file.name) + '.txt', text, ...missing,
-        note: uiText`본문 ${count.toLocaleString('ko-KR')}자 (공백 제외)`
-          + (empty.length ? uiText` · 추출된 글자가 없는 쪽: ${formatPages(empty)}쪽` : ''),
+        note: uiText`본문 ${count.toLocaleString('ko-KR')}자 (공백 제외)` + leftOut(empty, partly),
       };
     } finally { doc.destroy(); }
   },

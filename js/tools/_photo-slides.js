@@ -12,13 +12,14 @@ export default {
     const pptx = new PptxGenJS();
     pptx.defineLayout({ name: 'WIDE', width: WIDTH, height: HEIGHT });
     pptx.layout = 'WIDE';
-    pptx.title = baseName(files[0].name);
+    // What the photos were called is seen in the name of the file, and not left inside it.
+    pptx.title = uiText('사진');
     for (const [i, file] of files.entries()) {
       progress(i / files.length, uiText`${i + 1} / ${files.length}장 넣는 중`);
       const c = await fileToCanvas(file, { maxSide: opts.max, task: ctx });
       const scale = Math.min(WIDTH / c.width, HEIGHT / c.height), w = c.width * scale, h = c.height * scale;
       const data = hasAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
-      pptx.addSlide().addImage({ data, x: (WIDTH - w) / 2, y: (HEIGHT - h) / 2, w, h, altText: baseName(file.name) });
+      pptx.addSlide().addImage({ data, x: (WIDTH - w) / 2, y: (HEIGHT - h) / 2, w, h, altText: uiText`사진 ${i + 1}` });
       c.width = c.height = 0;
       await tick();
     }

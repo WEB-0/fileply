@@ -180,6 +180,13 @@ const starts = {
     const slides = await p.save('pptx');
     assert.equal(slides.name, '바다_외2장.pptx');
     assert.equal((await p.entries(slides)).filter(name => /slides\/slide\d+\.xml$/.test(name)).length, 3);
+    // What the photos are called is seen in the name of the file, and nowhere in it.
+    const inside = await p.evaluate(async bytes => {
+      const { files } = await (await PS.lib.jszip()).loadAsync(new Uint8Array(bytes));
+      return (await Promise.all(Object.values(files).filter(file => /\.(xml|rels)$/.test(file.name)).map(file => file.async('string')))).join('\n');
+    }, [...slides.bytes]);
+    assert.match(inside, /descr="사진 3"/);
+    assert.doesNotMatch(inside, /바다|IMG_0412/);
     const letter = await p.save('hwpx');
     assert.equal(letter.name, '바다_외2장.hwpx');
     assert.equal((await p.entries(letter)).filter(name => /^BinData\/./.test(name)).length, 3);

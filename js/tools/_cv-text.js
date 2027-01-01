@@ -1,6 +1,8 @@
 // PDF 글자 조각을 “보이는 그대로의 좌표”(왼쪽 위가 0,0 · 단위 pt)로 읽는 공통 함수
 // _pdf-text, pdf-to-xlsx, _ppt-edit 이 함께 씁니다.
+import { uiText } from '../lang.js';
 import { UserError } from '../core/files.js';
+import { formatPages } from '../core/pdf.js';
 import { plainItems } from './_symbols.js';
 
 const CJK = /[\u1100-\u11FF\u3040-\u30FF\u3131-\u318E\u3400-\u9FFF\uAC00-\uD7A3]/;
@@ -74,7 +76,8 @@ async function checkSpaces(page, items, ends) {
 async function typedItems(page, vp) {
   const items = [];
   for (const note of await page.getAnnotations()) {
-    if (note.hidden || note.noView) continue;
+    // A password is masked on the page.
+    if (note.hidden || note.noView || note.fieldFlags & 0x2000) continue;
     let str = '';
     if (note.subtype === 'FreeText') str = note.contentsObj?.str ?? '';
     else if (note.subtype !== 'Widget' || note.fieldType === 'Sig' || note.pushButton) continue;
@@ -89,22 +92,28 @@ async function typedItems(page, vp) {
     lines.forEach((line, i) => {
       if (!line) return;
       const y = lines.length > 1 ? top + (i + 1) * size * 1.2 : top + height / 2 + size * .35;
-      items.push({ str: line, x: x + 2, x1: x + Math.min(width, 2 + size * [...line].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)),
-        y, size, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true });
+      const x1 = x + Math.min(width, 2 + size * [...line].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)), middle = (x + 2 + x1) / 2;
+      // pdf.js leaves out the text beside a cropped page, but not what was typed there.
+      if (middle < 0 || middle > vp.width || y < 0 || y - size > vp.height) return;
+      items.push({ str: line, x: x + 2, x1, y, size, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true,
+        area: { x0: x, x1: x + width, y: top, bottom: top + height } });
     });
   }
   return items;
 }
 
 /** Put an entry after its label or, if it has none, below the line above it. */
-function addTyped(items, item) {
+export function addTyped(items, item) {
   const most = (list, value) => list.reduce((a, b) => value(b) > value(a) ? b : a);
   const beside = items.filter(other => !other.vertical && Math.abs(other.y - item.y) < Math.max(item.size, other.size) * .7);
   const before = beside.filter(other => other.x <= item.x), above = items.filter(other => other.y < item.y);
   if (beside.length) item.y = most(before.length ? before : beside, other => before.length ? other.x : -other.x).y;
-  const at = before.length ? items.indexOf(most(before, other => other.x)) + 1
+  let at = before.length ? items.indexOf(most(before, other => other.x)) + 1
     : beside.length ? items.indexOf(most(beside, other => -other.x))
       : above.length ? items.indexOf(most(above, other => other.y)) + 1 : 0;
+  // That line may be written in several pieces.
+  const goesOn = (a, b) => Math.abs(a.y - b.y) < a.size * .3 && b.x > a.x && b.x - a.x1 < a.size * 1.5;
+  if (!beside.length) while (at && at < items.length && goesOn(items[at - 1], items[at])) at++;
   items.splice(at, 0, item);
 }
 
@@ -221,6 +230,11 @@ export function wordsOf(item) {
 
 /** 스캔본은 글자를 먼저 읽으면 바꿀 수 있으므로 다른 오류와 구분합니다. `pictured`는 글자 일부만 그림인 문서입니다. */
 export const noText = (message, pictured = false) => Object.assign(new UserError(message), { reason: 'scan', pictured });
+/** What a note says of pages whose letters a file lacks, all of them or some. */
+export const leftOut = (empty, partly) => (empty.length ? uiText` · 추출된 글자가 없는 쪽: ${formatPages(empty)}쪽` : '')
+  + (partly.length ? uiText` · 그림 속 글자가 빠진 쪽: ${formatPages(partly)}쪽` : '');
+/** What the preview of such a page says. */
+export const partHint = uiText('글자 일부가 그림으로 들어 있는 PDF입니다. 글자를 먼저 읽어야 바꿀 수 있습니다.');
 
 export const median = arr => {
   if (!arr.length) return 0;

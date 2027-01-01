@@ -1735,6 +1735,7 @@ export default {
   "추출할 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.": "No extractable text. Run OCR first for scans.",
   "본문 @1자 (공백 제외)": "@1 characters excluding whitespace",
   " · 추출된 글자가 없는 쪽: @1쪽": " · No text on pages @1",
+  " · 그림 속 글자가 빠진 쪽: @1쪽": " · Letters in pictures left out on pages @1",
   "Excel로 바꾸기": "Convert to Excel",
   "표가 들어 있는 PDF를 넣습니다.": "Add a PDF containing a table.",
   "미리 보기에서 칸이 제대로 나뉘는지 확인합니다.": "Check cell boundaries in the preview.",

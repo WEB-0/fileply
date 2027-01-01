@@ -9,8 +9,8 @@ import { baseName, tick } from '../core/files.js';
 import { openDoc, exportPages } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
-import { pageItems, groupRows, joinItems, median, hasBigGap, findSeparators, noText } from './_cv-text.js';
-import { fillIn, letterPictures } from './_pdf-pictures.js';
+import { pageItems, groupRows, joinItems, median, hasBigGap, findSeparators, leftOut, noText, partHint } from './_cv-text.js';
+import { fillIn, letterPictures, scanOf, withText } from './_pdf-pictures.js';
 
 function toValue(s) {
   const t = s.trim();
@@ -62,9 +62,11 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
       scans.push(pages.at(-1));
       continue;
     }
+    const scan = await scanOf(doc, idx[k] + 1).catch(() => null);
     const table = rules && await ruledGrid(page, items, value,undefined,rotation).catch(() => null);
     page.cleanup();
-    pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], ...table });
+    pages.push({ n: idx[k] + 1, rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], scan, ...table });
+    if (scan) scans.push(pages.at(-1));
   }
   if (scans.length && hasModel(recognize)) {
     const reader = scanReader(recognize, progress, file, signal);
@@ -72,10 +74,11 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
       const found = await scanTables(doc, scans, reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
       for (const page of scans) {
         const { items: read, segments } = found.get(page.n);
-        const items = page.letters ? fillIn(page.items, read, page.letters) : read;
+        if (page.scan && !read.length) continue;
+        const items = page.letters ? fillIn(page.items, read, page.letters) : withText(read, page.scan?.items ?? []);
         const table = rules && await (page.letters ? ruledGrid(await doc.getPage(page.n), items, value, undefined, page.rotation)
           : ruledGrid(null, items, value, segments)).catch(() => null);
-        Object.assign(page, { rows: table ? [] : groupRows(items.filter(i => !i.vertical)) }, table);
+        Object.assign(page, { rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], grid: undefined, scan: null }, table);
       }
     } finally { await reader.close(); }
   }
@@ -145,7 +148,8 @@ const def = {
       return h('div', { class: 'cv-gridprev' },
         h('div', { class: 'cv-textprev-cap' }, uiText`${first + 1}쪽 · ${pg.grid.length}행 × ${pg.grid[0].length}열` + (pg.grid.length > 40 ? uiText(' (앞 40행만 표시)') : '')),
         h('div', { class: 'cv-grid-scroll' }, h('table', { class: 'cv-grid' },
-          rows.map((r,i) => h('tr', null, r.map((v,j) => spans.get(i+','+j) === null ? null : h('td', { ...spans.get(i+','+j), class: typeof v === 'number' ? 'num' : '' }, v == null ? '' : String(v))))))));
+          rows.map((r,i) => h('tr', null, r.map((v,j) => spans.get(i+','+j) === null ? null : h('td', { ...spans.get(i+','+j), class: typeof v === 'number' ? 'num' : '' }, v == null ? '' : String(v))))))),
+        pg.scan && h('p', { class: 'muted' }, partHint));
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress, signal }) {
@@ -156,20 +160,20 @@ const def = {
       const one = opts.sheets === 'one';
       const read = await readTables(doc, idx, one, (f, m) => progress(f * 0.9, m), opts.rules,opts.recognize,opts.format==='csv'?toValue:s=>s, file, signal);
       const pages = read.filter(p => p.grid.length), empty = read.filter(p => !p.grid.length), numbers = list => list.map(p => p.n - 1);
-      const textless = numbers(empty.filter(p => !p.letters)), pictured = numbers(empty.filter(p => p.letters));
-      if (!pages.length) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pictured.length > 0);
+      const textless = numbers(empty.filter(p => !p.letters)), pictured = numbers(read.filter(p => p.scan || p.letters && !p.grid.length));
+      if (pages.every(p => p.scan)) throw noText(uiText('옮길 수 있는 글자가 없습니다. 스캔한 문서라면 ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pictured.length > 0);
       progress(0.92, uiText('표 파일을 만드는 중'));
       const XLSX = await lib.xlsx();
       const sheets = one
         ? [{ name: uiText('표'), ...combine(pages) }]
         : pages.map(p => ({ name: uiText`${p.n}쪽`, grid: p.grid, merges: p.merges }));
-      const note = s => uiText`${s.grid.length}행 × ${Math.max(...s.grid.map(r => r.length))}열`;
+      const note = s => uiText`${s.grid.length}행 × ${Math.max(...s.grid.map(r => r.length))}열`, left = leftOut(textless, pictured);
       if (opts.format === 'csv') {
         // 엑셀이 한글을 제대로 읽도록 BOM 을 붙입니다.
-        return sheets.map(s => ({
+        return sheets.map((s, i) => ({
           name: sheets.length > 1 ? `${base}_${s.name}.csv` : `${base}.csv`,
           blob: new Blob(['﻿' + XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet(s.grid))], { type: 'text/csv;charset=utf-8' }),
-          note: note(s),
+          note: note(s) + (i ? '' : left),
         }));
       }
       const wb = XLSX.utils.book_new();
@@ -182,7 +186,7 @@ const def = {
       }
       return {
         name: base + '.xlsx', bytes, textless, pictured,
-        note: sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0]),
+        note: (sheets.length > 1 ? uiText`시트 ${sheets.length}개` : note(sheets[0])) + left,
       };
     } finally { doc.destroy(); }
   },

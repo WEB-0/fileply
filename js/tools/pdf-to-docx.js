@@ -4,9 +4,9 @@ import { baseName, tick } from '../core/files.js';
 import { openDoc, renderPage, exportPages, canvasBlob } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
-import { noText, widthIn } from './_cv-text.js';
+import { noText, partHint, widthIn } from './_cv-text.js';
 import { pagePictures } from './_pdf-pictures.js';
-import { place, plainBlocks, readPdf, unread } from './_pdf-text.js';
+import { isUnread, place, plainBlocks, readPdf, unread } from './_pdf-text.js';
 import { blockLines } from './_text-export.js';
 
 const TW = 20;                       // 1pt = 20twip
@@ -231,7 +231,8 @@ function sectionsOf(pages) {
 
 async function buildText(D, doc, idx, progress, rich, scans) {
   const { pages, body } = await readPdf(doc, idx, { progress: (f, m) => progress(f * 0.7, m), ...scans });
-  if (!pages.some(p => p.blocks.length)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pages.some(p => p.letters));
+  // 글자만 옮길 때 쪽 번호만 있는 스캔은 옮길 것이 없는 쪽과 같습니다. 그림도 옮길 때는 그 쪽의 그림이 들어갑니다.
+  if (rich ? !pages.some(p => p.blocks.length) : isUnread(pages)) throw noText(uiText('추출할 수 있는 글자가 없습니다. ‘모양 그대로’ 방식을 쓰거나, ‘글자 인식 (OCR)’ 도구를 먼저 써 주세요.'), pages.some(p => p.letters || p.scan));
   // 화면을 찍은 그림이나 흐린 팩스처럼 제대로 읽히지 않는 쪽은 틀린 글자 대신 그 모습을 넣습니다.
   const unsure = pages.filter(p => p.sure < 70);
   if (unsure.length < pages.length) for (const p of unsure) p.blocks = [];
@@ -242,7 +243,7 @@ async function buildText(D, doc, idx, progress, rich, scans) {
   for (const [i, pg] of pages.entries()) {
     const { margin, contentW, contentH, kids, pages: [first] } = sections.find(section => section.pages.includes(pg));
     const pageBreakBefore = pg !== first;
-    if (!pg.blocks.length) {
+    if (!pg.blocks.length || pg.scan && !rich) {
       // 글자가 없는 쪽(스캔·그림)은 쪽 전체를 그림으로 넣습니다.
       progress(0.7 + 0.25 * i / pages.length, uiText`${pg.n}쪽은 그림으로 넣는 중`);
       const k = Math.min(contentW / pg.width, (contentH - 4) / pg.height);
@@ -333,7 +334,8 @@ export default {
         }, p.text.replace(/\t/g, '    ')));
       return h('div', { class: 'cv-docprev' },
         page.blocks.length ? show(rich ? place([...page.blocks], pictures) : flatten(page.blocks))
-          : h('p', { class: 'muted' }, uiText`${first + 1}쪽에는 글자가 없어 쪽 전체가 그림으로 들어갑니다.`));
+          : h('p', { class: 'muted' }, uiText`${first + 1}쪽에는 글자가 없어 쪽 전체가 그림으로 들어갑니다.`),
+        page.scan && h('p', { class: 'muted' }, partHint));
     } finally { doc.destroy(); }
   },
   async run({ files, opts, progress, signal }) {

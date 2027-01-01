@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plainBlocks, readPdf } from '../js/tools/_pdf-text.js';
+import { isUnread, plainBlocks, readPdf, unread } from '../js/tools/_pdf-text.js';
 import { joinItems, wordsOf } from '../js/tools/_cv-text.js';
-import { fillIn } from '../js/tools/_pdf-pictures.js';
+import { fillIn, letterRoom, withText } from '../js/tools/_pdf-pictures.js';
 
 // The pause between pages uses a message channel, which would keep Node running.
 globalThis.MessageChannel = class {
@@ -165,9 +165,54 @@ test('what was typed into a form follows its label', async () => {
     field({ fieldType:'Btn', checkBox:true, fieldValue:'Yes', exportValue:'Yes' }, 130, 118, 12, 12),
     field({ fieldType:'Btn', checkBox:true, fieldValue:'Off', exportValue:'Yes' }, 200, 118, 12, 12),
     field({ fieldType:'Tx', fieldValue:'숨긴 값', hidden:true }, 300, 88, 120),
+    // A password is masked, and nobody sees what stands beside a cropped page.
+    field({ fieldType:'Tx', fieldValue:'비밀번호', fieldFlags:0x2000 }, 300, 88, 120),
+    field({ fieldType:'Tx', fieldValue:'아래로 잘린 값' }, 90, H + 20, 120), field({ fieldType:'Tx', fieldValue:'옆으로 잘린 값' }, W + 20, 88, 120),
+    field({ fieldType:'Tx', fieldValue:'위로 잘린 값' }, 90, -60, 120), field({ fieldType:'Tx', fieldValue:'왼쪽으로 잘린 값' }, -200, 88, 120),
     { subtype:'FreeText', rect:[50, H - 260, 300, H - 240], contentsObj:{ str:'접수 완료' } },
   ];
   assert.deepEqual(await texts({ words, notes }), ['성명 홍길동', '신청 구분\t☑ 신규\t☐ 변경', '위 내용과 같이 신청합니다.', '접수 완료']);
+  // Without a label it stands below the line above it, all of it, and not in a column beside.
+  const pieces = [word('위 내용과', 50, 100), word('같이 신청합니다.', 100, 100)], note = { subtype:'FreeText', rect:[50, H - 160, 200, H - 140], contentsObj:{ str:'접수 완료' } };
+  assert.deepEqual(await texts({ words:pieces, notes:[note] }), ['위 내용과 같이 신청합니다.', '접수 완료']);
+});
+
+test('lines of letters in a picture are told from photos and patterns', () => {
+  const width = 1240, height = 1754, scale = 150 / 72;
+  const room = (toneAt, taken) => {
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) data[i] = data[i + 1] = data[i + 2] = toneAt(x, y);
+    return letterRoom({ data, width, height }, scale, taken);
+  };
+  // Words of thin strokes, eight lines of them, on white or dark paper, straight or askew.
+  const lines = (x, y) => y > 300 && y < 620 && y % 40 < 20 && x > 150 && x < 1090 && x % 90 < 78 && x % 7 < 2;
+  const whole = room((x, y) => lines(x, y) ? 20 : 250);
+  assert.ok(whole > 20000, whole);
+  assert.ok(room((x, y) => lines(x, y) ? 240 : 40) > whole * .9);
+  assert.ok(room((x, y) => lines(x, Math.round(y + x * .03)) ? 20 : 250) > whole * .8);
+  // One of them is enough. But what the text of the page holds as well does not count.
+  assert.ok(room((x, y) => y < 340 && lines(x, y) ? 20 : 250) > 1500);
+  assert.equal(room((x, y) => lines(x, y) ? 20 : 250, [{ x0:60, x1:540, y:140, bottom:300 }]), 0);
+  // Dots, a ruled sheet, a shade, and something as restless as leaves.
+  assert.equal(room((x, y) => (x % 50 - 25) ** 2 + (y % 50 - 25) ** 2 < 81 ? 60 : 250), 0);
+  assert.equal(room((x, y) => x % 24 === 0 || y % 24 === 0 ? 90 : 250), 0);
+  assert.equal(room((x, y) => (x + y) / 12), 0);
+  assert.ok(room((x, y) => (Math.imul(x >> 2, 73856093) ^ Math.imul(y >> 2, 19349663)) >>> 8 & 255) < 1500);
+});
+
+test('a scan with a page number counts as one that nobody has read', () => {
+  const page = (n, more) => ({ n, blocks:[{}], ...more }), scan = { items:[] };
+  assert.deepEqual(unread([page(1), page(2, { scan }), page(3, { blocks:[] }), page(4, { blocks:[], letters:[{}] })]), { textless:[2], pictured:[1, 3] });
+  assert.ok(isUnread([page(1, { scan }), page(2, { blocks:[] })]));
+  assert.ok(!isUnread([page(1), page(2, { scan })]));
+});
+
+test('the text on a scan takes the place of what was read there', () => {
+  const at = (str, x, x1, y, size=10) => ({ str, x, x1, y, size });
+  const read = [at('성명:흥길동', 50, 110, 100), at('신청합니다.', 50, 110, 130), at('-8-', 290, 310, 780), at('끝', 320, 330, 780)];
+  const known = [at('- 3 -', 288, 312, 780), { ...at('홍길동', 82, 112, 101), typed:true, area:{ x0:80, x1:200, y:88, bottom:106 } }];
+  assert.deepEqual(withText(read, known).map(({ str }) => str), ['성명:', '홍길동', '신청합니다.', '- 3 -', '끝']);
+  assert.deepEqual(read.length, 4, 'what was read is kept for the next format');
 });
 
 test('a gap that was only widened between a digit and a Hangul letter is no space', async () => {

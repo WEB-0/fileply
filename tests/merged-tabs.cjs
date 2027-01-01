@@ -103,6 +103,27 @@ const cases = {
     assert.equal(await p.locator('input[type=number]').inputValue(), '25');
     assert.ok(await p.locator('.tool-body input[type=checkbox]').isChecked());
   },
+  async 'compare the files chosen on the other tab'(p) {
+    await p.evaluate(() => PS.go('file-diff'));
+    const text = p.locator('.tool-body textarea'), press = () => p.getByRole('button', { name: '비교하기', exact: true }).click();
+    const result = p.locator('.tool-body [aria-live=polite]').last();
+    await text.first().waitFor();
+    // Two empty boxes are not the same file.
+    await press();
+    await result.getByText('양쪽에 파일을 고르거나 글을 붙여넣으세요.').waitFor();
+    await tab(p, 'PDF'); await p.locator('.dropzone input[type=file]').first().waitFor({ state: 'attached' });
+    const files = await p.evaluate(() => Promise.all(['100', '900'].map(async (price, i) => {
+      const { StandardFonts } = await PS.lib.pdflib(), pdf = await (await import('./js/core/pdf.js')).newPdf();
+      pdf.addPage([400, 300]).drawText('The price is ' + price, { x: 40, y: 200, size: 18, font: await pdf.embedFont(StandardFonts.Helvetica) });
+      return { name: 'ab'[i] + '.pdf', bytes: [...await pdf.save()] };
+    })));
+    await p.locator('.tool-body input[type=file]').first().setInputFiles(files.map(({ name, bytes }) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) })));
+    await p.locator('.vw-cmp-item').first().waitFor();
+    await tab(p, '다른 파일·글'); await p.locator('.diff-initial').nth(1).waitFor();
+    assert.deepEqual(await p.locator('.diff-initial').allInnerTexts(), ['a.pdf', 'b.pdf']);
+    await press();
+    await result.getByText(/\+ 1\s+− 1/).waitFor();
+  },
   async 'metadata'(p) {
     await p.evaluate(async () => PS.go('metadata', [await PS.sample.pdf(2)]));
     const title = p.locator('input[aria-label="제목"]');

@@ -38,7 +38,7 @@ export function bundles() {
       ),
       urls: [
         ...tools(
-          'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _hwp-text _text-export _batch _batch-limit pdf-to-hwpx image-to-hwpx _cv-text _symbols',
+          'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _hwp-text _text-export _batch _batch-limit pdf-to-hwpx _pdf-pictures image-to-pdf image-to-hwpx _cv-text _symbols',
         ),
         ...modules('rhwp rhwpWasm mammoth purify jszip docx pdflib fontkit hbSubset fontRegular fontBold'),
       ],
@@ -52,7 +52,7 @@ export function bundles() {
         'Read Korean and English in pictures and scans or create searchable PDFs. Save the PDF tools too for PPTX and Excel export.',
       ),
       urls: [
-        ...tools('ocr image-ocr _im-util _ocr-languages'),
+        ...tools('ocr image-ocr _im-util _ocr-languages _pdf-pictures _cv-text _symbols'),
         import.meta.resolve('./core/pdf-limit.js'),
         ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),
         'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',

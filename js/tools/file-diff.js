@@ -117,7 +117,8 @@ export default {
       }
       picker.addEventListener('change', () => show(true));
       text.value = kept?.texts?.[i] ?? '';
-      show(!kept?.pasted?.[i]);
+      // Text stays in front only if no other file was chosen on the other tab.
+      show(!kept?.pasted?.[i] || kept.files?.[i] !== (current() ?? null));
       return {
         text, current, pasted:() => !text.hidden, file:() => text.hidden ? current() : null,
         reset() {
@@ -133,6 +134,10 @@ export default {
       async () => {
         const my = ++revision;
         const files = inputs.map(v => v.file());
+        if (inputs.some((v, i) => !files[i] && !v.text.value.trim())) {
+          fill(output, t('양쪽에 파일을 고르거나 글을 붙여넣으세요.', 'Choose a file or paste text on both sides.'));
+          return;
+        }
         fill(output, '…');
         try {
           if (files.some((f) => f && isImageFile(f))) {
@@ -197,7 +202,7 @@ export default {
       inputs.forEach(input => input.reset());
     });
     ctx.shareForm?.(() => inputs.map(v => v.current()).filter(Boolean), () => ({ after: inputs[1].current() ?? null,
-      texts: inputs.map(v => v.text.value), pasted: inputs.map(v => v.pasted()), trim: trim.input.checked, threshold: threshold.value }));
+      files: inputs.map(v => v.current() ?? null), texts: inputs.map(v => v.text.value), pasted: inputs.map(v => v.pasted()), trim: trim.input.checked, threshold: threshold.value }));
     fill(
       root,
       h(

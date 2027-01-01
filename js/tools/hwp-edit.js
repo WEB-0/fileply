@@ -49,9 +49,9 @@ async function mount(root, ctx) {
   function onBack() {
     if (!entry) return;
     entry = false;
-    if (!current?.dirty) return start();
+    if (!current?.ready) return start();
     hold();
-    leave();
+    leave();   // asks the editor first, which knows what was typed just now
   }
   window.addEventListener('beforeunload', onLeave);
   window.addEventListener('popstate', onBack);

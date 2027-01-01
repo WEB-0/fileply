@@ -20,6 +20,10 @@ export function describeError(e) {
   if (/out of memory|allocation|Maximum call stack|Array buffer allocation/i.test(m)) {
     return uiText('파일이 너무 커서 브라우저 메모리가 부족합니다. 쪽 수를 나누거나 해상도를 낮춰 보세요.');
   }
+  // A part of the page that was never saved for use offline. Every browser says it in its own words.
+  if (/dynamically imported module|importing a module script failed/i.test(m)) {
+    return uiText('필요한 구성 요소를 내려받지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+  }
   return uiText('처리하는 중에 문제가 생겼습니다. (') + m.slice(0, 160) + ')';
 }
 

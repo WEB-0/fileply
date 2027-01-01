@@ -69,6 +69,13 @@ const base=process.argv[2] || 'http://127.0.0.1:19743/';
       const result=await ocr.run({files:[file],opts:{...opts,out:'txt'},progress});
       check(state.started===1 && state.stopped===1 && state.renders.length===4,'one mobile worker');
       check(/page 1.*page 2.*page 3.*page 4/s.test(result[0].text),'order');
+      // The line of the app that made a scan is longer than a page number.
+      const marked=await newPdf();
+      const page=marked.addPage([550,200]);
+      page.drawImage(await marked.embedPng(await png.arrayBuffer()),{x:0,y:0,width:550,height:200});
+      page.drawText('Made with a scanner application',{x:400,y:6,size:6});
+      const [read]=await ocr.run({files:[new File([await savePdf(marked)],'marked.pdf')],opts:{...opts,out:'txt'},progress});
+      check(state.renders.length===5 && read.text.includes('page 5'),'a scan with the mark of an app');
       mode='fail';
       for(const [tool,source] of [[ocr,file],[images,png]]){
         let failed=false;

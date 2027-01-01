@@ -37,6 +37,7 @@ async function prepare() {
         './tools/official-rename.js',
         './tools/batch-rename.js',
         './core/disk-zip.js',
+        './core/task.js',
         './tools/image-convert.js',
         './tools/image-compress.js',
         './tools/image-resize.js',

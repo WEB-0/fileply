@@ -4,6 +4,7 @@ import { baseName, UserError, tick } from '../core/files.js';
 import { pdfBytes, openDoc, exportPages, qpdf } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { plainText } from './_symbols.js';
+import { scanOf } from './_pdf-pictures.js';
 
 /** 색인이 깨진 파일은 qpdf 가 열지 못하므로 내용을 훑어 다시 저장합니다. */
 async function resaved(bytes) {
@@ -186,7 +187,7 @@ export default {
     let bytes = await pdfBytes(file);
     // 쪽 수 확인(쪽 범위를 풀기 위해)
     const pj = await openDoc(file);
-    const total = pj.numPages, textless = [];
+    const total = pj.numPages, textless = [], pictured = [];
     let idx, hasEntries = false;
     try {
       idx = [...new Set(exportPages(opts.pages, total))].sort((a, b) => a - b);
@@ -194,6 +195,7 @@ export default {
       for (const i of idx) {
         const page = await pj.getPage(i + 1);
         if (!(await page.getTextContent()).items.some(it => it.str?.trim())) textless.push(i);
+        else if (await scanOf(pj, i + 1).catch(() => null)) pictured.push(i);
         hasEntries ||= (await page.getAnnotations()).some(({ subtype }) => ['Widget', 'FreeText', 'Stamp'].includes(subtype));
         page.cleanup();
       }
@@ -230,10 +232,10 @@ export default {
       if (!out || !out.length) throw new UserError(uiText('한글 문서를 만들지 못했습니다.'));
       // A scan may have its letters lie over the picture unseen. The engine keeps the picture alone.
       if (pages === idx.length) idx.forEach((i, at) => {
-        if (!textless.includes(i) && !JSON.parse(doc.getPageTextLayout(at)).runs.some(({ text }) => text.trim())) textless.push(i);
+        if (!textless.includes(i) && !pictured.includes(i) && !JSON.parse(doc.getPageTextLayout(at)).runs.some(({ text }) => text.trim())) textless.push(i);
       });
       textless.sort((a, b) => a - b);
-      return { name: baseName(file.name) + '.hwpx', bytes: out, textless, note: uiText`한글 문서 ${pages}쪽` };
+      return { name: baseName(file.name) + '.hwpx', bytes: out, textless, pictured, note: uiText`한글 문서 ${pages}쪽` };
     } catch (e) {
       if (e instanceof UserError) throw e;
       console.error(e);

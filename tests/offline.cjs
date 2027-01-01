@@ -61,7 +61,17 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       const [download] = await Promise.all([p.waitForEvent('download'), p.locator('.rn-save').click()]);
       assert.equal(await download.failure(), null);
     }
-    console.log('Offline reload, language switch, PNG → JPG and both rename tools passed.');
+    // The home page shows a photo and saves it in another format, too.
+    await p.goto(base + '?lang=ko');
+    await p.locator('#home-files').setInputFiles({ name: '바다.png', mimeType: 'image/png', buffer: Buffer.from(await p.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      return [...new Uint8Array(await (await new Promise((r) => canvas.toBlob(r))).arrayBuffer())];
+    })) });
+    await p.locator('.desk-page canvas').waitFor();
+    const [photo] = await Promise.all([p.waitForEvent('download'), p.locator('[data-format=jpg]').click()]);
+    assert.equal(await photo.failure(), null);
+    await p.locator('[data-format=jpg].done').waitFor();
+    console.log('Offline reload, language switch, PNG → JPG, the home page and both rename tools passed.');
   } finally {
     await browser.close();
   }

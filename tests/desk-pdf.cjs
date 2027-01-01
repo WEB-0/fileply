@@ -18,7 +18,8 @@ const { readFile } = require('node:fs/promises');
     await p.goto(url + query);
     await p.waitForFunction(() => window.PS);
     // Each entry is [name, pages, password]. A page is its text, a table as rows of words, a
-    // picture of its text for { scan }, over which the text may lie { hidden }, a { list }, { printed } lines, one { line }
+    // picture of its text for { scan }, over which the text may lie { hidden } or a { mark } be printed, { typed } values of
+    // which some are cropped away or a password, a { list }, { printed } lines, one { line }
     // of bold digits and Hangul letters that stand close together, lines whose { numbers } are pictures (on a page that may
     // be { turned }) or, below a { title }, all of whose letters are, an { outlined } heading below a stamp that lies across
     // the edge of the cropped page, or a name with a seal on it that is { sealed }.
@@ -38,13 +39,13 @@ const { readFile } = require('node:fs/promises');
           }) } };
           // Ending the engine within a page leaves that page without an answer.
           if (window.longPage) await new Promise(() => {});
-          const at = (x0, x1) => ({ x0: x0 * width, x1: x1 * width, y0: 300, y1: 330 }), confidence = window.sure?.[window.pagesRead - 1] ?? 95;
-          return { data: { lines: [{ text: 'SCANNED LETTER\n', bbox: at(.1, .4), baseline: { y0: 328, y1: 328 },
-            words: [{ text: 'SCANNED', bbox: at(.1, .25), confidence }, { text: 'LETTER', bbox: at(.27, .4), confidence }] }] } };
+          const px = value => Math.round(value * width / 595), at = (x0, x1) => ({ x0: px(x0), x1: px(x1), y0: px(92), y1: px(111) }), confidence = window.sure?.[window.pagesRead - 1] ?? 95;
+          return { data: { lines: [{ text: 'SCANNED LETTER\n', bbox: at(60, 238), baseline: { y0: px(110), y1: px(110) },
+            words: [{ text: 'SCANNED', bbox: at(60, 156), confidence }, { text: 'LETTER', bbox: at(163, 238), confidence }] }] } };
         },
         async terminate() { window.engineEnded = true; },
       }) });
-      const dataTransfer = new DataTransfer();
+      const dataTransfer = window.dropped = new DataTransfer();
       for (const [name, pages, password] of list) {
         if (!pages) { dataTransfer.items.add(new File(['damaged'], name)); continue; }
         const pdf = await newPdf(), font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -60,11 +61,23 @@ const { readFile } = require('node:fs/promises');
             ctx.font = '24px sans-serif';
             ctx.fillText(content.scan, 60, 110);
             page.drawImage(await pdf.embedPng(canvas.toDataURL()), { x: 0, y: 0, width: 595, height: 842 });
+            if (content.mark) page.drawText(content.mark, { x: 440, y: 20, size: 9, font });
             if (content.hidden) {
               const { setTextRenderingMode, TextRenderingMode } = await PS.lib.pdflib();
               page.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible));
               page.drawText(content.hidden, { x: 60, y: 732, size: 24, font });
             }
+          } else if (content.typed) {
+            const { PDFHexString } = await PS.lib.pdflib();
+            page.drawText('Application', { x: 60, y: 780, size: 14, font });
+            for (const [name, value, y] of content.typed) {
+              const field = pdf.getForm().createTextField(name), isPassword = name === 'password';
+              field.setText(isPassword ? '******' : value);
+              field.addToPage(page, { x: 60, y, width: 260, height: 24, font });
+              // The page shows asterisks, and the password itself is kept beside them.
+              if (isPassword) { field.enablePassword(); field.acroField.setValue(PDFHexString.fromText(value)); }
+            }
+            page.setCropBox(0, 421, 595, 421);
           } else if (content.list) {
             // Word takes bullets from a symbol font, whose letters have no code but U+F0B7 and the like.
             const { PDFName, PDFHexString, beginText, setFontAndSize, moveText, showText, endText } = await PS.lib.pdflib();
@@ -166,7 +179,7 @@ const { readFile } = require('node:fs/promises');
             content.forEach((row, r) => row.forEach((text, c) => page.drawText(text, { x: 70 + c * 150, y: 680 - r * 30, size: 12, font })));
           } else page.drawText(content, { x: 60, y: 740, size: 12, font });
         }
-        let bytes = await savePdf(pdf);
+        let bytes = await savePdf(pdf, { updateFieldAppearances: false });
         if (password) bytes = await qpdf(bytes, ['--encrypt', password, password, '256', '--']);
         dataTransfer.items.add(new File([bytes], name));
       }
@@ -437,6 +450,81 @@ const { readFile } = require('node:fs/promises');
     console.log('Scans: the reason, reading the text once, mixed documents and stopping passed');
   }
 
+  async function marked() {
+    const p = await open();
+    // The app that made a scan, or a page number, leaves a line of text on it. What one reads there is a picture all the same.
+    const mark = 'Made with a scanner app', blocked = async format => {
+      await p.click(`[data-format=${format}]`);
+      await p.locator('.desk-note.warn').waitFor();
+      assert.match(await p.line(), /글자 일부가 그림으로 들어 있는 PDF입니다/, format);
+    };
+    await p.drop([['marked.pdf', [{ scan: 'Scanned letter', mark }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[aria-controls=desk-more]');
+    for (const format of ['txt', 'xlsx', 'epub']) await blocked(format);
+    assert.equal(p.saved.length, 0, 'no file that holds the mark alone');
+    let count = 0;
+    for (const format of ['docx', 'hwpx', 'pptx']) {
+      await p.click(`[data-format=${format}]`);
+      await p.done(format);
+      assert.match(await p.line(), /1쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다/, format);
+      await last(p, ++count);
+    }
+    // Reading adds the letters of the picture to the text that was there.
+    await blocked('txt');
+    await p.act('글자 읽고 바꾸기');
+    await p.done('txt');
+    assert.match((await last(p, ++count)).bytes.toString(), /^SCANNED LETTER\s+Made with a scanner app\s*$/);
+    for (const [format, part] of [['docx', 'word/document.xml'], ['xlsx', 'xl/worksheets/sheet1.xml'], ['pptx', 'ppt/slides/slide1.xml'], ['epub', 'c0.xhtml']]) {
+      await p.click(`[data-format=${format}]`);
+      await p.done(format);
+      const file = await last(p, ++count), names = await p.inside(file);
+      const text = (await p.inside(file, part)) + (names.includes('xl/sharedStrings.xml') ? await p.inside(file, 'xl/sharedStrings.xml') : '');
+      const words = text.replace(/<[^>]*>/g, ' ');
+      // For PowerPoint the engine reads the page with all that is on it, and this one knows two words only.
+      for (const word of ['SCANNED', 'LETTER', ...format === 'pptx' ? [] : ['scanner']]) assert.equal(words.split(word).length, 2, `${word} once in ${format}`);
+    }
+
+    // Among other pages nothing is lost without a word. Text on a picture without letters is all there is.
+    await p.goto(url + '?dev&lang=ko');
+    await p.waitForFunction(() => window.PS);
+    p.saved.length = 0;
+    await p.drop([['mixed.pdf', ['Typed page', { scan: 'Scanned letter', mark }, { scan: ' ', mark }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    await p.click('[data-format=txt]');
+    await p.done('txt');
+    assert.match(await p.line(), /(?<![\d-])2쪽은 글자 일부가 그림이라 빠졌습니다/);
+    assert.deepEqual((await last(p, 1)).bytes.toString().trim().split(/\s*\n\s*/), ['Typed page', mark, mark]);
+    // The page of a tool has a note instead. Word without the pictures of a page gets such a page as a picture.
+    const [word, ...notes] = await p.evaluate(async () => {
+      const files = [...window.dropped.files], run = async (id, opts) => (await import(`./js/tools/${id}.js`)).default.run({ files, opts: { pages: '', ...opts }, progress() {} });
+      const { blob } = await run('pdf-to-docx', { mode: 'text' }), xml = await (await (await PS.lib.jszip()).loadAsync(blob)).file('word/document.xml').async('string');
+      return [[/Typed page/, /scanner/, /<w:drawing>/].map(part => xml.split(part).length - 1),
+        (await run('pdf-to-text', {})).note, (await run('pdf-to-xlsx', { sheets: 'page', format: 'xlsx', rules: true })).note, (await run('ebook-create', { title: '', language: 'ko' })).note];
+    });
+    assert.deepEqual(word, [1, 1, 1]);
+    for (const note of notes) assert.match(note, /그림 속 글자가 빠진 쪽: 2쪽$/);
+    console.log('Scans with a line of text on them: refused, kept as pictures or read, and never taken for that line alone passed');
+  }
+
+  async function typed() {
+    const p = await open();
+    await p.drop([['form.pdf', [{ typed: [['name', 'SHOWN-VALUE', 700], ['password', 'SECRET-VALUE', 640], ['below', 'CROPPED-VALUE', 120]] }]]]);
+    await p.locator('.desk-page canvas').waitFor();
+    let count = 0;
+    for (const format of ['txt', 'docx', 'hwpx', 'xlsx', 'pptx']) {
+      await p.click(`[data-format=${format}]`);
+      await p.done(format);
+      const file = await last(p, ++count);
+      const parts = format === 'txt' ? [file.bytes.toString()] : await Promise.all((await p.inside(file)).filter(name => name.endsWith('.xml')).map(name => p.inside(file, name)));
+      const text = parts.join(' ').replace(/<[^>]*>/g, '');
+      assert.match(text, /Application/, format);
+      if (format !== 'pptx') assert.match(text, /SHOWN-VALUE/, format);
+      assert.doesNotMatch(text, /SECRET-VALUE|CROPPED-VALUE/, format);
+    }
+    console.log('Forms: only what the page shows gets into the text passed');
+  }
+
   async function numbers() {
     const p = await open();
     const numbers = [['Students in total', '515,900', 'this time'], ['Exam in', '2026', 'and later']];
@@ -569,7 +657,7 @@ const { readFile } = require('node:fs/promises');
   }
 
   try {
-    await Promise.all([oneFile(), line(), bullets(), cells(), printed(), seals(), refused(), scans(), numbers(), locked(), severalFiles(), narrow(), languages()]);
+    await Promise.all([oneFile(), line(), bullets(), cells(), printed(), seals(), refused(), scans(), marked(), typed(), numbers(), locked(), severalFiles(), narrow(), languages()]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

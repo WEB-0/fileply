@@ -2,7 +2,7 @@ import { hasModel } from './_ocr-languages.js';
 import { scanReader,recognitionField } from './_scan-reader.js';
 import { scanTable } from './_scan-table.js';
 import { editableLayer,scannedLayer } from './_ppt-edit.js';
-import { fillIn } from './_pdf-pictures.js';
+import { fillIn, scanOf } from './_pdf-pictures.js';
 import { plainText } from './_symbols.js';
 import { english, uiText, localize } from '../lang.js';
 const t = (ko, en) => english ? localize(en) : ko;
@@ -90,10 +90,14 @@ export default {
         let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box, opts.objects!==false).catch(() => null);
         const { pictured: known, letters, rotation } = layer || {};
         if (known) layer = null;
-        if(!layer && reader){
+        const text = await pageText(doc, idx[k] + 1);
+        // A scan with a line of text on it has its other letters in the picture.
+        const isScan = !!text && !known && opts.mode === 'editable' && !!await scanOf(doc, idx[k] + 1).catch(() => null);
+        if((!layer || isScan) && reader){
           const read = await scanTable(doc, { n: idx[k] + 1, letters, rotation }, reader, true);
-          layer = scannedLayer(c, box, read, known && fillIn(known, read.items, letters));
-          if(layer)recognized+=layer.text.length;
+          const made = scannedLayer(c, box, read, known && fillIn(known, read.items, letters));
+          layer = made || layer;
+          if(made)recognized+=made.text.length;
         }
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
         if (layer) {
@@ -107,8 +111,7 @@ export default {
           boxes += layer.text.length;
         } else images++;
         c.width = c.height = 0;
-        const text = await pageText(doc, idx[k] + 1);
-        if ((!text || known) && !layer?.recognized) (known ? pictured : textless).push(idx[k]);
+        if ((!text || known || isScan) && !layer?.recognized) (text ? pictured : textless).push(idx[k]);
         if (opts.notes && text) slide.addNotes(plainText(text).slice(0, 20000));
         await tick();
       }

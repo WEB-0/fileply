@@ -6,6 +6,7 @@ import { recheckPdf, sourceLimit } from '../core/pdf-limit.js';
 import { lib } from '../core/libs.js';
 
 import { defaultModel, modelChoices, languagesFor, layerFont } from './_ocr-languages.js';
+import { scanOf } from './_pdf-pictures.js';
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
   'initializing tesseract': uiText('글자 인식 엔진을 준비하는 중'),
@@ -55,7 +56,7 @@ export default {
       { id: 'lang', type: 'select', label: uiText('언어'), default:defaultModel, choices:modelChoices },
       { id: 'dpi', type: 'select', label: uiText('인식 해상도'), default: 200, choices: [[200, uiText('200 — 보통 (빠름)')], [300, uiText('300 — 작은 글씨까지 (느림)')]] },
       { id: 'out', type: 'seg', label: uiText('결과'), default: 'pdf', choices: [['pdf', uiText('검색되는 PDF')], ['txt', uiText('글자만 (TXT)')], ['both', uiText('둘 다')]] },
-      { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? localize('Skip pages with over 20 non-space characters. Short labels alone may be page numbers.') : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 짧은 쪽 번호만 있는 스캔본은 인식해요.', default: true },
+      { id: 'skipText', type: 'check', label: uiText('이미 글자가 있는 쪽은 건너뛰기'), hint: english ? localize('Skip pages with over 20 non-space characters. Scans with only a page number or an app name as text are read.') : '공백을 뺀 글자가 20자를 넘으면 건너뜁니다. 쪽 번호나 스캔 앱 이름만 글자로 들어 있는 스캔본은 인식해요.', default: true },
       { id: 'pages', type: 'pages', label: uiText('인식할 쪽') },
     ];
     if (target) fields.push({
@@ -91,7 +92,7 @@ export default {
             await tick();
           }
           const text = await pageText(doc,idx[k]+1);
-          if (text.replace(/\s/g,'').length > 20) {
+          if (text.replace(/\s/g,'').length > 20 && !await scanOf(doc,idx[k]+1).catch(() => null)) {
             res[k] = { skipped:true, text };
             part[k] = 1;
             continue;

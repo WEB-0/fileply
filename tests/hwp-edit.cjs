@@ -80,9 +80,15 @@ const url = process.argv[2] || 'http://127.0.0.1:4173/';
       await page.locator('.he .dropzone').waitFor();
     }
 
-    // A blank document, then the guard against losing it.
+    // A blank document, then the guard against losing it. Going back right after the first letter asks as well, though the
+    // editor has not told of it yet.
     await page.locator('.he-new button').click();
     await ready();
+    await page.frameLocator('.he-frame iframe').locator('#scroll-container canvas').first().click({ position: { x: 300, y: 160 } });
+    await page.keyboard.insertText('첫 글자 ');
+    await page.evaluate(() => history.back());
+    await page.locator('.modal-back', { hasText: '편집을 끝낼까요?' }).getByRole('button', { name: '취소' }).click();
+    assert.equal(await page.locator('.he-room').count(), 1);
     await type('새 문서 시험');
     await page.locator('.he-close').click();
     await page.locator('.modal-back', { hasText: '편집을 끝낼까요?' }).getByRole('button', { name: '취소' }).click();
@@ -93,7 +99,7 @@ const url = process.argv[2] || 'http://127.0.0.1:4173/';
     assert.equal(await page.locator('.he-room').count(), 1);
     assert.match(page.url(), /#\/hwp-edit$/);
     const blank = await save(() => page.locator('.he-bar .btn-primary').click());
-    assert.equal(await read(blank.bytes), '새 문서 시험');
+    assert.equal(await read(blank.bytes), '새 문서 시험첫 글자 ');
     const frame = page.frameLocator('.he-frame iframe');
     for (const id of ['file:open', 'file:save', 'file:save-as-hwp', 'edit:compare-documents', 'edit:document-history'])
       assert.equal(await frame.locator(`[data-cmd="${id}"]`).count(), 0, id);

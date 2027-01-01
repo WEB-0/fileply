@@ -3,7 +3,7 @@ import { lib } from '../core/libs.js';
 import { bookAccept } from '../core/file-actions.js';
 import { baseName, extOf } from '../core/files.js';
 import { esc } from './_cv-print.js';
-import { noText } from './_cv-text.js';
+import { leftOut, noText } from './_cv-text.js';
 import { tableCss, tableHtml } from './_text-export.js';
 
 /** Paragraphs of a file, with the tables of Hangul files and PDFs between them. */
@@ -16,12 +16,12 @@ async function blocksOf(file, { pages, recognize }, progress, signal) {
     return { blocks: lines((await (await lib.mammoth()).extractRawText({ arrayBuffer: await visibleWord(file) })).value) };
   }
   if (kind === 'pdf') {
-    const [{ openDoc, exportPages }, { plainBlocks, readPdf, unread }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
+    const [{ openDoc, exportPages }, { isUnread, plainBlocks, readPdf, unread }] = await Promise.all([import('../core/pdf.js'), import('./_pdf-text.js')]);
     const doc = await openDoc(file);
     try {
       const read = await readPdf(doc, exportPages(pages, doc.numPages), { progress, recognize, file, signal });
       return {
-        blocks: read.pages.flatMap((page) => plainBlocks(page.blocks)),
+        blocks: isUnread(read.pages) ? [] : read.pages.flatMap((page) => plainBlocks(page.blocks)),
         ...unread(read.pages),
       };
     } finally { doc.destroy(); }
@@ -138,6 +138,8 @@ export default {
       name: title + '.epub',
       textless,
       pictured,
+      // With several books the numbers of the pages would tell nothing.
+      note: files.length === 1 ? leftOut(textless, pictured).replace(/^ · /, '') : undefined,
       blob: await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' }),
     };
   },

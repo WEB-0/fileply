@@ -1,7 +1,7 @@
 // Pictures of a PDF page, cut out of the drawn page. A picture taken from the file itself could
 // show what was cropped or covered in the document.
 import { canvasBlob, renderPage } from '../core/pdf.js';
-import { median, spanOf, wordsOf } from './_cv-text.js';
+import { addTyped, median, pageItems, spanOf, wordsOf } from './_cv-text.js';
 
 const DPI = 200;
 
@@ -31,6 +31,88 @@ async function placesOf(page, rotation) {
     }
   }
   return { places, searchOnly: hidden > shown, width: view.width, height: view.height };
+}
+
+/**
+ * How much room lines of letters take in a picture, beside the `taken` places. Seen through a narrow strip, a line is a band
+ * of strokes with the same even paper above and below it, also if the page lay a little askew in the scanner. Photos and
+ * patterns hardly ever look like that. `scale` is the number of pixels for a point of a page as large as A4.
+ */
+export function letterRoom({ data, width, height }, scale, taken = []) {
+  const strip = Math.round(36 * scale), tone = new Uint8Array(width * height), edges = new Uint16Array(height), lines = [];
+  for (let i = 0; i < tone.length; i++) tone[i] = (data[i * 4] * 3 + data[i * 4 + 1] * 6 + data[i * 4 + 2]) / 10;
+  const isTaken = ({ x0, x1, y, bottom }) => taken.some(other => shared(other, { x0, x1 }) > (x1 - x0) / 2 && Math.min(other.bottom, bottom) - Math.max(other.y, y) > (bottom - y) / 2);
+  for (let left = 0; left + strip <= width; left += strip) {
+    for (let y = 0; y < height; y++) {
+      edges[y] = 0;
+      for (let i = y * width + left, end = i + strip - 1; i < end; i++) if (Math.abs(tone[i + 1] - tone[i]) > 36) edges[y]++;
+    }
+    // The line of a table runs through the gaps, too.
+    const quiet = [...edges].sort((a, b) => a - b)[Math.floor(height * .2)] + 1;
+    const paperAt = row => median([...tone.subarray(row * width + left, row * width + left + strip)]);
+    for (let y = 1, top = 0; y < height; y++) {
+      if (edges[y] > quiet) { top ||= y; continue; }
+      const high = top && y - top, from = top;
+      top = 0;
+      if (high < 4 * scale || high > 60 * scale) continue;
+      const paper = paperAt(from - 1);
+      if (Math.abs(paper - paperAt(y)) > 24) continue;
+      let light = 0, strokes = 0, first = strip, last = 0;
+      for (let row = from; row < y; row++) {
+        strokes += edges[row] - quiet;
+        for (let col = 0; col < strip; col++) {
+          const far = Math.abs(tone[row * width + left + col] - paper);
+          if (far < 30) light++;
+          else if (far > 70) { first = Math.min(first, col); last = Math.max(last, col); }
+        }
+      }
+      // A letter has several strokes side by side, unlike a dot or a leaf.
+      if (last <= first || light < high * strip * .35 || strokes < (last - first + 1) * 2.5) continue;
+      const line = { x0: (left + first) / scale, x1: (left + last + 1) / scale, y: from / scale, bottom: y / scale };
+      if (!isTaken(line)) lines.push(line);
+    }
+  }
+  // A line goes on to the left or to the right.
+  const isNext = (a, b) => a !== b && Math.abs(a.x0 - b.x0) < 120 && ['y', 'bottom'].every(side => Math.abs(a[side] - b[side]) < (a.bottom - a.y) * .35);
+  return lines.filter(line => lines.some(other => isNext(line, other))).reduce((sum, { x0, x1, y, bottom }) => sum + (x1 - x0) * (bottom - y), 0);
+}
+
+/**
+ * A scan can hold a little text: the line of the app that made it, a page number, or what was typed on top. But what one reads
+ * there is the picture under it. → the text as pageItems gives it, with the page as it lies, or null if this is no such page.
+ */
+export async function scanOf(doc, n) {
+  const page = await doc.getPage(n), { places, searchOnly, width, height } = await placesOf(page);
+  const spots = Array.from({ length: 400 }, (_, i) => [(i % 20 + .5) / 20 * width, (Math.floor(i / 20) + .5) / 20 * height]);
+  const isBare = ([x, y]) => !places.some(place => x > place.x0 && x < place.x1 && y > place.y && y < place.bottom);
+  if (searchOnly || spots.filter(isBare).length > 100) return null;
+  const read = await pageItems(page, { typed: true, ends: true }), unit = Math.min(width, height) / 595;
+  const own = read.items.map(({ x, x1, y, size, typed }) => ({ x0: x / unit, x1: x1 / unit, y: (y - size) / unit, bottom: (y + size * .3) / unit, size: size / unit, typed }));
+  const drawn = await renderPage(doc, n, { dpi: 150 / unit, maxPixels: 8000000, omitText: true });
+  try {
+    const room = letterRoom(drawn.getContext('2d').getImageData(0, 0, drawn.width, drawn.height), drawn._pt.scale * unit, own);
+    const known = own.reduce((sum, { x0, x1, size, typed }) => sum + (typed ? 0 : (x1 - x0) * size), 0);
+    return room > Math.max(1500, known) ? read : null;
+  } finally { drawn.width = drawn.height = 0; }
+}
+
+/** What was read from a scan, together with the text that lies on it. Where both stand, the text is right. */
+export function withText(read, known) {
+  const places = known.map(({ area, x, x1, y, size }) => area ?? { x0: x, x1, y: y - size, bottom: y + size * .3 });
+  const out = read.flatMap(item => {
+    const unit = (item.x1 - item.x) / Math.max(.1, spanOf(item.str)), y = item.y - item.size * .35, parts = [];
+    let x1 = item.x, isOpen = false;
+    for (const c of item.str) {
+      const x = x1, middle = (x + (x1 += spanOf(c) * unit)) / 2;
+      const isFree = !places.some(place => middle > place.x0 && middle < place.x1 && y > place.y && y < place.bottom);
+      if (isFree && isOpen) Object.assign(parts.at(-1), { str: parts.at(-1).str + c, x1 });
+      else if (isFree) parts.push({ ...item, str: c, x, x1 });
+      isOpen = isFree;
+    }
+    return parts;
+  });
+  for (const item of known) addTyped(out, { ...item });
+  return out;
 }
 
 const covers = (place, { x, x1, y }) => y > place.y && y < place.bottom && x1 > place.x0 && x < place.x1;

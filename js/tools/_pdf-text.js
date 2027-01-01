@@ -8,7 +8,7 @@ import { uiText } from '../lang.js';
 import { tick } from '../core/files.js';
 import { findSeparators, groupRows, isBold, joinItems, median, pageItems, sideOf, wordsOf } from './_cv-text.js';
 import { hasModel } from './_ocr-languages.js';
-import { fillIn, letterPictures } from './_pdf-pictures.js';
+import { fillIn, letterPictures, scanOf, withText } from './_pdf-pictures.js';
 import { pageTables } from './_ruled-grid.js';
 
 const CJK = '\\u3131-\\u318E\\uAC00-\\uD7A3\\u4E00-\\u9FFF';
@@ -448,7 +448,8 @@ function sureOf(items) {
  * Read pages → { pages: [{ n, width, height, blocks, left, right, top, bottom, scanned, sure, letters }], body }.
  * `body` is the size of the running text. `recognize` is the language of scanned pages, if they
  * are to be read as well, and `signal` stops the reading of one. `letters` are the places of those that are pictures.
- * Without them the text would lack its numbers, so such a page waits to be read like a scan.
+ * Without them the text would lack its numbers, so such a page waits to be read like a scan. `scan` is the little text of a
+ * scan, which the page keeps, until somebody reads the rest.
  */
 export async function readPdf(doc, idx, { progress = () => {}, recognize, file, signal } = {}) {
   const pages = [];
@@ -465,10 +466,11 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
     }
     const letters = read.items.length ? await letterPictures(doc, read.n, read).catch(() => []) : [];
     if (letters.length) Object.assign(read, { letters, known: read.items, items: [], tables: [] });
+    else if (read.items.length) read.scan = await scanOf(doc, read.n).catch(() => null);
     page.cleanup();
     pages.push(read);
   }
-  const scans = hasModel(recognize) ? pages.filter(page => !page.items.length) : [];
+  const scans = hasModel(recognize) ? pages.filter(page => page.scan || !page.items.length) : [];
   if (scans.length) {
     const [{ scanReader }, { scanTables }] = await Promise.all([import('./_scan-reader.js'), import('./_scan-table.js')]);
     const reader = scanReader(recognize, progress, file, signal);
@@ -477,11 +479,11 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
       for (const page of scans) {
         const { items, segments } = found.get(page.n);
         if (page.letters) page.items = fillIn(page.known, items, page.letters);
-        else Object.assign(page, { items: items.map(item => ({ ...item })), rules: segments, scanned: true, sure: sureOf(items) });
+        else if (items.length || !page.scan) Object.assign(page, page.scan, { items: withText(items, page.scan?.items ?? []), rules: segments, scanned: true, sure: sureOf(items), scan: null });
       }
     } finally { await reader.close(); }
     evenSizes(scans.filter(page => page.scanned));
-    for (const page of scans) page.tables = await detect(await doc.getPage(page.n), page);
+    for (const page of scans) if (!page.scan) page.tables = await detect(await doc.getPage(page.n), page);
   }
 
   const sizes = new Map(), wrapped = [];
@@ -525,9 +527,13 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
 
 /** Pages without text, and pages of which some letters are pictures that nobody has read. */
 export function unread(pages) {
-  const empty = pages.filter(page => !page.blocks.length), numbers = list => list.map(page => page.n - 1);
-  return { textless: numbers(empty.filter(page => !page.letters)), pictured: numbers(empty.filter(page => page.letters)) };
+  const numbers = list => list.map(page => page.n - 1);
+  return { textless: numbers(pages.filter(page => !page.blocks.length && !page.letters)),
+    pictured: numbers(pages.filter(page => page.scan || page.letters && !page.blocks.length)) };
 }
+
+/** Whether a file made from the text alone would hold no more than the page numbers of a scan. */
+export const isUnread = pages => pages.every(page => page.scan || !page.blocks.length);
 
 /** The blocks of a page for _text-export.js. `lines` keeps the lines of the page as they are. */
 export function plainBlocks(blocks, lines = false) {
