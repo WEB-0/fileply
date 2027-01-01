@@ -116,6 +116,15 @@ function connected(lines) {
 const hasBoth = (set) => set.some((l) => l.axis === 0) && set.some((l) => l.axis === 1);
 const groups = (lines) => connected(lines).filter((set) => set.length >= 5 && hasBoth(set));
 
+/**
+ * The lines without those below words, or none if there is no table: no grid, and no rows that are all as long. A frame is none.
+ */
+export function tableLines(lines) {
+  const placesLike = (l) => lines.filter((other) => other.axis === 1 && Math.abs(other.min - l.min) < 4 && Math.abs(other.max - l.max) < 4).map(({ pos }) => Math.round(pos / 6));
+  const inRows = lines.filter((l) => l.axis === 1 && new Set(placesLike(l)).size > 2);
+  return inRows.length || groups(lines).length ? connected(lines).flatMap((set) => set.length > 1 ? set : set.filter((l) => inRows.includes(l))) : [];
+}
+
 /** Many tables have no lines at their sides. The others end where those would be. */
 function withSides(set) {
   const across = set.filter((l) => l.axis === 1),

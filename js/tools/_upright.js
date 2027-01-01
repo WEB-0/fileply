@@ -66,8 +66,8 @@ function sureOf({ lines }) {
 }
 
 /** Read a page with `read`, which turns it clockwise by so many degrees first. `look` is for a place of it. */
-async function readBest(canvas, read, look, likely) {
-  const lines = linesIn(canvas), { across, down } = lines, isDown = down > across * 1.25;
+async function readBest(canvas, read, look, likely, isWide) {
+  const lines = linesIn(canvas), { across, down } = lines, isDown = down > across * 1.25 && !isWide;
   const turns = (isDown ? [90, 270] : across > down * 1.25 ? [180] : [180, 90, 270]).sort((a, b) => (b === likely) - (a === likely));
   // The engine is sure of most letters if they stand upright: 60 to 95. On their side or upside down, it is not: 5 to 60.
   const trial = async (turns, before) => {
@@ -95,10 +95,11 @@ async function readBest(canvas, read, look, likely) {
 /**
  * Read a page the way it stands upright. `draw` gives { page } with the canvas of it, turned clockwise by so many degrees, and
  * also gets the one that is not turned. `look` gives what the engine reads on a canvas. For a place that is only tried, it
- * gets `true`, too. `likely` is the turn of the page before, because the pages of a file often lie the same way.
+ * gets `true`, too. `likely` is the turn of the page before, because the pages of a file often lie the same way. If a table `isWide`,
+ * its cells are wider than high as it lies. Its words can stand in columns, but the lines will hardly run down.
  * → what `draw` gave for the page as it was read, with its `turn` and the `data` of the engine
  */
-export async function readUpright(draw, look, likely = 0) {
+export async function readUpright(draw, look, likely = 0, isWide = false) {
   const lying = await draw(0), canvases = [lying.page];
   const read = async (turn) => {
     const found = turn ? await draw(turn, lying.page) : lying;
@@ -107,7 +108,7 @@ export async function readUpright(draw, look, likely = 0) {
   };
   let found;
   try {
-    return found = await readBest(lying.page, read, look, likely);
+    return found = await readBest(lying.page, read, look, likely, isWide);
   } finally {
     for (const canvas of canvases) if (canvas !== found?.page) free(canvas);
   }

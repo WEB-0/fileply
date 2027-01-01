@@ -67,18 +67,25 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
       }) });
 
       // Each page is how far the paper lies turned in the scanner, how the file turns the page, and a line of text on it.
-      const scan = async (...list) => {
+      const scanOf = (paper) => async (...list) => {
         const pdf = await newPdf();
         for (const [lie, rotate = 0, mark] of list) {
           const [w, h] = lie % 180 ? [842, 595] : [595, 842], page = pdf.addPage([w, h]);
-          page.drawImage(await pdf.embedPng(rotateCanvas(upright, lie).toDataURL()), { width: w, height: h });
+          page.drawImage(await pdf.embedPng(rotateCanvas(paper, lie).toDataURL()), { width: w, height: h });
           page.setRotation(degrees(rotate));
           if (mark) page.drawText(mark, { x: w - 110, y: 12, size: 9 });
         }
         return new File([await savePdf(pdf)], 'scan.pdf', { type: 'application/pdf' });
       };
+      // Without the lines of its table, it is read as it is, and only once.
+      const plain = document.createElement('canvas'), paper = plain.getContext('2d');
+      [plain.width, plain.height] = [upright.width, upright.height];
+      paper.drawImage(upright, 0, 0);
+      paper.scale(k, k);
+      paper.fillStyle = 'white';
+      for (const [x, y, w, h] of rules) paper.fillRect(x - 1, y - 1, w + 2, h + 2);
       window.trial = {
-        scan, upright, rotateCanvas, renderPage, openDoc, letters,
+        scan: scanOf(upright), scanPlain: scanOf(plain), upright, rotateCanvas, renderPage, openDoc, letters,
         run: async (name, file, opts) => (await import(`./js/tools/${name}.js`)).default.run({ files: [file].flat(), opts, progress() {} }),
       };
     });
@@ -109,10 +116,10 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
 
     // If the parts do not tell much, the whole page decides. An upright page that is hard to read stays as it is.
     const unclear = await p.evaluate(async () => {
-      const { run, scan } = window.trial, { sure } = window, out = [];
+      const { run, scanPlain } = window.trial, { sure } = window, out = [];
       for (const [lie, doubts] of [[0], [90, { part: [58, 30] }], [0, { page: [55, 50], part: [92, 57] }]]) {
         Object.assign(window, { looks: [], sure: { ...sure, ...doubts } });
-        const [{ text }] = await run('ocr', await scan([lie]), { lang: 'eng', dpi: 200, out: 'txt', skipText: true });
+        const [{ text }] = await run('ocr', await scanPlain([lie]), { lang: 'eng', dpi: 200, out: 'txt', skipText: true });
         out.push({ text, looks: window.looks.slice(-3) });
       }
       window.sure = sure;

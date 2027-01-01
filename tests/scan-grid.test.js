@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageTables } from '../js/tools/_ruled-grid.js';
+import { pageTables, tableLines } from '../js/tools/_ruled-grid.js';
 
 // Lines as they are found on the picture of a page, and the words between them. The heading spans two of the columns.
 const X = [50, 150, 250, 350], Y = [100, 120, 140, 160, 180];
@@ -23,4 +23,14 @@ test('a short gap in a line of a scan does not break its table', async () => {
 test('a frame with a few lines in it is no table', async () => {
   const frame = [across(0), across(4), down(0), down(3)];
   assert.deepEqual(await show([...frame, across(1, 0, 1), across(2, 1, 2), down(1, 0, 1), down(2, 2, 3)]), []);
+});
+
+test('the lines of a table are told from an underline and a frame', () => {
+  const underline = { axis:1, pos:40, min:60, max:140 }, frame = [across(0), across(4), down(0), down(3)];
+  assert.deepEqual(tableLines([underline]), []);
+  assert.deepEqual(tableLines([underline, ...frame]), []);
+  assert.deepEqual(tableLines([underline, ...lines()]), lines());
+  // Three lines above one another with the same ends are the rows of a table without columns. Two lines are a heading, or a note at the foot.
+  assert.deepEqual(tableLines([underline, across(0), across(1)]), []);
+  assert.deepEqual(tableLines([underline, across(0), across(1), across(4)]), [across(0), across(1), across(4)]);
 });

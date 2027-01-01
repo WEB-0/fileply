@@ -7,7 +7,7 @@ import { lib } from '../core/libs.js';
 
 import { defaultModel, modelChoices, languagesFor, layerFont } from './_ocr-languages.js';
 import { scanOf } from './_pdf-pictures.js';
-import { readUpright } from './_upright.js';
+import { readPage } from './_ocr-page.js';
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
   'initializing tesseract': uiText('글자 인식 엔진을 준비하는 중'),
@@ -15,26 +15,24 @@ const STATUS = {
   'initializing api': uiText('글자 인식 엔진을 준비하는 중'),
 };
 
-/** 인식한 줄들을 쪽 위에 보이지 않는 글자로 얹습니다. scale: 캔버스 화소 ÷ pt, turn: 쪽을 바로 세우려고 돌려서 읽은 각도 */
-async function addTextLayer(page, font, ok, { lines, scale, turn }) {
+/** 인식한 줄들을 쪽 위에 보이지 않는 글자로 얹습니다. turn: 쪽을 바로 세우려고 돌려서 읽은 각도 */
+async function addTextLayer(page, font, ok, { lines, turn }) {
   const L = window.PDFLib;
   await inView(page, v => {
     const key = page.node.newFontDictionary(font.name, font.ref);
     const ops = [L.beginText(), L.setTextRenderingMode(L.TextRenderingMode.Invisible)];
     for (const line of lines) {
-      const lh = (line.bbox.y1 - line.bbox.y0) / scale;
-      const size = Math.min(144, Math.max(3, lh * 0.82));
-      const base = v.H - line.bbox.y1 / scale + lh * 0.2;      // 글자 밑선(대략)
+      const size = Math.min(144, Math.max(3, line.size));
       ops.push(L.setFontAndSize(key, size));
-      line.words.forEach((w, i) => {
-        const text = [...w.text].filter(ch => ok.has(ch.codePointAt(0))).join('');
+      line.words.forEach(({ text: str, from: [x, y], to, spaced = true }, i) => {
+        const text = [...str].filter(ch => ok.has(ch.codePointAt(0))).join('');
         if (!text) return;
-        const want = (w.bbox.x1 - w.bbox.x0) / scale, nat = font.widthOfTextAtSize(text, size);
-        if (!(want > 0) || !(nat > 0)) return;
+        const nat = font.widthOfTextAtSize(text, size), width = Math.hypot(to[0] - x, to[1] - y), cos = (to[0] - x) / width, sin = (to[1] - y) / width;
+        if (!(width > 0) || !(nat > 0)) return;
         // 글자 너비를 인식된 낱말 너비에 맞춥니다(Tz). 낱말 뒤에는 빈칸을 붙여 복사할 때 띄어쓰기가 살게 합니다.
-        ops.push(L.setCharacterSqueeze(Math.min(1000, Math.max(10, want / nat * 100))),
-          L.setTextMatrix(1, 0, 0, 1, w.bbox.x0 / scale, base),
-          L.showText(font.encodeText(i < line.words.length - 1 ? text + ' ' : text)));
+        ops.push(L.setCharacterSqueeze(Math.min(1000, Math.max(10, width / nat * 100))),
+          L.setTextMatrix(cos, -sin, sin, cos, x, v.H - y),
+          L.showText(font.encodeText(spaced && i < line.words.length - 1 ? text + ' ' : text)));
       });
     }
     ops.push(L.endText());
@@ -78,7 +76,7 @@ export default {
     const workers = [];
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))].sort((a, b) => a - b);
-      const res = new Array(idx.length);       // { lines, text, scale, turn } | { skipped, text }
+      const res = new Array(idx.length);       // { lines, text, turn } | { skipped, text }
       const part = new Array(idx.length).fill(0);
       let stage = '';
       const report = () => progress(part.reduce((s, v) => s + v, 0) / idx.length * 0.92,
@@ -127,8 +125,7 @@ export default {
         try {
           while (!failure && next < todo.length) {
             check();
-            const k = todo[next++], { rotate } = await doc.getPage(idx[k]+1);
-            const draw = async turn => ({ page:await renderPage(doc, idx[k]+1, { dpi:+opts.dpi || 200, maxPixels:compact ? 10000000 : undefined, rotation:(rotate+turn)%360 }) });
+            const k = todo[next++], canvas = await renderPage(doc, idx[k]+1, { dpi:+opts.dpi || 200, maxPixels:compact ? 10000000 : undefined });
             // 쪽의 일부만 읽어 보는 동안에는 진행률을 올리지 않습니다.
             const look = async (canvas, isTrial) => {
               check();
@@ -138,14 +135,10 @@ export default {
               check();
               return data;
             };
-            const { page:canvas, data, turn } = await readUpright(draw, look, likely);
             try {
-              likely = turn;
-              const lines = (data.lines || []).map(l => ({
-                bbox: l.bbox,
-                words: (l.words || []).filter(w => w.text && w.text.trim() && w.confidence >= 15).map(w => ({ text: w.text.trim(), bbox: w.bbox })),
-              })).filter(l => l.words.length);
-              res[k] = { lines, text:(data.text || '').trim(), scale:canvas._pt.scale, turn };
+              const read = await readPage(canvas, canvas._pt.scale, look, likely);
+              likely = read.turn;
+              res[k] = read;
             } finally {
               cur[wi] = -1;
               canvas.width = canvas.height = 0;

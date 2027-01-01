@@ -7,6 +7,8 @@ import { lib } from '../core/libs.js';
 import { UserError, tick } from '../core/files.js';
 import { detectFields } from './_ed-detect.js';
 import { defaultModel, languagesFor } from './_ocr-languages.js';
+import { readCells, withoutRules } from './_ocr-page.js';
+import { linesIn } from './_pdf-text.js';
 import { readUpright } from './_upright.js';
 
 const t = (ko, en) => english ? localize(en) : ko;
@@ -211,12 +213,23 @@ async function resolveOverlaps(lines, canvas, worker, signal) {
   return kept;
 }
 
+// Between the lines of a table, the recognizer sees no letters at all. Read such a
+// page without them, and cell by cell. Its lines come back as those of any other.
+async function readTables(flat, look) {
+  const { turn, blocks, place } = await readCells(flat, look);
+  const wordOf = ({ str, confidence, x, x1, top, bottom }) => {
+    const [middle, line] = place((x + x1) / 2, (top + bottom) / 2), w = (x1 - x) * flat.dense / 2, h = (bottom - top) * flat.dense / 2;
+    return { text: str, confidence, bbox: { x0: middle - w, x1: middle + w, y0: line - h, y1: line + h } };
+  };
+  return { turn, lines: linesIn(blocks).map(({ text, items }) => ({ text, words: items.map(wordOf) })) };
+}
+
 export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, progress = () => {} } = {}) {
   check(signal);
   const reading = t('글자와 위치를 인식하는 중…', 'Recognizing text and positions…');
   const preparing = t('글자 인식 자료를 준비하는 중…', 'Preparing OCR language data…');
   const compact = matchMedia('(max-width: 800px), (pointer: coarse)').matches || navigator.deviceMemory <= 4;
-  let canvas, worker;
+  let canvas, worker, flat;
   const scratch = document.createElement('canvas');
   try {
     progress(0, t('인식할 쪽을 준비하는 중…', 'Preparing page…'));
@@ -229,6 +242,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
       annotationMode: window.pdfjsLib.AnnotationMode.DISABLE }), signal, release);
     check(signal);
     clearBlanks(canvas,scratch);
+    flat = withoutRules(canvas,canvas._pt.scale);
     let refining = false;
     progress(null, preparing);
     check(signal);
@@ -254,16 +268,20 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     check(signal);
     const look = async page => (await abortable(worker.recognize(page, {},
       { blocks: true, text: true, hocr: false, tsv: false }), signal)).data;
-    const { data, page: upright, turn } = await readUpright(async (turn, page) => ({ page: page ? rotateCanvas(page, turn) : canvas }), look);
+    const upright = async () => {
+      const { data, page, turn } = await readUpright(async (turn, page) => ({ page: page ? rotateCanvas(page, turn) : canvas }), look);
+      if (turn) release(page);
+      return { turn, lines: data.lines || [] };
+    };
+    const { turn, lines: read } = await (flat ? readTables(flat, look) : upright());
     // What is edited runs across the page, so a page has to stand upright first.
     if (turn) {
-      release(upright);
       throw new UserError(t('이 쪽은 옆으로 눕거나 거꾸로 놓여 있습니다. ‘쪽 회전’ 도구로 바로 세워 저장한 뒤, 그 파일을 열어 주세요.',
         'This page lies on its side or upside down. Turn it with the Rotate pages tool, then open the saved file.'));
     }
     check(signal);
     refining = true;
-    const lines = await resolveOverlaps(data.lines || [],canvas,worker,signal);
+    const lines = flat ? read : await resolveOverlaps(read,canvas,worker,signal);
     await terminate(worker);
     worker = null;
     const regions = lines.flatMap(lineRegions);
@@ -284,6 +302,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     throw e;
   } finally {
     if (worker) await terminate(worker);
+    if (flat) release(flat.page);
     if (canvas) release(canvas);
     release(scratch);
   }

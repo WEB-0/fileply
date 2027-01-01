@@ -2,10 +2,10 @@ import { defaultModel, modelChoices, languagesFor } from './_ocr-languages.js';
 import { uiText } from '../lang.js';
 // 이미지 글자 인식(OCR) — 사진·캡처 속 글자를 복사할 수 있는 글로
 import { ACCEPT, baseName, tick, UserError } from '../core/files.js';
-import { fileToCanvas, scaleCanvas, flatten, rotateCanvas } from '../core/image.js';
+import { fileToCanvas, scaleCanvas, flatten } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { free } from './_im-util.js';
-import { readUpright } from './_upright.js';
+import { readPage } from './_ocr-page.js';
 
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
@@ -16,7 +16,7 @@ const STATUS = {
 
 /** 인식 결과를 읽기 좋게 다듬습니다. */
 function tidy(text, joinKorean) {
-  let t = String(text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  let t = String(text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
   // 한글 낱자 사이에 잘못 끼어든 빈칸(“학 교 운 영”)을 붙입니다. 낱말 사이 빈칸은 두 글자 이상일 때 그대로 둡니다.
   if (joinKorean) t = t.replace(/(^|[^가-힣])((?:[가-힣] ){2,}[가-힣])(?![가-힣])/gm, (m, a, b) => a + b.replace(/ /g, ''));
   return t;
@@ -34,6 +34,7 @@ export default {
     uiText('글자가 들어 있는 사진이나 캡처를 넣습니다(여러 장 가능).'),
     uiText('언어를 고르고 ‘글자 인식하기’를 누릅니다. 처음에는 언어 자료를 내려받느라 조금 걸립니다.'),
     uiText('결과 글을 복사하거나 TXT 파일로 받습니다.'),
+    uiText('선이 있는 표는 칸 사이를 탭으로 나눕니다. 복사해서 Excel에 바로 붙여 넣을 수 있습니다.'),
   ],
   note: uiText('글자가 또렷하고 반듯하게 찍힌 이미지일수록 잘 읽힙니다. 처음 쓸 때는 언어 자료(약 15MB)를 내려받습니다. 이미지는 사용자의 기기에서 처리합니다.'),
   resultNote: uiText('인식 결과에는 틀린 글자가 있을 수 있습니다. 이름·숫자·날짜는 원본과 꼭 견주어 보세요.'),
@@ -81,10 +82,10 @@ export default {
           big = Math.max(src.width, src.height) < 1200 ? scaleCanvas(src, src.width * 2, src.height * 2) : src;
           flat = flatten(big);
           free(src, big);
-          const { page, data, turn } = await readUpright(async (turn, canvas) => ({ page: canvas ? rotateCanvas(canvas, turn) : flat }), look, likely);
-          free(page);
+          // 화면 캡처는 96dpi라서 1pt가 4/3화소입니다.
+          const { text, turn } = await readPage(flat, big === src ? 4 / 3 : 8 / 3, look, likely);
           likely = turn;
-          texts.push(tidy(data.text, opts.join && opts.lang?.startsWith('kor')));
+          texts.push(tidy(text, opts.join && opts.lang?.startsWith('kor')));
         } finally { free(src, big, flat); }
         await tick();
       }

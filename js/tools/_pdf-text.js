@@ -438,6 +438,23 @@ function finishCells(blocks) {
   return blocks;
 }
 
+/** Lines and tables in the order in which one reads them. */
+function flowIn({ items, tables }) {
+  const taken = new Set(tables.flatMap(table => table.members));
+  return flowOf(items.filter(item => !taken.has(item)), tables.filter(table => !table.inner));
+}
+
+/** The blocks of one page that was read from a picture. `rules` are the lines of its tables. */
+export async function blocksOf(items, rules) {
+  evenSizes([{ items }]);
+  const blocks = finishCells(paragraphs(flowIn({ items, tables: await pageTables(null, items, rules, 0).catch(() => []) })));
+  inCells(blocks, p => { p.text = textOf(p); });
+  return blocks;
+}
+
+/** The lines of some blocks in the order in which one reads them, a table cell by cell. */
+export const linesIn = blocks => blocks.flatMap(block => block.rows ? block.rows.flat().flatMap(cell => linesIn(cell.blocks)) : block.lines);
+
 /** How sure the engine is at the first look about the letters of a page, up to 100. Below 70, half of them are wrong. */
 function sureOf(items) {
   const sum = valueOf => items.reduce((total, item) => total + valueOf(item) * item.str.length, 0);
@@ -488,9 +505,7 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
 
   const sizes = new Map(), wrapped = [];
   for (const page of pages) {
-    const { items, tables, width, height } = page;
-    const taken = new Set(tables.flatMap(table => table.members));
-    const flow = flowOf(items.filter(item => !taken.has(item)), tables.filter(table => !table.inner));
+    const { width, height } = page, flow = flowIn(page);
     const edge = (pick, at, other) => flow.length ? pick(...flow.map(at)) : other;
     page.left = edge(Math.min, block => block.x0, 0);
     page.right = edge(Math.max, block => block.x1, width);

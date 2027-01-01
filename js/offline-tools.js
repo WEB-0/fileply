@@ -52,7 +52,9 @@ export function bundles() {
         'Read Korean and English in pictures and scans or create searchable PDFs. Install the PDF tools too for PPTX and Excel export.',
       ),
       urls: [
-        ...tools('ocr image-ocr _im-util _ocr-languages _upright _pdf-pictures _cv-text _symbols'),
+        ...tools(
+          'ocr image-ocr _im-util _ocr-languages _ocr-page _level-page _ix-common _upright _scan-reader _scan-table _ruled-grid _pdf-text _pdf-pictures _cv-text _text-export _cv-print _symbols',
+        ),
         import.meta.resolve('./core/pdf-limit.js'),
         ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),
         'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',

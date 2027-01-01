@@ -1165,6 +1165,7 @@ export default {
   "글자가 들어 있는 사진이나 캡처를 넣습니다(여러 장 가능).": "Add one or more images containing text.",
   "언어를 고르고 ‘글자 인식하기’를 누릅니다. 처음에는 언어 자료를 내려받느라 조금 걸립니다.": "Choose a language and run OCR. The first run downloads language data.",
   "결과 글을 복사하거나 TXT 파일로 받습니다.": "Copy text or download a TXT file.",
+  "선이 있는 표는 칸 사이를 탭으로 나눕니다. 복사해서 Excel에 바로 붙여 넣을 수 있습니다.": "Tabs separate the cells of a ruled table, so you can paste it into Excel.",
   "글자가 또렷하고 반듯하게 찍힌 이미지일수록 잘 읽힙니다. 처음 쓸 때는 언어 자료(약 15MB)를 내려받습니다. 이미지는 사용자의 기기에서 처리합니다.": "Straight, sharp images work best. The first run downloads about 15 MB of language data. Images stay local.",
   "인식 결과에는 틀린 글자가 있을 수 있습니다. 이름·숫자·날짜는 원본과 꼭 견주어 보세요.": "OCR can make mistakes. Check names, numbers and dates against the original.",
   "언어": "Language",

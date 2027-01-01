@@ -360,6 +360,19 @@ function readMarks(canvas, lines) {
   return lines;
 }
 
+const wordsIn = ({ lines = [] }) => lines.flatMap(piecesOf).filter((line) => line.length);
+
+/**
+ * The words of a page, line by line. `data` is what the engine read there, and `look` gives what it reads at a second look.
+ * `letters` are the places of the letters, if only some of them are pictures.
+ */
+export async function readWords(canvas, data, look, letters) {
+  const lines = dropTwice(wordsIn(data)), places = doubtsOf(lines, letters ?? []);
+  // Small letters of a scan are easier to read if they are larger. A page with drawn letters comes sharp enough.
+  const again = places.length ? await readAgain(canvas, places, letters ? 1 : 1.5, async (sheet) => wordsIn(await look(sheet))) : [];
+  return readMarks(canvas, settle(lines, places, again));
+}
+
 // Reading a page takes seconds. Keep it while its file is open, for the other formats.
 const files = new WeakMap();
 function pagesRead(file, language) {
@@ -401,7 +414,6 @@ export function scanReader(language, progress, file, signal) {
     return data;
   }
   const look = async (canvas) => (await Promise.race([recognize(canvas), stopped])) ?? {};
-  const wordsIn = ({ lines = [] }) => lines.flatMap(piecesOf).filter((line) => line.length);
   const explained = (work) => async (...given) => {
     try {
       return await work(...given);
@@ -419,12 +431,7 @@ export function scanReader(language, progress, file, signal) {
     /** What the engine reads on a canvas, as it gives it. */
     look: explained(look),
     /** The words of a page, line by line. `data` is what the engine read there, if that is known. */
-    read: explained(async (canvas, letters, data) => {
-      const lines = dropTwice(wordsIn(data ?? await look(canvas))), places = doubtsOf(lines, letters ?? []);
-      // Small letters of a scan are easier to read if they are larger. A page with drawn letters comes sharp enough.
-      const again = places.length ? await readAgain(canvas, places, letters ? 1 : 1.5, async (sheet) => wordsIn(await look(sheet))) : [];
-      return readMarks(canvas, settle(lines, places, again));
-    }),
+    read: explained(async (canvas, letters, data) => readWords(canvas, data ?? await look(canvas), look, letters)),
     close,
   };
 }
