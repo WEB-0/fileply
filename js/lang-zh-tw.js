@@ -100,6 +100,7 @@ export default {
   "At every match": "每次符合時",
   "Use a text PDF. Pages without a match are always included.": "請使用可讀取文字的 PDF。沒有相符項目的頁面也會保留。",
   "The text layout on this page cannot be safely edited.": "此頁文字排版較複雜，無法安全編輯。",
+  "This page lies on its side or upside down. Turn it with the Rotate pages tool, then open the saved file.": "此頁是橫放或上下顛倒的。請先用「旋轉頁面」轉正並儲存，再開啟儲存的檔案。",
   "The replacement font does not support some characters.": "替代字型不支援部分字元，請檢查輸入內容。",
   "Updating page ": "正在編輯頁面 ",
   "The text is too long for the original space. Shorten it and try again.": "文字超出原有空間，請縮短後重試。",

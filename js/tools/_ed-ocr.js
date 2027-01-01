@@ -1,11 +1,13 @@
 // OCR returns suggestions only. The editor owns the original PDF and decides
 // which regions to replace after the user has checked them.
 import { english, localize } from '../lang.js';
+import { rotateCanvas } from '../core/image.js';
 import { renderPage } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { UserError, tick } from '../core/files.js';
 import { detectFields } from './_ed-detect.js';
 import { defaultModel, languagesFor } from './_ocr-languages.js';
+import { readUpright } from './_upright.js';
 
 const t = (ko, en) => english ? localize(en) : ko;
 const clamp = (v, low, high) => Math.max(low, Math.min(v, high));
@@ -250,8 +252,15 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     check(signal);
     progress(0.1, reading);
     check(signal);
-    const { data } = await abortable(worker.recognize(canvas, {},
-      { blocks: true, text: true, hocr: false, tsv: false }), signal);
+    const look = async page => (await abortable(worker.recognize(page, {},
+      { blocks: true, text: true, hocr: false, tsv: false }), signal)).data;
+    const { data, page: upright, turn } = await readUpright(async (turn, page) => ({ page: page ? rotateCanvas(page, turn) : canvas }), look);
+    // What is edited runs across the page, so a page has to stand upright first.
+    if (turn) {
+      release(upright);
+      throw new UserError(t('이 쪽은 옆으로 눕거나 거꾸로 놓여 있습니다. ‘쪽 회전’ 도구로 바로 세워 저장한 뒤, 그 파일을 열어 주세요.',
+        'This page lies on its side or upside down. Turn it with the Rotate pages tool, then open the saved file.'));
+    }
     check(signal);
     refining = true;
     const lines = await resolveOverlaps(data.lines || [],canvas,worker,signal);

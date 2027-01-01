@@ -30,7 +30,9 @@ const { readFile } = require('node:fs/promises');
       // A stand-in for the recognition engine: every picture shows the same two words, or the lines with { numbers }.
       let numbered = null;
       PS.lib.tesseract = async () => ({ createWorker: async () => ({
-        async recognize({ width }) {
+        async recognize({ width, height }) {
+          // It is not sure of an upright page that is tried upside down.
+          if (!numbered && Math.abs(width / height - 595 / 842) > .01) return { data: { lines: [] } };
           window.pagesRead = (window.pagesRead ?? 0) + 1;
           if (numbered) return { data: { lines: numbered.map(({ y, words }) => {
             const px = value => Math.round(value * width / 595), at = (x0, x1) => ({ x0: px(x0), x1: px(x1), y0: px(842 - y - 9), y1: px(842 - y + 3) });

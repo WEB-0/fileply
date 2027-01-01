@@ -2,9 +2,10 @@ import { defaultModel, modelChoices, languagesFor } from './_ocr-languages.js';
 import { uiText } from '../lang.js';
 // 이미지 글자 인식(OCR) — 사진·캡처 속 글자를 복사할 수 있는 글로
 import { ACCEPT, baseName, tick, UserError } from '../core/files.js';
-import { fileToCanvas, scaleCanvas, flatten } from '../core/image.js';
+import { fileToCanvas, scaleCanvas, flatten, rotateCanvas } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { free } from './_im-util.js';
+import { readUpright } from './_upright.js';
 
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
@@ -47,13 +48,13 @@ export default {
     progress(null, uiText('글자 인식 엔진을 불러오는 중'));
     const Tesseract = await lib.tesseract();
     check();
-    let cur = 0;                                         // 지금 읽고 있는 이미지 번호
+    let cur = 0, likely = 0, trying;                     // 지금 읽고 있는 이미지 번호, 앞 이미지를 돌린 각도, 일부만 읽어 보는 중인지
     const share = 0.9 / files.length;
     let worker;
     try {
       worker = await Tesseract.createWorker(languagesFor(opts.lang), 1, {
         logger: m => {
-          if (m.status === 'recognizing text') progress(0.1 + (cur + (m.progress || 0)) * share, uiText`${cur + 1} / ${files.length}장 읽는 중`);
+          if (m.status === 'recognizing text') { if (!trying) progress(0.1 + (cur + (m.progress || 0)) * share, uiText`${cur + 1} / ${files.length}장 읽는 중`); }
           else if (STATUS[m.status]) progress(0.1 * (m.progress || 0), STATUS[m.status]);
         },
       });
@@ -61,6 +62,12 @@ export default {
       console.error(e);
       throw new UserError(uiText('글자 인식 엔진이나 언어 자료를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 해 주세요.'));
     }
+    const look = async (canvas, isTrial) => {
+      trying = isTrial;
+      const { data } = await worker.recognize(canvas);
+      check();
+      return data;
+    };
     const texts = [];
     try {
       for (cur = 0; cur < files.length; cur++) {
@@ -74,8 +81,9 @@ export default {
           big = Math.max(src.width, src.height) < 1200 ? scaleCanvas(src, src.width * 2, src.height * 2) : src;
           flat = flatten(big);
           free(src, big);
-          const { data } = await worker.recognize(flat);
-          check();
+          const { page, data, turn } = await readUpright(async (turn, canvas) => ({ page: canvas ? rotateCanvas(canvas, turn) : flat }), look, likely);
+          free(page);
+          likely = turn;
           texts.push(tidy(data.text, opts.join && opts.lang?.startsWith('kor')));
         } finally { free(src, big, flat); }
         await tick();

@@ -124,9 +124,10 @@ export function addTyped(items, item) {
  *    trail: 조각 뒤에 빈칸이 있었는지(알 수 없으면 undefined), joined: 틈은 있어도 빈칸 없이 이어지는 앞 조각
  * ends 이면 줄 끝의 빈칸까지 확인합니다. typed 이면 서식 칸에 입력한 값과 쪽 위에 적은 글상자도 읽습니다.
  * upright 이면 글자 대부분이 옆으로 누운 쪽을 바로 세워 읽고, 그때의 회전 각도를 rotation 으로 돌려줍니다.
+ * 그 각도를 이미 알면 rotation 으로 넘깁니다.
  */
-export async function pageItems(page, { upright = false, typed = false, ends = false } = {}) {
-  let vp = page.getViewport({ scale: 1 });
+export async function pageItems(page, { upright = false, typed = false, ends = false, rotation } = {}) {
+  let vp = page.getViewport({ scale: 1, rotation });
   const tc = await page.getTextContent();
   const T = window.pdfjsLib.Util.transform;
   for (const it of tc.items) if (it.str) it.str = it.str.replace(CONTROLS, ' ');

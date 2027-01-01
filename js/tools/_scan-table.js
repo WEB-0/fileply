@@ -1,6 +1,7 @@
 // Letters and table lines of scanned pages.
 import { renderPage } from '../core/pdf.js';
 import { uiText } from '../lang.js';
+import { readUpright } from './_upright.js';
 
 const LONG = 60;       // points. A shorter line can be the stroke of a large letter.
 const THICK = 4;       // points. What is thicker is no line.
@@ -242,18 +243,25 @@ function takeRules(canvas) {
 }
 
 /**
- * Read one page → { items, segments, tilt } in points. If it has a `tilt`, the places are those on the page that was set
- * straight, turned around its top left. A page with `letters` holds text, too: only some of its letters are pictures.
- * They have to be sharp to be read, and lie on their side with the text, whose `rotation` sets them upright.
+ * Read one page → { items, segments, tilt, turn, rotation, width, height } in points. If it has a `tilt`, the places are those
+ * on the page that was set straight, turned around its top left. A page that was scanned on its side or upside down is read
+ * with a `turn` clockwise. All places are those on the turned page, which pdf.js draws with that `rotation`. A page with
+ * `letters` holds text, too: only some of its letters are pictures. They have to be sharp to be read, and lie on their side
+ * with the text, whose `rotation` sets them upright.
  */
 export async function scanTable(doc, { n, letters, rotation }, reader, detect) {
   const key = [n, detect, letters ? rotation : 'scan'].join();
   if (!reader.pages.has(key)) {
-    const canvas = await renderPage(doc, n, letters ? { dpi: 300, maxPixels: 9500000, rotation } : { dpi: 200, maxPixels: 6500000 }), { scale } = canvas._pt;
-    const { page, segments, tilt } = detect ? takeRules(canvas) : { page: canvas, segments: [], tilt: 0 };
+    const { rotate } = await doc.getPage(n), rotationOf = (turn) => (letters ? rotation : (rotate + turn) % 360);
+    const draw = async (turn) => {
+      const canvas = await renderPage(doc, n, { ...(letters ? { dpi: 300, maxPixels: 9500000 } : { dpi: 200, maxPixels: 6500000 }), rotation: rotationOf(turn) });
+      return detect ? takeRules(canvas) : { page: canvas, segments: [], tilt: 0 };
+    };
+    const { page, segments, tilt, turn = 0, data } = await (letters ? draw(0) : readUpright(draw, reader.look, reader.turn)), { scale, width, height } = page._pt;
+    if (!letters) reader.turn = turn;
     try {
       // What is left of a line looks like one of these.
-      const items = (await reader.read(page, letters?.map(({ y, bottom, ink }) => ({ y: y * scale, bottom: bottom * scale, ink: ink.map(({ x0, x1 }) => ({ x0: x0 * scale, x1: x1 * scale })) })))).flat().filter((w) => !detect || !/^[_|ㅣ]+$/.test(w.str)).map((w) => ({
+      const items = (await reader.read(page, letters?.map(({ y, bottom, ink }) => ({ y: y * scale, bottom: bottom * scale, ink: ink.map(({ x0, x1 }) => ({ x0: x0 * scale, x1: x1 * scale })) })), data)).flat().filter((w) => !detect || !/^[_|ㅣ]+$/.test(w.str)).map((w) => ({
         str: w.str,
         spaced: w.spaced,
         x: w.x0 / scale,
@@ -266,7 +274,7 @@ export async function scanTable(doc, { n, letters, rotation }, reader, detect) {
         first: w.first,
         twice: w.twice,
       }));
-      reader.pages.set(key, { segments, items, tilt });
+      reader.pages.set(key, { segments, items, tilt, turn, rotation: rotationOf(turn), width, height });
     } finally {
       page.width = page.height = 0;
     }

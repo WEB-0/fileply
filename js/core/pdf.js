@@ -288,9 +288,9 @@ export function formatPages(indices) {
  * 쪽이 화면에 보이는 모습 기준의 크기를 알려 줍니다(회전·자르기 상자 반영).
  * W,H: 보이는 너비·높이(pt)   rot: 0|90|180|270
  */
-export function viewInfo(page) {
+export function viewInfo(page, turn = 0) {
   const cb = page.getCropBox();
-  const rot = ((page.getRotation().angle % 360) + 360) % 360;
+  const rot = (((page.getRotation().angle + turn) % 360) + 360) % 360;
   const swap = rot === 90 || rot === 270;
   return { x: cb.x, y: cb.y, w: cb.width, h: cb.height, rot, W: swap ? cb.height : cb.width, H: swap ? cb.width : cb.height };
 }
@@ -299,10 +299,11 @@ export function viewInfo(page) {
  * 쪽이 돌려져 있어도 “보이는 대로” 그릴 수 있게 좌표계를 맞춘 뒤 fn 을 실행합니다.
  * fn 안에서는 왼쪽 아래가 (0,0), 오른쪽 위가 (W,H) 인 보통의 pdf-lib 좌표로 그리면 됩니다.
  *   await inView(page, v => page.drawText('안녕', { x: 20, y: v.H - 30, font, size: 12 }));
+ * turn 이면 보이는 쪽을 시계 방향으로 그만큼 더 돌려 놓고 보는 것처럼 그립니다.
  */
-export async function inView(page, fn) {
+export async function inView(page, fn, turn) {
   const L = window.PDFLib;
-  const v = viewInfo(page);
+  const v = viewInfo(page, turn);
   const m = {
     0: [1, 0, 0, 1, v.x, v.y],
     90: [0, 1, -1, 0, v.x + v.w, v.y],

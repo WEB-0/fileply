@@ -400,24 +400,31 @@ export function scanReader(language, progress, file, signal) {
     idle.push(worker);
     return data;
   }
+  const look = async (canvas) => (await Promise.race([recognize(canvas), stopped])) ?? {};
+  const wordsIn = ({ lines = [] }) => lines.flatMap(piecesOf).filter((line) => line.length);
+  const explained = (work) => async (...given) => {
+    try {
+      return await work(...given);
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new UserError(
+        english
+          ? localize('OCR failed. Check connectivity or turn off scan recognition.')
+          : '글자 인식에 실패했어요. 인터넷 연결을 확인하거나 스캔 인식을 꺼 주세요.',
+      );
+    }
+  };
   return {
     pages: pagesRead(file, language),
-    async read(canvas, letters) {
-      try {
-        const look = async (page) => ((await Promise.race([recognize(page), stopped]))?.lines ?? []).flatMap(piecesOf).filter((line) => line.length);
-        const lines = dropTwice(await look(canvas)), places = doubtsOf(lines, letters ?? []);
-        // Small letters of a scan are easier to read if they are larger. A page with drawn letters comes sharp enough.
-        const again = places.length ? await readAgain(canvas, places, letters ? 1 : 1.5, look) : [];
-        return readMarks(canvas, settle(lines, places, again));
-      } catch (error) {
-        if (error?.name === 'AbortError') throw error;
-        throw new UserError(
-          english
-            ? localize('OCR failed. Check connectivity or turn off scan recognition.')
-            : '글자 인식에 실패했어요. 인터넷 연결을 확인하거나 스캔 인식을 꺼 주세요.',
-        );
-      }
-    },
+    /** What the engine reads on a canvas, as it gives it. */
+    look: explained(look),
+    /** The words of a page, line by line. `data` is what the engine read there, if that is known. */
+    read: explained(async (canvas, letters, data) => {
+      const lines = dropTwice(wordsIn(data ?? await look(canvas))), places = doubtsOf(lines, letters ?? []);
+      // Small letters of a scan are easier to read if they are larger. A page with drawn letters comes sharp enough.
+      const again = places.length ? await readAgain(canvas, places, letters ? 1 : 1.5, async (sheet) => wordsIn(await look(sheet))) : [];
+      return readMarks(canvas, settle(lines, places, again));
+    }),
     close,
   };
 }

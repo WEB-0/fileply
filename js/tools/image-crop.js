@@ -2,10 +2,10 @@ import { uiText } from '../lang.js';
 // 이미지 자르기 — 끌어서 영역을 잡고, 비율(증명사진·A4 등)을 고정해 잘라내기
 import { h, icon, toast, clamp } from '../core/dom.js';
 import { baseName, describeError, tick } from '../core/files.js';
-import { fileToCanvas, scaleCanvas, newCanvas, encode, hasAlpha } from '../core/image.js';
+import { fileToCanvas, scaleCanvas, newCanvas, rotateCanvas, encode, hasAlpha } from '../core/image.js';
 import { boxEditor } from '../core/boxes.js';
 import { optionsForm } from '../core/ui.js';
-import { imageShell, loadItem, autoFit, thumbStrip, rotateCanvas, pickFmt, FORMAT_FIELDS } from './_ix-common.js';
+import { imageShell, loadItem, autoFit, thumbStrip, pickFmt, FORMAT_FIELDS } from './_ix-common.js';
 
 // [id, 이름, 가로÷세로]
 const RATIOS = [

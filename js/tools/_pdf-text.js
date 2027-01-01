@@ -8,7 +8,7 @@ import { uiText } from '../lang.js';
 import { tick } from '../core/files.js';
 import { findSeparators, groupRows, isBold, joinItems, median, pageItems, sideOf, wordsOf } from './_cv-text.js';
 import { hasModel } from './_ocr-languages.js';
-import { fillIn, letterPictures, scanOf, withText } from './_pdf-pictures.js';
+import { fillIn, letterPictures, scanOf, textOn, withText } from './_pdf-pictures.js';
 import { pageTables } from './_ruled-grid.js';
 
 const CJK = '\\u3131-\\u318E\\uAC00-\\uD7A3\\u4E00-\\u9FFF';
@@ -477,9 +477,9 @@ export async function readPdf(doc, idx, { progress = () => {}, recognize, file, 
     try {
       const found = await scanTables(doc, scans, reader, true, (done, message) => progress(.1 + done * .9, message));
       for (const page of scans) {
-        const { items, segments } = found.get(page.n);
+        const read = found.get(page.n), { items, segments, rotation, width, height } = read;
         if (page.letters) page.items = fillIn(page.known, items, page.letters);
-        else if (items.length || !page.scan) Object.assign(page, page.scan, { items: withText(items, page.scan?.items ?? []), rules: segments, scanned: true, sure: sureOf(items), scan: null });
+        else if (items.length || !page.scan) Object.assign(page, { items: withText(items, await textOn(doc, page, read)), rules: segments, rotation, width, height, scanned: true, sure: sureOf(items), scan: null });
       }
     } finally { await reader.close(); }
     evenSizes(scans.filter(page => page.scanned));

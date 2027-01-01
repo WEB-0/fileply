@@ -213,6 +213,13 @@ test('the text on a scan takes the place of what was read there', () => {
   const known = [at('- 3 -', 288, 312, 780), { ...at('홍길동', 82, 112, 101), typed:true, area:{ x0:80, x1:200, y:88, bottom:106 } }];
   assert.deepEqual(withText(read, known).map(({ str }) => str), ['성명:', '홍길동', '신청합니다.', '- 3 -', '끝']);
   assert.deepEqual(read.length, 4, 'what was read is kept for the next format');
+  // On a page that was turned to be read, such text runs up, down or upside down. What the engine saw there is no word.
+  const turned = (str, x, y, angle, advance) => ({ ...at(str, x, x, y), origin:[x, y], angle, advance });
+  const lying = [...read, at('uo paseg', 20, 32, 400), at('IH', 400, 440, 30), at('#~', 580, 592, 300)];
+  const others = [turned('up', 30, 500, -Math.PI / 2, 200), turned('down', 582, 200, Math.PI / 2, 200), turned('head down', 445, 22, Math.PI, 60)];
+  const all = withText(lying, [...known, ...others]);
+  assert.deepEqual(all.map(({ str }) => str), ['성명:', '홍길동', '신청합니다.', '- 3 -', '끝', 'up', 'down', 'head down']);
+  assert.deepEqual(all.map(({ vertical }) => !!vertical), [false, false, false, false, false, true, true, true]);
 });
 
 test('a gap that was only widened between a digit and a Hangul letter is no space', async () => {

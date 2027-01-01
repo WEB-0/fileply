@@ -18,8 +18,8 @@ function pageSize(D, w, hgt) {
   return { width: Math.round(Math.min(w, hgt) * TW), height: Math.round(Math.max(w, hgt) * TW), orientation: land ? D.PageOrientation.LANDSCAPE : D.PageOrientation.PORTRAIT };
 }
 
-async function pageJpeg(doc, n, dpi) {
-  const c = await renderPage(doc, n, { dpi });
+async function pageJpeg(doc, n, dpi, rotation) {
+  const c = await renderPage(doc, n, { dpi, rotation });
   const bytes = new Uint8Array(await (await canvasBlob(c, 'image/jpeg', 0.88)).arrayBuffer());
   c.width = c.height = 0;
   return bytes;
@@ -249,7 +249,7 @@ async function buildText(D, doc, idx, progress, rich, scans) {
       const k = Math.min(contentW / pg.width, (contentH - 4) / pg.height);
       kids.push(new D.Paragraph({
         pageBreakBefore, alignment: D.AlignmentType.CENTER,
-        children: [new D.ImageRun({ type: 'jpg', data: await pageJpeg(doc, pg.n, 150), transformation: { width: pg.width * k * PX, height: pg.height * k * PX } })],
+        children: [new D.ImageRun({ type: 'jpg', data: await pageJpeg(doc, pg.n, 150, pg.rotation), transformation: { width: pg.width * k * PX, height: pg.height * k * PX } })],
       }));
       continue;
     }

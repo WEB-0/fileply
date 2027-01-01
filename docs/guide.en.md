@@ -135,7 +135,7 @@ Open only PDF files on the home screen to see the common tasks and formats on on
 
 Word files keep text, tables and pictures in their places, along with form entries and check marks. Fonts become Malgun Gothic and columns become one. The layout can change, so check the result.
 
-For a scan without text, press **Read text and convert**. The same goes for a scan whose only text is a page number or the name of the scanner app. Language data is downloaded on first use and recognition runs on your device. Compare the text and numbers with the original. A protected file offers **Enter password** and a damaged one **Repair PDF** in the same place.
+For a scan without text, press **Read text and convert**. The same goes for a scan whose only text is a page number or the name of the scanner app. Pages scanned sideways or upside down are turned upright first. Language data is downloaded on first use and recognition runs on your device. Compare the text and numbers with the original. A protected file offers **Enter password** and a damaged one **Repair PDF** in the same place.
 
 ### PDF cleanup, splitting and text edits
 
@@ -144,7 +144,7 @@ Review blank and duplicate candidates in [Organize PDF](https://fileply.kr/?lang
 In [Edit PDF](https://fileply.kr/?lang=en#/edit), open a document, start with a blank A4 page or try the sample worksheet.
 
 - Use **Edit text** (E) to select and change outlined text. Review the replacement font and spacing. Use **Add text** (T) for new text.
-- **Edit scan** runs OCR on the current page. Language files download on first use. Recognition runs on your device. Click a line on the page or in the list to replace or delete it. Check low-confidence lines in orange. Pages corrected with OCR are saved with an image background and searchable text. Review complex backgrounds in the copy.
+- **Edit scan** runs OCR on the current page. Language files download on first use. Recognition runs on your device. Click a line on the page or in the list to replace or delete it. Check low-confidence lines in orange. Turn a sideways or upside-down page with [Rotate pages](https://fileply.kr/?lang=en#/rotate-pages) first. Pages corrected with OCR are saved with an image background and searchable text. Review complex backgrounds in the copy.
 - Fill existing text fields and checkboxes highlighted in blue. Widgets with the same name share a value. Read-only, password and XFA fields are excluded.
 - Choose **Find fields** to review printed rectangles, underlines and checkboxes. Click a numbered suggestion to exclude it. Check names and types before choosing **Add fields**. Run **Edit scan** first to suggest field names from nearby text. Select **Try scanned form** to practice.
 - Use **Select** (V) to drag around objects or Shift-click them. Align or space them in **Properties**. Hold Alt/Option while dragging to pause snapping. **Layers** lets you lock or hide objects you added. Hidden objects are omitted from the saved copy.
@@ -169,9 +169,9 @@ Only nearby pages keep small preview bitmaps. The export resolution is independe
 
 ## Scans and tables
 
-With skipping enabled, [PDF OCR](https://fileply.kr/?lang=en#/ocr) checks for pages containing over 20 non-space characters before loading the engine. Scans whose only text is a page number or the name of the scanner app are still read. If every page qualifies, the engine is not loaded. On small screens and touch devices OCR handles one page at a time at up to 10 megapixels. For PDF or image OCR, **Stop task** returns to your settings after the current step. Partial results are discarded.
+With skipping enabled, [PDF OCR](https://fileply.kr/?lang=en#/ocr) checks for pages containing over 20 non-space characters before loading the engine. Scans whose only text is a page number or the name of the scanner app are still read. So are pages scanned sideways or upside down, which keep their look. If every page qualifies, the engine is not loaded. On small screens and touch devices OCR handles one page at a time at up to 10 megapixels. For PDF or image OCR, **Stop task** returns to your settings after the current step. Partial results are discarded.
 
-[PDF to Excel](https://fileply.kr/?lang=en#/pdf-to-xlsx) detects merges in separate ruled tables and stacks them in reading order. Enable scan recognition for image-only pages. Slightly tilted scans are straightened first. Faint lines can reduce accuracy. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
+[PDF to Excel](https://fileply.kr/?lang=en#/pdf-to-xlsx) detects merges in separate ruled tables and stacks them in reading order. Enable scan recognition for image-only pages. Tilted, sideways and upside-down scans are turned upright first. Faint lines can reduce accuracy. Turn detection off to compare the text-spacing approach. CSV cannot store merges.
 
 **PDF to Excel** recognizes year-first dates, currency amounts and percentages while keeping codes such as 001 as text. Disable automatic typing to preserve text. Borders and alignment apply to tables up to 30,000 cells.
 

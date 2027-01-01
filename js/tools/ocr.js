@@ -7,6 +7,7 @@ import { lib } from '../core/libs.js';
 
 import { defaultModel, modelChoices, languagesFor, layerFont } from './_ocr-languages.js';
 import { scanOf } from './_pdf-pictures.js';
+import { readUpright } from './_upright.js';
 const STATUS = {
   'loading tesseract core': uiText('글자 인식 엔진을 불러오는 중'),
   'initializing tesseract': uiText('글자 인식 엔진을 준비하는 중'),
@@ -14,8 +15,8 @@ const STATUS = {
   'initializing api': uiText('글자 인식 엔진을 준비하는 중'),
 };
 
-/** 인식한 줄들을 쪽 위에 보이지 않는 글자로 얹습니다. scale: 캔버스 화소 ÷ pt */
-async function addTextLayer(page, font, ok, lines, scale) {
+/** 인식한 줄들을 쪽 위에 보이지 않는 글자로 얹습니다. scale: 캔버스 화소 ÷ pt, turn: 쪽을 바로 세우려고 돌려서 읽은 각도 */
+async function addTextLayer(page, font, ok, { lines, scale, turn }) {
   const L = window.PDFLib;
   await inView(page, v => {
     const key = page.node.newFontDictionary(font.name, font.ref);
@@ -38,7 +39,7 @@ async function addTextLayer(page, font, ok, lines, scale) {
     }
     ops.push(L.endText());
     page.pushOperators(...ops);
-  });
+  }, turn);
 }
 
 export default {
@@ -77,7 +78,7 @@ export default {
     const workers = [];
     try {
       const idx = [...new Set(exportPages(opts.pages, doc.numPages))].sort((a, b) => a - b);
-      const res = new Array(idx.length);       // { lines, text, scale } | { skipped, text }
+      const res = new Array(idx.length);       // { lines, text, scale, turn } | { skipped, text }
       const part = new Array(idx.length).fill(0);
       let stage = '';
       const report = () => progress(part.reduce((s, v) => s + v, 0) / idx.length * 0.92,
@@ -120,25 +121,31 @@ export default {
           if (!workers.length) throw new UserError(uiText('글자 인식 엔진을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'));
         }
       }
-      let next = 0, failure;
+      let next = 0, failure, likely = 0;
       // Let in-flight pages unwind before terminating the workers and PDF.
       await Promise.all(workers.map(async (worker, wi) => {
         try {
           while (!failure && next < todo.length) {
             check();
-            const k = todo[next++];
-            const canvas = await renderPage(doc, idx[k]+1, { dpi:+opts.dpi || 200, maxPixels:compact ? 10000000 : undefined });
+            const k = todo[next++], { rotate } = await doc.getPage(idx[k]+1);
+            const draw = async turn => ({ page:await renderPage(doc, idx[k]+1, { dpi:+opts.dpi || 200, maxPixels:compact ? 10000000 : undefined, rotation:(rotate+turn)%360 }) });
+            // 쪽의 일부만 읽어 보는 동안에는 진행률을 올리지 않습니다.
+            const look = async (canvas, isTrial) => {
+              check();
+              if (failure) throw failure;
+              cur[wi] = isTrial ? -1 : k;
+              const { data } = await worker.recognize(canvas, {}, { text:true, blocks:true, hocr:false, tsv:false });
+              check();
+              return data;
+            };
+            const { page:canvas, data, turn } = await readUpright(draw, look, likely);
             try {
-              check();
-              if (failure) return;
-              cur[wi] = k;
-              const { data } = await worker.recognize(canvas, {}, { text:true, blocks:opts.out!=='txt', hocr:false, tsv:false });
-              check();
+              likely = turn;
               const lines = (data.lines || []).map(l => ({
                 bbox: l.bbox,
                 words: (l.words || []).filter(w => w.text && w.text.trim() && w.confidence >= 15).map(w => ({ text: w.text.trim(), bbox: w.bbox })),
               })).filter(l => l.words.length);
-              res[k] = { lines, text:(data.text || '').trim(), scale:canvas._pt.scale };
+              res[k] = { lines, text:(data.text || '').trim(), scale:canvas._pt.scale, turn };
             } finally {
               cur[wi] = -1;
               canvas.width = canvas.height = 0;
@@ -169,7 +176,7 @@ export default {
           if (k%8 === 0) await tick();
           check();
           if (res[k].skipped || !res[k].lines.length || !pages[idx[k]]) continue;
-          await addTextLayer(pages[idx[k]], font, ok, res[k].lines, res[k].scale);
+          await addTextLayer(pages[idx[k]], font, ok, res[k]);
         }
         check();
         progress(0.98, uiText('저장 중'));

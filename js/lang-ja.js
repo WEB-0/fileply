@@ -100,6 +100,7 @@ export default {
   "At every match": "一致するページごと",
   "Use a text PDF. Pages without a match are always included.": "文字を読み取れるPDFを使ってください。一致しないページも含まれます。",
   "The text layout on this page cannot be safely edited.": "このページの文字配置は安全に編集できません。",
+  "This page lies on its side or upside down. Turn it with the Rotate pages tool, then open the saved file.": "このページは横向きか上下逆です。「ページを回転」で正しい向きにして保存し、そのファイルを開いてください。",
   "The replacement font does not support some characters.": "代替フォントにない文字があります。入力内容を確認してください。",
   "Updating page ": "ページの編集中 ",
   "The text is too long for the original space. Shorten it and try again.": "元の幅に収まりません。文を短くしてください。",

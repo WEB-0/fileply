@@ -121,6 +121,19 @@ export function scaleCanvas(src, w, h) {
   return out;
 }
 
+/** 90° 단위 회전(시계 방향). 0이면 원본을 그대로 돌려줍니다. */
+export function rotateCanvas(src, deg) {
+  deg = ((deg % 360) + 360) % 360;
+  if (!deg) return src;
+  const swap = deg === 90 || deg === 270;
+  const c = newCanvas(swap ? src.height : src.width, swap ? src.width : src.height);
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(deg * Math.PI / 180);
+  ctx.drawImage(src, -src.width / 2, -src.height / 2);
+  return c;
+}
+
 /** 긴 변이 maxSide 를 넘으면 줄입니다(넘지 않으면 그대로). */
 export function fitCanvas(src, maxSide) {
   const m = Math.max(src.width, src.height);

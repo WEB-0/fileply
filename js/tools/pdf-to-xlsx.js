@@ -10,7 +10,7 @@ import { openDoc, exportPages } from '../core/pdf.js';
 import { lib } from '../core/libs.js';
 import { h } from '../core/dom.js';
 import { pageItems, groupRows, joinItems, median, hasBigGap, findSeparators, leftOut, noText, partHint } from './_cv-text.js';
-import { fillIn, letterPictures, scanOf, withText } from './_pdf-pictures.js';
+import { fillIn, letterPictures, scanOf, textOn, withText } from './_pdf-pictures.js';
 
 function toValue(s) {
   const t = s.trim();
@@ -73,12 +73,14 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
     try {
       const found = await scanTables(doc, scans, reader, rules, (f, m) => progress(0.1 + f * 0.9, m));
       for (const page of scans) {
-        const { items: read, segments } = found.get(page.n);
-        if (page.scan && !read.length) continue;
-        const items = page.letters ? fillIn(page.items, read, page.letters) : withText(read, page.scan?.items ?? []);
+        const read = found.get(page.n);
+        if (page.scan && !read.items.length) continue;
+        const all = page.letters ? fillIn(page.items, read.items, page.letters) : withText(read.items, await textOn(doc, page, read));
+        // What is typed on a scan can run another way than its lines. It gets rows of its own below them.
+        const items = page.letters ? all : all.filter(i => !i.vertical), below = page.letters ? [] : all.filter(i => i.vertical);
         const table = rules && await (page.letters ? ruledGrid(await doc.getPage(page.n), items, value, undefined, page.rotation)
-          : ruledGrid(null, items, value, segments)).catch(() => null);
-        Object.assign(page, { rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], grid: undefined, scan: null }, table);
+          : ruledGrid(null, items, value, read.segments)).catch(() => null);
+        Object.assign(page, { rows: table ? [] : groupRows(items.filter(i => !i.vertical)), merges: [], grid: undefined, scan: null, below }, table);
       }
     } finally { await reader.close(); }
   }
@@ -90,6 +92,7 @@ async function readTables(doc, idx, oneSheet, progress = () => {}, rules = true,
   } else {
     for (const p of pages) { const em = emOf(p.rows); p.grid ??= toGrid(p.rows, findSeparators(p.rows, em), em,value); }
   }
+  for (const { grid, below = [] } of pages) grid.push(...below.map(({ str }) => [value(str)]));
   return pages;
 }
 

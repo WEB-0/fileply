@@ -2,10 +2,10 @@ import { english, localize, uiText } from '../lang.js';
 // 문서 스캔 — 종이를 찍거나 사진을 골라, 네 귀퉁이에 맞춰 펴고 깨끗하게. 주소는 #/image-scan 과 #/camera
 import { h, icon, toast, debounce, clamp, modal } from '../core/dom.js';
 import { baseName, describeError, padNum, tick } from '../core/files.js';
-import { fileToCanvas, newCanvas, scaleCanvas, encode } from '../core/image.js';
+import { fileToCanvas, newCanvas, rotateCanvas, scaleCanvas, encode } from '../core/image.js';
 import { newPdf, savePdf, embedCanvas, PAPER } from '../core/pdf.js';
 import { optionsForm } from '../core/ui.js';
-import { imageShell, loadItem, autoFit, rotateCanvas, thumbStrip, lumaOf, percentileOf, paperGrid, gridRows } from './_ix-common.js';
+import { imageShell, loadItem, autoFit, thumbStrip, lumaOf, percentileOf, paperGrid, gridRows } from './_ix-common.js';
 import { isShot, openCamera, today } from './_scan-camera.js';
 
 const t = (ko, en) => english ? localize(en) : ko;

@@ -4,7 +4,7 @@ import { h, fill, icon, toast } from '../core/dom.js';
 import { shelf } from '../core/shelf.js';
 import { ACCEPT, extOf, filterAccept, describeError } from '../core/files.js';
 import { dropzone, withProgress, showResult } from '../core/ui.js';
-import { fileToCanvas, newCanvas, scaleCanvas } from '../core/image.js';
+import { fileToCanvas, scaleCanvas } from '../core/image.js';
 
 /** 화면에서 만지는 사본의 긴 변(px). 저장할 때는 원본 크기로 다시 계산합니다. */
 export const PREVIEW_SIDE = 1200;
@@ -28,19 +28,6 @@ export const FORMAT_FIELDS = [
 export async function loadItem(file, side = PREVIEW_SIDE) {
   const prev = await fileToCanvas(file, { maxSide: side });
   return { file, prev, W: prev._orig.width, H: prev._orig.height };
-}
-
-/** 90° 단위 회전(시계 방향). 0이면 원본을 그대로 돌려줍니다. */
-export function rotateCanvas(src, deg) {
-  deg = ((deg % 360) + 360) % 360;
-  if (!deg) return src;
-  const swap = deg === 90 || deg === 270;
-  const c = newCanvas(swap ? src.height : src.width, swap ? src.width : src.height);
-  const ctx = c.getContext('2d');
-  ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate(deg * Math.PI / 180);
-  ctx.drawImage(src, -src.width / 2, -src.height / 2);
-  return c;
 }
 
 /**

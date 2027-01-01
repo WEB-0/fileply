@@ -14,10 +14,10 @@ import { lib } from '../core/libs.js';
 // 슬라이드 크기(inch). 'page' 는 PDF 첫 쪽의 크기를 그대로 씁니다.
 const SLIDE = { wide: [13.333, 7.5], std: [10, 7.5] };
 
-async function slideSize(doc, kind, firstPage) {
+async function slideSize(doc, kind, firstPage, rotation) {
   if (SLIDE[kind]) return SLIDE[kind];
   const p = await doc.getPage(firstPage);
-  const v = p.getViewport({ scale: 1 });
+  const v = p.getViewport({ scale: 1, rotation });
   // 파워포인트가 받는 크기(1~56inch) 안으로 맞춥니다.
   let w = v.width / 72, h = v.height / 72;
   const k = Math.min(1, 56 / Math.max(w, h)) * Math.max(1, 1 / Math.min(w, h));
@@ -76,17 +76,13 @@ export default {
       progress(null, uiText('슬라이드 도구를 불러오는 중'));
       const PptxGenJS = await lib.pptx();
       const pptx = new PptxGenJS();
-      const [sw, sh] = await slideSize(doc, opts.size, idx[0] + 1);
-      pptx.defineLayout({ name: 'PDF', width: sw, height: sh });
-      pptx.layout = 'PDF';
+      let [sw, sh] = await slideSize(doc, opts.size, idx[0] + 1);
       pptx.title = base;
       let boxes = 0, images = 0, recognized=0, objects=0;
       for (let k = 0; k < idx.length; k++) {
         progress(k / idx.length * 0.9, uiText`${k + 1} / ${idx.length}쪽 슬라이드로 만드는 중`);
-        const c = await renderPage(doc, idx[k] + 1, { dpi: opts.dpi });
-        const slide = pptx.addSlide();
-        slide.background = { color: 'FFFFFF' };
-        const box = fitBox(c.width, c.height, sw, sh);
+        let c = await renderPage(doc, idx[k] + 1, { dpi: opts.dpi });
+        let box = fitBox(c.width, c.height, sw, sh);
         let layer = opts.mode === 'editable' && await editableLayer(doc, idx[k] + 1, c, box, opts.objects!==false).catch(() => null);
         const { pictured: known, letters, rotation } = layer || {};
         if (known) layer = null;
@@ -95,10 +91,24 @@ export default {
         const isScan = !!text && !known && opts.mode === 'editable' && !!await scanOf(doc, idx[k] + 1).catch(() => null);
         if((!layer || isScan) && reader){
           const read = await scanTable(doc, { n: idx[k] + 1, letters, rotation }, reader, true);
+          if (read.turn) {
+            // The slide shows the page the way it was read.
+            c.width = c.height = 0;
+            c = await renderPage(doc, idx[k] + 1, { dpi: opts.dpi, rotation: read.rotation });
+            if (!k) [sw, sh] = await slideSize(doc, opts.size, idx[0] + 1, read.rotation);
+            box = fitBox(c.width, c.height, sw, sh);
+            layer = null;
+          }
           const made = scannedLayer(c, box, read, known && fillIn(known, read.items, letters));
           layer = made || layer;
           if(made)recognized+=made.text.length;
         }
+        if (!k) {
+          pptx.defineLayout({ name: 'PDF', width: sw, height: sh });
+          pptx.layout = 'PDF';
+        }
+        const slide = pptx.addSlide();
+        slide.background = { color: 'FFFFFF' };
         slide.addImage({ data: layer?.data || c.toDataURL('image/jpeg', 0.9), ...box });
         if (layer) {
           for(const {kind,rows,opts:style} of layer.parts||[]){

@@ -1,5 +1,6 @@
 // Pictures of a PDF page, cut out of the drawn page. A picture taken from the file itself could
 // show what was cropped or covered in the document.
+import { rotateCanvas } from '../core/image.js';
 import { canvasBlob, renderPage } from '../core/pdf.js';
 import { addTyped, median, pageItems, spanOf, wordsOf } from './_cv-text.js';
 
@@ -77,6 +78,18 @@ export function letterRoom({ data, width, height }, scale, taken = []) {
   return lines.filter(line => lines.some(other => isNext(line, other))).reduce((sum, { x0, x1, y, bottom }) => sum + (x1 - x0) * (bottom - y), 0);
 }
 
+/** Whether a piece of text runs up, down or upside down, as what is typed on a page that was scanned like that. */
+const isTurned = ({ angle }) => Math.abs(angle) > .7;
+
+/** Where a piece of text stands. */
+function placeOf({ area, x, x1, y, size, angle, origin, advance }) {
+  if (area) return area;
+  if (!isTurned({ angle })) return { x0: x, x1, y: y - size, bottom: y + size * .3 };
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const [xs, ys] = [0, 1].map(axis => [0, advance].flatMap(along => [-size * .3, size].map(up => origin[axis] + (axis ? along * sin - up * cos : along * cos + up * sin))));
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y: Math.min(...ys), bottom: Math.max(...ys) };
+}
+
 /**
  * A scan can hold a little text: the line of the app that made it, a page number, or what was typed on top. But what one reads
  * there is the picture under it. → the text as pageItems gives it, with the page as it lies, or null if this is no such page.
@@ -87,18 +100,34 @@ export async function scanOf(doc, n) {
   const isBare = ([x, y]) => !places.some(place => x > place.x0 && x < place.x1 && y > place.y && y < place.bottom);
   if (searchOnly || spots.filter(isBare).length > 100) return null;
   const read = await pageItems(page, { typed: true, ends: true }), unit = Math.min(width, height) / 595;
-  const own = read.items.map(({ x, x1, y, size, typed }) => ({ x0: x / unit, x1: x1 / unit, y: (y - size) / unit, bottom: (y + size * .3) / unit, size: size / unit, typed }));
+  const own = read.items.map(({ area, ...item }) => {
+    const { x0, x1, y, bottom } = placeOf(item);
+    return { x0: x0 / unit, x1: x1 / unit, y: y / unit, bottom: bottom / unit, typed: item.typed };
+  });
   const drawn = await renderPage(doc, n, { dpi: 150 / unit, maxPixels: 8000000, omitText: true });
   try {
-    const room = letterRoom(drawn.getContext('2d').getImageData(0, 0, drawn.width, drawn.height), drawn._pt.scale * unit, own);
-    const known = own.reduce((sum, { x0, x1, size, typed }) => sum + (typed ? 0 : (x1 - x0) * size), 0);
-    return room > Math.max(1500, known) ? read : null;
+    const roomOf = (canvas, taken) => letterRoom(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height), drawn._pt.scale * unit, taken);
+    const least = Math.max(1500, own.reduce((sum, { x0, x1, y, bottom, typed }) => sum + (typed ? 0 : (x1 - x0) * (bottom - y) / 1.3), 0));
+    if (roomOf(drawn, own) > least) return read;
+    // The paper can lie on its side.
+    const side = rotateCanvas(drawn, 90), high = height / unit;
+    const room = roomOf(side, own.map(({ x0, x1, y, bottom }) => ({ x0: high - bottom, x1: high - y, y: x0, bottom: x1 })));
+    side.width = side.height = 0;
+    return room > least ? read : null;
   } finally { drawn.width = drawn.height = 0; }
 }
 
-/** What was read from a scan, together with the text that lies on it. Where both stand, the text is right. */
+/** The text that lies on a scan, where it stands on the page as scanTable turned it. */
+export async function textOn(doc, { n, scan }, { turn, rotation }) {
+  return !scan ? [] : !turn ? scan.items : (await pageItems(await doc.getPage(n), { typed: true, ends: true, rotation })).items;
+}
+
+/**
+ * What was read from a scan, together with the text that lies on it. Where both stand, the text is right. What runs another
+ * way than the lines of the page belongs to none of them, so it comes last and counts as `vertical`.
+ */
 export function withText(read, known) {
-  const places = known.map(({ area, x, x1, y, size }) => area ?? { x0: x, x1, y: y - size, bottom: y + size * .3 });
+  const places = known.map(placeOf);
   const out = read.flatMap(item => {
     const unit = (item.x1 - item.x) / Math.max(.1, spanOf(item.str)), y = item.y - item.size * .35, parts = [];
     let x1 = item.x, isOpen = false;
@@ -111,8 +140,8 @@ export function withText(read, known) {
     }
     return parts;
   });
-  for (const item of known) addTyped(out, { ...item });
-  return out;
+  for (const item of known) if (!isTurned(item)) addTyped(out, { ...item });
+  return [...out, ...known.filter(isTurned).map(item => ({ ...item, vertical: true }))];
 }
 
 const covers = (place, { x, x1, y }) => y > place.y && y < place.bottom && x1 > place.x0 && x < place.x1;
