@@ -2259,5 +2259,14 @@ export default {
   "SVG 편집": "Edit SVG",
   "레이어 추출": "Extract layers",
   "두 사진 비교": "Compare photos",
-  "나란히·겹쳐 보기": "Side by side or overlaid"
+  "나란히·겹쳐 보기": "Side by side or overlaid",
+  "도면 작업": "Drawing tasks",
+  "3D 작업": "3D tasks",
+  "문서 작업": "Document tasks",
+  "전자책 작업": "E-book tasks",
+  "영상 작업": "Video tasks",
+  "소리 작업": "Audio tasks",
+  "압축 파일 작업": "Archive tasks",
+  "글꼴 작업": "Font tasks",
+  "앱 작업": "App tasks"
 };

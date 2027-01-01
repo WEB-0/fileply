@@ -26,9 +26,9 @@
 .ed-thumbs{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 260px);overflow:auto;padding:3px}
 .ed-thumbs.row-strip{flex-direction:row;max-height:none;padding:3px 3px 8px}
 .ed-thumbs.row-strip .ed-th{width:78px;flex-shrink:0}
-.ed-th{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 5px 3px;transition:border-color .16s,box-shadow .16s}
-.ed-th:hover{border-color:var(--blue-200)}
-.ed-th.on{border-color:var(--blue);box-shadow:0 0 0 2px #2268e830}
+.ed-th{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;background:var(--pane);border-radius:14px;padding:6px 6px 4px;box-shadow:var(--pill);transition:background .16s,box-shadow .16s}
+.ed-th:hover{background:var(--pane-lit)}
+.ed-th.on{background:var(--raised);box-shadow:0 0 0 2px var(--blue)}
 .ed-th-img{display:grid;place-items:center;width:100%;min-height:54px;background:var(--surface);border-radius:4px;overflow:hidden}
 .ed-th-img canvas{max-width:100%;height:auto;display:block}
 .ed-th-no{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -73,7 +73,7 @@
 /* 개인정보 가리기 */
 .ed-rd{min-height:260px}
 .ed-rd-panel{display:flex;flex-direction:column;gap:12px}
-.ed-rd-stage{display:grid;place-items:center;background:var(--surface);border-radius:var(--r-md);padding:14px;min-height:240px}
+.ed-rd-stage{display:grid;place-items:center;background:var(--surface);box-shadow:inset 0 1px 4px #1c355c1f;border-radius:17px;padding:14px;min-height:240px}
 .ed-rd-stage .box-stage{box-shadow:0 2px 14px #23416b1f;background:#fff}
 .ed-rd-chip{cursor:default;font-variant-numeric:tabular-nums}
 .ed-rd-find{flex-wrap:nowrap}
@@ -93,7 +93,6 @@
 .ed-side,.ed-scroll,.ed-thumbs{min-width:0}
 .ed-bar{border-radius:16px;box-shadow:var(--glass-shadow)}
 .ed-bar [aria-pressed=true]{box-shadow:inset 0 0 0 1px #20202430;background:#ececef;color:var(--ink)}
-.ed-th.on{box-shadow:0 0 0 2px #20202420}
 @media(max-width:860px){
   .ed-body{grid-template-columns:minmax(0,1fr)}
   .ed-bar{flex-wrap:nowrap}

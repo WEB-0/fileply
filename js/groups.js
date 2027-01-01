@@ -155,6 +155,9 @@ export function placeOf(id) {
   }
 }
 
+/** The colour that a tool takes from its menu group */
+export const toneOf = tool => placeOf(tool.cat).group.id;
+
 const categoriesOf = id => MENU.find(group => group.id === id)?.parts.flatMap(part => part.categories) ?? [id];
 
 /** Whether a menu group or a category lists a tool. The whole catalog has no id and lists every one. */

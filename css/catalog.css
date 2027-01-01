@@ -2,25 +2,21 @@
    The tools of a list lie on one pane of glass, and only the one under the pointer rises from it. */
 
 /* ── The colour of each group ── */
-[data-tone]{--a1:#8ea5c8;--a2:#435c86;--a3:#2f4263;--glow:#7f9cc84d;--shade:#38507a5e}
-[data-tone=pdf]{--a1:#f0937c;--a2:#cf3f3a;--a3:#86201f;--glow:#c0394430;--shade:#4a34505c}
-[data-tone=hangul]{--a1:#67c6ff;--a2:#1a6cf0;--a3:#0a469f;--glow:#67c6ff57;--shade:#1b54af66}
-[data-tone=image]{--a1:#a3a9ff;--a2:#5b56e8;--a3:#332c98;--glow:#8f94ff4d;--shade:#3c4dac66}
-[data-tone=media]{--a1:#5fe0cd;--a2:#0f9b95;--a3:#075b5e;--glow:#54d8c84d;--shade:#1c7a7a5e}
-[data-tone=cad]{--a1:#ffcb6e;--a2:#ee8a2c;--a3:#85400b;--glow:#f7a94a40;--shade:#7a552e5c}
+[data-tone]{--a1:#8ea5c8;--a2:#435c86;--a3:#2f4263;--glow:#7f9cc84d;--shade:#38507a5e;--lifted:#38507a8a;--ember:#5b7bb38f;--lip:#8ea5c8cc;--rim:#b7c6de}
+[data-tone=pdf]{--a1:#f0937c;--a2:#cf3f3a;--a3:#86201f;--glow:#c0394430;--shade:#4a34505c;--lifted:#4a345080;--ember:#e0574d9e;--lip:#f0937ccc;--rim:#ffc6b8}
+[data-tone=hangul]{--a1:#67c6ff;--a2:#1a6cf0;--a3:#0a469f;--glow:#67c6ff57;--shade:#1b54af66;--lifted:#1b5dc794;--ember:#1a6cf09e;--lip:#67c6ffcc;--rim:#85d1ff}
+[data-tone=image]{--a1:#a3a9ff;--a2:#5b56e8;--a3:#332c98;--glow:#8f94ff4d;--shade:#3c4dac66;--lifted:#4554c394;--ember:#6f69f59e;--lip:#a3a9ffcc;--rim:#bcc0ff}
+[data-tone=media]{--a1:#5fe0cd;--a2:#0f9b95;--a3:#075b5e;--glow:#54d8c84d;--shade:#1c7a7a5e;--lifted:#1c7a7a8c;--ember:#0f9b959e;--lip:#5fe0cdcc;--rim:#93efe1}
+[data-tone=cad]{--a1:#ffcb6e;--a2:#ee8a2c;--a3:#85400b;--glow:#f7a94a40;--shade:#7a552e5c;--lifted:#7a552e8a;--ember:#ee8a2c8a;--lip:#ffcb6ecc;--rim:#ffdda3}
 
 /* ── The pane, lit in the colour of its group ── */
 .tool-pane,.catalog-empty,.catalog-section[open]{
-  border-radius:26px;
-  background:radial-gradient(34% 150px at 92% 104%,var(--glow,#7f9cc838),transparent 78%),
-    linear-gradient(160deg,#ffffffad,#ffffff38 42%,#ffffff5e);
-  box-shadow:0 24px 34px -26px var(--shade,#1c355c80),var(--pane-edge)
+  border-radius:26px;background:var(--lit);box-shadow:var(--lift)
 }
 .tool-pane{padding:10px 12px}
 .tool-pane+.tool-pane{margin-top:16px}
 .catalog-empty{display:grid;justify-items:center;gap:10px;padding:46px 16px}
 .catalog-empty>.ui-icon{color:var(--muted)}
-.catalog-empty .btn{border-color:transparent;background:var(--pane);box-shadow:0 10px 15px -12px #1c355c73,var(--pane-edge)}
 :is(.tool-part,.saved-tasks) h2{
   margin:0 0 2px 12px;outline:0;color:#46536a;
   font-size:13.5px;font-weight:620;letter-spacing:-.025em;line-height:1.4
@@ -65,8 +61,7 @@
 /* The sheet that rises under the pointer. It covers the line of the next row as well. */
 :is(.tool-tile,.saved-task)::after{
   content:"";position:absolute;inset:0 0 -2px;z-index:-1;border-radius:inherit;opacity:0;
-  background:linear-gradient(160deg,#ffffffee,#ffffff9c);
-  box-shadow:0 10px 16px -12px var(--shade),inset 0 0 0 .5px #1c355c26,inset 0 0 0 1.5px #fff
+  background:var(--strip);box-shadow:var(--strip-edge)
 }
 .tool-tile .tool-link,.saved-task{
   display:flex;align-items:center;gap:14px;width:100%;height:100%;min-height:74px;

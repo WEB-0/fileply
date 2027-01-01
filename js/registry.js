@@ -12,25 +12,25 @@ export const SITE = {
 };
 
 export const makeCategory = {
-  id: 'make', hue: 'slate',
+  id: 'make',
   title: t('제작·편의 도구', 'Creation & utilities'),
   desc: t('QR 코드, 서명·도장, 메모장, 인터넷 속도 측정', 'QR codes, signatures, notes and speed test'),
   searchTitle: uiText('만들기'),
 };
 
 export const CATEGORIES = [
-  { id: 'media', title: english ? localize('Video & audio') : '영상·소리', desc: english ? localize('Edit, play and record') : '편집하고 재생하고 녹화합니다', hue: 'slate' },
-  { id: 'formats', title: english ? localize('File conversions') : '파일 변환', desc: english ? localize('Work with more file types') : '다양한 형식의 파일을 변환합니다', hue: 'slate' },
-  { id: 'organize', title: uiText('정리'), desc: uiText('합치고, 나누고, 순서를 바꿉니다'), hue: 'blue' },
-  { id: 'edit', title: uiText('편집'), desc: uiText('글자·서명·쪽 번호·워터마크를 넣습니다'), hue: 'violet' },
-  { id: 'security', title: uiText('보안·개인정보'), desc: uiText('암호를 걸고, 개인정보를 가립니다'), hue: 'rose' },
-  { id: 'optimize', title: uiText('최적화·복구'), desc: uiText('용량을 줄이고, 글자를 인식합니다'), hue: 'teal' },
-  { id: 'hangul', title: uiText('한글'), desc: uiText('한글 문서를 열고 만들고 변환합니다'), hue: 'amber' },
-  { id: 'to-pdf', title: uiText('PDF로 변환'), desc: uiText('이미지·한글·문서를 PDF로'), hue: 'amber' },
-  { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로'), hue: 'green' },
-  { id: 'view', title: t('보기·비교', 'View & compare'), desc: t('열어 보고, 비교하고, 내용을 찾습니다', 'Read, compare and find answers'), hue: 'blue' },
-  { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다'), hue: 'pink' },
-  { id: 'cad', title: t('3D·CAD', '3D & CAD'), desc: t('3D 모델과 도면을 보고 변환합니다', 'View and convert 3D models and drawings'), hue: 'slate',
+  { id: 'media', title: english ? localize('Video & audio') : '영상·소리', desc: english ? localize('Edit, play and record') : '편집하고 재생하고 녹화합니다' },
+  { id: 'formats', title: english ? localize('File conversions') : '파일 변환', desc: english ? localize('Work with more file types') : '다양한 형식의 파일을 변환합니다' },
+  { id: 'organize', title: uiText('정리'), desc: uiText('합치고, 나누고, 순서를 바꿉니다') },
+  { id: 'edit', title: uiText('편집'), desc: uiText('글자·서명·쪽 번호·워터마크를 넣습니다') },
+  { id: 'security', title: uiText('보안·개인정보'), desc: uiText('암호를 걸고, 개인정보를 가립니다') },
+  { id: 'optimize', title: uiText('최적화·복구'), desc: uiText('용량을 줄이고, 글자를 인식합니다') },
+  { id: 'hangul', title: uiText('한글'), desc: uiText('한글 문서를 열고 만들고 변환합니다') },
+  { id: 'to-pdf', title: uiText('PDF로 변환'), desc: uiText('이미지·한글·문서를 PDF로') },
+  { id: 'from-pdf', title: uiText('PDF에서 변환'), desc: uiText('PDF를 이미지·PPT·Word·Excel로') },
+  { id: 'view', title: t('보기·비교', 'View & compare'), desc: t('열어 보고, 비교하고, 내용을 찾습니다', 'Read, compare and find answers') },
+  { id: 'image', title: uiText('이미지'), desc: uiText('줄이고, 자르고, 가리고, 바꿉니다') },
+  { id: 'cad', title: t('3D·CAD', '3D & CAD'), desc: t('3D 모델과 도면을 보고 변환합니다', 'View and convert 3D models and drawings'),
     // Drawings are no answer to “3D”, but these tools still are file conversions.
     searchTitle: 'CAD ' + t('파일 변환', 'File conversions') },
   makeCategory,

@@ -8,7 +8,7 @@
 
 On the home screen, drop files anywhere or paste a copied screenshot with **Ctrl+V** or **⌘V**. When the search field has focus, paste edits the query.
 
-Resume the current selection from the home screen. Picking new files starts a separate selection. Deselecting keeps files in the tray. Expand **More tools** for additional suggestions.
+Resume the current selection from the home screen. Picking new files starts a separate selection. **Clear** keeps files in the tray. Expand **More tools** for additional suggestions.
 
 - Hangul documents, PDFs and photos each open a page where every task and format keeps its place. For other formats, mixed selections and **Work files**, top picks use the file types, count, sizes and names on this device. A large PDF can put compression first. Names such as “scan” and “screenshot” can bring text recognition to the top.
 - For a mixed selection, choose a file type to work with that subset. **All** restores the original order. **Convert**, **Edit** and **Privacy** appear when relevant.

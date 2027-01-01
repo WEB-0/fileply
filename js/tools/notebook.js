@@ -296,7 +296,7 @@ export default {
           h(
             'style',
             null,
-            '.studio-paper img{max-width:100%;background:white}.studio-paper{white-space:pre-wrap;background:#8881;padding:14px;border-radius:10px;box-shadow:inset 0 1px 4px #1111}.studio-paper:empty:before{content:attr(aria-label);color:#808080}.studio-paper table{width:100%;table-layout:fixed;border-collapse:collapse}.studio-paper td{border:1px solid #999;padding:6px}',
+            '.studio-paper img{max-width:100%;background:white}.studio-paper{white-space:pre-wrap;background:#ffffff8f;border:1px solid var(--line);padding:14px;border-radius:14px;box-shadow:inset 0 1px 2px #1c355c12}.studio-paper:empty:before{content:attr(aria-label);color:#808080}.studio-paper table{width:100%;table-layout:fixed;border-collapse:collapse}.studio-paper td{border:1px solid #999;padding:6px}',
           ),
           title,
           row(

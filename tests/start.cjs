@@ -107,7 +107,7 @@ const assert = require('node:assert/strict');
       assert.equal(await p.locator('.start-row').count(), 0);
       await input.setInputFiles(file('worksheet.docx'));
       assert.equal(await p.locator('.start-grid [data-tool=doc-to-pdf]').count(), 1);
-      await p.click('.start-top button');
+      await p.locator('.desk-acts button').last().click();
       assert.ok(await p.locator('.hero-cta').isVisible());
       await p.click('.layout-toggle [data-id=list]');
       assert.ok(await p.locator('.tool-grid.as-list').isVisible());

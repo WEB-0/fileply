@@ -1,3 +1,8 @@
+/* The two full-screen editors keep a plain white desk: glass would tint the document on it. */
+.ed-room,.he-room{
+  --line:#e4e4e7;--line-2:#eeeeef;--surface:#f4f4f5;
+  --blue:#202022;--blue-d:#000;--blue-50:#f5f5f6;--blue-100:#e6e6e8;--blue-200:#cacacf
+}
 /* Keep the workspace and result view intact while the document fills the window. */
 body:has(.ed-room){overflow:hidden}
 body:has(.ed-room) :is(.rail,.bar,.foot,.tool-head,.tool-help,.privacy-note,.related,.tray):not(.ed-room *){
@@ -12,6 +17,13 @@ body:has(.ed-room) :is(.rail,.bar,.foot,.tool-head,.tool-help,.privacy-note,.rel
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)
 }
 .ed-room [hidden]{display:none!important}
+.ed-room .inp{background-color:#fff;border-radius:8px;box-shadow:none}
+.ed-room .inp:focus{border-color:var(--ink);box-shadow:0 0 0 3px #18181b1a}
+.ed-room .seg{padding:3px;border-radius:8px;background:var(--surface);box-shadow:none}
+.ed-room .seg-b{border-radius:6px}
+.ed-room .seg-b.on{box-shadow:0 1px 3px #0000001f}
+.ed-room .icon-btn{border-radius:8px}
+.ed-room .swatches input{border-radius:7px;background:#fff}
 .ed-room .ed-bar{padding:0;border-radius:0;box-shadow:none;display:block;min-width:0;z-index:2}
 .ed-titlebar,.ed-ribbon,.ed-nav,.ed-side-title,.ed-tabs,.ed-brand,.ed-action{display:flex;align-items:center}
 .ed-titlebar{height:56px;gap:5px;padding:0 20px 0 14px;border-bottom:1px solid var(--ed-line)}
@@ -50,7 +62,7 @@ body:has(.ed-room) :is(.rail,.bar,.foot,.tool-head,.tool-help,.privacy-note,.rel
 .ed-room .ed-close{min-width:26px;height:26px;margin-left:auto;padding:0}
 .ed-close .ui-icon{width:15px}
 .ed-room .ed-thumbs{display:flex;flex-direction:column;gap:14px;align-items:center;flex:1;max-height:none;padding:16px 10px 22px;overscroll-behavior:contain;scrollbar-width:thin}
-.ed-room .ed-th{width:111px;flex:none;background:transparent;border:0;padding:4px;gap:8px;box-shadow:none}
+.ed-room .ed-th{width:111px;flex:none;background:transparent;border:0;border-radius:8px;padding:4px;gap:8px;box-shadow:none}
 .ed-room .ed-th-img{box-shadow:0 0 0 1px #d3dae4,0 2px 5px #22314816;border-radius:2px;background:white}
 .ed-room .ed-th:hover .ed-th-img{box-shadow:0 0 0 1px #6e95cf}
 .ed-room .ed-th.on .ed-th-img{box-shadow:0 0 0 2px var(--ed-on),0 3px 8px #23489816}

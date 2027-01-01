@@ -12,7 +12,7 @@ const button = (label,run,...children) => h('button',{
 },children.length ? children : label);
 
 function mount(root,ctx) {
-  const sheet = h('link',{rel:'stylesheet',href:new URL('./image-gif.css',import.meta.url).href});
+  const sheet = h('link',{rel:'stylesheet',href:new URL('./image-gif.css?v=2',import.meta.url).href});
   const sources = [];
   let job, reading = false, dragging, multiple, sequence, paint, timer, position = 0;
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;

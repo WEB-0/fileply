@@ -3,7 +3,34 @@
 :root{
   --pane:linear-gradient(160deg,#ffffffa3,#ffffff38 46%,#ffffff5e);
   --pane-edge:0 0 0 .5px #1c355c33,0 1px 2px #1c355c1a,inset 0 0 0 1px #ffffff66,inset 2px 3px 4px -2px #fff,inset -3px -4px 6px -2px #ffffffe6,inset 0 0 16px 2px #6f8fbf42;
-  --spring:cubic-bezier(.3,1.6,.5,1)
+  --spring:cubic-bezier(.3,1.6,.5,1);
+  /* A pill, the groove that tabs slide in, and the tab that stands out of it */
+  --pill:0 12px 18px -14px #1c355c73,var(--pane-edge);
+  --groove:#d5deeb70;
+  --groove-edge:inset 0 1px 3px #1c355c24,inset 0 0 0 .5px #1c355c14,0 1px 0 #ffffffb3;
+  --raised:linear-gradient(160deg,#fffffff2,#ffffffa3);
+  --raised-edge:0 8px 14px -10px #1c355c80,0 0 0 .5px #1c355c1f,inset 0 0 0 1px #fff;
+  /* Glass under the pointer, a part sunk into a pane, and a bar that other things pass under */
+  --pane-lit:linear-gradient(160deg,#fffffff2,#ffffff94 46%,#ffffffb8);
+  --well:#ffffff59;
+  --well-edge:inset 0 0 0 1px #ffffff8c,inset 0 1px 3px #1c355c14;
+  --bar-pane:linear-gradient(160deg,#ffffffd9,#f4f7fbb3 46%,#ffffffbf);
+  --bar-edge:0 18px 26px -18px #1c355c99,var(--pane-edge);
+  /* A window over the page */
+  --window:linear-gradient(160deg,#fbfdfff0,#edf2f9e6 46%,#f6f9fdeb);
+  --window-edge:0 44px 70px -34px #0d2148b3,var(--pane-edge);
+  /* The dark glass of the main button */
+  --dark:linear-gradient(165deg,#46536b,#1a212d 62%);
+  --dark-lit:linear-gradient(165deg,#566683,#242e3e 62%);
+  --dark-edge:0 14px 20px -12px #0b1a38a6,inset 0 1px 1px #ffffff8c,inset 0 -8px 10px -8px #6fa4e859;
+  /* The part of a list that is under the pointer or chosen */
+  --strip:linear-gradient(160deg,#ffffffee,#ffffff9c)
+}
+/* A large pane with light in the colour around it. Each colour needs its own copy of these. */
+:root,[data-tone]{
+  --lit:radial-gradient(34% 150px at 92% 104%,var(--glow,#7f9cc838),transparent 78%),linear-gradient(160deg,#ffffffad,#ffffff38 42%,#ffffff5e);
+  --lift:0 24px 34px -26px var(--shade,#1c355c80),var(--pane-edge);
+  --strip-edge:0 10px 16px -12px var(--shade,#1c355c80),inset 0 0 0 .5px #1c355c26,inset 0 0 0 1.5px #fff
 }
 @media screen{
   body{background:#eaeff6}
@@ -29,8 +56,7 @@
 }
 .tool-search kbd{background:#ffffff80}
 .top-nav a[aria-current]{
-  background:linear-gradient(160deg,#fffffff2,#ffffffa3);
-  box-shadow:0 8px 14px -10px #1c355c80,0 0 0 .5px #1c355c1f,inset 0 0 0 1px #fff
+  background:var(--raised);box-shadow:var(--raised-edge)
 }
 .foot-links :is(a,button),.foot-brand,.browse-all{color:#46536a}
 .directory .catalog-heading{background:none}
@@ -45,11 +71,7 @@
   background:radial-gradient(70% 90% at 50% 118%,#86aee675,transparent 72%),linear-gradient(160deg,#ffffffd9,#ffffff80);
   box-shadow:0 30px 44px -28px #315fa8b8,var(--pane-edge)
 }
-.hero-actions :is(.try-sample,.resume-files){border-color:transparent;background:var(--pane);box-shadow:0 12px 18px -14px #1c355c73,var(--pane-edge)}
-.hero-cta{
-  background:linear-gradient(165deg,#46536b,#1a212d 62%);
-  box-shadow:0 14px 20px -12px #0b1a38a6,inset 0 1px 1px #ffffff8c,inset 0 -8px 10px -8px #6fa4e859
-}
+.hero-actions :is(.try-sample,.resume-files){border-color:transparent;background:var(--pane);box-shadow:var(--pill)}
 
 /* ── Opened document ── */
 .desk{
@@ -68,12 +90,15 @@
   --a1:#8fa2ff;--a2:#5560ea;--a3:#2f379b;
   --glow:#8fa2ff57;--shade:#3c4dac9a;--lifted:#4554c3b4;--ember:#5560ea9e;--lip:#8fa2ffcc;--rim:#a5b5ff
 }
-.studio-hero:has(>.desk){background:none;box-shadow:none;overflow:visible}
+.studio-hero:has(>.desk:not([hidden])){background:none;box-shadow:none;overflow:visible}
 .start-work.desk{
-  grid-template-columns:232px minmax(0,1fr);gap:0 42px;align-items:start;padding:0;background:none;overflow:visible
+  display:grid;grid-template-columns:232px minmax(0,1fr);gap:0 42px;align-items:start
 }
-.desk button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;letter-spacing:inherit}
-.desk :is(button,input):focus-visible{outline:2px solid #1260bc;outline-offset:3px;border-radius:8px}
+:where(.desk) button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;letter-spacing:inherit}
+.desk :is(button,input,a):focus-visible{outline:2px solid #1260bc;outline-offset:3px}
+.desk :is(button,input):not(.desk-glass):focus-visible{border-radius:8px}
+/* The list cuts off what stands outside its rows. */
+.desk .desk-files button:focus-visible{outline-offset:-2px}
 .desk h2{margin:0;color:#17191f;font-size:20px;font-weight:720;letter-spacing:-.04em;line-height:1.4}
 .desk-paints,.glass-filters{position:absolute;width:0;height:0;overflow:hidden}
 
@@ -116,6 +141,14 @@
 .desk .desk-pair{--w:170px;--h:240px;width:200px;height:272px}
 .desk-pair .desk-page{position:absolute;left:30px;top:0}
 .desk-pair .desk-page:nth-child(2){left:-4px;top:32px}
+/* Files without pages to show are sheets of paper with their format on them. */
+.desk-stand{--w:150px;position:relative;flex:none;margin-bottom:18px}
+.file-sheet{display:block;font-style:normal}
+.file-sheet svg{display:block;width:100%;height:100%;overflow:visible}
+.desk-stand .file-sheet{width:var(--w);height:calc(var(--w)*1.259);filter:drop-shadow(0 2px 3px #17366024) drop-shadow(0 22px 20px var(--cs))}
+.desk-stand.two{--w:124px;width:190px;height:192px;margin-bottom:16px}
+.desk-stand.two .file-sheet{position:absolute;right:4px;top:0}
+.desk-stand.two .file-sheet:last-child{right:62px;top:32px}
 /* A photo is a print with a white border. Of several, the first two show their middle. */
 .desk[data-kind=image] .desk-view{--w:200px;--h:236px;--edge:5px;--ratio:1.3333}
 .desk[data-kind=image] .desk-page{
@@ -140,19 +173,22 @@
 .desk h1{min-width:0;margin:0;font-size:15px;font-weight:650;letter-spacing:-.02em;line-height:1.4;overflow-wrap:anywhere}
 .desk .desk-rename{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-4px -8px -4px 0;color:#66738a}
 .desk-rename .ui-icon{width:15px;height:15px}
-.desk .desk-facts{margin-top:2px;color:#46536a;font-size:12.5px}
-.desk-scopes .start-scopes{justify-content:center;margin:10px 0 0}
-.start-work .desk-files{
-  align-self:stretch;max-height:171px;margin:12px 0 0;padding:0;list-style:none;overflow:auto;overscroll-behavior:contain;
-  border:0;border-radius:0;background:none;box-shadow:none
+.desk .desk-facts{margin-top:2px;color:#46536a;font-size:12.5px;font-weight:450;line-height:1.4;letter-spacing:-.01em}
+.desk-scopes .start-scopes{justify-content:center}
+.desk-files{
+  align-self:stretch;max-height:171px;margin:12px 0 0;padding:0;list-style:none;overflow:auto;overscroll-behavior:contain
 }
-.desk-file{display:flex;align-items:center;color:#22304a;font-size:13px;letter-spacing:-.02em}
+.desk-file{display:flex;align-items:center;text-align:left;color:#22304a;font-size:13px;letter-spacing:-.02em}
 .desk-file+.desk-file{border-top:1px solid #1a365f17}
 .desk .desk-open{flex:1;min-width:0;padding:7px 0 7px 6px}
 .desk .desk-remove{display:grid;place-items:center;flex:none;width:32px;height:34px;color:#66738a}
 .desk-remove .ui-icon{width:14px;height:14px}
+.desk-file .file-sheet{flex:none;width:25px;height:31.5px;margin:3px 9px 3px 4px;filter:drop-shadow(0 1px 1px #17366026) drop-shadow(0 3px 3px var(--cs))}
+.desk-file>span{flex:1;min-width:0;font-weight:560}
+/* A list may hold a thousand of them. Only those in sight are drawn. */
+.desk-file:has(>.file-sheet){content-visibility:auto;contain-intrinsic-size:auto 38.5px;overflow-clip-margin:6px}
 .desk-file-name{display:inline-flex;max-width:100%;vertical-align:bottom;white-space:nowrap}
-.desk-file-name>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.desk-file-name>i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .desk-open .desk-file-name{font-weight:560}
 .desk .desk-acts{display:flex;justify-content:center;margin-top:14px;padding:0 5px;border-radius:19px;font-size:13px}
 .desk-acts button{position:relative;padding:9px 10px;color:#22304a;font-weight:560;letter-spacing:-.02em;white-space:nowrap}
@@ -207,6 +243,14 @@
 }
 .desk :is(.desk-tile,.desk-hero):active{transform:scale(.97)}
 
+/* The tasks of other files and those that a search finds say more, so their icon stands above two lines. */
+:is(.start-grid,.choice-links){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.desk :is(.start-grid,.choice-links) .desk-tile{justify-content:flex-start;gap:9px;min-height:118px;padding:13px 15px}
+.desk .start-grid .desk-hero{min-height:118px;padding:15px 124px 14px 19px}
+.desk .start-grid .choices-more{align-items:center;justify-content:center;color:#2b3a54;font-size:14px;font-weight:620;text-align:center}
+.desk-hero .tool-icon{position:absolute;right:20px;bottom:5px;width:92px;height:92px;filter:drop-shadow(0 9px 12px #040a1880);transition:transform .32s var(--spring)}
+@media(hover:hover){.desk-hero:hover .tool-icon{transform:translateY(-4px)}}
+
 /* Formats stand on one strip of glass. Colour rises in a sheet while its file is made. */
 .desk-convert{margin-top:22px}
 .desk-convert:first-child{margin-top:0}
@@ -240,7 +284,7 @@
   filter:drop-shadow(0 1px 1px #17366026) drop-shadow(0 7px 7px var(--cs))
 }
 .desk-sheet>svg{display:block;width:100%;height:100%;overflow:visible}
-.desk-sheet text{font-family:inherit;font-weight:800;letter-spacing:-.02em}
+:is(.desk-sheet,.file-sheet) text{font-family:inherit;font-weight:800;letter-spacing:-.02em}
 .desk-format:active .desk-sheet{transform:scale(.95)}
 .desk-level{transform:translateY(calc(70px - var(--v,0)*.76px));opacity:0;transition:opacity .3s,transform .25s linear}
 .desk-level path{fill:var(--c)}
@@ -307,7 +351,7 @@
 /* Every other task, in one column for each purpose */
 .desk .desk-lists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;margin-top:8px;padding:14px 22px 12px;border-radius:26px}
 .desk-lists h3{margin:0 0 2px;color:#46536a;font-size:12.5px;font-weight:550;letter-spacing:-.01em;line-height:1.5}
-.start-work .desk-lists ul{max-height:none;margin:0;padding:0;list-style:none;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
+.desk-lists ul{margin:0;padding:0;list-style:none}
 .desk .desk-lists button{position:relative;z-index:1;padding:4px 0;color:#1c2940;font-size:13.5px;font-weight:550;letter-spacing:-.03em;line-height:1.5}
 @media(min-width:761px){.desk[data-kind=image] .desk-lists button{padding:5px 0;font-size:14px}}
 /* One row of all, or else even rows. There are fifteen when the photo's own format is none of the first. */
@@ -325,7 +369,7 @@
 .desk-found{margin-top:0}
 
 /* Korean names were chosen to fit. The others need room to wrap. */
-html[lang=ko] :is(.desk-copy :is(strong,small),.desk-lists button){white-space:nowrap}
+html[lang=ko] :is(.desk-tasks .desk-copy :is(strong,small),.desk-lists button){white-space:nowrap}
 html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
 .desk-copy,html:not([lang=ko]) .desk-lists button{text-wrap:balance}
 /* Text without spaces breaks between its letters, or between its phrases where that is known. */
@@ -334,6 +378,9 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
 @media(max-width:1180px){
   .start-work.desk{grid-template-columns:186px minmax(0,1fr);gap:0 28px}
   .desk .desk-view{--w:176px;--h:249px}
+  .desk-stand{--w:132px}
+  .desk-stand.two{--w:108px;width:168px;height:166px}
+  .desk-stand.two .file-sheet:last-child{right:56px;top:28px}
   .desk .desk-pair{--w:154px;--h:218px;width:184px;height:250px}
   .desk-acts button{padding-inline:8px;letter-spacing:-.04em}
   html:not([lang=ko]) .desk-acts button{padding-inline:6px}
@@ -341,7 +388,7 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk[data-kind=image] .desk-pair{--w:124px;--h:124px;width:174px;height:154px}
   .desk[data-kind=image] .desk-pair .desk-page{left:50px}
   .desk[data-kind=image] .desk-pair .desk-page:nth-child(2){top:30px}
-  .desk-tasks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .desk-tasks,.start-grid,.choice-links{grid-template-columns:repeat(3,minmax(0,1fr))}
   .desk[data-kind=image] .desk-tasks{grid-template-columns:repeat(2,minmax(0,1fr))}
   .desk .desk-hero{grid-column:1/-1}
   .desk .desk-formats{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
@@ -352,6 +399,11 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .start-work.desk{grid-template-columns:minmax(0,1fr);gap:18px 0}
   .desk-side{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;justify-items:start;padding:2px 2px 0;text-align:left}
   .desk .desk-view{--w:52px;--h:74px;grid-row:1/span 5;align-self:start;margin:0}
+  .desk-stand{--w:60px;grid-row:1/span 5;align-self:start;margin:0}
+  .desk-stand .file-sheet{filter:drop-shadow(0 1px 2px #17366024) drop-shadow(0 9px 8px var(--cs))}
+  .desk-stand.two{--w:50px;width:78px;height:80px;margin:0}
+  .desk-stand.two .file-sheet{right:0}
+  .desk-stand.two .file-sheet:last-child{right:28px;top:17px}
   .desk .desk-pair{--w:46px;--h:65px;width:55px;height:74px}
   .desk-pair .desk-page{left:9px}
   .desk-pair .desk-page:nth-child(2){left:-2px;top:9px}
@@ -364,14 +416,19 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk[data-kind=image] .desk-pair .desk-page:nth-child(2){left:0;top:16px}
   .desk-title{justify-content:start}
   .desk-scopes .start-scopes{justify-content:start}
-  .start-work .desk-files{justify-self:stretch;margin-top:6px}
+  .desk-files{justify-self:stretch;margin-top:6px}
   .desk .desk-open{padding-left:0}
   .desk .desk-remove{width:44px;height:40px}
   .desk .desk-acts{margin-top:6px}
   .desk-acts button{padding:9px 12px;letter-spacing:-.02em}
   .desk-main{padding-top:0}
-  .desk-tasks{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-  .desk .desk-tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:62px;padding:9px 11px;border-radius:20px}
+  .desk-tasks,.start-grid,.choice-links{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .desk .desk-tile{border-radius:20px}
+  .desk .desk-tasks .desk-tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:62px;padding:9px 11px}
+  .desk :is(.start-grid,.choice-links) .desk-tile{gap:7px;min-height:96px;padding:11px 13px 12px}
+  .desk .start-grid .desk-hero{min-height:88px;padding:14px 104px 14px 17px}
+  .desk-hero .tool-icon{right:14px;width:76px;height:76px}
+  .desk-tile .tool-icon{width:33px;height:33px}
   .desk .desk-hero{min-height:84px;padding:13px 17px}
   .desk-chip{width:31px;height:31px;margin:0}
   .desk-copy strong{font-size:14.5px}
@@ -403,7 +460,7 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
   .desk .desk-more button{font-size:11.5px;letter-spacing:-.03em}
 }
 @media(max-width:360px){
-  html[lang=ko] .desk-copy :is(strong,small){white-space:normal}
+  html[lang=ko] .desk-tasks .desk-copy :is(strong,small){white-space:normal}
   html:not([lang=ko]) .desk .desk-acts{grid-column:1/-1}
   .desk .desk-format{font-size:12.5px}
   .desk .desk-note.on{flex-wrap:wrap;padding-block:10px;row-gap:8px}
@@ -411,20 +468,35 @@ html:not([lang=ko]) .desk :is(h1,h2,strong,small,button){letter-spacing:-.01em}
 }
 @media(prefers-reduced-motion:reduce){
   .desk :is(*,::before,::after){animation:none!important;transition:none!important}
-  .desk :is(.desk-sheet,.desk-tile,.desk-hero,.desk-scene){transform:none!important}
+  .desk :is(.desk-sheet,.desk-tile,.desk-hero,.desk-scene,.tool-icon){transform:none!important}
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
-  .rail,.top .tool-search,.top :is(#work-files,#desktop-install),.studio-hero,.hero-actions :is(.try-sample,.resume-files){background:#f7f9fc;backdrop-filter:none}
+  :root,[data-tone]{
+    --pane:#f7f9fc;--pane-lit:#fff;--lit:#f7f9fc;--raised:#fff;--strip:#fff;--well:#fff;--groove:#dce3ed;--bar-pane:#f7f9fc;--window:#f7f9fc
+  }
+  :is(.rail,.top .tool-search,.top :is(#work-files,#desktop-install),.toolbar,.og-foot,.bc-footer,.hw-command,.work-run,.modal-box,.file-tray,.install-sheet,.visual-compare),
+  .work-run::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .top::before{background:#f3f6fb;backdrop-filter:none}
   .desk .desk-glass{background:#fff}
   .desk .desk-hero{background:#1a212d}
 }
+/* Shadows draw the edges of the glass. High contrast takes them away. */
 @media(forced-colors:active){
-  .desk .desk-glass,.desk .desk-more button,.desk-note button,.desk-page{border:1px solid ButtonBorder}
-  .glass-icon,.glass-icon text{forced-color-adjust:none}
+  :is(.panel,.preview,.help-box,.dropzone,.dz-pick,.hero-cta,.btn,.chip,.seg,.switch,.bar,.posgrid,.result-item,.thumb,.toolbar,.related-list,.review-details div,
+    .modal-box,.file-tray,.tray-list,.install-sheet,.setup-shortcut,.setup-notice,.visual-compare,.home-switch,.layout-toggle,.choice-tabs,.tool-modes,.start-scopes button,
+    .og-foot,.og-src,.ed-th,.hw-fields,.mail-sample,.net-metrics>div,.of-place,.po-choice,.po-side,.po-bar,.rn-settings,.rn-preview,.rn-tabs,.svg-board,.vw-side,.vw-cmp-file,
+    .desk .desk-glass,.desk .desk-more button,.desk-note button,.desk-page),
+  ::file-selector-button{border:1px solid ButtonBorder}
+  .panel:empty{border:0}
+  :is(.modal-box,.file-tray,.install-sheet,.visual-compare,.toolbar,.og-foot){background:Canvas}
+  :is(.seg-b,.chip,.btn,.icon-btn,.pos-b,.swatch,.ed-th).on,.thumb.sel,:is(.desk-seg,.start-scopes,.rn-tabs) [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
+  .switch::after,.field-check input:checked+.switch,.bar-fill{forced-color-adjust:none}
+  .switch::after{background:ButtonText}
+  .field-check input:checked+.switch,.bar-fill{background:Highlight}
+  .field-check input:checked+.switch::after{background:HighlightText}
+  .glass-icon,.glass-icon text,.file-sheet,.file-sheet text{forced-color-adjust:none}
   .desk-ok{forced-color-adjust:none;background:Highlight}
   .desk-ok .ui-icon{color:HighlightText}
   .desk .desk-hero{background:ButtonFace}
   .desk-scene{display:none}
-  .desk-seg [aria-pressed=true]{outline:1px solid Highlight}
 }

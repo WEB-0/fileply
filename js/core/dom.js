@@ -39,6 +39,9 @@ export function fill(el, ...kids) {
   return el;
 }
 
+/** No line begins with a middle dot. An invisible joiner holds it at the word before. */
+export const joined = text => text.replaceAll('·', '\u2060·');
+
 export const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
 
 /** 문서를 연 동안만 Ctrl+S / ⌘S를 편집기의 저장 동작에 연결합니다. */

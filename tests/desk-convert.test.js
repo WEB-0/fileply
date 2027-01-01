@@ -202,7 +202,7 @@ test('the level rises between reports, never falls back and never looks full ear
 test('the page of a file keeps the names that the released Mac app looks for', () => {
   // The site is not published when the app misses one. tests/desktop-intake.cjs runs its whole check in a browser.
   const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-  const app = read('desktop/finder/Workspace.swift'), page = read('js/desk.js');
+  const app = read('desktop/finder/Workspace.swift'), page = read('js/desk.js') + read('js/desk-files.js');
   for (const [selector, name] of [["querySelectorAll('.start-row')", "class: 'start-row'"], ["querySelector('.start-choices button", 'desk-tasks start-choices']]) {
     assert.ok(app.includes(selector));
     assert.ok(page.includes(name), name);

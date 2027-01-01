@@ -2,10 +2,10 @@ import { searchCatalog, sectionsFor } from './catalog.js';
 import { english, uiText, localize } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
 import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
-import { h, fill, icon } from './core/dom.js';
+import { h, fill, icon, joined } from './core/dom.js';
 import { groupArt } from './core/desk-art.js';
 import { toolIcon } from './core/tool-icons.js';
-import { directory, groupFor, listed, partsOf, placeOf } from './groups.js';
+import { directory, groupFor, listed, partsOf, toneOf } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { savedTasks } from './core/presets.js';
@@ -200,9 +200,6 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
   }
   layout(store.get('layout', 'grid') === 'list' ? 'list' : 'grid');
 
-  const toneOf = tool => placeOf(tool.cat).group.id;
-  // No line begins with a middle dot. An invisible joiner holds it at the word before.
-  const joined = text => text.replaceAll('·', '\u2060·');
   function tile(tool, tone = toneOf(tool)) {
     const mark = h('button', {
       type: 'button', class: 'save-tool', dataset: { tool: tool.id }, 'aria-label': toolTitle(tool) + uiText(' 즐겨찾기'),
@@ -277,7 +274,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
       && listed(tool, group?.id)), query, pinned || past);
     if (matching) hit = hit.filter(tool => !matching.has(groupFor(tool.id)?.id ?? tool.id));
     // The page for an opened document already shows every task it fits.
-    catalog.hidden = matching ? !hit.length : !query && !!start?.querySelector('.desk');
+    catalog.hidden = matching ? !hit.length : !query && !!start?.querySelector('.desk[data-kind]');
     if (browse) browse.hidden = !homeSection || !hit.length;
     others.hidden = !matching;
     if (matching) {

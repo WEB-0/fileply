@@ -9,13 +9,13 @@
 
 /* 증명사진 인쇄판 */
 .im-id-photo{display:flex;flex-direction:column;gap:10px;align-items:center}
-.im-id-stage{background:var(--surface);border-radius:var(--r-md);padding:14px;display:grid;place-items:center;width:100%;overflow:hidden}
+.im-id-stage{background:var(--surface);border-radius:17px;padding:14px;display:grid;place-items:center;width:100%;overflow:hidden}
 .im-id-stage .box-stage>canvas{max-height:520px;width:auto}
 /* 얼굴 맞춤 안내선(타원 = 얼굴, 가로선 = 눈높이쯤) */
 .im-id-stage .box::after{content:"";position:absolute;left:21%;right:21%;top:11%;height:66%;border:1.5px dashed #fffc;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px #10203a33}
 .im-id-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
 .im-id-head .panel-h{margin:0;flex:1}
-.im-id-sheet{display:grid;place-items:center;background:var(--surface);border-radius:var(--r-md);padding:18px}
+.im-id-sheet{display:grid;place-items:center;background:var(--surface);border-radius:17px;padding:18px}
 .im-id-sheet canvas{max-width:100%;max-height:560px;width:auto;height:auto;background:#fff;box-shadow:0 2px 14px #23416b1f;display:block}
 .im-id-info{font-size:12.5px;color:var(--muted);text-align:center;margin-top:10px;font-variant-numeric:tabular-nums}
 .im-id-info b{color:var(--ink);font-weight:650}
@@ -27,7 +27,7 @@
 .svg-editor-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .svg-filename{overflow-wrap:anywhere}
 .svg-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,320px);align-items:start;gap:16px}
-.svg-board{overflow:clip;min-width:0;display:grid;place-items:center;padding:clamp(16px,4vw,44px);border:1px solid var(--line);border-radius:var(--r);background-color:#fff;background-image:conic-gradient(#edece6 25%,transparent 0 50%,#edece6 0 75%,transparent 0);background-size:16px 16px}
+.svg-board{overflow:clip;min-width:0;display:grid;place-items:center;padding:clamp(16px,4vw,44px);border-radius:26px;box-shadow:var(--lift);background-color:#fff;background-image:conic-gradient(#edece6 25%,transparent 0 50%,#edece6 0 75%,transparent 0);background-size:16px 16px}
 .svg-preview{display:block;width:100%;height:clamp(245px,45vh,510px);object-fit:contain}
 .svg-inspector{display:grid;gap:14px;min-width:0;padding:18px}
 .svg-inspector h2{font-size:18px}.svg-inspector h3{font-size:14px}
@@ -36,7 +36,7 @@
 .svg-field .inp{min-width:0;width:100%;font-size:14px}
 .svg-fields .wide,.svg-fields .btn{grid-column:1/-1}
 .svg-paint{display:flex;align-items:center;gap:4px}
-.svg-swatch{width:30px;height:34px;flex:none;padding:2px;border:1px solid var(--line);border-radius:5px;background:white}
+.svg-swatch{width:30px;height:34px;flex:none;padding:2px;border:1px solid var(--line);border-radius:9px;background:#ffffffb3}
 .svg-add{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
 .svg-add .row,.svg-editor-bar .row{gap:6px}
 .svg-inspector>.btn{justify-self:start}

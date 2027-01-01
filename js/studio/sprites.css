@@ -6,7 +6,7 @@
 .mv-sp-preview { display: flex; flex-direction: column; min-width: 0; gap: 8px }
 .mv-sp-board {
   position: relative; flex: 1; min-height: 224px; border-radius: 13px;
-  border: 1px solid var(--silver-line); overflow: hidden;
+  overflow: hidden; box-shadow: var(--pane-edge);
   background: repeating-conic-gradient(#edf1f6 0 25%, #f9fbfd 0 50%) 50% / 20px 20px;
 }
 .mv-sp-sheet { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
@@ -20,20 +20,20 @@
 }
 .mv-sp-controls { display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 10px }
 .mv-sp-mode {
-  display: grid; grid-template-columns: 1.15fr 1fr; background: #edf2f8;
-  padding: 3px; border-radius: 11px; gap: 3px;
+  display: grid; grid-template-columns: 1.15fr 1fr; background: var(--groove); box-shadow: var(--groove-edge);
+  padding: 3px; border-radius: 16px; gap: 3px;
 }
-.mv-sprites .mv-sp-mode button { font-size: 12px; min-height: 34px; padding: 0 4px; gap: 5px; border-radius: 9px }
+.mv-sprites .mv-sp-mode button { font-size: 12px; min-height: 34px; padding: 0 4px; gap: 5px; border-radius: 13px }
 .mv-sprites .mv-sp-mode button[aria-pressed=true] {
-  color: #145b9e; font-weight: 650; background: white; box-shadow: 0 1px 4px #21395925;
+  color: var(--ink); font-weight: 650;
 }
 .mv-sp-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr); gap: 7px }
 .mv-sp-grid:has(label[hidden]) { grid-template-columns: 1fr }
 .mv-sp-grid label { min-width: 0; font-size: 12px; font-weight: 550; line-height: 1.5 }
 .mv-sprites .mv-sp-grid select {
   display: block; width: 100%; min-width: 0; height: 34px; margin-top: 4px; padding: 0 5px;
-  background-color: white; font: inherit; color: var(--ink-2); border: 1px solid var(--silver-line);
-  border-radius: 8px; cursor: pointer;
+  background-color: #ffffff8f; font: inherit; color: var(--ink-2); border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer;
 }
 .mv-sp-range {
   display: grid; grid-template-columns: 5.6em minmax(0,1fr) 3.7em; gap: 6px;
@@ -43,7 +43,7 @@
 .mv-sprites input { min-width: 0; cursor: pointer; accent-color: #1863af }
 .mv-sp-split {
   display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 12px;
-  border-top: 1px solid var(--silver-line); cursor: pointer;
+  border-top: 1px solid var(--line-2); cursor: pointer;
 }
 .mv-sp-split input { flex: none; height: 16px; width: 16px; margin: 0 }
 @container (max-width: 619px) {

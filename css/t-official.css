@@ -1,23 +1,23 @@
 .of-view{gap:15px}
 .of-view .rn-bar .text-button,.of-view .of-buttons{margin-left:auto}
 .of-view .dropzone{min-height:168px;padding:20px 14px}
-.of-view .dz-icon{margin-bottom:2px;width:26px;height:26px}
+.of-view .dz-art{width:42px;height:42px;margin-bottom:0}
 .of-view .dz-pick{padding:10px 16px;margin-top:6px}
 .of-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 .of-place,.of-keep{display:flex;align-items:center;gap:11px}
-.of-place{cursor:pointer;background:white;padding:16px 18px;border:1px solid var(--line);border-radius:14px;transition:background .15s,border-color .15s}
-.of-place:has(:checked){background:#f2f7fe;border-color:#a9c3e5}
-.of-place:hover{border-color:#6d9cce}
+.of-place{cursor:pointer;padding:17px 19px;border-radius:22px;background:var(--pane);box-shadow:var(--pill);transition:background .15s,box-shadow .15s}
+.of-place:hover{background:var(--pane-lit)}
+.of-place:has(:checked){background:var(--raised);box-shadow:0 0 0 1.5px #1260bc99,var(--raised-edge)}
 .of-place strong,.of-place small{display:block}
 .of-place strong{font-size:15px;font-weight:670}
 .of-place small{color:var(--muted);margin-top:3px;font-size:13px}
 .of-options input{accent-color:#155ca8;width:18px;height:18px;flex:none;margin:0}
 .of-keep{grid-column:1/-1;flex-wrap:wrap;gap:6px 10px;padding-left:2px;font-size:13px;font-weight:590}
 .of-keep .inp{width:auto;max-width:100%;min-height:40px;font-weight:400}
-.of-view .of-buttons .btn{min-height:40px;border-radius:10px}
+.of-view .of-buttons .btn{min-height:40px}
 .of-view .rn-title .rn-stats{font-size:12.5px}
 .of-view .rn-table{max-height:max(340px,53vh);overflow:auto;scrollbar-gutter:stable}
-.of-view .rn-head{position:sticky;top:0;z-index:1}
+.of-view .rn-head{position:sticky;top:0;z-index:1;background:#f0f4fad9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .of-view .rn-entry{grid-template-columns:minmax(0,1.2fr) 17px minmax(0,1fr) 34px}
 .of-view .rn-entry:last-child{border-bottom:0}
 .of-view .rn-entry>span{color:var(--ink-2)}

@@ -600,7 +600,6 @@ export default {
   "All": "全部",
   "Other": "其他",
   "Selected files": "已选文件",
-  "Deselect all": "取消全选",
   "Drop files to start": "拖放文件以开始",
   "Add files to selection": "添加到已选文件",
   "Resume (": "继续 (",
@@ -694,7 +693,6 @@ export default {
   "Leave blank for all pages or enter odd or even.": "留空表示全部页面，也可输入 odd 或 even。",
   "Combine tables spanning multiple pages on one sheet.": "将跨页表格合并到一张工作表中。",
   "Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?": "工作文件会保留。正在进行的处理将停止，未保存的编辑、文字和页码范围会丢失。是否继续？",
-  "Choose a task": "选择操作",
   "Suggested tasks": "推荐操作",
   "Top picks": "推荐",
   "Merge into one PDF": "合并为一份 PDF",
@@ -1314,5 +1312,14 @@ export default {
   "Could not process this image. Check its format, size and your connection.": "无法处理此图片。请检查格式、大小和网络连接。",
   "RAW decoding failed. Check connectivity, camera support or try half size.": "无法打开 RAW。请检查相机格式和网络连接，或降低分辨率。",
   "RAW limit is 100 MB, or 200 MB at half size in Light & color.": "RAW 最大 100 MB；在“调整颜色”中使用一半尺寸时最大 200 MB。",
-  "Conversion stopped.": "转换已停止。"
+  "Conversion stopped.": "转换已停止。",
+  "Drawing tasks": "图纸操作",
+  "3D tasks": "3D 模型操作",
+  "Document tasks": "文档操作",
+  "E-book tasks": "电子书操作",
+  "Video tasks": "视频操作",
+  "Audio tasks": "音频操作",
+  "Archive tasks": "压缩包操作",
+  "Font tasks": "字体操作",
+  "App tasks": "应用操作"
 };

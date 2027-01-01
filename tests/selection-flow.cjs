@@ -30,7 +30,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.locator('.tray-list input').last().check();
       await p.keyboard.press('Escape');
       assert.equal(await p.locator('.start-row').count(), 2);
-      await p.click('.start-top button');
+      await p.locator('.desk-acts button').last().click();
       await drop(false);
       assert.equal(await p.locator('.start-row').count(), 1);
       assert.equal(await p.locator('.desk-tasks button').count(), 4);

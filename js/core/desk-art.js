@@ -35,22 +35,40 @@ const marks = {
   code: `<path d="M16 17l-6 6 6 6M27 17l6 6-6 6M23.5 15l-4 16" ${line}/>`,
   grid: `<path d="M10 15h22v16H10zM10 20.5h22M10 25.8h22M17.5 15v16" ${line}/>`,
   slide: `<path d="M10 14.5h22v14H10zM21 28.5v4M15 24.5v-3M21 24.5v-6M27 24.5v-4.5" ${line}/>`,
+  film: `<path d="M10 15h22v16H10zM18.5 19.5v7l6-3.5z" ${line}/>`,
+  wave: `<path d="M11 21v5M15.5 17.5v12M20 14.5v18M24.5 18.5v10M29 21v5" ${line}/>`,
+  zip: `<path d="M19 7v3M23 11v3M19 15v3M23 19v3M18.5 26h5v7h-5z" ${line}/>`,
+  cad: `<path d="M11 31V15l17 16zM16 26v-3.5l3.8 3.5z" ${line}/>`,
+  cube: `<path d="M21 13l9.5 4.8v9.6L21 32.2l-9.5-4.8v-9.6zM11.5 17.8l9.5 4.8 9.5-4.8M21 22.6v9.6" ${line}/>`,
+  book: `<path d="M21 17c-3-2-6.5-2.5-10.5-2v15c4-.5 7.5 0 10.5 2 3-2 6.5-2.5 10.5-2V15c-4-.5-7.5 0-10.5 2zM21 17v15" ${line}/>`,
+  letters: `<path d="M10 31l5.5-15.5L21 31M12 26h7M32 23v8" ${line}/><circle cx="28" cy="27" r="4" ${line}/>`,
+  phone: `<rect x="14" y="13.5" width="14" height="19.5" rx="2.6" ${line}/><path d="M19.5 29h3" ${line}/>`,
   dots: '<g fill="#aab4c2"><circle cx="14" cy="24" r="2.3"/><circle cx="22" cy="24" r="2.3"/><circle cx="30" cy="24" r="2.3"/></g>',
   fold: '<path d="M18.5 42l8.5-8.5 8.5 8.5" fill="none" stroke="#66738a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
+function paperSheet(tag, attrs, mark, name, colour, level = '') {
+  const size = name.length > 4 ? 11.2 : name.length > 3 ? 13.5 : 15;
+  const sheet = h(tag, { ...attrs, html: '<svg viewBox="0 0 54 68" aria-hidden="true">' +
+    `<path d="${SHEET}" fill="url(#desk-paper)" stroke="#8fa6c659" stroke-width="1.6"/>${level}` +
+    `<path d="M37 .8V12a5 5 0 0 0 5 5h11.2Z" fill="url(#desk-corner)" stroke="#fff" stroke-linejoin="round"/>${marks[mark]}` +
+    `<text x="27" y="51" text-anchor="middle" font-size="${size}" fill="${colour}"></text>` +
+    `<path d="${SHEET}" fill="none" stroke="#fff" stroke-width="1.4"/></svg>` });
+  // The name of a chosen file decides what stands here, so it must not be read as markup.
+  sheet.querySelector('text').textContent = name;
+  return sheet;
+}
 /** A sheet of paper with a format's name. The colour rises in it while the file is made. */
 export function sheetArt(mark, name, colour) {
   const id = 'desk-sheet-' + ++count;
-  return h('span', { class: 'desk-sheet', style: `--c:${colour};--cs:${colour}42`, html:
-    `<svg viewBox="0 0 54 68" aria-hidden="true"><clipPath id="${id}"><path d="${SHEET}"/></clipPath>` +
-    `<path d="${SHEET}" fill="url(#desk-paper)" stroke="#8fa6c659" stroke-width="1.6"/>` +
-    `<g clip-path="url(#${id})"><g class="desk-level"><path class="w2" d="M0 3${WAVE}"/><path class="w1" d="M0 6${WAVE}"/></g></g>` +
-    `<path d="M37 .8V12a5 5 0 0 0 5 5h11.2Z" fill="url(#desk-corner)" stroke="#fff" stroke-linejoin="round"/>${marks[mark]}` +
-    `<text x="27" y="51" text-anchor="middle" font-size="${name.length > 3 ? 13.5 : 15}" fill="${colour}">${name}</text>` +
-    `<path d="${SHEET}" fill="none" stroke="#fff" stroke-width="1.4"/></svg>` },
-  h('span', { class: 'desk-ok' }, icon('check')));
+  const sheet = paperSheet('span', { class: 'desk-sheet', style: `--c:${colour};--cs:${colour}42` }, mark, name, colour,
+    `<clipPath id="${id}"><path d="${SHEET}"/></clipPath>` +
+    `<g clip-path="url(#${id})"><g class="desk-level"><path class="w2" d="M0 3${WAVE}"/><path class="w1" d="M0 6${WAVE}"/></g></g>`);
+  sheet.append(h('span', { class: 'desk-ok' }, icon('check')));
+  return sheet;
 }
+/** The sheet of a file that was chosen */
+export const fileArt = (mark, name, colour) => paperSheet('i', { class: 'file-sheet', style: `--cs:${colour}4a` }, mark, name, colour);
 
 // ── Icons, 32 × 32: a coloured shape, a frosted one before it, a mark on top ──
 // The coloured shape shows softly through the frosted one, and can carry white lines of its own.
@@ -122,6 +140,8 @@ export function glass(name, drawing) {
   const own = 'glass-' + ++count;
   return h('span', { class: name + ' glass-icon', html: icon32(drawing, own, own + '-tone', own + '-frost', tonePaint(own + '-tone') + frostPaint(own + '-frost')) });
 }
+/** An arrow into a tray, where files are dropped */
+export const dropArt = () => glass('dz-art', [box(3.5, 9, 25, 19.5, 5.5), box(7, 3, 18, 20), '<path d="M16 18.3V8.6M11.9 12.6L16 8.5l4.1 4.1"/>']);
 /** The icon of a group in the menu */
 export const groupArt = id => glass('group-art', groups[id]);
 

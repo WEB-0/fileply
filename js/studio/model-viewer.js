@@ -40,7 +40,7 @@ function details(info) {
 }
 
 function mount(root, ctx) {
-  const css = h('link', { rel:'stylesheet', href:new URL('./model-viewer.css', import.meta.url).href });
+  const css = h('link', { rel:'stylesheet', href:new URL('./model-viewer.css?v=2', import.meta.url).href });
   const canvas = h('canvas', { class:'mv-canvas', tabIndex:0, 'aria-label':ctx.info.title + ' · ' + l.drag });
   const compass = h('canvas', { class:'mv-compass', width:160, height:160, 'aria-hidden':'true' });
   const meta = h('div', { class:'mv-meta', 'aria-live':'polite' });
@@ -61,7 +61,7 @@ function mount(root, ctx) {
   const picker = dropzone({ accept:acceptFor(ctx.id), title:l.open, hint:formats, onFiles:([file]) => open(file) });
   picker.setAttribute('aria-label', l.open);
   picker.title = formats + ' · 64 MiB';
-  picker.querySelector('.dz-icon').replaceWith(icon('plus'));
+  picker.querySelector('.dz-art').replaceWith(icon('plus'));
   const viewer = h('section', { class:'mv', 'aria-label':ctx.info.title });
   const player = animationPlayer({button, locale, request:() => view?.request(),
     beforePlay() { stopSpin(); tools.escape(); }});

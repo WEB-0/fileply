@@ -1,8 +1,10 @@
 import { rankChoices } from './recommendations.js';
 import { compactChoices } from '../catalog.js';
 import { english, uiText, localize } from '../lang.js';
-import { h, icon } from './dom.js';
-import { toolArt } from './tool-art.js';
+import { h, icon, joined } from './dom.js';
+import { toneOf } from '../groups.js';
+import { kindOf } from './file-actions.js';
+import { toolIcon } from './tool-icons.js';
 import { comparable, compareFiles } from './visual-compare.js';
 import { sheetHints } from './photo-specs.js';
 import { shelf } from './shelf.js';
@@ -19,25 +21,28 @@ export function fileChoices(tools, run, { renderTask, files = [], limit = 4, she
     if (index > 1) choices.splice(1, 0, choices.splice(index, 1)[0]);
   }
   const buttons = choices.map(tool =>
-    h('button', { type: 'button', class: home ? '' : 'chip', dataset: { tool: tool.id },
+    h('button', { type: 'button', class: home ? 'desk-tile desk-glass' : 'chip', dataset: { tool: tool.id, tone: toneOf(tool) },
       title: home ? null : tool.desc, onclick: () => run(tool.id) },
-      home ? renderTask(tool) : after ? [
-        toolArt(tool.icon),
-        h('span', {class:'next-copy'}, h('strong', null, tool.title), h('small', null, tool.desc)),
+      home ? renderTask(tool) : [toolIcon(tool), after ? [
+        h('span', {class:'next-copy'}, h('strong', null, tool.title), h('small', null, joined(tool.desc))),
         icon('arrowR'),
-      ] : tool.title));
+      ] : tool.title]));
   // Result rows already have their own comparison button.
   const source = !after && files.length === 1 && shelf.sourceOf(files[0]);
   const pair = source ? [source, files[0]] : files;
   if (!after && comparable(pair)) {
     const title = source ? uiText('원본 비교') : english ? localize('Compare pair') : '두 파일 비교';
     const description = english ? localize('View side by side or overlay') : '나란히 놓거나 겹쳐서 차이 확인';
-    buttons.splice(source ? 0 : 1, 0, h('button', { type: 'button', class: home ? 'start-compare' : 'chip tray-compare',
-      onclick: () => compareFiles(pair, !!source) }, home ? renderTask({icon:'compare', title, desc:description}) : title));
+    const tool = { id: 'compare', title, desc: description };
+    buttons.splice(source ? 0 : 1, 0, h('button', { type: 'button', class: home ? 'start-compare desk-tile desk-glass' : 'chip tray-compare',
+      dataset: { tone: kindOf(pair[0]) }, onclick: () => compareFiles(pair, !!source) }, home ? renderTask(tool) : [toolIcon(tool), title]));
   }
-  if (buttons.length <= limit) return buttons;
+  // The first task stands out.
+  if (home && buttons.length) buttons[0].classList.replace('desk-tile', 'desk-hero');
+  // The tile that shows more takes the place of one task.
+  if (buttons.length <= limit + (home ? 1 : 0)) return buttons;
   const rest = buttons.slice(limit);
-  const more = h('button', { type: 'button', class: home ? 'choices-more' : 'chip choices-more',
+  const more = h('button', { type: 'button', class: home ? 'choices-more desk-tile desk-glass' : 'chip choices-more',
     onclick() { toggle(more.getAttribute('aria-expanded') !== 'true'); } });
   function toggle(open) {
     more.setAttribute('aria-expanded', String(open));

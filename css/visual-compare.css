@@ -1,5 +1,5 @@
-.visual-compare{width:min(1000px,95vw);max-width:none;max-height:94dvh;overscroll-behavior:contain;border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,24px);color:var(--ink);box-shadow:var(--shadow-pop)}
-.visual-compare::backdrop{background:#19191c65;backdrop-filter:blur(7px)}
+.visual-compare{width:min(1000px,95vw);max-width:none;max-height:94dvh;overscroll-behavior:contain;border:0;border-radius:30px;padding:clamp(14px,2vw,26px);color:var(--ink);background:var(--window);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);box-shadow:var(--window-edge)}
+.visual-compare::backdrop{background:#22365a47;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 body:has(.visual-compare:modal){overflow:hidden}
 .vc-toolbar,.vc-pages{display:flex;align-items:center;gap:9px;margin-bottom:14px}
 .vc-toolbar h2{font-size:clamp(15px,2vw,20px);margin-right:auto;letter-spacing:-.03em}
@@ -8,12 +8,12 @@ body:has(.visual-compare:modal){overflow:hidden}
 .vc-labels strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .vc-labels small{font-size:12px;color:var(--muted)}
 .vc-stage{height:clamp(160px,51dvh,640px);position:relative;--cut:50%;grid-template-rows:100%}
-.vc-pane{min-width:0;min-height:0;display:grid;place-items:center;background:#eeeef1;border-radius:10px;overflow:hidden;grid-template:100% / 100%}
+.vc-pane{min-width:0;min-height:0;display:grid;place-items:center;background:#dde5f0a6;border-radius:16px;overflow:hidden;grid-template:100% / 100%}
 .vc-pane canvas{width:100%;height:100%;object-fit:contain}
 .vc-overlay .vc-pane{grid-column:1/-1;grid-row:1}
 .vc-overlay .vc-pane:first-child{z-index:1;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
 .vc-overlay::after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:white;box-shadow:0 0 3px #1119;z-index:2}
-.visual-compare input[type=range]{width:100%;margin:0 0 9px;accent-color:var(--ink)}
+.visual-compare input[type=range]{width:100%;margin:0 0 9px;accent-color:var(--blue)}
 .vc-pages{justify-content:center;flex-wrap:wrap;margin:9px 0}
 .vc-pages select.inp{width:auto;max-width:100%;min-height:36px;font-size:13px}
 .vc-pages:empty,.visual-compare p:empty{display:none}

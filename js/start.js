@@ -1,9 +1,8 @@
 import { english, uiText, localize, locale } from './lang.js';
 import { h, icon, fill, toast } from './core/dom.js';
-import { extOf, fmtBytes } from './core/files.js';
-import { fileGroups, kindOf, pickAccept } from './core/file-actions.js';
-import { selectionPanel } from './selection.js';
+import { fileGroups, pickAccept } from './core/file-actions.js';
 import { deskPanel } from './desk.js';
+import { filesPanel } from './desk-files.js';
 import { system, labelShortcut } from './platform.js';
 
 import { shelf } from './core/shelf.js';
@@ -65,7 +64,7 @@ function folderArt(input, onCleanup) {
 }
 
 export function startPanel(go, onCleanup, changed, clearQuery) {
-  let choices, subset, desk;
+  let subset, desk;
   const input = h('input', {
     id: 'home-files', type: 'file', multiple: true, hidden: true, accept: pickAccept,
     onchange() { add(input.files); input.value = ''; },
@@ -187,7 +186,7 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     // Keep the type filters available without reselecting the removed file under All.
     if (subset) subset = { original:subset.original.filter(f => f !== file), selected:remaining };
     shelf.select(remaining);
-    const buttons = workspace.querySelectorAll('.start-row button,.desk-remove');
+    const buttons = workspace.querySelectorAll('.desk-remove');
     (buttons[Math.min(files.indexOf(file), buttons.length - 1)] || workspace.querySelector('h1'))?.focus();
   }
 
@@ -238,49 +237,22 @@ export function startPanel(go, onCleanup, changed, clearQuery) {
     // Saving a result also updates Work files. Keep the page that is saving it.
     if (!desk?.shows(files)) {
       desk?.close();
-      desk = deskPanel(files, { go, leaveOut, openResult, clearQuery, addFiles: () => input.click() });
+      const page = { go, leaveOut, openResult, clearQuery, addFiles: () => input.click() };
+      desk = files.length ? deskPanel(files, page) || filesPanel(files, page) : null;
       workspace.classList.toggle('desk', !!desk);
-      if (desk) {
-        workspace.dataset.kind = desk.type;
-        fill(workspace, desk.nodes);
+      // A page takes its colours from the kind of its files, or from the group of their tools.
+      for (const name of ['kind', 'tone']) {
+        if (desk?.[name]) workspace.dataset[name] = desk[name];
+        else delete workspace.dataset[name];
       }
+      fill(workspace, desk?.nodes);
     }
-    if (desk) {
-      choices = desk;
-      desk.setScopes(scopes(files));
-      changed();
-      return;
-    }
-    if (!files.length) {
-      choices = subset = null;
-      fill(workspace);
-      changed();
-      if (!document.querySelector('dialog:modal')) pick.focus();
-      return;
-    }
-    const count = locale.startsWith('zh') ? files.length + ' 份' : locale === 'ja' ? files.length + '件' : english ? (files.length === 1 ? '1 file' : files.length + ' files') : files.length + '개';
-    const total = fmtBytes(files.reduce((n, f) => n + f.size, 0));
-    const heading = h('h1', { tabIndex: -1 }, english ? localize('Selected files') : '선택한 파일',
-      h('small', null, files.length > 1 ? count + ' · ' + total : count));
-    const rows = files.map(file => {
-      const kind = kindOf(file);
-      const remove = h('button', { type: 'button', 'aria-label': file.name + uiText(' 빼기'),
-        onclick: () => leaveOut(file) }, icon('close'));
-      return h('li', { class: 'start-row', dataset: { kind } },
-        h('b', { 'aria-hidden': 'true' }, kind ? extOf(file.name).slice(0, 5).toUpperCase() || kind : '?'),
-        h('span', { title: file.name }, file.name), h('small', null, fmtBytes(file.size)), remove);
-    });
-    choices = selectionPanel(files, go, clearQuery);
-    fill(workspace,
-      h('div', { class: 'start-selection' },
-        h('div', { class: 'start-top' }, heading,
-          h('button', { class: 'text-button', type: 'button', onclick: () => shelf.select([]) }, english ? localize('Deselect all') : '선택 해제')),
-        scopes(files), h('ul', { 'aria-label':english ? localize('Selected files') : '선택한 파일' }, rows),
-        h('button', { class: 'start-add', type: 'button', onclick: () => input.click() }, icon('plus'), uiText('파일 더 넣기'))),
-      choices.panel);
+    if (!desk) subset = null;
+    desk?.setScopes(scopes(files));
     changed();
+    if (!desk && !document.querySelector('dialog:modal')) pick.focus();
   }
-  return { panel, resumeSelection, find: query => choices?.find(query) };
+  return { panel, resumeSelection, find: query => desk?.find(query) };
 }
 
 // A local folder shortcut belongs to the desktop app. On the web, link to

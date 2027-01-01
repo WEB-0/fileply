@@ -37,7 +37,7 @@ export function gameDialog({viewer,button,info,view,engine,name}) {
   const review = [[g.blended,blended.size],[g.skinned,skinned],[g.morphs,morphs]]
     .filter(([,n]) => n).map(([label,n]) => label+' '+n.toLocaleString(locale)).join(' · ');
   const dialog = h('dialog',{class:'ga', 'aria-label':t.game});
-  const style = h('link',{rel:'stylesheet',href:new URL('./game.css',import.meta.url).href});
+  const style = h('link',{rel:'stylesheet',href:new URL('./game.css?v=2',import.meta.url).href});
   const close = () => dialog.close();
   const top = h('div',{class:'mv-head'},icon('cube'),h('strong',null,t.game),h('span',{title:name},name),
     button(t.close,'close',close));

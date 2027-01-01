@@ -3,6 +3,7 @@ import { pageReport } from './pdf-report.js';
 import { archiveControls } from './zip-controls.js';
 import { runJobs } from '../tools/_batch.js';
 import { comparable, compareFiles } from './visual-compare.js';
+import { dropArt } from './desk-art.js';
 import { shelf } from './shelf.js';
 import { sheetHints } from './photo-specs.js';
 import { nameSignals } from './share-review.js';
@@ -89,7 +90,7 @@ export function dropzone({ accept = '', multiple = false, title = uiText('파일
       el.classList.remove('over');
       offerFiles(e.dataTransfer.files, includeUnsupported ? '' : accept, multiple, receive, el);
     },
-  }, input, icon(compact ? 'plus' : 'upload', 'dz-icon'),
+  }, input, compact ? icon('plus', 'dz-icon') : dropArt(),
     h('div', { class: 'dz-title' }, title),
     compact ? null : h('div', { class: 'dz-hint' }, hint || uiText('여기로 끌어다 놓거나 눌러서 고르세요')),
     compact ? null : h('span', { class: 'dz-pick' }, pick, icon('plus')));

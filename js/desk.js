@@ -10,46 +10,25 @@ import { nameParts } from './core/name-cleanup.js';
 import { parseOfficial } from './core/official-names.js';
 import { savedTasks } from './core/presets.js';
 import { shelf } from './core/shelf.js';
+import { fileName, fileSide, lightUnderPointer, sameFiles, sheets } from './desk-files.js';
 import { deskKinds } from './desk-kinds.js';
 import { selectionPanel } from './selection.js';
 
-// Under the sheet, on the sheet, its colour and its picture.
-const sheets = {
-  pdf: [uiText('PDF 문서'), 'PDF', '#c02c22', 'text'],
-  docx: ['Word', 'DOCX', '#2a5ec4', 'text'],
-  hwpx: [uiText('한글'), 'HWPX', '#0a69a3', 'text'],
-  hwp: [uiText('이전 한글'), 'HWP', '#0a69a3', 'text'],
-  xlsx: ['Excel', 'XLSX', '#146e3d', 'grid'],
-  pptx: ['PPT', 'PPTX', '#ad4315', 'slide'],
-  jpg: [uiText('사진'), 'JPG', '#6344b2', 'photo'],
-  png: [uiText('그림'), 'PNG', '#6344b2', 'photo'],
-  webp: [uiText('가벼운 사진'), 'WEBP', '#6344b2', 'photo'],
-  gif: [uiText('GIF 그림'), 'GIF', '#6344b2', 'photo'],
-  tiff: [english ? localize('For print') : '인쇄용', 'TIFF', '#6344b2', 'photo'],
-  bmp: [uiText('비트맵'), 'BMP', '#6344b2', 'photo'],
-  txt: [uiText('텍스트'), 'TXT', '#4b5462', 'text'],
-  html: [uiText('웹 문서'), 'HTML', '#4b5462', 'code'],
+// The words under the sheets
+const names = {
+  pdf: uiText('PDF 문서'), docx: 'Word', hwpx: uiText('한글'), hwp: uiText('이전 한글'), xlsx: 'Excel', pptx: 'PPT',
+  jpg: uiText('사진'), png: uiText('그림'), webp: uiText('가벼운 사진'), gif: uiText('GIF 그림'),
+  tiff: english ? localize('For print') : '인쇄용', bmp: uiText('비트맵'), txt: uiText('텍스트'), html: uiText('웹 문서'),
 };
 // What documents are called here. A kind can bring its own words.
 const words = {
   view: uiText('보기·인쇄'),
-  several: count => uiText`파일 ${count}개`,
   ask: count => uiText`${count}개를 무엇으로 바꿀까요?`,
   hint: uiText('파일마다 따로 바꿔 ZIP 하나로 저장합니다.'),
   settings: uiText('쪽·화질 설정'),
 };
 const spoken = format => ({ docx: 'Word', pptx: 'PPT', xlsx: 'Excel' })[format] || format.toUpperCase();
 const signs = { saved: 'check', warn: 'warn', lock: 'lock' };
-
-// Long names lose their middle here and their end in a row. The extension always stays readable.
-function briefName(name) {
-  const letters = [...name];
-  return letters.length > 48 ? letters.slice(0, 28).join('') + '…' + letters.slice(-16).join('') : name;
-}
-function fileName(name) {
-  const { stem, extension } = nameParts(name);
-  return h('b', { class: 'desk-file-name', title: name }, h('span', null, stem), extension);
-}
 
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -63,29 +42,15 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   const open = (id, list = files) => go(id, list.slice());
 
   // ── The file ─────────────────────────────────────────────────────────
-  const size = fmtBytes(files.reduce((sum, file) => sum + file.size, 0));
-  const facts = h('small', { class: 'desk-facts' }, size);
   const pages = files.slice(0, 2).map(() => h('span', { class: 'desk-page' }));
   const official = files.every(file => parseOfficial(nameParts(file.name).stem));
   const rename = h('button', { type: 'button', class: 'desk-rename', 'aria-label': uiText('이름 정리'), title: uiText('이름 정리'),
     onclick: () => open(official ? 'official-rename' : 'batch-rename') }, icon('edit'));
   const view = (file = files[0]) => kind.enlarge ? kind.enlarge(file) : open(kind.viewer, [file]);
-  const scopeSlot = h('div', { class: 'desk-scopes' });
-  const side = h('div', { class: 'desk-side' },
-    h('button', { type: 'button', class: 'desk-view' + (one ? '' : ' desk-pair'), onclick: () => view(),
-      'aria-label': files[0].name + ' · ' + says.view, title: says.view }, [...pages].reverse()),
-    h('div', { class: 'desk-title' },
-      h('h1', { tabIndex: -1, title: one ? files[0].name : null }, one ? briefName(files[0].name) : says.several(files.length)), rename),
-    facts, scopeSlot,
-    one ? null : h('ul', { class: 'desk-files', 'aria-label': uiText('선택한 파일') }, files.map(file => h('li', { class: 'desk-file' },
-      h('button', { type: 'button', class: 'desk-open', title: file.name + ' · ' + says.view, onclick: () => view(file) }, fileName(file.name)),
-      h('button', { type: 'button', class: 'desk-remove', 'aria-label': file.name + uiText(' 빼기'), onclick: () => leaveOut(file) }, icon('close'))))),
-    h('div', { class: 'desk-acts desk-glass' },
-      one ? h('button', { type: 'button', onclick: () => view() }, says.view) : null,
-      h('button', { type: 'button', onclick: addFiles }, uiText('파일 추가')),
-      h('button', { type: 'button', onclick: () => shelf.select([]) }, uiText('비우기'))),
-    // The Mac app counts these to learn that every file arrived. Installed copies rely on the name.
-    h('span', { hidden: true }, files.map(() => h('i', { class: 'start-row' }))));
+  const picture = h('button', { type: 'button', class: 'desk-view' + (one ? '' : ' desk-pair'), onclick: () => view(),
+    'aria-label': files[0].name + ' · ' + says.view, title: says.view }, [...pages].reverse());
+  const { side, facts, setScopes } = fileSide(files, { picture, view, viewLabel: says.view, rename, several: says.several, addFiles, leaveOut });
+  const size = facts.textContent;
 
   // ── Tasks ────────────────────────────────────────────────────────────
   // The released Mac app checks for a button in “start-choices” before every update of the site.
@@ -128,8 +93,8 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   }
   showFold();
   const strip = h('div', { class: 'desk-formats desk-glass' }, main.map(format => {
-    const [name, label, colour, mark] = sheets[format];
-    return key(format, name, { class: 'desk-format' }, sheetArt(mark, label, colour), h('span', null, name));
+    const { mark, colour } = sheets[format], name = names[format];
+    return key(format, name, { class: 'desk-format' }, sheetArt(mark, format.toUpperCase(), colour), h('span', null, name));
   }), fold, rest);
 
   // Once the letters of a scan were read, every later format uses them too.
@@ -362,16 +327,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   }
 
   const body = h('div', { class: 'desk-main' }, kind.formatsFirst ? [convert, work] : [work, convert], others, saved, found);
-  const nodes = [paints(), side, body];
-  function shine(event) {
-    const pane = event.target.closest('.desk-glass');
-    if (pane) {
-      const box = pane.getBoundingClientRect();
-      pane.style.setProperty('--mx', event.clientX - box.left + 'px');
-      pane.style.setProperty('--my', event.clientY - box.top + 'px');
-    }
-  }
-  for (const node of [side, body]) node.addEventListener('pointermove', shine);
+  lightUnderPointer(side, body);
   // The sheets nearest to the mouse lean towards it.
   const row = [...strip.querySelectorAll('.desk-format')];
   strip.addEventListener('pointermove', event => {
@@ -385,9 +341,7 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
   strip.addEventListener('pointerleave', () => { for (const sheet of row) sheet.style.removeProperty('--up'); });
 
   return {
-    type, nodes, find,
-    shows: list => list.length === files.length && list.every((file, i) => file === files[i]),
-    setScopes: toggles => fill(scopeSlot, toggles),
+    kind: type, nodes: [paints(), side, body], find, shows: list => sameFiles(list, files), setScopes,
     close() {
       life.abort();
       clearTimeout(later);

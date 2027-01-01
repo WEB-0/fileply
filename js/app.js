@@ -5,7 +5,7 @@ import { english, uiText, localize, locale } from './lang.js';
 import { SITE, CATEGORIES, getTool, toolTitle, moduleOf } from './registry.js';
 import { h, fill, icon, toast, confirmBox, dismissModals } from './core/dom.js';
 import { toolIcon } from './core/tool-icons.js';
-import { directory, groupFor, headingOf, placeOf } from './groups.js';
+import { directory, groupFor, headingOf, placeOf, toneOf } from './groups.js';
 import { modeNav } from './modes.js';
 import { mountRail } from './rail.js';
 import { renderHome, resetHome } from './home.js';
@@ -123,7 +123,7 @@ function route() {
   view = nextView;
   document.body.classList.toggle('on-tool', isTool);
   document.body.classList.toggle('at-home', view === 'home');
-  const title = isTool ? rail.select('tools/' + placeOf(tool.cat).group.id, tool, pendingFiles?.length ? filesButton() : null)
+  const title = isTool ? rail.select('tools/' + toneOf(tool), tool, pendingFiles?.length ? filesButton() : null)
     : rail.select(view);
   const finder = document.getElementById('finder');
   fill(finder);
@@ -179,8 +179,8 @@ async function renderTool(tool) {
   const related = directory(tool.cat).filter(t => t.id !== tool.id && (!family || groupFor(t.id) !== family)).slice(0, 8);
 
   fill(app,
-    h('div', { class: 'tool-page hue-' + c.hue },
-      h('header', { class: 'tool-head', dataset: { tone: placeOf(tool.cat).group.id } },
+    h('div', { class: 'tool-page', dataset: { tone: toneOf(tool) } },
+      h('header', { class: 'tool-head' },
         toolIcon({ id: tool.id, title: heading.title }),
         h('div', { class: 'tool-head-text' }, h('h1', null, heading.title, tool.badge && h('span', { class: 'tool-badge' }, tool.badge)), h('p', null, heading.desc)),
         h('div', { class: 'tool-head-actions' }, helpBtn, star)),
@@ -188,7 +188,7 @@ async function renderTool(tool) {
       root,
       h('div', { class: 'privacy-note' }, icon('lock'), h('span', null, tool.id==='device-link' ? uiText('직접 보낸 파일과 글은 연결된 기기로 전달됩니다.') : tool.id==='network-check' ? uiText('측정을 시작하면 Cloudflare와 시험 데이터를 주고받습니다.') : uiText('변환과 편집은 사용자의 기기에서 처리하며 원본을 서버에 올리지 않습니다.'))),
       related.length ? h('section', { class: 'related' }, h('h2', null, uiText`‘${c.title}’의 다른 도구`),
-        h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, toolTitle(t))))) : null));
+        h('div', { class: 'related-list' }, related.map(t => h('a', { class: 'chip', href: t.href || '#/' + t.id }, toolIcon(t), toolTitle(t))))) : null));
   window.scrollTo({ top: 0, behavior: 'instant' });
 
   const myCleanups = cleanups;

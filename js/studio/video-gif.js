@@ -39,7 +39,7 @@ async function thumbnails(target,url,duration,signal) {
 }
 
 function mount(root,ctx) {
-  const css=h('link',{rel:'stylesheet',href:new URL('./video-gif.css',import.meta.url).href});
+  const css=h('link',{rel:'stylesheet',href:new URL('./video-gif.css?v=2',import.meta.url).href});
   let source, loading, thumbs, job, duration=0, plan, looping=false, animation;
   const picker=dropzone({accept:videoGifAccept,title:t.pick,hint:'MP4 · MOV · WebM · M4V · MKV · OGV',
     onFiles:([file])=>open(file)});

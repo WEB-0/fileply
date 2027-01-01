@@ -4,8 +4,7 @@
   --ink:#15171e;--ink-2:#343945;--muted:#565e6c;
   --silver-accent:#1260bc;--silver-icon:#34577c;--silver-line:#25314816;
   --silver-control:#e9edf3d9;
-  --silver-light:inset 0 1px 1px #fff,0 1px 2px #202a3a0b,0 4px 10px #2e40640a;
-  --silver-button:linear-gradient(175deg,#363e4d,#181d24 75%)
+  --silver-light:inset 0 1px 1px #fff,0 1px 2px #202a3a0b,0 4px 10px #2e40640a
 }
 @media screen{
   body{background:radial-gradient(ellipse at 12% 0,#eef3fa 0%,#fff 55%,#f4f6f9 100%) #f7f9fc}
@@ -86,11 +85,7 @@
 .hero-intro.receiving{outline-color:var(--silver-accent)}
 .hero-intro h1{font-weight:705;letter-spacing:-.052em;line-height:1.28}
 .hero-intro p{color:var(--muted);line-height:1.5}
-.hero-cta,.start-grid button:first-child,.dz-pick,.btn.btn-primary{
-  background:var(--silver-button);border-color:#15181e;color:white
-}
-.hero-cta{border:1px solid #15181e;border-radius:30px}
-.hero-actions .try-sample,.start-add,.hero-actions .resume-files{
+.hero-actions .try-sample,.hero-actions .resume-files{
   background:#ffffffb0;border:1px solid var(--silver-line);box-shadow:var(--silver-light);color:var(--ink-2)
 }
 .hero-notes .local-note,.hero-notes .drop-hint{color:var(--muted);text-decoration:none}
@@ -117,30 +112,18 @@
   .hero-notes{flex-wrap:wrap;justify-content:center}
   .hero-intro h1{font-size:clamp(20px,6.2vw,24px)}
 }
-.start-work{border-radius:inherit;background:linear-gradient(152deg,#f7f9fd,#e4e9f0)}
-.start-work ul,.start-grid button:not(:first-child),.choice-links .tool-link{
-  background:#fff;box-shadow:0 2px 10px #23395408;
-  border:1px solid var(--silver-line);color:#192538
-}
-.start-work ul{border-radius:17px}
-.start-grid button{border-radius:16px}
-.start-grid button:not(:first-child) small,.start-top small,.start-row small,.choices-more{color:var(--muted)}
-.start-row[data-kind=pdf] b{color:#ac3434}
-@container tasks (min-width:546px){.start-grid button{padding:15px}}
-
 /* A common selection treatment for quick tools, view mode and task tabs. */
-.home-switch,.layout-toggle,.choice-tabs{
-  border-radius:24px;background:var(--silver-control);box-shadow:none
+.home-switch,.layout-toggle,.choice-tabs,.tool-modes{
+  border:0;border-radius:22px;background:var(--groove);box-shadow:var(--groove-edge)
 }
-.layout-toggle,.choice-tabs{border:1px solid var(--silver-line)}
 .home-switch{gap:5px;padding:4px}
-.home-switch button,.layout-toggle button,.choice-tabs button{
-  border-radius:24px;color:var(--muted)
+.home-switch button,.layout-toggle button,.choice-tabs button,.tool-modes a{
+  border-radius:18px;color:var(--muted)
 }
 .home-switch button{min-height:32px;padding:5px 17px;font-size:14px;font-weight:560}
 .home-switch button[aria-pressed=true]::after{display:none}
-:is(.home-switch,.layout-toggle,.choice-tabs) button[aria-pressed=true]{
-  background:#fff;color:var(--ink);box-shadow:var(--silver-light)
+:is(.home-switch,.layout-toggle,.choice-tabs) button[aria-pressed=true],.tool-modes a[aria-current]{
+  background:var(--raised);color:var(--ink);box-shadow:var(--raised-edge)
 }
 @media(min-width:761px){
   .at-home .catalog{margin-top:31px}
@@ -153,14 +136,6 @@
   .layout-toggle{margin-left:auto}
 }
 @media(max-width:350px){.home-switch button{font-size:12px;padding-inline:5px}}
-.tool-modes,.work .seg{background:var(--silver-control)}
-.tool-modes a[aria-current],.work .seg-pill{box-shadow:var(--silver-light)}
-.tool-head-actions .btn,.work .btn{border-radius:13px}
-.work .panel,.tool-body>.bc-panel{border-color:var(--silver-line);box-shadow:0 6px 22px -12px #14355316}
-.input-panel{background:linear-gradient(138deg,#f9fbfd,#ebf0f6)}
-.dropzone:not(.compact){background:radial-gradient(ellipse at 50% 35%,#fff,#f3f6fa 83%)}
-.input-panel .fileitem.drop-to,.dropzone.over{border-color:var(--silver-accent);background:#e9f2ff}
-
 /* Keep movement on small, anchored controls. Don't move file rows or
    change dimensions under the pointer while a user selects or drags files. */
 :is(.top-nav,.languages,.top,.studio-hero,.tool-head,.tool-modes,.work,.catalog,.foot) :focus-visible{
@@ -171,38 +146,24 @@
     color:var(--silver-accent);background:#fff9
   }
   .top-nav a:hover .ui-icon{color:inherit}
-  .top :is(#work-files,#desktop-install):hover,.hero-actions .try-sample:hover,
-  .start-add:hover,.start-grid button:hover,.choice-links .tool-link:hover,
-  .tool-page :is(.chip,.btn:not(.btn-danger,.btn-primary)):not(:disabled):hover{
-    border-color:#8ea8c7;box-shadow:0 3px 8px #17375a12
-  }
+  .top :is(#work-files,#desktop-install):hover,.hero-actions .try-sample:hover{background:var(--pane-lit)}
   .hero-notes a:hover,.foot-links :is(a,button):hover{color:var(--silver-accent);text-decoration:underline;text-underline-offset:3px}
-  .hero-cta:hover,.start-grid button:first-child:hover,.btn.btn-primary:not(:disabled):hover{
-    background:linear-gradient(175deg,#44536b,#202a37 75%);
-    box-shadow:inset 0 1px 1px #fff5,0 5px 13px -4px #172b494a
-  }
   .tool-page .tool-modes a:not([aria-current]):hover,
   .tool-page :is(.chip,.seg-b:not(.on)):not(:disabled):hover{color:var(--silver-accent)}
-  .start-row button:hover,
   :is(.choice-tabs,.layout-toggle,.home-switch) button:not([aria-pressed=true]):hover,
   .tool-page .icon-btn:not(:disabled):hover{
     background:#e1eaf6;color:var(--silver-accent)
   }
-  .input-panel .fileitem:not(.drop-to):hover,.start-row:hover{background-color:#f6f9fd}
-  .dropzone:not(.over):hover{border-color:#93abc9}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .top-nav a,.languages>*,#view-name :is(a,button),.top :is(#work-files,#desktop-install),
-  .save-tool,.start-grid button,.choice-links .tool-link,
-  .hero-actions .try-sample,.start-add,.start-row,.start-row button,.input-panel .fileitem,
-  .tool-page :is(.btn,.chip,.icon-btn,.dropzone),.tool-modes a,
+  .save-tool,.hero-actions .try-sample,.tool-page .chip,.tool-modes a,
   :is(.choice-tabs,.layout-toggle,.home-switch) button{
     transition:background-color .16s,border-color .16s,box-shadow .18s,color .16s
   }
-  .start-grid .start-arrow,.choice-links .start-arrow,.tool-head-actions .ui-icon{
+  .tool-head-actions .ui-icon{
     transition:transform .18s var(--ease),color .16s
   }
-  .start-grid button:hover .start-arrow,.choice-links a:hover .start-arrow{transform:translateX(2px)}
   .tool-head-actions button:hover .ui-icon{transform:translateY(-1px)}
 }
 @media(prefers-reduced-motion:reduce),(hover:none){
@@ -210,10 +171,10 @@
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
   .rail,.rail:modal,.top{background:#f7f9fc;backdrop-filter:none}
-  .top .tool-search,.top :is(#work-files,#desktop-install),.hero-actions .try-sample,.start-add{background:white}
+  .top .tool-search,.top :is(#work-files,#desktop-install),.hero-actions .try-sample{background:white}
 }
 @media(forced-colors:active){
-  .top-nav a[aria-current],:is(.home-switch,.choice-tabs,.layout-toggle) [aria-pressed=true]{outline:1px solid Highlight}
+  .top-nav a[aria-current],:is(.home-switch,.choice-tabs,.layout-toggle) [aria-pressed=true],.tool-modes a[aria-current]{outline:1px solid Highlight}
   .language-picker select{appearance:auto;outline:revert}
   .language-picker:after{display:none}
 }

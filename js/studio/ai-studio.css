@@ -1,43 +1,40 @@
 .mv-ai {
   width:min(820px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overscroll-behavior:contain;
-  border:0; border-radius:20px; padding:0; margin:auto; box-shadow:var(--shadow-pop); color:var(--ink-2);
-  font-size:13px; line-height:1.5; background:white;
+  border:0; border-radius:30px; padding:0; margin:auto; color:var(--ink-2); font-size:13px; line-height:1.5;
 }
-.mv-ai::backdrop { background:#0b1f3966; backdrop-filter:blur(4px) }
 .mv-ai .mv-head { border:none; justify-content:flex-start; padding-bottom:0 }
 .mv-ai .mv-head strong { white-space:nowrap }
 .mv-ai .mv-head span { overflow:hidden; text-overflow:ellipsis; font-size:12px; color:var(--muted); white-space:nowrap }
 .mv-ai .mv-head button { margin-left:auto }
-.ai-tabs { display:flex; padding:0 18px; gap:6px; border-bottom:1px solid var(--silver-line) }
+.ai-tabs { display:flex; padding:0 18px; gap:6px; border-bottom:1px solid var(--line-2) }
 .ai-tabs button { border-radius:0; border-bottom:2px solid transparent; min-height:42px }
-.ai-tabs button[aria-pressed=true] { background:none; color:#5145a3; border-color:#6551ae; font-weight:680 }
+.mv .ai-tabs button[aria-pressed=true] { background:none; box-shadow:none; color:#5145a3; border-color:#6551ae; font-weight:680 }
 .ai-body { display:grid; grid-template-columns:minmax(0,1.28fr) minmax(0,1fr); gap:20px; padding:18px }
 .ai-left,.ai-options { display:flex; flex-direction:column; gap:10px; min-width:0 }
-.ai-stage { width:min(100%,43dvh); aspect-ratio:1; align-self:center; position:relative; border-radius:14px; overflow:hidden;
-  border:1px solid #e0e4ec; background:radial-gradient(ellipse at 48% 45%,#fff,#f1f4fb 78%,#e6ebf5) }
+.ai-stage { width:min(100%,43dvh); aspect-ratio:1; align-self:center; position:relative; border-radius:17px; overflow:hidden;
+  box-shadow:var(--well-edge); background:radial-gradient(ellipse at 48% 45%,#ffffffe6,#ffffff73 78%,#e6ebf566) }
 .ai-stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab }
 .ai-stage canvas:active { cursor:grabbing }
 .ai-stage .spinner { position:absolute; inset:0; margin:auto }
-.ai-stage button { position:absolute; top:8px; right:8px; background:#ffffffdc }
+.ai-stage button { position:absolute; top:8px; right:8px; background:var(--bar-pane); box-shadow:var(--pill) }
 .ai-caption,.ai-status { text-align:center; color:#50657b; font-size:12px; font-variant-numeric:tabular-nums }
 .ai-options { line-height:1.6; word-break:keep-all; overflow-wrap:anywhere }
 .ai-options p { margin:0 }
 .ai-pair { display:grid; gap:10px; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) }
-.ai-tip { margin:0; line-height:1.6; align-self:start; word-break:keep-all; padding:9px 12px; border-radius:10px; background:#f3f3fd; color:#514a89; font-size:12px }
+.ai-tip { margin:0; line-height:1.6; align-self:start; word-break:keep-all; padding:9px 12px; border-radius:15px; background:#ffffff52; box-shadow:inset 0 0 0 1px #ffffff8c; color:#514a89; font-size:12px }
 .ai-options label { font-size:12px; font-weight:620 }
 .ai-options select { display:block; min-width:0; width:100%; height:38px; margin-top:4px; padding:0 10px;
-  background:#fff; color:var(--ink-2); border:1px solid var(--silver-line); border-radius:10px; font-size:13px }
+  background-color:#ffffff8f; color:var(--ink-2); border:1px solid var(--line); border-radius:11px; font-size:13px }
 .mv-ai .mv-animation { grid-template-columns:auto minmax(0,1fr) auto; border:0; border-radius:10px; padding:5px 9px }
 .mv-ai .mv-animation :is(.mv-clip,.mv-speed,button:nth-child(2)) { display:none }
 .mv-ai .mv-animation .mv-timeline { grid-area:auto }
 .mv-ai .mv-animation .mv-clock { display:inline; grid-area:auto; overflow:visible }
 .ai-views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
-.ai-views button { flex-direction:column; gap:0; padding:5px; background:#f2f6fb; font-size:12px }
-.ai-views button:hover:enabled { background:#edf0ff }
+.ai-views button { flex-direction:column; gap:0; padding:5px; border-radius:15px; background:var(--pane); box-shadow:var(--pill); font-size:12px }
+.ai-views button:hover:enabled { background:var(--pane-lit) }
 .ai-views canvas { width:100%; height:clamp(108px,17dvh,165px); object-fit:contain }
 .ai-views span { display:flex; gap:6px; align-items:center }
 .ai-views .ui-icon { width:14px; height:14px }
-.mv-ai .mv-actions { position:sticky; bottom:0; background:#fff }
 .mv-ai .mv-actions .mv-accent { margin-left:0 }
 @media(max-width:700px) {
   .ai-body { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px }

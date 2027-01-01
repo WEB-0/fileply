@@ -24,9 +24,9 @@
   flex-direction:column;
   justify-content:flex-end;
   gap:8px;
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:12px;
+  background:#ffffff8f;
+  box-shadow:inset 0 0 0 1px #ffffffa6;
+  border-radius:15px;
   padding:10px;
 }
 .report-item small {font-size:11px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
@@ -41,7 +41,7 @@
 .doc-report .report-item .inp {width:100%;padding:7px 8px;min-width:0;font-size:13px;text-align:center}
 .mail-pickers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:8px}
 .mail-pickers .inp {min-width:0}
-.mail-example {padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0}
+.mail-example {padding:16px;background:#ffffff8f;box-shadow:inset 0 0 0 1px #ffffffa6;border-radius:15px;min-width:0}
 .mail-name {display:block;font-size:15px}
 .mail-map {margin:12px 0;font-size:13px;line-height:1.5}
 .mail-map>div {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
@@ -62,7 +62,7 @@
   padding:2px 4px 3px 2px;
   scrollbar-width:thin;
 }
-.simple[data-tool="photo-report"] .fileitem {flex-shrink:0}
+.simple[data-tool="photo-report"] .fileitem {flex-shrink:0;margin-inline:0}
 /* Up to this width the tip about the order has a row of its own: as many files as before still fit. */
 @media(max-width:1150px){.simple[data-tool="photo-report"] .filelist {max-height:clamp(250px,35dvh,392px)}}
 .mail-sample {
@@ -73,10 +73,9 @@
   gap:14px;
   padding:17px 20px;
   margin-top:14px;
-  border:1px solid var(--line);
-  border-radius:var(--r);
-  background:var(--card);
-  box-shadow:var(--shadow);
+  border-radius:24px;
+  background:var(--lit);
+  box-shadow:var(--lift);
   font-size:14px;
 }
 .mail-sample>div {flex:1 1 260px;min-width:0}

@@ -600,7 +600,6 @@ export default {
   "All": "全部",
   "Other": "其他",
   "Selected files": "已選檔案",
-  "Deselect all": "取消全選",
   "Drop files to start": "拖放檔案以開始",
   "Add files to selection": "新增到已選檔案",
   "Resume (": "繼續 (",
@@ -694,7 +693,6 @@ export default {
   "Leave blank for all pages or enter odd or even.": "留空表示全部頁面，也可輸入 odd 或 even。",
   "Combine tables spanning multiple pages on one sheet.": "將跨頁表格合併到一張工作表中。",
   "Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?": "工作檔案會保留。正在進行的處理將停止，未儲存的編輯、文字和頁碼範圍會遺失。是否繼續？",
-  "Choose a task": "選擇操作",
   "Suggested tasks": "推薦操作",
   "Top picks": "推薦",
   "Merge into one PDF": "合併為一份 PDF",
@@ -1314,5 +1312,14 @@ export default {
   "Could not process this image. Check its format, size and your connection.": "無法處理此圖片。請檢查格式、大小和網路連線。",
   "RAW decoding failed. Check connectivity, camera support or try half size.": "無法開啟 RAW。請檢查相機格式和網路連線，或降低解析度。",
   "RAW limit is 100 MB, or 200 MB at half size in Light & color.": "RAW 上限為 100 MB；在「調整顏色」中使用一半尺寸時上限為 200 MB。",
-  "Conversion stopped.": "轉換已停止。"
+  "Conversion stopped.": "轉換已停止。",
+  "Drawing tasks": "圖紙操作",
+  "3D tasks": "3D 模型操作",
+  "Document tasks": "文件操作",
+  "E-book tasks": "電子書操作",
+  "Video tasks": "影片操作",
+  "Audio tasks": "音訊操作",
+  "Archive tasks": "壓縮檔操作",
+  "Font tasks": "字型操作",
+  "App tasks": "應用程式操作"
 };

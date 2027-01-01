@@ -600,7 +600,6 @@ export default {
   "All": "すべて",
   "Other": "その他",
   "Selected files": "選択中のファイル",
-  "Deselect all": "選択を解除",
   "Drop files to start": "ファイルをドロップして開始",
   "Add files to selection": "選択に追加",
   "Resume (": "再開 (",
@@ -694,7 +693,6 @@ export default {
   "Leave blank for all pages or enter odd or even.": "すべてのページは空欄、奇数は odd、偶数は even と入力します。",
   "Combine tables spanning multiple pages on one sheet.": "複数ページにわたる表を1枚のシートにまとめます。",
   "Work files will carry over. Processing stops and unsaved edits, text and page ranges will be lost. Continue?": "作業ファイルは引き継がれます。処理が中断され、保存していない編集、入力した文字、ページ範囲は失われます。続けますか？",
-  "Choose a task": "操作を選択",
   "Suggested tasks": "おすすめの操作",
   "Top picks": "おすすめ",
   "Merge into one PDF": "1つのPDFに結合",
@@ -1314,5 +1312,14 @@ export default {
   "Could not process this image. Check its format, size and your connection.": "画像を処理できませんでした。形式とサイズ、インターネット接続を確認してください。",
   "RAW decoding failed. Check connectivity, camera support or try half size.": "RAW を開けませんでした。カメラの形式と接続を確認するか、解像度を下げてください。",
   "RAW limit is 100 MB, or 200 MB at half size in Light & color.": "RAW は 100 MB まで、「色を調整」の半分のサイズでは 200 MB まで開けます。",
-  "Conversion stopped.": "変換を中止しました。"
+  "Conversion stopped.": "変換を中止しました。",
+  "Drawing tasks": "図面の操作",
+  "3D tasks": "3D モデルの操作",
+  "Document tasks": "文書の操作",
+  "E-book tasks": "電子書籍の操作",
+  "Video tasks": "動画の操作",
+  "Audio tasks": "音声の操作",
+  "Archive tasks": "圧縮ファイルの操作",
+  "Font tasks": "フォントの操作",
+  "App tasks": "アプリの操作"
 };

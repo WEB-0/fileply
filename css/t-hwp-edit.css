@@ -11,7 +11,11 @@ body:has(.he-room) :is(.rail,.bar,.foot,.tool-head,.tool-help,.privacy-note,.rel
 }
 .he-bar{display:flex;align-items:center;gap:8px;min-height:52px;padding:7px 14px;border-bottom:1px solid var(--line)}
 .he-bar strong{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.he-bar .btn{flex:none}
+.he-bar .btn{flex:none;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:none}
+.he-bar .btn:hover:not(:disabled){border-color:#8ea8c7;background:var(--surface)}
+.he-bar .btn-ghost{border-color:transparent;background:none}
+.he-bar .btn-primary{border-color:#15181e;background:linear-gradient(175deg,#363e4d,#181d24 75%);box-shadow:inset 0 1px 1px #ffffff52,0 1px 2px #14141733,0 6px 12px -4px #14141845}
+.he-bar .btn-primary:hover:not(:disabled){border-color:#15181e;background:linear-gradient(175deg,#44536b,#202a37 75%)}
 .he-state{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
 .he-state.dirty{color:#a4531c}
 .he-close{margin-left:auto}

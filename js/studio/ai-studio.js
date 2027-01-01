@@ -87,7 +87,7 @@ function preview(canvas, asset) {
 
 export function animationDialog({viewer,button,info,view,pick,name}) {
   const dialog = h('dialog',{class:'mv-ai', 'aria-label':a.title});
-  const style = h('link',{rel:'stylesheet',href:new URL('./ai-studio.css',import.meta.url).href});
+  const style = h('link',{rel:'stylesheet',href:new URL('./ai-studio.css?v=2',import.meta.url).href});
   const controller = new AbortController();
   const {signal} = controller;
   let mode = info.triangles ? 'motion' : 'views', asset, scene, saving = false;

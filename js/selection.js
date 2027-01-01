@@ -1,17 +1,17 @@
 import { english, localize } from './lang.js';
-import { h, fill, icon } from './core/dom.js';
+import { h, fill, icon, joined } from './core/dom.js';
 import { goalResults } from './goals.js';
 import { actionsFor, commonActions, selectionActions, fileGroups } from './core/file-actions.js';
 import { fileChoices } from './core/file-choices.js';
 import { getTool, toolTitle } from './registry.js';
 import { searchCatalog } from './catalog.js';
-import { groupFor } from './groups.js';
-import { toolArt } from './core/tool-art.js';
+import { groupFor, toneOf } from './groups.js';
+import { toolIcon } from './core/tool-icons.js';
 
 // Keep the outcome visible on touch screens as well as with a mouse.
-function taskContent(symbol, title, description) {
-  return [toolArt(symbol), h('span', { class:'choice-copy' },
-    h('strong', null, title), h('small', null, description)), icon('arrowR', 'start-arrow')];
+function taskContent(id, title, description) {
+  return [toolIcon({ id, title }), h('span', { class:'desk-copy' },
+    h('strong', null, title), h('small', null, joined(description)))];
 }
 
 const t = (ko, en) => english ? localize(en) : ko;
@@ -41,7 +41,7 @@ const tasks = [
 
 // Build eligibility once per selection. Searching must never hand off only the
 // first file of a batch, even if that file matches the requested operation.
-export function selectionPanel(files, go, clearQuery) {
+export function selectionPanel(files, go, clearQuery, heading) {
   const defaults = actionsFor(files);
   const allowed = selectionActions(files, defaults);
   const tools = [...allowed].map(getTool);
@@ -62,29 +62,29 @@ export function selectionPanel(files, go, clearQuery) {
 
   // Apply these labels after grouping. A direct format link keeps its exact destination.
   function renderTask(tool) {
-    const { id, title, icon:symbol } = tool;
-    if (combined && id === 'workflow') return taskContent(symbol,
+    const { id, title } = tool;
+    if (combined && id === 'workflow') return taskContent(id,
       t('합치고 용량 줄이기','Merge and compress'),
       t('PDF 1개 · 목표 용량 5MB, 변경 가능','One PDF with an adjustable 5 MB target'));
-    if (id === 'merge' && files.length > 1) return taskContent(symbol,
+    if (id === 'merge' && files.length > 1) return taskContent(id,
       t('PDF 하나로 합치기','Merge into one PDF'),
       t('파일 ' + files.length + '개를 원하는 순서로 묶기',localize('Combine @1 files in any order').replace('@1', files.length)));
-    if (id === 'batch-convert' && files.length > 1) return taskContent(symbol,
+    if (id === 'batch-convert' && files.length > 1) return taskContent(id,
       t('파일별로 변환하기','Convert separately'),
       t('파일마다 저장 형식을 따로 선택','Choose a format for each file'));
-    if (id === 'image-compress') return taskContent(symbol,
+    if (id === 'image-compress') return taskContent(id,
       t('사진 용량 줄이기','Compress photos'),
       t('목표 용량 설정, 크기나 형식 변경','Set a size limit, resize or convert'));
-    if (id === 'hwp-to-pdf') return taskContent(symbol,
+    if (id === 'hwp-to-pdf') return taskContent(id,
       t('한글 문서 변환','Convert HWP or HWPX'),
       t('미리 보고 PDF·Word·이미지로 저장','Preview and save as PDF, Word or images'));
-    if (id === 'pdf-to-image') return taskContent(symbol, title,
+    if (id === 'pdf-to-image') return taskContent(id, title,
       t('Word·한글·이미지 등으로 변환','Convert to Word, HWPX, images and more'));
-    if (id === 'compress') return taskContent(symbol, title,
+    if (id === 'compress') return taskContent(id, title,
       t('화질이나 목표 용량 지정','Set quality or target size'));
-    if (id === 'merge') return taskContent(symbol, title,
+    if (id === 'merge') return taskContent(id, title,
       t('합칠 문서나 사진을 더 넣기','Add more documents or photos'));
-    return taskContent(symbol, title, description(tool));
+    return taskContent(id, title, description(tool));
   }
   function startSuggested(id) {
     if (!combined || id !== 'workflow') return run(id);
@@ -99,13 +99,13 @@ export function selectionPanel(files, go, clearQuery) {
 
   function directLinks(entries, search) {
     return h('div', { class:'choice-links' }, entries.map(tool =>
-      h('a', { class:'tool-link', href:'#/' + tool.id,
+      h('a', { class:'tool-link desk-tile desk-glass', href:'#/' + tool.id, dataset:{ tone:toneOf(tool) },
         onclick(event) {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
           event.preventDefault();
           if (tool.settings) go(tool.id, files.slice(), new Map([[tool.id, tool.settings]]));
           else run(tool.id);
-        } }, taskContent(tool.icon, search ? toolTitle(tool) : targets.get(tool.id) || toolTitle(tool), description(tool)))));
+        } }, taskContent(tool.id, search ? toolTitle(tool) : targets.get(tool.id) || toolTitle(tool), description(tool)))));
   }
 
   function showTab(key) {
@@ -130,9 +130,8 @@ export function selectionPanel(files, go, clearQuery) {
     }
   }
   function reset() {
-    const heading = !defaults.length && files.length > 1 ? t('함께 할 수 있는 작업','Tasks for all files')
-      : tabs.childElementCount ? t('작업 선택','Choose a task') : t('추천 작업','Suggested tasks');
-    fill(panel, h('div', { class:'choice-head' }, h('h2', null, heading), tabs.childElementCount ? tabs : null), area);
+    const title = heading || (files.length > 1 ? t('함께 할 수 있는 작업','Tasks for all files') : t('추천 작업','Suggested tasks'));
+    fill(panel, h('div', { class:'choice-head' }, h('h2', null, title), tabs.childElementCount ? tabs : null), area);
     showTab(current);
   }
   reset();
