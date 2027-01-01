@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg?v=7" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link id="fileply-web-font" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/app.css?v=104">
+<link rel="stylesheet" href="css/app.css?v=105">
 <link rel="stylesheet" href="css/t-organize.css?v=32">
 <link rel="stylesheet" href="css/t-layout.css?v=2">
 <link rel="stylesheet" href="css/t-editor.css?v=75">
@@ -66,6 +66,7 @@
 <link rel="stylesheet" href="css/t-editor-measure.css?v=1">
 <link rel="stylesheet" href="css/t-editor-roster.css?v=1">
 <link rel="stylesheet" href="css/t-hwp-edit.css?v=2">
+<script defer src="js/copyright.js?v=1"></script>
 </head>
 <body>
 <a class="skip-link" href="#app">본문으로 이동</a>
@@ -118,13 +119,12 @@
   <div class="foot-in">
     <div class="foot-brand">
       <img src="favicon.svg?v=7" width="20" height="20" alt="">
-      <small lang="en" translate="no">© 2026 fileply. All rights reserved. <span>Developed by KKH.</span></small>
+      <small lang="en" translate="no">© <time id="copyright-year"></time> Fileply. All rights reserved.</small>
     </div>
     <div class="foot-links">
       <button id="install-app" class="text-button" type="button" hidden></button>
       <button id="offline-state" class="text-button" type="button" aria-haspopup="dialog"></button>
       <a class="privacy-link" href="about/ko.html#privacy" target="_blank" rel="noopener">개인정보 안내</a>
-      <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
     </div>
   </div>
 </footer>
@@ -136,11 +136,11 @@
     "./js/tools/image-mosaic.js": "./js/tools/image-mosaic.js?v=110",
     "./js/tools/password.js": "./js/tools/password.js?v=109",
     "./js/tools/image-convert.js": "./js/tools/image-convert.js?v=108",
-    "./js/lang-zh-tw.js": "./js/lang-zh-tw.js?v=129",
-    "./js/lang-zh-cn.js": "./js/lang-zh-cn.js?v=129",
+    "./js/lang-zh-tw.js": "./js/lang-zh-tw.js?v=130",
+    "./js/lang-zh-cn.js": "./js/lang-zh-cn.js?v=130",
     "./js/tools/_ocr-languages.js": "./js/tools/_ocr-languages.js?v=105",
     "./js/lang.js": "./js/lang.js?v=106",
-    "./js/lang-ja.js": "./js/lang-ja.js?v=129",
+    "./js/lang-ja.js": "./js/lang-ja.js?v=130",
     "./js/tools/_excel-values.js": "./js/tools/_excel-values.js?v=100",
     "./js/tools/_folder-jobs.js": "./js/tools/_folder-jobs.js?v=107",
     "./js/tools/archive-create.js": "./js/tools/archive-create.js?v=107",
@@ -294,6 +294,6 @@
   }
 }
 </script>
-<script type="module" src="js/app.js?v=232"></script>
+<script type="module" src="js/app.js?v=233"></script>
 </body>
 </html>

@@ -343,7 +343,6 @@ details.help[open] summary::before{content:"− "}
 }
 .stamp-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 14px;padding:12px 16px 18px;color:#616168;font-size:12px}
 .stamp-links small{font-size:inherit;letter-spacing:normal;text-align:center}
-.stamp-links small span{display:inline-block}
 .stamp-links a{display:inline-flex;align-items:center;min-height:36px;color:inherit;text-decoration:none}
 .stamp-links a:hover{text-decoration:underline}
 </style>
@@ -379,6 +378,7 @@ input[type=range]{accent-color:var(--action)}
 </style>
 <style>html[lang=en] body{word-break:normal;letter-spacing:normal}html[lang=en] .tabs{flex-wrap:wrap}html[lang=en] .btn{white-space:normal;height:auto;min-height:36px}</style>
 <style>@media(max-width:860px),(pointer:coarse){body .inp:not(.big){font-size:16px!important;min-width:0;min-height:42px}}</style>
+<script defer src="../js/copyright.js?v=1"></script>
 </head>
 <body>
 
@@ -700,9 +700,8 @@ input[type=range]{accent-color:var(--action)}
 </div>
 
 <footer class="stamp-links">
-      <small lang="en" translate="no">© 2026 fileply. All rights reserved. <span>Developed by KKH.</span></small>
+      <small lang="en" translate="no">© <time id="copyright-year"></time> Fileply. All rights reserved.</small>
       <a class="privacy-link" href="../about/ko.html#privacy" target="_blank" rel="noopener">개인정보 안내</a>
-      <a class="issue-link" href="https://github.com/WEB-0/fileply/issues" target="_blank" rel="noopener noreferrer">오류 신고</a>
 </footer>
 
 <dialog id="documentDialog" aria-labelledby="documentTitle">
@@ -926,7 +925,6 @@ const stampWords = {
   "크기와 색이 어떻게 보이는지": "check the size and color",
   "확인하는 화면입니다. 도장이 칸을 넘치면 왼쪽에서 도장 크기를 줄여 보세요.": ". Reduce seal size if it overlaps the box.",
   "개인정보 안내": "Privacy",
-  "오류 신고": "Report an issue",
   "처음 화면으로": "Home",
   "먹색": "Ink",
   "파랑": "Blue",

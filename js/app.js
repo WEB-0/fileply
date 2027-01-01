@@ -282,7 +282,6 @@ if (english) {
   document.querySelector('.top-nav').setAttribute('aria-label', localize('Main navigation'));
   document.querySelector('.privacy-link').href = 'about/#privacy';
   document.querySelector('.privacy-link').textContent = localize('Privacy');
-  document.querySelector('.issue-link').textContent = localize('Report an issue');
 } else {
   about.href = 'about/ko.html';
 }

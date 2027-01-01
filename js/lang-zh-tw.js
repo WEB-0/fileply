@@ -592,7 +592,6 @@ export default {
   "Install": "安裝",
   "Installed": "已安裝",
   "Could not install. Check your connection and free space.": "安裝失敗。請檢查網路連線與可用空間。",
-  "Report an issue": "報告問題",
   "Open-source licenses": "開放原始碼授權",
   "HWP engine: ": "HWP 引擎：",
   "This product was developed with reference to Hancom’s public documentation of the Hangul document file format (.hwp).": "本產品參考 Hancom 公開的 Hangul 文件檔案格式（.hwp）文件開發。",
