@@ -139,7 +139,7 @@ For a scan without text, press **Read text and convert**. The same goes for a sc
 
 ### PDF cleanup, splitting and text edits
 
-Review blank and duplicate candidates in [Organize PDF](https://fileply.kr/?lang=en#/organize). [Split PDF](https://fileply.kr/?lang=en#/split) can start a file at an ID, a name, a title or a custom label. Confirm page boundaries and filenames, particularly where no text matches. Scans may require OCR. [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) can replace or delete selected text on supported pages. Replacement fonts, reading order, forms and signatures may differ. Scans and complex layouts may be read-only.
+Review blank and duplicate candidates in [Organize PDF pages](https://fileply.kr/?lang=en#/organize). [Split PDF](https://fileply.kr/?lang=en#/split) can start a file at an ID, a name, a title or a custom label. Confirm page boundaries and filenames, particularly where no text matches. Scans may require OCR. [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) can replace or delete selected text on supported pages. Replacement fonts, reading order, forms and signatures may differ. Scans and complex layouts may be read-only.
 
 In [Edit PDF](https://fileply.kr/?lang=en#/edit), open a document, start with a blank A4 page or try the sample worksheet.
 

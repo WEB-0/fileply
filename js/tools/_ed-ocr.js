@@ -278,7 +278,7 @@ export async function recognizePage(doc, pageNo, { lang = defaultModel, signal, 
     const { turn, lines: read } = await (flat ? readTables(flat, look) : upright());
     // What is edited runs across the page, so a page has to stand upright first.
     if (turn) {
-      throw new UserError(t('이 쪽은 옆으로 눕거나 거꾸로 놓여 있습니다. ‘쪽 회전’ 도구로 바로 세워 저장한 뒤, 그 파일을 열어 주세요.',
+      throw new UserError(t('이 쪽은 옆으로 눕거나 거꾸로 놓여 있습니다. ‘페이지 회전’ 도구로 바로 세워 저장한 뒤, 그 파일을 열어 주세요.',
         'This page lies on its side or upside down. Turn it with the Rotate pages tool, then open the saved file.'));
     }
     check(signal);

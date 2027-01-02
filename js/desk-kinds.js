@@ -55,20 +55,20 @@ const pdf = {
   paged: true,
   usesEngine: format => format === 'hwpx',
   tasks(files) {
-    const pages = ['organize', 'pages', uiText('쪽 정리'), uiText('순서·회전·삭제')];
+    const pages = ['organize', 'pages', uiText('페이지 선택 편집'), uiText('펼쳐 놓고 옮기고 지우기')];
     if (files.length === 1) return [
       ['edit', 'sign', uiText('편집·서명'), uiText('글자·서명 넣기')],
+      pages,
       ['merge', 'merge', uiText('PDF 합치기'), uiText('여러 파일을 하나로')],
       ['split', 'split', uiText('PDF 추출'), uiText('쪽 나누기')],
       shrink('compress'),
-      pages,
       ['ocr', 'ocr', uiText('글자 인식'), uiText('스캔본을 글자로')],
       ['protect', 'lock', uiText('암호 설정'), uiText('걸기·풀기')],
     ];
     return [
       ['merge', 'merge', uiText('PDF 합치기'), uiText`${files.length}개를 PDF 하나로`],
-      shrink('compress'),
       pages,
+      shrink('compress'),
       ['workflow', 'shrink', uiText('합치고 줄이기'), uiText('5MB 이하 하나로'), { product: 'bounded', limitMB: 5 }],
       files.length === 2 ? compare('compare') : ['share-check', 'check', uiText('공유 전 검사'), uiText('개인정보 확인')],
       rename,

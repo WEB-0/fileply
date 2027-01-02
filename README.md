@@ -6,7 +6,7 @@
 
 **[Fileply 열기](https://fileply.kr/?lang=ko)** · [사용 영상 보기](https://fileply.kr/about/ko.html#pdf-split) · [PC 앱 다운로드](https://fileply.kr/?lang=ko&install=1)
 
-[![PDF 쪽 추출 영상 보기. 60쪽짜리 자료집에서 다섯 쪽을 선택한 장면입니다.](docs/tour-pages-ko.png)](https://fileply.kr/about/ko.html#pdf-split)
+[![PDF 페이지 추출 영상 보기. 60쪽짜리 자료집에서 다섯 쪽을 선택한 장면입니다.](docs/tour-pages-ko.png)](https://fileply.kr/about/ko.html#pdf-split)
 
 ## 영상으로 따라 하기
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | [단축키로 파일 열기](https://fileply.kr/about/ko.html#shortcut) | Windows 파일 탐색기나 Mac Finder에서 `보고서.pdf`를 선택하고 <kbd>/</kbd>를 눌러 **PDF 편집**을 엽니다. | [PC 앱 설치](https://fileply.kr/?lang=ko&install=1) |
 | [신청서에서 연락처 가리기](https://fileply.kr/about/ko.html#redact) | 전화번호 전체를 드래그해 가린 뒤 원본과 저장본을 비교합니다. | [개인정보 가리기](https://fileply.kr/?lang=ko#/redact) |
-| [60쪽 중 5쪽만 뽑기](https://fileply.kr/about/ko.html#pdf-split) | 12·15·28·43·57쪽을 차례로 고르고 **선택한 5쪽만 저장**을 누릅니다. | [쪽 추출](https://fileply.kr/?lang=ko#/extract-pages) |
+| [60쪽 중 5쪽만 뽑기](https://fileply.kr/about/ko.html#pdf-split) | 12·15·28·43·57쪽을 차례로 고르고 **선택한 5쪽만 저장**을 누릅니다. | [페이지 추출](https://fileply.kr/?lang=ko#/extract-pages) |
 | [안내문 출발 시간 고치기](https://fileply.kr/about/ko.html#pdf-edit) | 파란 테두리 안의 **14:00**을 **15:00**으로 바꿉니다. **적용**을 누르고 수정본을 저장합니다. | [PDF 원문 수정](https://fileply.kr/?lang=ko#/pdf-text-edit) |
 | [사진 3장을 각각 500KB 이하로 줄이기](https://fileply.kr/about/ko.html#compress) | 한 장당 목표 용량을 **500KB**로 설정합니다. 압축 후 각 파일의 크기를 확인하고 ZIP으로 받습니다. | [이미지 용량 줄이기](https://fileply.kr/?lang=ko#/image-compress) |
 
@@ -31,7 +31,7 @@
 | 한글 용량 줄이기, 문구 교체, 그림·표 추출, 문서 나누기 | [한글 문서 관리](https://fileply.kr/?lang=ko#/hwp-manage) |
 | 선택한 폴더에서 오래된 임시 파일과 중복 파일 확인하기 | [저장 공간 정리 (베타)](https://fileply.kr/?lang=ko#/cleaner) |
 | 활동 사진과 설명을 한글 문서나 PDF에 배치하기 | [사진대지 만들기](https://fileply.kr/?lang=ko#/photo-report) |
-| 빈 쪽과 중복 쪽을 검토하고 학번·이름별로 나누기 | [PDF 쪽 정리](https://fileply.kr/?lang=ko#/organize) · [PDF 나누기](https://fileply.kr/?lang=ko#/split) |
+| 빈 쪽과 중복 쪽을 검토하고 학번·이름별로 나누기 | [PDF 페이지 선택 편집](https://fileply.kr/?lang=ko#/organize) · [PDF 나누기](https://fileply.kr/?lang=ko#/split) |
 | 기존 PDF 글자 선택 후 수정 또는 삭제하기 | [PDF 원문 수정](https://fileply.kr/?lang=ko#/pdf-text-edit) |
 | 사진 배경을 지우거나 작은 이미지를 3배 확대하기 | [배경 제거](https://fileply.kr/?lang=ko#/ai-cutout) · [화질 개선](https://fileply.kr/?lang=ko#/ai-enhance) |
 | 한글·사진·PDF를 제출 순서대로 묶고 용량 맞추기 | [여러 작업 이어서 실행](https://fileply.kr/?lang=ko#/workflow) |

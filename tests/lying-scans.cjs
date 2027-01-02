@@ -193,7 +193,7 @@ const base = process.argv[2] || 'http://127.0.0.1:4173/';
     assert.match(others.photos[0], /^Yearly report\nPart a tells/);
     assert.deepEqual([...new Set(others.photos)], [others.photos[0]]);
     assert.equal(others.editor[0], 'Yearly report');
-    for (const message of others.editor.slice(1)) assert.match(message, /옆으로 눕거나 거꾸로 놓여 있습니다.*‘쪽 회전’/);
+    for (const message of others.editor.slice(1)) assert.match(message, /옆으로 눕거나 거꾸로 놓여 있습니다.*‘페이지 회전’/);
     assert.deepEqual(errors, []);
     console.log('Scans on their side or upside down: text, Word, Excel, slides, searchable PDF, photos and the editor passed');
   } finally { await browser.close(); }

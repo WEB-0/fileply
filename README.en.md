@@ -28,7 +28,7 @@ To use your own files, select **Choose files** or drag them onto the page. Paste
 | Edit text, formatting and tables without Hangul installed | [Edit HWP & HWPX](https://fileply.kr/?lang=en#/hwp-edit) |
 | Compress Hangul documents, replace text, extract images and tables, or split a document | [Manage HWP & HWPX](https://fileply.kr/?lang=en#/hwp-manage) |
 | Arrange photos and captions in HWPX or PDF | [Photo report](https://fileply.kr/?lang=en#/photo-report) |
-| Check blank or duplicate pages and split by name or ID | [Organize PDF](https://fileply.kr/?lang=en#/organize) · [Split PDF](https://fileply.kr/?lang=en#/split) |
+| Check blank or duplicate pages and split by name or ID | [Organize PDF pages](https://fileply.kr/?lang=en#/organize) · [Split PDF](https://fileply.kr/?lang=en#/split) |
 | Select existing text and change or remove it | [Edit PDF text](https://fileply.kr/?lang=en#/pdf-text-edit) |
 | Remove a background or enlarge a small image 3× | [Remove background](https://fileply.kr/?lang=en#/ai-cutout) · [Enhance](https://fileply.kr/?lang=en#/ai-enhance) |
 | Fit several pages on each sheet and number the finished sheets | [Combine tasks](https://fileply.kr/?lang=en#/workflow) |

@@ -827,7 +827,7 @@ async function selectPageRange(PDFDocument) {
       el.getAttribute('aria-selected') === 'true' ? [i + 1] : []).join(',');
     button('순서 뒤집기').click();
     button('짝수').click();
-    check(selected() === '2,4' && button('범위 선택'), '쪽 정리에서 범위 선택 열기');
+    check(selected() === '2,4' && button('범위 선택'), '페이지 선택 편집에서 범위 선택 열기');
     button('범위 선택').click();
     const field = () => document.querySelector('.modal-box textarea');
     const apply = () => document.querySelector('.modal-box .btn-primary');

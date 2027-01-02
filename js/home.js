@@ -1,11 +1,11 @@
 import { searchCatalog, sectionsFor } from './catalog.js';
 import { english, uiText, localize } from './lang.js';
 // 홈과 도구 목록은 같은 검색·분류 상태를 사용합니다.
-import { TOOLS, SHORTCUTS, getTool, toolTitle } from './registry.js';
+import { TOOLS, getTool, toolTitle } from './registry.js';
 import { h, fill, icon, joined } from './core/dom.js';
 import { groupArt } from './core/desk-art.js';
 import { toolIcon } from './core/tool-icons.js';
-import { directory, groupFor, listed, partsOf, toneOf } from './groups.js';
+import { directory, groupFor, listed, partsOf, quickTools, toneOf } from './groups.js';
 import { startPanel } from './start.js';
 import { shelf } from './core/shelf.js';
 import { savedTasks } from './core/presets.js';
@@ -261,7 +261,7 @@ export function renderHome(app, mode, { isFav, toggleFav, go, group, title, find
     const pinned = favorites || homeSection === 'favorites';
     const past = history || homeSection === 'recent';
     const options = past ? recentTools()
-      : homeSection === 'quick' ? SHORTCUTS.map(getTool).filter(Boolean) : TOOLS;
+      : homeSection === 'quick' ? quickTools() : TOOLS;
     if (switcher) {
       switcher.hidden = !homeSection;
       label.hidden = count.hidden = !!homeSection;

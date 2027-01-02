@@ -310,13 +310,13 @@ function animateSplit(root) {
 export const tours = {
   'pdf-split': {
     title:t('60쪽 중 5쪽만 뽑기','Pick 5 of 60 pages'),
-    intro:t('‘쪽 추출’로 필요한 쪽만 골라 PDF 한 개로 저장해 보세요.','Use Extract pages to save just the pages you need in one PDF.'),
+    intro:t('‘페이지 추출’로 필요한 쪽만 골라 PDF 한 개로 저장해 보세요.','Use Extract pages to save just the pages you need in one PDF.'),
     steps:[
       t('아래로 스크롤해 원하는 쪽을 찾으세요.','Scroll down to find the pages you need.'),
       t('12, 15, 28, 43, 57쪽을 차례로 선택하세요.','Select pages 12, 15, 28, 43 and 57.'),
       t('‘선택한 5쪽만 저장’을 누르세요.','Click Save 5 selected pages.'),
     ],
-    link:t('쪽 추출하기','Extract pages'), tool:'extract-pages',
+    link:t('페이지 추출하기','Extract pages'), tool:'extract-pages',
     film:split, animate:animateSplit, cuts:[1870,8980], frames:[1760,8930,12000],
   },
   'pdf-edit': {

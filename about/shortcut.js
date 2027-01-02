@@ -1,4 +1,4 @@
-import { tours } from './tours.js?v=2';
+import { tours } from './tours.js?v=3';
 import { mobile, system, labelShortcut } from '../js/platform.js';
 
 const root = document.querySelector('#shortcut');
@@ -57,7 +57,7 @@ function illustration(mac) {
         <strong>${text('작업 선택', 'Choose a task')}</strong>
         <div class="sc-selected">${documentIcon}<b>${file}</b><small>2.4 MB</small></div>
         <div class="sc-action">${icon('m4 17-1 4 4-1L20 7q2-2 0-4-2-2-4 0Zm10-11 4 4')}${edit}${arrow}</div>
-        <div class="sc-action">${grid}${text('PDF 쪽 정리', 'Organize pages')}${arrow}</div>
+        <div class="sc-action">${grid}${text('PDF 페이지 선택 편집', 'Organize PDF pages')}${arrow}</div>
       </div>
     </div>
     <div class="sc-ripple"></div>

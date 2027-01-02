@@ -40,7 +40,7 @@ export const CATEGORIES = [
 const part = (...categories) => ({ title: CATEGORIES.find(c => c.id === categories[0]).title, categories });
 export const MENU = [
   { id: 'pdf', icon: 'layers', title: 'PDF',
-    parts: [part('organize'), part('edit'), { title: t('변환', 'Convert'), categories: ['from-pdf', 'to-pdf'] },
+    parts: [part('edit'), part('organize'), { title: t('변환', 'Convert'), categories: ['from-pdf', 'to-pdf'] },
       part('security'), part('optimize'), part('view')],
     hint: t('합치기, 나누기, 편집, 변환, 보안', 'Merge, split, edit, convert and protect') },
   { id: 'hangul', icon: 'hwp', title: uiText('한글'), parts: [part('hangul')],
@@ -57,16 +57,19 @@ export const MENU = [
 ];
 
 export const TOOLS = [
+  // ── 가장 먼저 보일 도구 ──
+  { id: 'edit', mod: 'editor', cat: 'edit', icon: 'edit', title: uiText('PDF 편집'), desc: t('원문·스캔 글자 수정, 도형 추가, 양식 인식과 개인별 PDF 만들기', 'Edit text and scans, draw, detect fields and personalize PDFs'), kw: '편집 글쓰기 텍스트 도형 그리기 주석 원문 측정 축척 거리 면적 레이어 명단 메일머지 입력칸 체크박스 양식 자동 인식 스캔 글자 수정 OCR scan edit layers measure pdf forms mail merge' },
+
   // ── 정리 ──
   { id: 'official-rename', cat: 'formats', also: ['hangul'], icon: 'files', title: english ? localize('Clean up official document names') : '공문 파일명 정리', desc: english ? localize('Remove leading and trailing Korean document stamps') : '제목 앞뒤의 발신부서와 문서번호를 한꺼번에 제거', kw: 'hox odt 자동 문서정보 문서번호 발신부서 공문용 공문파일 공문서 파일명 이름 변경 제목 정리 업무관리 공람 본문 첨부 붙임 시행문 저장 형식 소괄호 대괄호 official document rename' },
   { id: 'batch-rename', cat: 'formats', also: ['organize', 'hangul'], icon: 'files', title: english ? localize('Batch rename files') : '파일 이름 일괄 변경', desc: english ? localize('Cut a range picked in one name, or find and replace') : '대표 파일에서 범위를 골라 지우거나 찾아 바꾸기', kw: '파일명 파일이름 일괄변경 이름바꾸기 제목 앞뒤 삭제 접두사 접미사 구분자 자르기 바꾸기 rename filenames trim remove prefix suffix replace' },
   { id: 'batch-convert', also: ['hangul', 'from-pdf', 'image', 'formats'], cat: 'to-pdf', icon: 'swap', title: uiText('파일별 일괄 변환'), desc: uiText('한글·PDF·사진을 각각 원하는 형식으로'), kw: '한컴 HWP HWPX HEIC jpg png webp zip 묶음 여러 파일 동시 개별 일괄 변환 batch convert mixed files formats' },
+  { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 페이지 선택 편집'), desc: t('펼쳐 놓고 옮기고 지우고 수정하기', 'See every page at once to reorder, delete or rotate'), kw: '쪽 정리 구성 편집 순서 변경 바꾸기 정렬 삽입 빈 쪽 중복 페이지 찾기 자동 정리 제거 스캔 organize duplicates blank' },
+  { id: 'extract-pages', mod: 'organize', preset: { mode: 'extract' }, cat: 'organize', icon: 'extract', title: uiText('페이지 추출'), desc: uiText('고른 쪽만 새 PDF로 저장'), kw: '쪽 추출 뽑기 extract' },
+  { id: 'delete-pages', mod: 'organize', preset: { mode: 'delete' }, cat: 'organize', icon: 'trash', title: uiText('페이지 삭제'), desc: uiText('필요 없는 쪽 지우기'), kw: '쪽 삭제 제거 지우기 빈 중복 delete' },
+  { id: 'rotate-pages', mod: 'organize', preset: { mode: 'rotate' }, cat: 'organize', icon: 'rotate', title: uiText('페이지 회전'), desc: uiText('누운 쪽을 바로 세우기'), kw: '쪽 회전 돌리기 rotate 가로 세로' },
   { id: 'merge', also: ['hangul'], cat: 'organize', icon: 'merge', title: uiText('PDF 합치기'), desc: uiText('PDF·한글·사진을 한 파일로'), kw: 'hwp hwpx 한컴 사진 병합 결합 붙이기 묶기 양면 스캔 앞면 뒷면 교차 번갈아 merge interleave' },
   { id: 'split', cat: 'organize', icon: 'split', title: uiText('PDF 나누기'), desc: t('내용·쪽 수·범위·책갈피로 분할', 'Split by content, count, range or bookmark'), kw: '분할 쪼개기 학번 성명 이름 제목 내용 기준 자동 분할 split by content text names' },
-  { id: 'organize', cat: 'organize', icon: 'grid', title: uiText('PDF 쪽 정리'), desc: t('빈 쪽·중복 쪽 찾기, 순서 변경과 회전', 'Find blank or duplicate pages, reorder and rotate'), kw: '페이지 구성 편집 순서 정렬 삽입 빈 쪽 중복 페이지 자동 정리 제거 스캔 organize duplicates blank' },
-  { id: 'extract-pages', mod: 'organize', preset: { mode: 'extract' }, cat: 'organize', icon: 'extract', title: uiText('쪽 추출'), desc: uiText('고른 쪽만 새 PDF로 저장'), kw: '페이지 추출 뽑기 extract' },
-  { id: 'delete-pages', mod: 'organize', preset: { mode: 'delete' }, cat: 'organize', icon: 'trash', title: uiText('쪽 삭제'), desc: uiText('필요 없는 쪽 지우기'), kw: '페이지 삭제 제거 지우기 delete' },
-  { id: 'rotate-pages', mod: 'organize', preset: { mode: 'rotate' }, cat: 'organize', icon: 'rotate', title: uiText('쪽 회전'), desc: uiText('누운 쪽을 바로 세우기'), kw: '페이지 회전 돌리기 rotate 가로 세로' },
   { id: 'nup', cat: 'organize', icon: 'nup', title: uiText('모아 찍기'), desc: uiText('한 장에 2·4·6·9쪽씩 담기'), kw: '한 장당 페이지 수 n-up 다쪽 인쇄 분할 인쇄 문서 축소' },
   { id: 'booklet', cat: 'organize', icon: 'book', title: uiText('소책자 만들기'), desc: uiText('반으로 접어 묶는 책자 순서로 배치'), kw: '책자 제본 문집 booklet 중철' },
   { id: 'poster', cat: 'organize', icon: 'poster', title: uiText('포스터 나눠 찍기'), desc: uiText('한 쪽을 A4 여러 장으로 크게'), kw: '포스터 인쇄 확대 대형 분할 게시물 환경미화' },
@@ -74,7 +77,6 @@ export const TOOLS = [
   { id: 'bookmarks', cat: 'organize', icon: 'bookmark', title: uiText('책갈피(목차) 넣기'), desc: uiText('누르면 이동하는 목차 만들기'), kw: '북마크 목차 outline 개요' },
 
   // ── 편집 ──
-  { id: 'edit', mod: 'editor', cat: 'edit', icon: 'edit', title: uiText('PDF 편집'), desc: t('원문·스캔 글자 수정, 도형 추가, 양식 인식과 개인별 PDF 만들기', 'Edit text and scans, draw, detect fields and personalize PDFs'), kw: '편집 글쓰기 텍스트 도형 그리기 주석 원문 측정 축척 거리 면적 레이어 명단 메일머지 입력칸 체크박스 양식 자동 인식 스캔 글자 수정 OCR scan edit layers measure pdf forms mail merge' },
   { id: 'pdf-text-edit', cat: 'edit', icon: 'edit', title: t('PDF 원문 수정', 'Edit PDF text'), desc: t('기존 글자를 선택해 바꾸거나 삭제', 'Select existing text to replace or remove'), kw: '편집 원본 내용 글자 바꾸기 문구 텍스트 수정 원문 편집 text replace' },
   { id: 'fill', mod: 'editor', preset: { tool: 'text' }, cat: 'edit', icon: 'form', title: uiText('양식에 글자 채우기'), desc: uiText('신청서·서식 PDF에 바로 입력'), kw: 'PDF 작성 서식 채우기 신청서 입력 fill form' },
   { id: 'annotate', mod: 'editor', preset: { tool: 'highlight' }, cat: 'edit', icon: 'highlight', title: uiText('형광펜·필기'), desc: uiText('밑줄 긋고 손글씨로 메모'), kw: '주석 달기 형광펜 밑줄 필기 펜 annotate' },
@@ -231,8 +233,8 @@ export const TOOLS = [
 ];
 
 export const SHORTCUTS = [
-  'merge', 'compress', 'hwp-to-pdf', 'image-compress',
-  'batch-convert', 'video-edit', 'archive-open', 'redact',
+  'edit', 'organize', 'merge', 'compress',
+  'hwp-to-pdf', 'image-compress', 'video-edit', 'redact',
 ];
 
 const byId = new Map(TOOLS.map(t => [t.id, t]));

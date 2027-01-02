@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOLS, CATEGORIES, MENU, getTool } from '../js/registry.js';
-import { directory, groups, groupFor, headingOf, modeOf, partsOf, placeOf } from '../js/groups.js';
+import { directory, groups, groupFor, headingOf, modeOf, partsOf, placeOf, quickTools } from '../js/groups.js';
 
 test('every operation has exactly one entry in the directory', () => {
   const grouped = groups.flatMap(group => group.items.map(item => item.id));
@@ -42,6 +42,13 @@ test('a group shows each of its tools once under its headings, its own ones firs
     }
   }
   // The tasks that people look for most open each list.
-  for (const [id, first] of [['organize', 'merge'], ['edit', 'edit'], ['optimize', 'compress'], ['view', 'viewer'],
+  for (const [id, first] of [['organize', 'organize'], ['edit', 'edit'], ['optimize', 'compress'], ['view', 'viewer'],
     ['image', 'image-compress'], ['hangul', 'hwp-edit'], ['cad', 'model-viewer']]) assert.equal(directory(id)[0].id, first);
+  // Editing and signing leads the PDF tools, then the tool for pages.
+  assert.deepEqual(partsOf(MENU[0], directory('pdf')).slice(0, 2).map(part => part.tools[0].id), ['edit', 'organize']);
+  // The same two open the first page, which has two full rows of four.
+  const quick = quickTools();
+  assert.deepEqual(quick.slice(0, 2).map(tool => tool.title), ['PDF 편집·서명', 'PDF 페이지 선택 편집']);
+  assert.equal(quick.length, 8);
+  assert.equal(quick.at(-1).title, '개인정보 가리기');
 });

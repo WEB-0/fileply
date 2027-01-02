@@ -15,7 +15,7 @@ export function bundles() {
       label: 'PDF · PowerPoint · Excel',
       mb: 5.2,
       help: t(
-        '합치기, 나누기, 쪽 정리, 이미지·Word·PPTX·Excel·TXT 내보내기',
+        '합치기, 나누기, 페이지 선택 편집, 이미지·Word·PPTX·Excel·TXT 내보내기',
         'Merge, split, organize, export to images, Word, PPTX, Excel and TXT',
       ),
       urls: [

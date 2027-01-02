@@ -1,7 +1,7 @@
 import { reviewPages } from './_po-analysis.js';
 import { english, localize, uiText } from '../lang.js';
-// PDF 쪽 정리 — 순서 바꾸기·회전·삭제·복제·끼워 넣기
-// ‘쪽 추출’·‘쪽 삭제’·‘쪽 회전’ 도구도 이 화면을 씁니다(preset.mode 로 구분).
+// PDF 페이지 선택 편집 — 순서 바꾸기·회전·삭제·복제·끼워 넣기
+// ‘페이지 추출’·‘페이지 삭제’·‘페이지 회전’ 도구도 이 화면을 씁니다(preset.mode 로 구분).
 import { ACCEPT, baseName, padNum, isPdfFile, filterAccept, describeError, UserError, tick } from '../core/files.js';
 import { h, fill, icon, toast, modal } from '../core/dom.js';
 import { openDoc, renderPage, loadPdf, newPdf, savePdf, canvasBlob, embedCanvas, readOutline, setOutline, parsePages, formatPages, PAPER } from '../core/pdf.js';
@@ -10,7 +10,7 @@ import { queue, dropzone, progressBox, withProgress, showResult } from '../core/
 
 const t = (ko, en) => english ? localize(en) : ko;
 const MODES = {
-  organize: { suffix: uiText('정리'), drop: uiText('정리할 PDF를 골라 주세요'), hint: uiText('쪽을 끌어서 순서를 바꾸고, 돌리고, 지우고, 다른 파일을 끼워 넣을 수 있습니다.') },
+  organize: { suffix: uiText('정리'), drop: uiText('쪽을 편집할 PDF를 골라 주세요'), hint: uiText('쪽을 끌어서 순서를 바꾸고, 돌리고, 지우고, 다른 파일을 끼워 넣을 수 있습니다.') },
   extract: { suffix: uiText('추출'), drop: uiText('쪽을 뽑아낼 PDF를 골라 주세요'), hint: uiText('남길 쪽을 눌러서 고르세요. 고른 쪽만 새 PDF로 저장합니다.') },
   delete: { suffix: uiText('삭제'), drop: uiText('쪽을 지울 PDF를 골라 주세요'), hint: uiText('지울 쪽을 눌러서 고르세요. 고른 쪽을 뺀 나머지를 저장합니다.') },
   rotate: { suffix: uiText('회전'), drop: uiText('쪽을 돌릴 PDF를 골라 주세요'), hint: uiText('돌릴 쪽을 고른 뒤 회전 단추를 누르세요. 아래 단추로 전체를 한꺼번에 돌릴 수도 있습니다.') },
@@ -38,7 +38,7 @@ export default {
   help: [
     uiText('PDF를 넣으면 모든 쪽이 작은 그림으로 펼쳐집니다. 여러 파일이나 이미지도 함께 넣을 수 있어요.'),
     uiText('쪽을 눌러 고르고(Shift+누르기: 범위), 끌어서 순서를 바꾸거나 위쪽 단추로 돌리고 지웁니다. 잘못했으면 ‘되돌리기’.'),
-    t('쪽 정리에서는 ‘빈 쪽·중복 쪽 찾기’를 눌러 정리할 쪽을 확인하고 골라 지울 수 있습니다.', 'In Organize, find blank and duplicate pages, review the suggestions and remove only the pages you choose.'),
+    t('‘편집’ 탭에서는 ‘빈 쪽·중복 쪽 찾기’를 눌러 정리할 쪽을 확인하고 골라 지울 수 있습니다.', 'In Organize, find blank and duplicate pages, review the suggestions and remove only the pages you choose.'),
     uiText('아래 저장 단추를 눌러 새 PDF로 내려받습니다. 원본 파일은 바뀌지 않습니다.'),
   ],
 

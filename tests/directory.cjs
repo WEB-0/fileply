@@ -50,7 +50,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         assert.equal(await p.locator('.tool-pane .tool-icon').count(), tools.length);
       }
       // Addresses from before the groups open the group at their heading.
-      for (const [old, hash, part] of [['organize','pdf',''], ['security','pdf','security'], ['to-pdf','pdf','from-pdf'],
+      for (const [old, hash, part] of [['edit','pdf',''], ['organize','pdf','organize'], ['security','pdf','security'], ['to-pdf','pdf','from-pdf'],
         ['formats','other',''], ['make','other','make'], ['cad','cad',''], ['image','image','']]) {
         await p.goto(url + '?lang=' + lang + '&dev#/tools/' + old);
         await p.waitForSelector('.top-nav a[aria-current][href="#/tools/' + hash + '"]');

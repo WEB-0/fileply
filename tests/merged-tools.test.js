@@ -82,6 +82,14 @@ test('tools are still found by the names of their old groups and tabs', () => {
   }
 });
 
+test('the page tool and its tabs come first for what they are called now and were called before', () => {
+  for (const [query, id] of [['PDF 쪽 정리', 'organize'], ['쪽 추출', 'extract-pages'], ['쪽 삭제', 'delete-pages'], ['쪽 회전', 'rotate-pages'],
+    ['페이지 선택', 'organize'], ['페이지 순서 바꾸기', 'organize'], ['빈 쪽 찾기', 'organize'], ['페이지 추출', 'extract-pages'],
+    ['페이지 회전', 'rotate-pages'], ['빈 페이지 삭제', 'delete-pages']]) {
+    assert.equal(searchCatalog(TOOLS, query)[0]?.id, id, query);
+  }
+});
+
 test('a search with Korean particles finds what it means, and only when nothing has those words', () => {
   for (const [query, id] of [['PDF를 한글로', 'pdf-to-hwpx'], ['한글을 PDF로', 'hwp-to-pdf'], ['사진을 한글로', 'image-to-hwpx'],
     ['PDF를 워드로', 'pdf-to-docx'], ['PDF를 엑셀로', 'pdf-to-xlsx'], ['동영상을 GIF로', 'video-gif'], ['사진대지를', 'photo-report']]) {

@@ -1,5 +1,5 @@
 import { english, localize } from './lang.js';
-import { getTool, MENU, TOOLS } from './registry.js';
+import { getTool, MENU, SHORTCUTS, TOOLS } from './registry.js';
 
 // A menu entry can have several addressable modes. IDs remain stable in URLs,
 // favorites, recent items and shortcuts. The first mode is the default.
@@ -63,8 +63,8 @@ export const groups = [
     ['hwp-manage','용량 줄이기','Compress'], ['hwp-replace','찾기·바꾸기','Find & replace'],
     ['hwp-extract','그림·표 추출','Images & tables'], ['hwp-merge','합치기','Merge'], ['hwp-split','나누기','Split'],
   ], true),
-  group(t('PDF 쪽 정리', 'Organize PDF pages'), t('빈 쪽·중복 쪽 찾기, 추출, 삭제, 회전', 'Find blank pages and duplicates, extract, delete or rotate'), [
-    ['organize','전체 편집','Organize'], ['extract-pages','추출','Extract'], ['delete-pages','삭제','Delete'], ['rotate-pages','회전','Rotate'],
+  group(t('PDF 페이지 선택 편집', 'Organize PDF pages'), t('펼쳐 놓고 옮기고 지우고 수정하기', 'See every page at once to reorder, delete or rotate'), [
+    ['organize','편집','Organize'], ['extract-pages','추출','Extract'], ['delete-pages','삭제','Delete'], ['rotate-pages','회전','Rotate'],
   ]),
   group(t('PDF 색상·이미지화', 'PDF color & rasterization'), t('흑백, 색 반전, 이미지 PDF로 저장', 'Grayscale, invert or save as an image PDF'), [
     ['grayscale','흑백','Grayscale'], ['invert','색 반전','Invert'], ['rasterize','원래 색','Original colors'],
@@ -187,6 +187,10 @@ export function directory(id) {
   const shared = tool => !!id && !categoriesOf(id).includes(tool.cat);
   return [...entries.values()].sort((a, b) => shared(a) - shared(b) || byOrder(a, b));
 }
+
+/** The quick tools of the first page. A merged one has the name that the list of its category gives it. */
+export const quickTools = () => SHORTCUTS.map(getTool).map(tool => groupFor(tool.id)?.merged
+  ? directory(tool.cat).find(({ id }) => id === tool.id) : tool);
 
 /** The parts of a menu group with the given entries of the directory, each of them once. */
 export function partsOf(group, entries) {
