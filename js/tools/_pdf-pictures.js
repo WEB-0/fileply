@@ -7,7 +7,7 @@ import { addTyped, median, pageItems, spanOf, wordsOf } from './_cv-text.js';
 const DPI = 200;
 
 /** Where the page draws pictures, and whether its text is only there for searching. */
-async function placesOf(page, rotation) {
+export async function placesOf(page, rotation) {
   const { OPS: O, Util } = window.pdfjsLib;
   const { fnArray, argsArray } = await page.getOperatorList();
   const view = page.getViewport({ scale: 1, rotation }), stack = [], places = [];

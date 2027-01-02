@@ -64,7 +64,7 @@ test('tables keep their cells and merged cells', () => {
     [['인건비', 0, 1, 2], ['책임', 1, 1, 1], ['100', 2, 1, 1]],
     [['보|조', 1, 1, 1], ['50/(예정)', 2, 1, 1]],
   ]);
-  assert.deepEqual(blockLines([block]), ['구분\t금액', '인건비\t책임\t100', '\t보|조\t50', '\t\t(예정)']);
+  assert.deepEqual(blockLines([block]), ['구분\t\t금액', '인건비\t책임\t100', '\t보|조\t50', '\t\t(예정)']);
 });
 
 test('captions, boxes, form fields and notes are read where they appear', () => {
@@ -89,7 +89,7 @@ test('text beside an inline table is kept on both sides of it', () => {
 test('text files, web pages and Markdown carry the table', async () => {
   const pages = [read([text('앞', 90, 1), table]), '일반 글\n둘째 줄'];
   const save = async format => (await exportText('문서', pages, format)).text;
-  assert.equal(await save('txt'), '앞\n구분\t금액\n인건비\t책임\t100\n\t보|조\t50\n\t\t(예정)\n\n일반 글\n둘째 줄\n');
+  assert.equal(await save('txt'), '앞\n구분\t\t금액\n인건비\t책임\t100\n\t보|조\t50\n\t\t(예정)\n\n일반 글\n둘째 줄\n');
   const html = await save('html');
   assert.match(html, /<td colspan="2">구분<\/td><td>금액<\/td>/);
   assert.match(html, /<td rowspan="2">인건비<\/td>/);
@@ -98,8 +98,29 @@ test('text files, web pages and Markdown carry the table', async () => {
     '---', '일반 글  \n둘째 줄\n'].join('\n\n'));
 });
 
+const one = (value, col, colSpan, rowSpan=1) => ({ col, colSpan, rowSpan, blocks:[value].flat() });
+
+test('what follows a merged cell stays in its own column', async () => {
+  const block = { widths:[1, 1, 1, 1], rows:[
+    [one('부서', 0, 1, 2), one('참가 인원', 1, 2), one('비고', 3, 1, 2)], [one('학생', 1, 1), one('교직원', 2, 1)],
+    [one('1팀', 0, 1), one('120', 1, 1), one('60', 2, 1), one('버스', 3, 1)], [one('합계', 0, 1), one('180', 1, 2), one('확인', 3, 1)],
+  ] };
+  assert.deepEqual(blockLines([block]), ['부서\t참가 인원\t\t비고', '\t학생\t교직원', '1팀\t120\t60\t버스', '합계\t180\t\t확인']);
+  // None of these rows shows all columns. The third number belongs to both.
+  const uneven = { widths:[1, 1, 1, 1], rows:[[one('가', 0, 2), one('1', 2, 1), one('2', 3, 1)], [one('나', 0, 1), one('3', 1, 1), one('4', 2, 2)]] };
+  assert.deepEqual(blockLines([uneven]), ['가\t\t1\t2', '나\t3\t4']);
+  assert.equal((await exportText('표', [[uneven]], 'md')).text, '| 가 |  | 1 | 2 |\n| --- | --- | --- | --- |\n| 나 | 3 | 4 |  |\n');
+});
+
+test('the cells of an uneven form stand next to each other', () => {
+  const form = { widths:new Array(9).fill(1), rows:[
+    [one('이름', 0, 2), one('김가상', 2, 3), one('생일', 5, 2), one('3월 1일', 7, 2)], [one('주소', 0, 1), one('서울', 1, 8)],
+    [one('학교', 0, 3), one('가상초', 3, 1), one('학년', 4, 2), one('3', 6, 3)], [one('위와 같이 신청합니다.', 0, 9)], [one('서명', 0, 8), one('(인)', 8, 1)],
+  ] };
+  assert.deepEqual(blockLines([form]), ['이름\t김가상\t생일\t3월 1일', '주소\t서울', '학교\t가상초\t학년\t3', '위와 같이 신청합니다.', '서명\t(인)']);
+});
+
 test('Markdown lists the cells of an uneven form and takes framed text out of it', async () => {
-  const one = (value, col, colSpan, rowSpan=1) => ({ col, colSpan, rowSpan, blocks:[value].flat() });
   const form = { widths:[1, 1, 1, 1], rows:[
     [one('형태', 0, 1), one('가', 1, 3)], [one('유형', 0, 1), one('나', 1, 1), one('다', 2, 2)], [one(['본문', '둘째 줄'], 0, 4)],
   ] };

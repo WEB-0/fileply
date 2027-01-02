@@ -363,7 +363,10 @@ const { readFile } = require('node:fs/promises');
     await p.done('hwpx');
     const saved = await last(p, 1), section = i => p.inside(saved, `Contents/section${i}.xml`), text = async i => (await section(i)).replace(/<[^>]*>/g, '');
     assert.match(await text(0), /First page/);
-    for (const part of ['A bold heading', 'Stamp 2026']) assert.ok((await text(1)).includes(part), part);
+    // Of the stamp one sees the first letters only. The page stays text, and the rest of the stamp is not in the file.
+    const notice = await text(1);
+    for (const part of ['A bold heading', 'Sta']) assert.ok(notice.includes(part), part);
+    for (const name of (await p.inside(saved)).filter(name => /\.(xml|txt)$/.test(name))) assert.doesNotMatch((await p.inside(saved, name)).replace(/<[^>]*>/g, ''), /Stam|2026/, name);
     assert.match(await section(1), /<hp:pagePr [^>]*width="55500" height="80200"/);
     // Letters that lie unseen over a scan do not reach Hangul. The picture does.
     assert.equal((await text(2)).trim(), '');

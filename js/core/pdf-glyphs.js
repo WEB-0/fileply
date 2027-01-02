@@ -11,8 +11,10 @@ const same = [1, 0, 0, 1, 0, 0];
  * pen is where the text layer starts a run that begins with this glyph. scan
  * marks invisible text, which an OCR lays over the picture of a page.
  * lib = window.pdfjsLib
+ * Form fields and text boxes follow the page content and are not part of it. With
+ * notes, a Map, their glyphs are put there by the id of each.
  */
-export async function paintedGlyphs(page, { OPS, Util }) {
+export async function paintedGlyphs(page, { OPS, Util }, notes) {
   const { fnArray, argsArray } = await page.getOperatorList();
   const fontOf = (fn, args) => fn === OPS.setFont ? args
     : fn === OPS.setGState ? args[0].find(([key]) => key === 'Font')?.[1] : null;
@@ -22,9 +24,9 @@ export async function paintedGlyphs(page, { OPS, Util }) {
   const fonts = new Map(await Promise.all(Array.from(names, async name =>
     [name, await new Promise(done => page.commonObjs.get(name, done))])));
 
-  const glyphs = [], stack = [];
-  let s = { page: same, text: same, x: 0, y: 0, lineX: 0, lineY: 0, lag: 0,
+  const ofPage = [], stack = [], initial = { page: same, text: same, x: 0, y: 0, lineX: 0, lineY: 0, lag: 0,
     font: {}, size: 0, scale: 1, chars: 0, words: 0, leading: 0, rise: 0, scan: false };
+  let glyphs = ofPage, s = { ...initial };
   const save = () => { stack.push(s); s = { ...s }; };
   const move = (x, y) => { s.x = s.lineX += x; s.y = s.lineY += y; s.lag = 0; };
   const start = matrix => { s.text = matrix; s.lineX = s.lineY = 0; move(0, 0); };
@@ -71,9 +73,13 @@ export async function paintedGlyphs(page, { OPS, Util }) {
 
   for (let i = 0; i < fnArray.length; i++) {
     const fn = fnArray[i], args = argsArray[i], font = fontOf(fn, args);
-    // Annotations follow the page content and are not part of the text layer.
-    if (fn === OPS.beginAnnotation) break;
-    if (font) { s.font = fonts.get(font[0]) || {}; s.size = font[1]; }
+    if (fn === OPS.beginAnnotation) {
+      if (!notes) break;
+      const [id, , transform, matrix] = args;
+      stack.length = 0;
+      s = { ...initial, page: Util.transform(transform, matrix) };
+      notes.set(id, glyphs = []);
+    } else if (font) { s.font = fonts.get(font[0]) || {}; s.size = font[1]; }
     else if (fn === OPS.showText) show(args[0]);
     else if (fn === OPS.save || fn === OPS.beginGroup) save();
     else if (fn === OPS.restore || fn === OPS.endGroup || fn === OPS.paintFormXObjectEnd) s = stack.pop() || s;
@@ -91,7 +97,7 @@ export async function paintedGlyphs(page, { OPS, Util }) {
     else if (fn === OPS.setTextRise) s.rise = args[0];
     else if (fn === OPS.setTextRenderingMode) s.scan = args[0] === 3;
   }
-  return glyphs;
+  return ofPage;
 }
 
 // The glyph behind each character of str when it is painted from glyph k on.

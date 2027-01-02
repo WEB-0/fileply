@@ -9,27 +9,34 @@ const controls = /[\u0000-\u0008\u000b-\u000c\u000e-\u001f\ufffe\uffff]/g;
 const clean = blocks => blocks.map(block => typeof block === 'string' ? block.replace(controls, '')
   : { ...block, rows:block.rows.map(row => row.map(cell => ({ ...cell, blocks:clean(cell.blocks) }))) });
 
-/** Which cell covers each column of each row. */
-function gridOf({ rows, widths }) {
+/**
+ * The cells of each row, and null for the columns that a merged cell covers. An uneven form has far more columns than
+ * any of its rows shows. There the blanks would hide the text, so the cells of a row stand next to each other.
+ */
+function linesOf({ rows, widths }) {
   const grid = rows.map(() => new Array(widths.length).fill(null));
   rows.forEach((row, top) => row.forEach(cell => {
     for (const line of grid.slice(top, top + cell.rowSpan)) line.fill(cell, cell.col, cell.col + cell.colSpan);
   }));
-  return grid;
+  const seen = grid.map(line => line.filter((cell, col) => !cell || cell !== line[col - 1]));
+  // A column in which no cell begins would be blank in every row.
+  const columns = [...new Set(rows.flat().map(cell => cell.col))].sort((a, b) => a - b);
+  const isForm = Math.max(...seen.map(line => line.length)) < columns.length * 2 / 3;
+  return rows.map((row, i) => isForm ? seen[i].map(cell => row.includes(cell) ? cell : null)
+    : columns.map(col => row.find(cell => cell.col === col) ?? null));
 }
-/** The cells seen in each row, counting a merged cell once. */
-const seenIn = grid => grid.map(line => line.filter((cell, col) => !cell || cell !== line[col - 1]));
 
 /**
  * Blocks as plain lines. The cells of a row are separated by tabs. Paragraphs in a cell go on
- * lines of their own, and a cell that reaches down from the row above is left empty.
+ * lines of their own, and the places that a merged cell covers are left empty.
  */
 export function blockLines(blocks) {
   return blocks.flatMap(block => {
     if (typeof block === 'string') return [block];
-    return seenIn(gridOf(block)).flatMap((line, i) => {
-      const cells = line.map(cell => block.rows[i].includes(cell) ? blockLines(cell.blocks) : []);
-      if (cells.length === 1) return cells[0];
+    return linesOf(block).flatMap((line, i) => {
+      const [first, ...others] = block.rows[i];
+      if (first?.colSpan === block.widths.length && !others.length) return blockLines(first.blocks);
+      const cells = line.map(cell => cell ? blockLines(cell.blocks) : []);
       const height = Math.max(...cells.map(lines => lines.length));
       return Array.from({ length:height }, (_, k) =>
         cells.map(lines => (lines[k] ?? '').replace(/\s+/g, ' ').trim()).join('\t').trimEnd()).filter(Boolean);
@@ -51,18 +58,13 @@ const htmlOf = blocks => blocks.map((block, i) => typeof block !== 'string' ? ta
   : esc(block) + (i < blocks.length - 1 ? '\n' : '')).join('');
 
 const literal = line => line.replace(/[!-/:-@[-^`{-~]/g, ch => '\\' + ch).replace(/_/g, '\\_');
+// Markdown has no merged cells.
 function markdownTable(table) {
-  const grid = gridOf(table), seen = seenIn(grid);
-  const width = Math.max(...seen.map(line => line.length));
-  // Markdown has no merged cells. Keep the columns if a row shows them all. In a form
-  // with uneven rows the blanks would hide the text, so list the cells of each row.
-  const lines = (width === table.widths.length ? grid : seen).map((line, i) => {
-    const cells = line.map((cell, col) => table.rows[i].includes(cell) && line.indexOf(cell) === col
-      ? blockLines(cell.blocks).map(s => literal(s.replace(/\s+/g, ' ').trim())).filter(Boolean).join('<br>') : '');
-    return '| ' + cells.concat(new Array(width - cells.length).fill('')).join(' | ') + ' |';
-  });
-  lines.splice(1, 0, '|' + ' --- |'.repeat(width));
-  return lines.join('\n');
+  const lines = linesOf(table), width = Math.max(...lines.map(line => line.length));
+  const text = cell => cell ? blockLines(cell.blocks).map(s => literal(s.replace(/\s+/g, ' ').trim())).filter(Boolean).join('<br>') : '';
+  const rows = lines.map(line => '| ' + Array.from({ length:width }, (_, col) => text(line[col])).join(' | ') + ' |');
+  rows.splice(1, 0, '|' + ' --- |'.repeat(width));
+  return rows.join('\n');
 }
 function markdownOf(blocks) {
   const parts = [[]];

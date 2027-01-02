@@ -8,7 +8,7 @@ import { isUnread, plainBlocks, readPdf, unread } from './_pdf-text.js';
 import { blockLines } from './_text-export.js';
 
 /** 한 쪽의 글자. 줄은 원본대로 두고, 표의 칸은 탭으로 나눕니다. */
-const textOf = page => blockLines(plainBlocks(page.blocks, true)).join('\n').trim();
+export const textOf = page => blockLines(plainBlocks(page.blocks, true)).join('\n').trim();
 
 export default {
   action: uiText('글자 추출하기'),

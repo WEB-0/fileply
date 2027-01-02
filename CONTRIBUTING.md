@@ -36,6 +36,6 @@ For Swift changes see the [Mac build and checks](desktop/macos/README.md).
 
 - [Tool names and categories](js/registry.js), [grouped modes](js/groups.js), [tool implementations](js/tools) and [shared code](js/core).
 - [English strings](js/lang-en.js), [Japanese](js/lang-ja.js), [Simplified Chinese](js/lang-zh-cn.js) and [Traditional Chinese](js/lang-zh-tw.js). Preserve placeholder numbers. Translate interface text only. Leave filenames and document contents untouched.
-- When changing a cached module, check its version in the [import map](index.html) and test a reload with the [offline worker](sw.js) enabled.
+- When changing a cached module, raise its version in the [import map](index.html) and test a reload with the [offline worker](sw.js) enabled. `npm test` names changed files whose version stayed the same.
 - Keep each PR focused. Include a reproduction, what changed, tests run and any limitations. For layout changes check narrow and wide screens. Remove personal information from screenshots and test data.
 - Contribute work that you have the right to share under the [project license](LICENSE). For external material include its source, version and [license notices](THIRD_PARTY_NOTICES.md).

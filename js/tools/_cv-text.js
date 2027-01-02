@@ -3,6 +3,7 @@
 import { uiText } from '../lang.js';
 import { UserError } from '../core/files.js';
 import { formatPages } from '../core/pdf.js';
+import { paintedGlyphs } from '../core/pdf-glyphs.js';
 import { plainItems } from './_symbols.js';
 
 const CJK = /[\u1100-\u11FF\u3040-\u30FF\u3131-\u318E\u3400-\u9FFF\uAC00-\uD7A3]/;
@@ -72,12 +73,29 @@ async function checkSpaces(page, items, ends) {
   }
 }
 
+/** The letters of a field of which one sees at least half on a page that is cut there, in lines as the page draws them. */
+function seenLines(glyphs, vp, { x0, x1, y: top, bottom }, size, isComb) {
+  const lines = [];
+  for (const { text, from, to, scan } of glyphs) {
+    const [x, y] = vp.convertToViewportPoint(...from), [end] = vp.convertToViewportPoint(...to), middle = (x + end) / 2;
+    if (scan || middle < Math.max(0, x0 - 1) || middle > Math.min(vp.width, x1) || y < Math.max(0, top) || y > Math.min(vp.height, bottom + 1)) continue;
+    const line = lines.at(-1);
+    if (line && Math.abs(y - line.y) < size * .4) {
+      line.str += (isComb || x - line.x1 < size * .15 ? '' : ' ') + text;
+      line.x1 = end;
+    } else lines.push({ str: text, x, x1: end, y });
+  }
+  return lines;
+}
+
 /** What was typed into the fields of a form, and text boxes put on top of a page. */
 async function typedItems(page, vp) {
   const items = [];
+  let drawn;
   for (const note of await page.getAnnotations()) {
     // A password is masked on the page.
     if (note.hidden || note.noView || note.fieldFlags & 0x2000) continue;
+    const isMark = note.checkBox || note.radioButton;
     let str = '';
     if (note.subtype === 'FreeText') str = note.contentsObj?.str ?? '';
     else if (note.subtype !== 'Widget' || note.fieldType === 'Sig' || note.pushButton) continue;
@@ -86,18 +104,20 @@ async function typedItems(page, vp) {
     else str = [note.fieldValue ?? ''].flat().map(value => note.options?.find(option => option.exportValue === value)?.displayValue ?? value).join(', ');
     const [ax, ay, bx, by] = vp.convertToViewportRectangle(note.rect);
     const x = Math.min(ax, bx), top = Math.min(ay, by), width = Math.abs(ax - bx), height = Math.abs(ay - by);
-    const lines = String(str).split(/\r\n?|\n/).map(line => line.trim());
-    const size = note.checkBox || note.radioButton ? Math.min(height, 14)
-      : note.defaultAppearanceData?.fontSize || Math.min(12, height / lines.length * .75);
-    lines.forEach((line, i) => {
-      if (!line) return;
-      const y = lines.length > 1 ? top + (i + 1) * size * 1.2 : top + height / 2 + size * .35;
-      const x1 = x + Math.min(width, 2 + size * [...line].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)), middle = (x + 2 + x1) / 2;
-      // pdf.js leaves out the text beside a cropped page, but not what was typed there.
-      if (middle < 0 || middle > vp.width || y < 0 || y - size > vp.height) return;
-      items.push({ str: line, x: x + 2, x1, y, size, joined: null, typed: true, origin: [x + 2, y], advance: 0, angle: 0, unsupported: true,
-        area: { x0: x, x1: x + width, y: top, bottom: top + height } });
-    });
+    const area = { x0: x, x1: x + width, y: top, bottom: top + height };
+    const values = String(str).split(/\r\n?|\n/).map(line => line.trim());
+    const size = isMark ? Math.min(height, 14) : note.defaultAppearanceData?.fontSize || Math.min(12, height / values.length * .75);
+    let lines;
+    // pdf.js leaves out the text beside a cropped page, but not what was typed there.
+    if (!isMark && (x < -1 || top < -1 || area.x1 > vp.width + 1 || area.bottom > vp.height + 1)) {
+      if (!drawn) await paintedGlyphs(page, window.pdfjsLib, drawn = new Map()).catch(() => {});
+      lines = seenLines(drawn.get(note.id) ?? [], vp, area, size, note.comb);
+    } else if (isMark && (x + width / 2 < 0 || x + width / 2 > vp.width || top + height / 2 < 0 || top + height / 2 > vp.height)) continue;
+    else lines = values.map((str, i) => ({ str, x: x + 2, y: values.length > 1 ? top + (i + 1) * size * 1.2 : top + height / 2 + size * .35,
+      x1: x + Math.min(width, 2 + size * [...str].reduce((sum, c) => sum + (CJK.test(c) ? 1 : .55), 0)) }));
+    for (const line of lines) if (line.str) {
+      items.push({ ...line, size, joined: null, typed: true, origin: [line.x, line.y], advance: 0, angle: 0, unsupported: true, area });
+    }
   }
   return items;
 }

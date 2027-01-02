@@ -45,6 +45,22 @@ export const samples = [
   },
 ];
 
+/** A large picture in the line, as of a scan that someone put into a document. */
+export function addPicture(doc, para, charOffset = 0) {
+  const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAAAAABawyK/AAAAEklEQVR42mNwaDjwgOHBgQYHABfKBMFZQSdeAAAAAElFTkSuQmCC'), c => c.charCodeAt(0));
+  const { paraIdx, controlIdx } = JSON.parse(doc.insertPictureEx(JSON.stringify({ sectionIdx:0, paraIdx:para, charOffset,
+    width:42000, height:36000, naturalWidthPx:4, naturalHeightPx:2, extension:'png' }), png));
+  doc.setPictureProperties(0, paraIdx, controlIdx, JSON.stringify({ treatAsChar:true }));
+}
+export const photo = { name:'photo', pages:[page()], build(doc) { addPicture(doc, 0); } };
+
+/** A shape in front of the text. `x` to `height` are pixels of the page. */
+export function addShape(doc, [x, y, width, height], look) {
+  const unit = 75, { paraIdx, controlIdx } = JSON.parse(doc.createShapeControl(JSON.stringify({ sectionIdx:0, paraIdx:0, charOffset:0,
+    width:width * unit, height:height * unit, horzOffset:x * unit, vertOffset:y * unit, treatAsChar:false, textWrap:'InFrontOfText' })));
+  doc.setShapeProperties(0, paraIdx, controlIdx, JSON.stringify({ vertRelTo:'Paper', horzRelTo:'Paper', ...look }));
+}
+
 function table(doc, merged, text) {
   const {controlIdx} = JSON.parse(doc.createTable(0,0,0,2,2));
   if (merged) doc.mergeTableCells(0,0,controlIdx,0,0,0,1);

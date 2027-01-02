@@ -1,4 +1,4 @@
-import { mergeSearchOption } from './_hwp-search.js';
+import { mergeSearchOption, searchNote } from './_hwp-search.js';
 import { english, uiText } from '../lang.js';
 // PDF 합치기 — PDF·한글·이미지를 넣은 순서대로 하나의 PDF로
 import { ACCEPT, baseName, isPdfFile, UserError, describeError } from '../core/files.js';
@@ -123,10 +123,7 @@ export default {
     }
     if (opts.outline) setOutline(out, marks);
     progress(1, uiText('저장 중'));
-    const count = hangulPages - imagePages.length;
-    const note = opts.searchable && hangulPages
-      ? (english ? 'Searchable Hangul pages ' + count + ' / ' + hangulPages
-        : '한글 문서 중 검색용 글자 추가 ' + count + ' / ' + hangulPages + '쪽') : undefined;
+    const note = opts.searchable && hangulPages ? searchNote(imagePages, uiText('한글 문서의 모든 쪽에서 글자를 검색할 수 있습니다.')) : undefined;
     return { name:baseName(files[0].name) + uiText('_합침.pdf'), pageCount:out.getPageCount(),
       bytes:await savePdf(out), imagePages, spans, note };
   },

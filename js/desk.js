@@ -151,11 +151,12 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     return [...stopped].map(([message, names]) => h('span', { class: 'desk-failed' },
       names.length === files.length ? message : names.join(', ') + ' — ' + message));
   }
-  // Pages without text, which a format made from text cannot hold.
-  function gaps(textless) {
+  // Pages without text, which a format made from text cannot hold. A PDF that was to be searchable says whether it is.
+  function gaps(textless, isSearchable) {
+    if (isSearchable) return [h('span', { class: 'desk-failed' }, uiText('모든 쪽에서 글자를 검색할 수 있습니다.'))];
     if (textless.some(({ left }) => left === 'drawn')) return [h('span', { class: 'desk-failed' }, uiText('쪽마다 그림으로 넣었습니다.'))];
-    return textless.map(({ file, pages, left, read, partly }) => h('span', { class: 'desk-failed' }, one ? '' : file.name + ' — ',
-      left === 'picture'
+    return textless.map(({ file, message, pages, left, read, partly }) => h('span', { class: 'desk-failed' }, one ? '' : file.name + ' — ',
+      message ? message : left === 'picture'
         ? read ? uiText`${pages}쪽은 글자를 제대로 읽지 못해 그림으로 넣었습니다.`
           : partly ? uiText`${pages}쪽은 글자 일부가 그림이라 쪽 전체를 그림으로 넣었습니다.` : uiText`${pages}쪽은 글자가 없어 그림으로 넣었습니다.`
         : read ? uiText`${pages}쪽에서는 글자를 찾지 못했습니다.`
@@ -217,8 +218,9 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
         // Keep every result with the Work files, but leave the opened file selected.
         const made = outputs.map(output => output.kept ? output.source : toFile(output));
         shelf.remember(made, true, outputs.map(output => output.source), { selected: false });
-        outcome = made.length === 1 ? { file: made[0], blob: made[0], name: made[0].name, count: 1, failed, textless }
+        outcome = made.length === 1 ? { file: made[0], blob: made[0], name: made[0].name, count: 1, failed, textless, imagePages: outputs[0].imagePages }
           : { blob: await zipOutputs(outputs), name: archiveName(files, format), count: made.length, failed, textless };
+        outcome.isSearchable = outputs.every(({ imagePages }) => imagePages?.length === 0);
         control.signal.throwIfAborted();
         if (!failed.length) results.set(format + JSON.stringify(wanted), outcome);
         engine ||= kind.usesEngine(format);
@@ -246,13 +248,14 @@ export function deskPanel(files, { go, addFiles, leaveOut, openResult, clearQuer
     const button = keys.get(format);
     button.style.setProperty('--v', 100);
     button.classList.add('done');
-    const { file, blob, name, count, failed, textless } = outcome;
+    const { file, blob, name, count, failed, textless, imagePages, isSearchable } = outcome;
     download(blob, name);
-    const text = [count === 1 ? fileName(name) : h('b', null, uiText`${format.toUpperCase()} ${count}개`), ' ',
+    const line = h('span', { class: 'desk-line' }, count === 1 ? fileName(name) : h('b', null, uiText`${format.toUpperCase()} ${count}개`), ' ',
       h('span', { class: 'desk-long' }, count === 1 ? uiText('저장했습니다') : uiText('ZIP으로 저장했습니다')),
-      h('span', { class: 'desk-short' }, count === 1 ? uiText('저장됨') : uiText('ZIP 저장됨')), ' · ' + fmtBytes(blob.size)];
-    const help = remedy(format, failed, textless);
-    say(failed.length || textless.some(({ left }) => left === 'out') ? 'warn' : 'saved', text.concat(reasons(failed), gaps(textless)), [
+      h('span', { class: 'desk-short' }, count === 1 ? uiText('저장됨') : uiText('ZIP 저장됨')), ' · ' + fmtBytes(blob.size));
+    const help = imagePages?.length ? [action(uiText('글자 인식'), () => go('ocr', [file], new Map([['ocr', { pages: imagePages.join(', ') }]])))]
+      : remedy(format, failed, textless);
+    say(failed.length || textless.some(({ left }) => left === 'out') ? 'warn' : 'saved', [line, ...reasons(failed), ...gaps(textless, isSearchable)], [
       ...help, action(uiText('다시 받기'), () => download(blob, name)),
       // On a small screen a third button would push the line apart.
       count === 1 && !help.length ? action(uiText('이 파일로 계속'), () => openResult(file)) : null,

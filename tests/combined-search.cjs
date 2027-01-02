@@ -13,11 +13,11 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
       await p.goto(url+'?dev&lang='+lang);
       await p.waitForFunction(()=>window.PS);
       const report=await p.evaluate(async()=>{
-        const {samples,makeFile}=await import('./tests/hwp-samples.js');
+        const {samples,photo,makeFile}=await import('./tests/hwp-samples.js');
         const {HwpDocument}=await PS.lib.rhwp();
         const {openDoc,pageText}=await import('./js/core/pdf.js');
         const hw=(name,ext)=>makeFile(HwpDocument,samples.find(s=>s.name===name),ext);
-        const files=[await PS.sample.pdf(1),hw('merged','hwp'),hw('shape','hwpx'),hw('foot','hwpx')];
+        const files=[await PS.sample.pdf(1),hw('merged','hwp'),makeFile(HwpDocument,photo,'hwpx'),hw('foot','hwpx')];
         async function inspect(item){
           const doc=await openDoc(item.blob);
           try {
@@ -32,7 +32,7 @@ const url = process.argv[2] || 'http://127.0.0.1:19743/';
         PS.go('workflow',files.slice(0,2),new Map([['workflow',{product:'bounded'}]]));
         return [await inspect(duplex),await inspect(bounded),await inspect(plain)];
       });
-      const table='위쪽아래왼쪽아래오른쪽', foot='본문한글참고문헌';
+      const table='위쪽아래왼쪽아래오른쪽', foot='본문한글참고문헌1)';
       assert.deepEqual(report[0][0].slice(1),['',table,'','','',foot]);
       assert.match(report[0][0][0],/Page1/);
       assert.deepEqual(report[0][1],[5]);

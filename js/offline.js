@@ -1,5 +1,5 @@
 import { english, localize } from './lang.js';
-import { offlinePanel, offlineTitle } from './offline-tools.js';
+import { offlinePanel, offlineTitle, refreshStored } from './offline-tools.js';
 
 const t = (ko, en) => (english ? localize(en) : ko);
 const status = document.getElementById('offline-state');
@@ -48,6 +48,8 @@ async function prepare() {
       ready = data;
       refresh();
       channel.port1.close();
+      // What could not be loaded is tried again at the next visit.
+      refreshStored().catch(() => {});
     };
     registration.active.postMessage({ type: 'warm', urls }, [channel.port2]);
   } catch {

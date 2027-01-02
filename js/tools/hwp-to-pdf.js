@@ -7,7 +7,7 @@ import { encode } from '../core/image.js';
 import { lib } from '../core/libs.js';
 import { h, fill, icon, toast } from '../core/dom.js';
 import { dropzone, optionsForm, withProgress, showResult } from '../core/ui.js';
-import { searchOption, pageRuns, addSearch } from './_hwp-search.js';
+import { searchOption, searchNote, pageWords, addSearch } from './_hwp-search.js';
 import { layoutReview } from './_hwp-review.js';
 import { frameHtml, makeFrame, printFrame } from './_cv-print.js';
 
@@ -89,7 +89,7 @@ async function appendPages(pdf, hw, idx, dpi, progress, layers) {
     const i = idx[k], c = await pageCanvas(hw, i, dpi);
     let blob, png = false;
     try {
-      if (layers) layers.push(pageRuns(hw, i, c));
+      if (layers) layers.push(pageWords(hw, i, c));
       blob = await canvasBlob(c, 'image/jpeg', 0.92);
       if (idx.length <= 40) {
         const lossless = await canvasBlob(c, 'image/png');
@@ -113,7 +113,7 @@ export async function appendHwp(pdf, file, progress, searchable = false) {
     const offset = pdf.getPageCount();
     const layers = searchable ? [] : null;
     await appendPages(pdf, hw, hw.sizes.map((_, i) => i), 200, progress, layers);
-    return layers ? await addSearch(pdf, layers, progress, offset) : [];
+    return layers ? addSearch(pdf, layers, offset) : [];
   } finally { hw.doc.free(); }
 }
 
@@ -121,17 +121,11 @@ async function toPdf(hw, idx, dpi, progress, searchable) {
   const pdf = await newPdf();
   const layers = searchable ? [] : null;
   await appendPages(pdf, hw, idx, dpi, progress, layers);
-  const imagePages = layers ? await addSearch(pdf, layers, progress) : [];
-  const count = idx.length - imagePages.length;
-  let note = uiText`${idx.length}쪽`;
-  if (searchable) {
-    note = english ? 'Searchable text on ' + count + ' of ' + idx.length + ' pages'
-      : idx.length + '쪽 중 ' + count + '쪽에 검색용 글자 추가';
-    if (imagePages.length) note += (english ? ' · Image-only pages ' : ' · 그림으로 남은 쪽 ') +
-      imagePages.slice(0,10).join(', ') + (imagePages.length > 10 ? '…' : '');
-  }
+  const imagePages = layers ? addSearch(pdf, layers) : undefined;
+  const note = imagePages ? searchNote(imagePages) : uiText`${idx.length}쪽`;
   progress(1, uiText('저장 중'));
-  return { bytes:await savePdf(pdf), note, imagePages };
+  // The first screen has no notes, but it shows a remark.
+  return { bytes:await savePdf(pdf), note, imagePages, remarks: imagePages?.length ? [note] : [] };
 }
 
 async function toText(hw, idx, base, marks, progress, format) {
@@ -181,8 +175,7 @@ export default {
   help: [
     uiText('HWP 또는 HWPX 파일을 넣으면 화면에 문서가 보입니다.'),
     uiText('‘PDF로 저장’을 누르면 보이는 모양 그대로 PDF가 만들어집니다.'),
-    english ? 'Enable searchable text to copy or search. Use OCR for pages left as images.'
-      : '검색·복사용 글자를 켜고 저장하세요. 그림으로 남은 쪽은 결과에서 글자 인식(OCR)을 선택할 수 있어요.',
+    uiText('PDF에서 낱말을 찾거나 복사하려면 ‘PDF에 검색·복사용 글자 넣기’를 켜고 저장하세요. 그림뿐인 쪽이 있으면 결과에서 글자 인식(OCR)으로 이어집니다.'),
   ],
   // 화면 없이 실행(점검·다른 도구에서 넘겨받을 때): opts.output = 'pdf' | 'png' | 'jpg' | 'webp' | 'txt' | 'docx' | 'md' | 'html'
   async run({ files, opts = {}, progress = () => {} }) {
@@ -316,7 +309,7 @@ export default {
             }),
           }, icon('print'), uiText('인쇄해서 PDF로 저장 (글자 선택 가능)')),
           h('button', { class: 'btn btn-block', onclick: () => act(uiText('이미지를 만드는 중'), (idx, p) => toImages(hw, idx, form.values.dpi, base, p), true) }, icon('image'), uiText('이미지(PNG)로 저장')))),
-        h('p', { class: 'note' }, english ? 'Pages are saved as images. The optional text layer uses the document layout. OCR may misread scans or special characters.' : '쪽은 그림으로 저장합니다. 검색용 글자는 문서에서 위치를 읽어 추가합니다. 스캔본은 OCR로 이어서 처리할 수 있으며 인식 오류가 있을 수 있어요.'),
+        h('p', { class: 'note' }, uiText('쪽은 그림으로 저장합니다. 검색용 글자는 문서에 있는 글자를 그대로 넣습니다.')),
         miss.length ? h('p', { class: 'note warn' }, uiText`사용자의 기기에 없는 글꼴: ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? uiText(' 등') : ''}. 비슷한 글꼴로 바뀌어 줄 바꿈이나 모양이 조금 달라질 수 있습니다.`) : null,
         h('p', { class: 'hint' }, english ? 'Check tables, images and equations in the preview before saving.' : '저장 전에 미리 보기에서 표·그림·수식의 배치를 확인하세요.')));
       const main = h('div', { class: 'work-main' }, h('div', { class: 'panel' },

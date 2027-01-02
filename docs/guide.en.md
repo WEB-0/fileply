@@ -115,7 +115,7 @@ In browsers with a save picker, **Create archive → ZIP to disk** reads 1 MiB a
 
 Open only HWP or HWPX files on the home screen to see every task and format on one page. Press PDF, Word, HWP or HWPX, JPG, PNG, TXT or HTML to convert and save right away. **Show more** adds PPT, EPUB, MD, WEBP, TIFF, BMP and AVIF. Several files are converted one by one and saved in one ZIP. If a file cannot be opened, the page names it with the reason and saves the rest.
 
-**Pages and quality** sets the page range, the resolution and searchable text for PDFs. TXT, HTML, MD and EPUB keep text and tables but leave out images. With a page range, Word does the same. HWP, HWPX and EPUB always convert the whole document. Results stay in **Work files**. Choose **Use this file** to continue with the file just made.
+**Pages and quality** sets the page range, the resolution and searchable text for PDFs. With searchable text on, the result says whether every page can be searched. TXT, HTML, MD and EPUB keep text and tables but leave out images. With a page range, Word does the same. HWP, HWPX and EPUB always convert the whole document. Results stay in **Work files**. Choose **Use this file** to continue with the file just made.
 
 [Edit HWP & HWPX](https://fileply.kr/?lang=en#/hwp-edit) opens a Hangul document or a blank page so you can change text, formatting and tables without Hangul installed. The first visit downloads about 10 MB and needs a connection. The PC apps open it in your browser.
 
@@ -134,6 +134,8 @@ For a per-file limit, choose **By size**. Enter 0.5 MB for 500 KB. Fileply keeps
 Open only PDF files on the home screen to see the common tasks and formats on one page. Press Word, HWPX, Excel, PPT, JPG, PNG or TXT to convert and save right away. **Show more** adds EPUB, WEBP, TIFF, BMP and AVIF. Several files are converted one by one and saved in one ZIP. Set the page range and the resolution under **Pages and quality**.
 
 Word files keep text, tables and pictures in their places, along with form entries and check marks. Fonts become Malgun Gothic and columns become one. The layout can change, so check the result.
+
+For HWPX, a page with a pattern, picture or typed value that could not be carried over is added as an image, and the other pages stay editable. The result names such pages. If a PDF was cropped, every format gets only the text that shows on the page. In HWPX, a page is added as an image if its edge cuts a picture or if the hidden letters cannot be taken out on their own.
 
 For a scan without text, press **Read text and convert**. The same goes for a scan whose only text is a page number or the name of the scanner app. Pages scanned sideways or upside down are turned upright first. Language data is downloaded on first use and recognition runs on your device. Compare the text and numbers with the original. A protected file offers **Enter password** and a damaged one **Repair PDF** in the same place.
 
@@ -155,7 +157,7 @@ Press **Ctrl+S** (Mac **⌘S**) and download the copy or continue editing. The o
 
 In [Hangul preview](https://fileply.kr/?lang=en#/hwp-to-pdf), open **Check layout** and select a page number to review tables, possible merged cells, footnotes, shapes, orientation changes and items crossing a page edge. A table spanning pages can resemble merged cells. Compare with the original for font substitution and clipping.
 
-Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to overlay source text on the page image. You can also opt in when merging in file order or using One PDF with HWP or HWPX inputs. The first font download is about 3 MB. Pages with unsupported graphics, glyphs or unverified coordinates stay as images. Select **OCR image-only pages** to process those pages. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
+Choose **Add searchable text to PDF** in Hangul preview or Hangul batch conversion to place the document's own text invisibly over the same spot on the page image. You can also opt in when merging in file order or using One PDF with HWP or HWPX inputs. After saving, Fileply says whether every page can be searched and names pages that are only pictures. Select **OCR image-only pages**, or **Text recognition** on the home screen, to process those pages. Text hidden behind shapes or pictures is left out. Check recognition and copy order, especially for tables. Keep this option off for redacted documents.
 
 Only nearby pages keep small preview bitmaps. The export resolution is independent. In Hangul preview, **Stop task** during PDF or PNG conversion returns to your settings after the current step. The [24-page test](../tests/hwp-memory.cjs) covers scrolling, stopping, retry and cleanup in Chrome at an emulated 390px width. Memory and downloads on physical phones can differ.
 
@@ -250,5 +252,5 @@ Before you upload a scan or give it to an AI, open [Redact PDF](https://fileply.
 - [Android packages](https://fileply.kr/?lang=en#/android-package) Inspect APK and AAB size. Build a temporary test APK with the [local helper](../scripts/universal_apk.py), Python 3, JDK 17 and [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3).
 - [Speed test](https://fileply.kr/?lang=en#/network-check) Contacts Cloudflare with synthetic data only on explicit start.
 - [Local notes](https://fileply.kr/?lang=en#/notebook) Saved notes and attachments stay in this browser. Export before clearing site data.
-- [Compare](https://fileply.kr/?lang=en#/file-diff) View text, document and sheet differences by line and image differences by pixel.
+- [Compare](https://fileply.kr/?lang=en#/file-diff) View text, document and sheet differences by line and image differences by pixel. Scanned pages whose letters are pictures are listed as not compared. Choose **Read text and compare** to recognize them first, or **Compare page appearance** to view both PDFs.
 - [Blogger](https://fileply.kr/?lang=en#/blog-theme) Export XML and a sample page with five original layouts and four palettes.

@@ -92,5 +92,6 @@ export function modeNav(tool, ctx) {
     nav.classList.add('live');
   };
   if (family.shared || family.merged) ctx.shareForm = ctx.shareInputs;
+  ctx.openMode = change;
   return nav;
 }

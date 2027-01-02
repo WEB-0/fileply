@@ -99,6 +99,9 @@ node tests/raw-photo.cjs http://127.0.0.1:4173/ /path/to/photo.ARW
 node tests/raw-depth.cjs http://127.0.0.1:4173/ /path/to/photo.ARW
 node tests/offline.cjs
 node tests/offline-tools.cjs
+node tests/offline-update.cjs
+node tests/cut-pages.cjs
+node tests/diff-scans.cjs
 node tests/offline-ocr.cjs
 node tests/word-pictures.cjs
 node tests/scan-slides.cjs

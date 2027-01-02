@@ -22,6 +22,7 @@ export function bundles() {
         ...tools(
           'merge split organize _po-analysis _hwp-search pdf-to-image image-to-pdf image-to-hwpx _photo-slides pdf-to-pptx _ppt-edit _ppt-objects _ocr-languages _scan-reader pdf-to-xlsx _excel-values _ruled-grid _scan-table _scan-fills _level-page _ix-common _upright _cv-text _symbols pdf-to-docx pdf-to-text _pdf-text _pdf-pictures _text-export ebook-create _cv-print _batch _batch-limit',
         ),
+        import.meta.resolve('./core/pdf-glyphs.js'),
         ...modules('pdfjs pdfjsWorker pdflib jszip pptx xlsx docx'),
         ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(
           (style) => URLS.pdfjsFonts + 'LiberationSans-' + style + '.ttf',
@@ -40,6 +41,7 @@ export function bundles() {
         ...tools(
           'word-batch _studio doc-to-pdf _cv-print ebook-create hwp-batch hwp-to-pdf _hwp-preview _hwp-review _hwp-word _hwp-search _hwp-text _text-export _batch _batch-limit pdf-to-hwpx _pdf-pictures image-to-pdf image-to-hwpx _cv-text _symbols',
         ),
+        import.meta.resolve('./core/pdf-glyphs.js'),
         ...modules('rhwp rhwpWasm mammoth purify jszip docx pdflib fontkit hbSubset fontRegular fontBold'),
       ],
     },
@@ -55,7 +57,7 @@ export function bundles() {
         ...tools(
           'ocr image-ocr _im-util _ocr-languages _ocr-page _level-page _ix-common _upright _scan-reader _scan-table _scan-fills _ruled-grid _pdf-text _pdf-pictures _cv-text _text-export _cv-print _symbols',
         ),
-        import.meta.resolve('./core/pdf-limit.js'),
+        ...['pdf-limit', 'pdf-glyphs'].map((name) => import.meta.resolve(`./core/${name}.js`)),
         ...modules('tesseract pdfjs pdfjsWorker pdflib fontkit hbSubset fontRegular'),
         'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
         ...['', '-simd'].map(
@@ -97,6 +99,41 @@ export function offlineTitle() {
   return navigator.onLine ? t('확장 도구 설치', 'Install extra tools') : t('오프라인 도구', 'Offline tools');
 }
 
+const keyOf = (pack) => 'fileply-pack@' + scope.pathname + ':' + pack.id;
+
+/**
+ * Keep the files stored on this device in step with the site. A changed file has another number in the import map. Some,
+ * such as workers, have none and change behind the same address. So whenever the numbers are not those of the last visit,
+ * these are asked for again, tools used before get their files with the new number, and installed ones all they lack.
+ * Modules from elsewhere can be large. They wait for the button.
+ */
+export async function refreshStored() {
+  const list = document.querySelector('script[type="importmap"]').textContent;
+  const edition = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(list))).join();
+  const at = (path) => new URL(path, scope).href, plain = (url) => url.split('?')[0], mark = at('edition');
+  const now = new Map(Object.values(JSON.parse(list).imports).map((path) => [at(plain(path)), at(path)]));
+  // The page itself is stored at every visit, and the large engines of the photo tools whenever one of these runs.
+  const own = (url) => url.startsWith(scope.href) && !url.startsWith(at('vendor/')) && ![mark, at('index.html')].includes(url);
+  const packs = new Map(bundles().map((pack) => [keyOf(pack), pack.urls]));
+  for (const key of await caches.keys()) {
+    const urls = packs.get(key);
+    if (!urls && !key.startsWith('fileply-' + scope.pathname + '-')) continue;
+    const cache = await caches.open(key), stored = (await cache.keys()).map(({ url }) => url).filter(own);
+    if (!stored.length || (await (await cache.match(mark))?.text()) === edition) continue;
+    const wanted = new Set(urls ? urls.filter(own) : stored.map((url) => now.get(plain(url)) ?? url)), current = new Set(wanted);
+    for (const url of stored) if (url !== plain(url)) wanted.delete(url);
+    await Promise.all([...wanted].map(async (url) => {
+      const answer = await fetch(url, { credentials: 'omit', cache: 'no-cache' });
+      if (answer.ok) await cache.put(url, answer);
+      // One file that the site no longer has must not keep the others from being renewed.
+      else if (answer.status === 404) await cache.delete(url);
+      else throw Error(url);
+    }));
+    for (const url of stored) if (!current.has(url)) await cache.delete(url);
+    await cache.put(mark, new Response(edition));
+  }
+}
+
 // Cache separate optional groups. The only keys used here are predefined static
 // files. No open document, user-selected path or arbitrary URL is accepted.
 export function offlinePanel() {
@@ -113,7 +150,7 @@ export function offlinePanel() {
     ),
   );
   for (const pack of bundles()) {
-    const key = 'fileply-pack@' + scope.pathname + ':' + pack.id;
+    const key = keyOf(pack);
     const state = h('small', { role: 'status' });
     const button = h('button', {
       type: 'button',
