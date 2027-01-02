@@ -34,6 +34,7 @@
 .ed-th-no{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .ed-th.on .ed-th-no{color:var(--blue-d)}
 .ed-th-badge{position:absolute;top:3px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:10.5px;font-weight:650;line-height:18px;padding:0 5px;text-align:center}
+.ed-th-badge.warn{background:#a04a00}
 .ed-th-badge.dot{min-width:9px;width:9px;height:9px;padding:0;top:5px;right:5px}
 
 .ed-scroll{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto;min-height:320px;text-align:center}
@@ -77,7 +78,15 @@
 .ed-rd-stage .box-stage{box-shadow:0 2px 14px #23416b1f;background:#fff}
 .ed-rd-chip{cursor:default;font-variant-numeric:tabular-nums}
 .ed-rd-find{flex-wrap:nowrap}
+.ed-rd-find .btn{flex:none}
+.ed-rd .field-check>span:last-child{min-width:0;overflow-wrap:anywhere}
 .ed-rd-pats{gap:6px}
+.ed-rd-said{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ed-rd-said>span{flex:1 1 260px}
+.ed-rd .ed-th-img>*{grid-area:1/1}
+.ed-rd-marks{width:100%;max-width:150px;height:auto;pointer-events:none}
+.ed-rd-marks rect{fill:#111}
+.ed-rd-marks.white rect{fill:#fff;stroke:#7d8ca3;stroke-width:5}
 .box-layer.dark.ed-white .box{background:#fff;border:1.5px dashed #7d8ca3}
 .box-layer.dark.ed-white .box.on{background:#fffd;border-color:var(--blue)}
 
@@ -86,7 +95,7 @@
   .ed-side{position:static;flex-direction:row;align-items:center}
   .ed-thumbs{flex-direction:row;max-height:none;flex:1}
   .ed-th{width:64px;flex-shrink:0}
-  .ed-bar.sticky{position:static}
+  .ed-bar.sticky,.ed-rd .toolbar.sticky{position:static}
 }
 
 /* Keep page thumbnails and zoomed pages inside their own scrolling areas. */

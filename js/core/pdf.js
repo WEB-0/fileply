@@ -126,8 +126,9 @@ export async function openDoc(src, options) {
 }
 
 // 캔버스를 만들기 전에도 실제 렌더링과 같은 회전·픽셀 제한·반올림을 적용합니다.
-export function renderSize(page, { scale, dpi, width, height, maxPixels = 2.4e7, rotation } = {}) {
-  const rot = rotation == null ? page.rotate : rotation;
+// turn 은 쪽에 적힌 방향에서 시계 방향으로 더 돌릴 각도입니다.
+export function renderSize(page, { scale, dpi, width, height, maxPixels = 2.4e7, rotation, turn = 0 } = {}) {
+  const rot = rotation ?? (page.rotate + turn) % 360;
   const base = page.getViewport({ scale: 1, rotation: rot });
   let s = scale ?? (dpi ? dpi / 72 : width ? width / base.width : height ? height / base.height : 1.5);
   if (base.width * s * base.height * s > maxPixels) s = Math.sqrt(maxPixels / (base.width * base.height));

@@ -3,7 +3,7 @@ import { cloneCanvas, rotateCanvas } from '../core/image.js';
 import { renderPage } from '../core/pdf.js';
 import { uiText } from '../lang.js';
 import { levelPage } from './_level-page.js';
-import { tableLines } from './_ruled-grid.js';
+import { tableLines, turned, turnedRule } from './_ruled-grid.js';
 import { areasOf, clearFills, DARK, THICK, toneOf } from './_scan-fills.js';
 import { readWords } from './_scan-reader.js';
 import { readUpright } from './_upright.js';
@@ -270,15 +270,6 @@ export const itemsOf = (lines, scale, isBare) => lines.flat().filter(({ str }) =
   twice: w.twice,
 }));
 
-/** Where a place is after its page was turned clockwise. `width` and `height` are those of the page before. */
-const turned = ([x, y], turn, width, height) => (turn === 90 ? [height - y, x] : turn === 180 ? [width - x, height - y] : turn === 270 ? [y, width - x] : [x, y]);
-
-/** The same for a line of a table. */
-function turnedRule({ axis, pos, min, max }, turn, width, height) {
-  const [a, b] = [min, max].map((end) => turned(axis ? [end, pos] : [pos, end], turn, width, height)), to = turn % 180 ? 1 - axis : axis;
-  return { axis: to, pos: a[to], min: Math.min(a[1 - to], b[1 - to]), max: Math.max(a[1 - to], b[1 - to]) };
-}
-
 /** Whether the cells of tables are wider than high. */
 function isWide(rules) {
   const [width, height] = [0, 1].map((axis) => {
@@ -289,7 +280,7 @@ function isWide(rules) {
 }
 
 /** Pixels for a point. A photo is often kept as a page of a few feet. Nobody prints letters on that, so it shows a sheet of paper. */
-const densityOf = ({ width, height }, scale) => Math.max(scale, Math.min(width, height) / SHEET);
+export const densityOf = ({ width, height }, scale) => Math.max(scale, Math.min(width, height) / SHEET);
 
 /**
  * A drawn page laid flat and without the lines of its tables → { page, scale, rules, back, there, size, dense }, or null if it has no

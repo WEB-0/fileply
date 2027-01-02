@@ -5,10 +5,10 @@ import { renderPage } from '../core/pdf.js';
 import { queue } from '../core/ui.js';
 
 /**
- * thumbStrip(doc, { onPick(n) }) → { el, setCurrent(n), setBadge(n, 글자|''), destroy() }
- * 보이는 썸네일만 차례로 그립니다.
+ * thumbStrip(doc, { onPick(n), overlay(n, pt), turnOf(n) }) → { el, setCurrent(n), setBadge(n, 글자|'', 주의), redraw(n), destroy() }
+ * 보이는 썸네일만 차례로 그립니다. turnOf 는 쪽을 시계 방향으로 더 돌려 보여 줄 각도입니다.
  */
-export function thumbStrip(doc, { onPick, overlay }) {
+export function thumbStrip(doc, { onPick, overlay, turnOf = () => 0 }) {
   let alive = true;
   const el = h('div', { class: 'ed-thumbs' });
   const items = [];
@@ -28,18 +28,21 @@ export function thumbStrip(doc, { onPick, overlay }) {
     const art = overlay(n,canvas._pt);
     if (art) img.append(art);
   }
+  const shown = new Set();
+  const draw = n => queue(async () => {
+    if (!alive || rendered.has(n)) return;
+    try {
+      const turn = turnOf(n), c = await renderPage(doc, n, { width: 150, turn });
+      if (alive && !rendered.has(n) && turn === turnOf(n)) paint(n,c);
+    } catch { /* 썸네일은 없어도 됩니다 */ }
+  });
   const io = new IntersectionObserver(entries => {
     for (const en of entries) {
       if (!en.isIntersecting) continue;
       io.unobserve(en.target);
       const n = +en.target.dataset.n;
-      queue(async () => {
-        if (!alive || rendered.has(n)) return;
-        try {
-          const c = await renderPage(doc, n, { width: 150 });
-          if (alive && !rendered.has(n)) paint(n,c);
-        } catch { /* 썸네일은 없어도 됩니다 */ }
-      });
+      shown.add(n);
+      draw(n);
     }
   }, { root: null, rootMargin: '200px' });
   for (let n = 1; n <= doc.numPages; n++) {
@@ -60,6 +63,11 @@ export function thumbStrip(doc, { onPick, overlay }) {
       c.getContext('2d').drawImage(original,0,0,c.width,c.height);
       paint(n,c);
     },
+    /** 돌린 쪽을 다시 그립니다. */
+    redraw(n) {
+      rendered.delete(n);
+      if (shown.has(n)) draw(n);
+    },
     refreshObjects(page) {
       if (page) updateObjects(page);
       else for (const n of rendered.keys()) updateObjects(n);
@@ -73,12 +81,13 @@ export function thumbStrip(doc, { onPick, overlay }) {
       if (r.top < R.top || r.bottom > R.bottom) el.scrollTop += r.top - R.top - 20;
       if (r.left < R.left || r.right > R.right) el.scrollLeft += r.left - R.left - 20;
     },
-    setBadge(n, text) {
+    setBadge(n, text, warn = false) {
       const s = items[n - 1] && items[n - 1].querySelector('.ed-th-badge');
       if (!s) return;
       s.hidden = !text && text !== 0;
       s.textContent = text === true ? '' : text;
       s.classList.toggle('dot', text === true);
+      s.classList.toggle('warn', warn);
     },
     destroy() { alive = false; io.disconnect(); rendered.clear(); },
   };

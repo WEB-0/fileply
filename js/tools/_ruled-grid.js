@@ -85,7 +85,7 @@ async function rules(page, rotation = page.rotate) {
 
 // Join segments that touch or cross. Each connected set describes one
 // candidate table. A broken grid must not consume text belonging to another.
-function connected(lines) {
+export function connected(lines) {
   const parent = lines.map((_, i) => i);
   function root(i) {
     while (parent[i] !== i) {
@@ -123,6 +123,15 @@ export function tableLines(lines) {
   const placesLike = (l) => lines.filter((other) => other.axis === 1 && Math.abs(other.min - l.min) < 4 && Math.abs(other.max - l.max) < 4).map(({ pos }) => Math.round(pos / 6));
   const inRows = lines.filter((l) => l.axis === 1 && new Set(placesLike(l)).size > 2);
   return inRows.length || groups(lines).length ? connected(lines).flatMap((set) => set.length > 1 ? set : set.filter((l) => inRows.includes(l))) : [];
+}
+
+/** Where a place is after its page was turned clockwise. `width` and `height` are those of the page before. */
+export const turned = ([x, y], turn, width, height) => (turn === 90 ? [height - y, x] : turn === 180 ? [width - x, height - y] : turn === 270 ? [y, width - x] : [x, y]);
+
+/** The same for a line of a table. */
+export function turnedRule({ axis, pos, min, max }, turn, width, height) {
+  const [a, b] = [min, max].map((end) => turned(axis ? [end, pos] : [pos, end], turn, width, height)), to = turn % 180 ? 1 - axis : axis;
+  return { axis: to, pos: a[to], min: Math.min(a[1 - to], b[1 - to]), max: Math.max(a[1 - to], b[1 - to]) };
 }
 
 /** Many tables have no lines at their sides. The others end where those would be. */

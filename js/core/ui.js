@@ -611,7 +611,7 @@ export function resultView({ outputs, inputs = [], ctx, onBack, backLabel, onRes
           onclick:() => ctx.go('ocr',[results[i]],new Map([['ocr',{pages:o.imagePages.join(', ')}]])),
         }, t('그림 쪽 글자 인식(OCR)', 'OCR image-only pages')) : null,
         compare ? h('button', { class: 'btn btn-sm result-compare', type: 'button',
-          onclick: () => compareFiles([source, results[i]], true, o.markedPages?.[0], o.markedPages) },
+          onclick: () => compareFiles([source, results[i]], true, o.markedPages?.[0], o.markedPages, o.turns) },
           o.markedPages?.length ? t('가린 쪽 비교', 'Compare marked pages') :
           o.beforeCompression ? t('압축 전후 비교', 'Compare compression') : uiText('원본 비교')) : null));
   });

@@ -8,7 +8,8 @@ const t = (ko, en) => english ? en : ko;
 export const comparable = files => files.length === 2 &&
   files.every(file => file instanceof File && (isImageFile(file) || isPdfFile(file)));
 
-export function compareFiles(files, fromResult = false, firstPage = 1, marked = []) {
+/** `turns` tells how far each page of the first file has to be turned clockwise to lie as in the second one. */
+export function compareFiles(files, fromResult = false, firstPage = 1, marked = [], turns = []) {
   const title = fromResult ? t('원본과 결과 비교', 'Compare original and result') : t('두 파일 비교', 'Compare two files');
   const dialog = h('dialog', { class: 'visual-compare', 'aria-label': title });
   const captions = h('div', { class: 'vc-labels' });
@@ -74,7 +75,7 @@ export function compareFiles(files, fromResult = false, firstPage = 1, marked = 
         }
         const doc = docs[i];
         const canvas = images[i] || (page <= doc.numPages
-          ? await renderPage(doc, page, { width: 1500, maxPixels: 3200000 }) : null);
+          ? await renderPage(doc, page, { width: 1500, maxPixels: 3200000, turn: i ? 0 : turns[page - 1] }) : null);
         if (!dialog.open) { release(canvas); return; }
         const side = fromResult ? [t('원본', 'Original'), t('결과', 'Result')][i] : ['A','B'][i];
         const dims = doc ? doc.numPages + t('쪽', ' pages') : canvas._orig.width + ' × ' + canvas._orig.height;

@@ -216,6 +216,8 @@ The **Keep the subject** tab of [Remove background](https://fileply.kr/?lang=en#
 
 Choose **Check page text** to find pages with possible phone numbers, other number patterns or email addresses. For PDFs up to 64 MB, Fileply also checks for attachments, forms, annotations and links. Inspect scans and attachment contents separately.
 
+Before you upload a scan or give it to an AI, open [Redact PDF](https://fileply.kr/?lang=en#/redact), draw a box over the names on one page and choose **Repeat on other pages**. The same cells are found even if each page has different rows or went in upside down or a little askew. Pages that are uncertain are marked **To check**. Names in running text, headers and footers need boxes of their own.
+
 **Use neutral name** changes the filename only. Removing photo metadata re-encodes the photo as a still image. Removing PDF metadata can leave text, attachments and annotation authors in place. Changes can invalidate digital signatures.
 
 [Device sharing](https://fileply.kr/?lang=en#/device-link) Exchange codes directly on the same network to send files and text. Optional controls act only on the receiver player. Only exchange codes with people you trust. Sharing content that depicts nudity is prohibited. [Privacy details](https://fileply.kr/about/#privacy)
